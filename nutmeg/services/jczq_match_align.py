@@ -49,7 +49,7 @@ def load_league_aliases() -> dict[str, int]:
 
 
 def load_team_aliases() -> dict[str, dict[str, str]]:
-    """{联赛: {中文队名: API-Football 英文队名}}。"""
+    """{联赛: {中文队名: 模型侧英文队名}}，供 fcom500 模型身份使用。"""
     raw = json.loads(
         resources.files("nutmeg.data")
         .joinpath(_TEAM_ALIASES_RESOURCE)
@@ -60,6 +60,13 @@ def load_team_aliases() -> dict[str, dict[str, str]]:
         for league, teams in _strip_comment(raw).items()
         if isinstance(teams, dict)
     }
+
+
+def load_alignment_team_aliases() -> dict[str, str]:
+    """中国体彩俱乐部中文名 → API-Football fixture 队名。"""
+    from nutmeg.services.jczq_apifootball_odds import load_club_team_aliases
+
+    return load_club_team_aliases()
 
 
 def _normalize(name: str) -> str:
@@ -119,11 +126,15 @@ class MatchAligner:
         *,
         fixture_provider: FixtureProvider,
         league_aliases: dict[str, int] | None = None,
-        team_aliases: dict[str, dict[str, str]] | None = None,
+        team_aliases: dict[str, str] | None = None,
     ) -> None:
         self._fixture_provider = fixture_provider
         self._league_aliases = league_aliases or load_league_aliases()
-        self._team_aliases = team_aliases or load_team_aliases()
+        self._team_aliases = (
+            load_alignment_team_aliases()
+            if team_aliases is None
+            else dict(team_aliases)
+        )
         # (league_id, date) → fixtures，同一天同联赛只查一次。
         self._fixture_cache: dict[tuple[int, str], list[Fixture]] = {}
 
@@ -138,18 +149,15 @@ class MatchAligner:
             logger.info("align skip %s: %s", match.match_no, reason)
             return self._unmatched(match, reason)
 
-        team_table = self._team_aliases.get(match.league, {})
-        home_en = self._lookup_team(team_table, match.home_team)
-        away_en = self._lookup_team(team_table, match.away_team)
+        home_en = self._lookup_team(self._team_aliases, match.home_team)
+        away_en = self._lookup_team(self._team_aliases, match.away_team)
         missing = [
             zh
             for zh, en in ((match.home_team, home_en), (match.away_team, away_en))
             if en is None
         ]
         if missing:
-            reason = (
-                f"球队 {missing} 未收录于 jczq_team_aliases.json['{match.league}']"
-            )
+            reason = f"球队 {missing} 未收录于 jczq_club_team_aliases.json"
             logger.info("align skip %s: %s", match.match_no, reason)
             return self._unmatched(match, reason)
 

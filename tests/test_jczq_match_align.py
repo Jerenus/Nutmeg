@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 from nutmeg.domain.fixtures import Fixture, FixtureStatus
 from nutmeg.domain.jczq_daily import JczqDailyMatch
@@ -96,6 +98,28 @@ def test_conflict_engine_leagues_cover_current_season_teams() -> None:
     assert teams["法甲"]["巴黎圣曼"] == "Paris Saint Germain"
     assert teams["法甲"]["斯特拉斯"] == "Strasbourg"
     assert teams["法甲"]["布雷斯特"] == "Brest"
+    assert teams["法甲"]["南特"] == "Nantes"
+    assert teams["法甲"]["梅斯"] == "Metz"
+    assert {
+        "Auxerre",
+        "Monaco",
+        "Angers",
+        "Brest",
+        "Le Havre",
+        "Le Mans",
+        "Lens",
+        "Lille",
+        "Lorient",
+        "Lyon",
+        "Marseille",
+        "Nice",
+        "Paris FC",
+        "Paris Saint Germain",
+        "Rennes",
+        "Strasbourg",
+        "Toulouse",
+        "Troyes",
+    } <= set(teams["法甲"].values())
 
     # 德甲 — understat names: Bayern Munich / Wolfsburg / Mainz 05 / FC Cologne.
     assert teams["德甲"]["拜仁慕尼黑"] == "Bayern Munich"
@@ -104,13 +128,12 @@ def test_conflict_engine_leagues_cover_current_season_teams() -> None:
     assert teams["德甲"]["莱红牛"] == "RasenBallsport Leipzig"
     assert teams["德甲"]["科隆"] == "FC Cologne"
 
-    # Each conflict-engine league carries a full 20-team (or 18 for 法甲/德甲)
-    # current-season roster — every team has exactly one English value.
+    # Ligue 1 retains Nantes/Metz as historical aliases, so its current roster
+    # is asserted as a subset above rather than inferred from distinct count.
     for league, expected in (
         ("英超", 20),
         ("西甲", 20),
         ("意甲", 20),
-        ("法甲", 18),
         ("德甲", 18),
     ):
         distinct_english = set(teams[league].values())
@@ -144,6 +167,50 @@ def test_aligns_jczq_match_to_api_football_fixture() -> None:
     assert result.match_no == "周六001"
     assert result.reason is None
     assert provider.calls == [(39, "2026-05-17")]
+
+
+def test_ligue1_match_aligner_uses_api_football_aliases() -> None:
+    payload = json.loads(
+        (
+            Path(__file__).parent
+            / "fixtures/ligue1/api-football-2026-09-06-fixtures.json"
+        ).read_text()
+    )
+    raw = next(row for row in payload["response"] if row["fixture"]["id"] == 1552755)
+    fixture = _af_fixture(
+        fixture_id=str(raw["fixture"]["id"]),
+        home=raw["teams"]["home"]["name"],
+        away=raw["teams"]["away"]["name"],
+        league_id=61,
+    )
+    provider = _FakeFixtureProvider({(61, "2026-09-06"): [fixture]})
+
+    result = MatchAligner(fixture_provider=provider).align(
+        _jczq_match(
+            match_no="周日011",
+            league="法甲",
+            home="特鲁瓦",
+            away="斯特拉斯",
+            match_date="2026-09-06",
+            match_time="21:00:00",
+        )
+    )
+
+    assert result.matched is True
+    assert result.fixture_id == "1552755"
+    assert provider.calls == [(61, "2026-09-06")]
+
+
+def test_explicit_flat_alias_injection_still_aligns() -> None:
+    fixture = _af_fixture(home="Injected Home", away="Injected Away")
+    provider = _FakeFixtureProvider({(39, "2026-05-17"): [fixture]})
+
+    result = MatchAligner(
+        fixture_provider=provider,
+        team_aliases={"阿森纳": "Injected Home", "热刺": "Injected Away"},
+    ).align(_jczq_match())
+
+    assert result.matched is True
 
 
 def test_late_night_match_queried_by_utc_date_not_beijing_date() -> None:

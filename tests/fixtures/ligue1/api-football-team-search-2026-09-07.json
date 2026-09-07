@@ -1,0 +1,98 @@
+{
+  "_archive": {
+    "provider": "API-Football v3",
+    "source_paths": [
+      "/teams?search=Estac%20Troyes",
+      "/teams?search=Paris%20FC",
+      "/teams?search=Lorient",
+      "/teams?search=Le%20Mans"
+    ],
+    "retrieved_at": "2026-09-07T11:43:16+08:00",
+    "selection": "Only provider team IDs 110, 114, 97, and 1298 retained."
+  },
+  "get": "teams",
+  "errors": [],
+  "results": 4,
+  "response": [
+    {
+      "team": {
+        "id": 110,
+        "name": "Estac Troyes",
+        "code": "TRO",
+        "country": "France",
+        "founded": 1986,
+        "national": false,
+        "logo": "https://media.api-sports.io/football/teams/110.png"
+      },
+      "venue": {
+        "id": 684,
+        "name": "Stade de l'Aube",
+        "address": "42, avenue Robert Schuman",
+        "city": "Troyes",
+        "capacity": 21877,
+        "surface": "grass",
+        "image": "https://media.api-sports.io/football/venues/684.png"
+      }
+    },
+    {
+      "team": {
+        "id": 114,
+        "name": "Paris FC",
+        "code": "PAR",
+        "country": "France",
+        "founded": 1969,
+        "national": false,
+        "logo": "https://media.api-sports.io/football/teams/114.png"
+      },
+      "venue": {
+        "id": 12585,
+        "name": "Stade Charléty",
+        "address": "99 Boulevard Kellermann",
+        "city": "Paris",
+        "capacity": 20000,
+        "surface": "grass",
+        "image": "https://media.api-sports.io/football/venues/12585.png"
+      }
+    },
+    {
+      "team": {
+        "id": 97,
+        "name": "Lorient",
+        "code": "LOR",
+        "country": "France",
+        "founded": 1926,
+        "national": false,
+        "logo": "https://media.api-sports.io/football/teams/97.png"
+      },
+      "venue": {
+        "id": 21430,
+        "name": "Stade du Moustoir - Yves Allainmat",
+        "address": "11, rue Jean Le Coutaller",
+        "city": "Lorient",
+        "capacity": 18970,
+        "surface": "artificial turf",
+        "image": "https://media.api-sports.io/football/venues/21430.png"
+      }
+    },
+    {
+      "team": {
+        "id": 1298,
+        "name": "Le Mans",
+        "code": null,
+        "country": "France",
+        "founded": 1985,
+        "national": false,
+        "logo": "https://media.api-sports.io/football/teams/1298.png"
+      },
+      "venue": {
+        "id": 19206,
+        "name": "Stade Marie-Marvingt",
+        "address": "Complexe Sud de Mulsanne, Chemin aux Boeufs",
+        "city": "Le Mans",
+        "capacity": 25064,
+        "surface": "grass",
+        "image": "https://media.api-sports.io/football/venues/19206.png"
+      }
+    }
+  ]
+}

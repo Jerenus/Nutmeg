@@ -599,6 +599,24 @@ def test_model_identity_translates_chinese_teams_and_league() -> None:
     assert fixture.fixture_id == "fcom500:周日010"
 
 
+def test_ligue1_model_identity_uses_understat_names() -> None:
+    from nutmeg.data.fcom500 import build_model_identity
+
+    match = _jczq_match(
+        match_no="周日011",
+        league="法甲",
+        home_team="特鲁瓦",
+        away_team="勒芒",
+    )
+
+    fixture = build_model_identity(match, run_date="2026-09-06")
+
+    assert fixture is not None
+    assert fixture.home_team == "Troyes"
+    assert fixture.away_team == "Le Mans"
+    assert fixture.league_code == "ligue-1"
+
+
 def test_model_identity_degrades_when_league_not_in_alias_table() -> None:
     """A league absent from the alias tables → no model identity (None),
     never a crash. 500.com-path model coverage = alias-table coverage."""

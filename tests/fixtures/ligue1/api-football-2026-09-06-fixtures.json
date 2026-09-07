@@ -1,0 +1,153 @@
+{
+  "_archive": {
+    "provider": "API-Football v3",
+    "source_path": "/fixtures?date=2026-09-06&timezone=UTC",
+    "retrieved_at": "2026-09-07T11:43:16+08:00",
+    "selection": "Only Ligue 1 fixtures 1552755 and 1552751 retained from 1176 rows."
+  },
+  "get": "fixtures",
+  "parameters": {
+    "date": "2026-09-06",
+    "timezone": "UTC"
+  },
+  "errors": [],
+  "results": 2,
+  "paging": {
+    "current": 1,
+    "total": 1
+  },
+  "response": [
+    {
+      "fixture": {
+        "id": 1552755,
+        "referee": "G. Paradis",
+        "timezone": "UTC",
+        "date": "2026-09-06T13:00:00+00:00",
+        "timestamp": 1788699600,
+        "periods": {
+          "first": null,
+          "second": null
+        },
+        "venue": {
+          "id": null,
+          "name": null,
+          "city": "Troyes"
+        },
+        "status": {
+          "long": "Match Finished",
+          "short": "FT",
+          "elapsed": 90,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 61,
+        "name": "Ligue 1",
+        "country": "France",
+        "season": 2026,
+        "round": "Regular Season - 3",
+        "standings": true
+      },
+      "teams": {
+        "home": {
+          "id": 110,
+          "name": "Estac Troyes",
+          "winner": false
+        },
+        "away": {
+          "id": 95,
+          "name": "Strasbourg",
+          "winner": true
+        }
+      },
+      "goals": {
+        "home": 2,
+        "away": 6
+      },
+      "score": {
+        "halftime": {
+          "home": 1,
+          "away": 2
+        },
+        "fulltime": {
+          "home": 2,
+          "away": 6
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 1552751,
+        "referee": "C. Turpin",
+        "timezone": "UTC",
+        "date": "2026-09-06T18:45:00+00:00",
+        "timestamp": 1788720300,
+        "periods": {
+          "first": null,
+          "second": null
+        },
+        "venue": {
+          "id": null,
+          "name": null,
+          "city": "Marseille"
+        },
+        "status": {
+          "long": "Match Finished",
+          "short": "FT",
+          "elapsed": 90,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 61,
+        "name": "Ligue 1",
+        "country": "France",
+        "season": 2026,
+        "round": "Regular Season - 3",
+        "standings": true
+      },
+      "teams": {
+        "home": {
+          "id": 81,
+          "name": "Marseille",
+          "winner": false
+        },
+        "away": {
+          "id": 114,
+          "name": "Paris FC",
+          "winner": true
+        }
+      },
+      "goals": {
+        "home": 2,
+        "away": 3
+      },
+      "score": {
+        "halftime": {
+          "home": 1,
+          "away": 2
+        },
+        "fulltime": {
+          "home": 2,
+          "away": 3
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    }
+  ]
+}

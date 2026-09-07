@@ -6,7 +6,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 from nutmeg.data.fcom500 import MarketOdds
 from nutmeg.domain.fixtures import Fixture, FixtureStatus
@@ -22,6 +24,8 @@ from nutmeg.services.jczq_apifootball_odds import (
     load_national_team_aliases,
     merge_bold_odds,
 )
+
+_LIGUE1_FIXTURES = Path(__file__).parent / "fixtures" / "ligue1"
 
 
 def _fixture(fid: str, home: str, away: str, kickoff: str) -> Fixture:
@@ -338,3 +342,72 @@ def test_load_team_aliases_merges_national_and_club():
     assert "_comment" not in merged
     assert merged["法国"] == "France"  # 国家队
     assert merged["索陆军"] == "CSKA Sofia"  # 俱乐部
+
+
+def test_ligue1_flat_aliases_match_archived_api_football_team_search() -> None:
+    from nutmeg.services.jczq_apifootball_odds import load_club_team_aliases
+
+    payload = json.loads(
+        (_LIGUE1_FIXTURES / "api-football-team-search-2026-09-07.json").read_text()
+    )
+    by_id = {
+        row["team"]["id"]: row["team"]["name"] for row in payload["response"]
+    }
+    assert by_id == {
+        110: "Estac Troyes",
+        114: "Paris FC",
+        97: "Lorient",
+        1298: "Le Mans",
+    }
+    aliases = load_club_team_aliases()
+    assert {zh: aliases[zh] for zh in ("特鲁瓦", "巴黎FC", "洛里昂", "勒芒")} == {
+        "特鲁瓦": by_id[110],
+        "巴黎FC": by_id[114],
+        "洛里昂": by_id[97],
+        "勒芒": by_id[1298],
+    }
+
+
+def test_ligue1_flat_aliases_collect_archived_api_football_fixtures() -> None:
+    board = json.loads(
+        (_LIGUE1_FIXTURES / "jczq-2026-09-06-sporttery.json").read_text()
+    )
+    payload = json.loads(
+        (_LIGUE1_FIXTURES / "api-football-2026-09-06-fixtures.json").read_text()
+    )
+    by_id = {row["fixture"]["id"]: row for row in payload["response"]}
+    assert {
+        fixture_id: (
+            row["teams"]["home"]["id"],
+            row["teams"]["home"]["name"],
+            row["teams"]["away"]["id"],
+            row["teams"]["away"]["name"],
+        )
+        for fixture_id, row in by_id.items()
+    } == {
+        1552755: (110, "Estac Troyes", 95, "Strasbourg"),
+        1552751: (81, "Marseille", 114, "Paris FC"),
+    }
+    fixtures = [
+        _fixture(
+            str(raw["fixture"]["id"]),
+            raw["teams"]["home"]["name"],
+            raw["teams"]["away"]["name"],
+            raw["fixture"]["date"],
+        )
+        for raw in payload["response"]
+    ]
+
+    result = collect_bold_odds_apifootball(
+        board,
+        run_date="2026-09-06",
+        fixture_fetcher=lambda query_date: fixtures,
+        odds_fetcher=lambda fixture_id: _winner_feed([2.4], [3.1], [2.9]),
+    )
+
+    assert set(result) == {"周日011", "周日022"}
+    assert result["周日011"]["match_winner"].odds == {
+        "home": 2.4,
+        "draw": 3.1,
+        "away": 2.9,
+    }
