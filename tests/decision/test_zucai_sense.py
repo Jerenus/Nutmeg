@@ -1,5 +1,6 @@
 # tests/decision/test_zucai_sense.py
 import json
+from pathlib import Path
 
 import pytest
 
@@ -165,3 +166,34 @@ def test_sense_zucai_fills_competition_and_resolved_ids(tmp_path):
     assert m.home_team_id == "swe-hammarby"          # 种子实体别名命中
     assert m.away_team_id == "swe-kalmar"
     assert m.competition_id == "swe-allsvenskan"
+
+
+def test_ligue1_zucai_26114_replay_resolves_le_mans(tmp_path):
+    from nutmeg.decision.ontology import Match
+    from nutmeg.decision.sense_zucai import sense_zucai
+    from nutmeg.decision.store import DecisionStore
+
+    fixtures = Path(__file__).parents[1] / "fixtures/ligue1"
+    (tmp_path / "26114-issue.json").write_bytes(
+        (fixtures / "zucai-26114-issue.json").read_bytes()
+    )
+    (tmp_path / "26114-odds.json").write_bytes(
+        (fixtures / "zucai-26114-odds.json").read_bytes()
+    )
+    store = DecisionStore(tmp_path / "decision")
+
+    assert (
+        sense_zucai(
+            "26114",
+            output_dir=tmp_path,
+            taken_at="2026-08-30T18:30:07+08:00",
+            store=store,
+        )
+        == 1
+    )
+    match = store.load(Match)[0]
+    assert (match.home_team_id, match.away_team_id, match.competition_id) == (
+        "fra-rennes",
+        "fra-le-mans",
+        "fra-ligue1",
+    )

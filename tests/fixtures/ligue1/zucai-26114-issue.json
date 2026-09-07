@@ -1,0 +1,20 @@
+{
+  "_fixture_source": {
+    "path": ".nutmeg-data/zucai/26114-issue.json",
+    "captured_at": "2026-08-30",
+    "rows": [13]
+  },
+  "issue_id": "26114",
+  "draw_date": null,
+  "matches": [
+    {
+      "match_no": 13,
+      "competition": "法甲",
+      "home_team": "雷恩",
+      "away_team": "勒芒",
+      "kickoff_bj": "2026-08-30 23:15",
+      "match_date": "2026-08-30",
+      "asian_ref": "0.95,一球/球半,0.89"
+    }
+  ]
+}

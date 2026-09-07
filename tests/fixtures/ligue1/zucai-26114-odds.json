@@ -1,0 +1,10 @@
+{
+  "_fixture_source": {
+    "path": ".nutmeg-data/zucai/26114-odds-revision.json",
+    "captured_at": "2026-08-30T18:30:07+08:00",
+    "rows": [13]
+  },
+  "matches": [
+    {"match_no": 13, "home": 1.5038, "draw": 5.1046, "away": 7.1891}
+  ]
+}

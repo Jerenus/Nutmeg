@@ -1,5 +1,6 @@
 # tests/decision/test_sense.py
 import json
+from pathlib import Path
 
 from nutmeg.decision.ontology import MarketSnapshot, Match
 from nutmeg.decision.sense import sense_day
@@ -84,3 +85,63 @@ def test_match_for_snapshot_fills_competition_and_resolved_ids():
     assert m.home_team_id == "netherlands"           # 国家队别名表命中
     assert m.away_team_id == "france"
     assert m.competition_id is None                  # 世界杯无联赛实体:未命中→None+log
+
+
+def test_ligue1_jczq_20260906_replay_resolves_troyes_and_paris_fc(tmp_path):
+    source = (
+        Path(__file__).parents[1]
+        / "fixtures/ligue1/jczq-2026-09-06-sporttery.json"
+    )
+    daily = tmp_path / "daily" / "2026-09-06"
+    daily.mkdir(parents=True)
+    (daily / "sporttery_markets.json").write_bytes(source.read_bytes())
+    store = DecisionStore(tmp_path / "decision")
+
+    assert (
+        sense_day(
+            "2026-09-06",
+            output_dir=tmp_path,
+            taken_at="2026-09-06T12:00:00+08:00",
+            store=store,
+        )
+        == 2
+    )
+    by_home = {match.home: match for match in store.load(Match)}
+    troyes = by_home["特鲁瓦"]
+    marseille = by_home["马赛"]
+    assert (troyes.home_team_id, troyes.away_team_id) == (
+        "fra-troyes",
+        "fra-strasbourg",
+    )
+    assert (marseille.home_team_id, marseille.away_team_id) == (
+        "fra-marseille",
+        "fra-paris-fc",
+    )
+    assert troyes.competition_id == marseille.competition_id == "fra-ligue1"
+
+
+def test_ligue1_jczq_20260822_replay_resolves_lorient(tmp_path):
+    source = (
+        Path(__file__).parents[1]
+        / "fixtures/ligue1/jczq-2026-08-22-sporttery.json"
+    )
+    daily = tmp_path / "daily" / "2026-08-22"
+    daily.mkdir(parents=True)
+    (daily / "sporttery_markets.json").write_bytes(source.read_bytes())
+    store = DecisionStore(tmp_path / "decision")
+
+    assert (
+        sense_day(
+            "2026-08-22",
+            output_dir=tmp_path,
+            taken_at="2026-08-22T12:00:00+08:00",
+            store=store,
+        )
+        == 1
+    )
+    match = store.load(Match)[0]
+    assert (match.home_team_id, match.away_team_id, match.competition_id) == (
+        "fra-nice",
+        "fra-lorient",
+        "fra-ligue1",
+    )

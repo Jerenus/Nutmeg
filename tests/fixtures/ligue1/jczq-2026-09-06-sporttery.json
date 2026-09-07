@@ -1,0 +1,48 @@
+{
+  "_fixture_source": {
+    "path": ".nutmeg-data/jczq/daily/2026-09-06/sporttery_markets.json",
+    "captured_at": "2026-09-06",
+    "rows": ["周日011", "周日022"]
+  },
+  "matchInfoList": [
+    {
+      "businessDate": "2026-09-06",
+      "subMatchList": [
+        {
+          "matchStatus": "Selling",
+          "businessDate": "2026-09-06",
+          "matchNumStr": "周日011",
+          "leagueAbbName": "法甲",
+          "homeTeamAbbName": "特鲁瓦",
+          "awayTeamAbbName": "斯特拉斯",
+          "matchDate": "2026-09-06",
+          "matchTime": "21:00:00",
+          "had": {"h": "2.81", "d": "3.25", "a": "2.15"},
+          "hhad": {
+            "h": "1.53",
+            "d": "4.00",
+            "a": "4.45",
+            "goalLineValue": "+1.00"
+          }
+        },
+        {
+          "matchStatus": "Selling",
+          "businessDate": "2026-09-06",
+          "matchNumStr": "周日022",
+          "leagueAbbName": "法甲",
+          "homeTeamAbbName": "马赛",
+          "awayTeamAbbName": "巴黎FC",
+          "matchDate": "2026-09-07",
+          "matchTime": "02:45:00",
+          "had": {"h": "1.70", "d": "3.55", "a": "3.85"},
+          "hhad": {
+            "h": "3.05",
+            "d": "3.65",
+            "a": "1.90",
+            "goalLineValue": "-1.00"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "_fixture_source": {
+    "path": ".nutmeg-data/jczq/daily/2026-08-22/sporttery_markets.json",
+    "captured_at": "2026-08-22",
+    "rows": ["周六025"]
+  },
+  "matchInfoList": [
+    {
+      "businessDate": "2026-08-22",
+      "subMatchList": [
+        {
+          "matchStatus": "Selling",
+          "businessDate": "2026-08-22",
+          "matchNumStr": "周六025",
+          "leagueAbbName": "法甲",
+          "homeTeamAbbName": "尼斯",
+          "awayTeamAbbName": "洛里昂",
+          "matchDate": "2026-08-23",
+          "matchTime": "02:45:00",
+          "had": {"h": "1.94", "d": "3.25", "a": "3.27"},
+          "hhad": {
+            "h": "3.95",
+            "d": "3.60",
+            "a": "1.67",
+            "goalLineValue": "-1.00"
+          }
+        }
+      ]
+    }
+  ]
+}

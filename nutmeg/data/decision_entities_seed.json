@@ -254,21 +254,57 @@
    ]
   },
   {
-   "league_id": "fra-ligue1",
-   "name_zh": "法甲",
-   "name_en": "Ligue 1",
-   "country": "France",
-   "season": "",
+  "league_id": "fra-ligue1",
+  "name_zh": "法甲",
+  "name_en": "Ligue 1",
+  "country": "France",
+  "season": "2026-27",
    "aliases": [
     "法国甲级联赛"
    ],
    "profile_notes": [
-    {
-     "key": "goal_residual_drift",
-     "note": "泊松残差历史双向漂移(5/13 -0.10→5/28 +0.05),联赛画像必须 rolling 复核不可静态引用",
-     "evidence": "memory jczq-5-28-v2-4 R25",
-     "at": "2026-05-28"
-    }
+   {
+    "key": "goal_residual_drift",
+    "note": "Superseded: 该笔记属于2026-07-07已退役的Poisson/R25体系，不再作为当前画像或判读输入；原文、证据与日期已逐字归档。",
+    "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#superseded-historical-note",
+    "at": "2026-09-07"
+   },
+   {
+    "key": "season_format_2026_27",
+    "note": "2026-27法甲为18队双循环，每队34场、常规赛306场；欧战席位及降级/附加赛资格以LFP当季规则和最终排名为准。",
+    "evidence": "https://ligue1.com/en/competitions/ligue1mcdonalds ; https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2026",
+    "at": "2026-09-07"
+   },
+   {
+    "key": "result_baseline_2025_26",
+    "note": "2025-26接口返回306个event，其中305场completed：主胜141(46.2%)、平74(24.3%)、客胜90(29.5%)；弃赛不纳入分母。",
+    "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20250801-20260630&limit=500 (completed逐场复算)",
+    "at": "2026-09-07"
+   },
+   {
+    "key": "goal_regime_2025_26",
+    "note": "2025-26完成样本305场共863球(2.83/场)，大2.5为161/305(52.8%)，双方进球155/305(50.8%)，0:0为23/305(7.5%)。",
+    "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20250801-20260630&limit=500 (completed逐场复算)",
+    "at": "2026-09-07"
+   },
+   {
+    "key": "home_away_regime_2025_26",
+    "note": "2025-26完成样本主胜46.2%、客胜29.5%，主客差16.7pp，平局24.3%；只作联赛结构基线，不自动生成单场概率偏移。",
+    "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20250801-20260630&limit=500 (completed逐场复算)",
+    "at": "2026-09-07"
+   },
+   {
+    "key": "schedule_congestion_2026_27",
+    "note": "国内杯与欧战参赛队会出现周中赛事窗口；该维度只触发具体比赛窗口的赛程/轮换复核，不把参赛身份自动解释为方向。",
+    "evidence": "https://ligue1.com/en/competitions/ligue1mcdonalds ; https://www.uefa.com/uefachampionsleague/fixtures-results/",
+    "at": "2026-09-07"
+   },
+   {
+    "key": "promoted_context_2026_27",
+    "note": "勒芒与特鲁瓦从2025-26法乙升入本季法甲；两队的上季强度和主客场基线必须标为Ligue 2样本，不与法甲样本静默混用。",
+    "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2026 ; https://site.api.espn.com/apis/v2/sports/soccer/fra.2/standings?season=2025",
+    "at": "2026-09-07"
+   }
    ]
   },
   {
@@ -13228,6 +13264,158 @@
      "at": "2026-08-16"
     }
    ]
+  },
+  {
+   "team_id": "fra-auxerre",
+   "name_zh": "欧塞尔",
+   "name_en": "Auxerre",
+   "aliases": ["欧塞尔", "Auxerre", "AJ Auxerre"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-monaco",
+   "name_zh": "摩纳哥",
+   "name_en": "AS Monaco",
+   "aliases": ["摩纳哥", "Monaco", "AS Monaco"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-angers",
+   "name_zh": "昂热",
+   "name_en": "Angers",
+   "aliases": ["昂热", "Angers", "Angers SCO"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-brest",
+   "name_zh": "布雷斯特",
+   "name_en": "Brest",
+   "aliases": ["布雷斯特", "布雷斯特29", "Brest", "Stade Brestois 29"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-le-havre",
+   "name_zh": "勒阿弗尔",
+   "name_en": "Le Havre AC",
+   "aliases": ["勒阿弗尔", "阿弗尔", "Le Havre", "Le Havre AC"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-le-mans",
+   "name_zh": "勒芒",
+   "name_en": "Le Mans",
+   "aliases": ["勒芒", "Le Mans", "Le Mans FC"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-lens",
+   "name_zh": "朗斯",
+   "name_en": "Lens",
+   "aliases": ["朗斯", "Lens", "RC Lens"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-lille",
+   "name_zh": "里尔",
+   "name_en": "Lille",
+   "aliases": ["里尔", "Lille", "LOSC Lille"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-lorient",
+   "name_zh": "洛里昂",
+   "name_en": "Lorient",
+   "aliases": ["洛里昂", "Lorient", "FC Lorient"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-lyon",
+   "name_zh": "里昂",
+   "name_en": "Lyon",
+   "aliases": ["里昂", "Lyon", "Olympique Lyonnais"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-marseille",
+   "name_zh": "马赛",
+   "name_en": "Marseille",
+   "aliases": ["马赛", "Marseille", "Olympique de Marseille"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-nice",
+   "name_zh": "尼斯",
+   "name_en": "Nice",
+   "aliases": ["尼斯", "Nice", "OGC Nice"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-paris-fc",
+   "name_zh": "巴黎FC",
+   "name_en": "Paris FC",
+   "aliases": ["巴黎FC", "巴黎 FC", "Paris FC"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-paris-saint-germain",
+   "name_zh": "巴黎圣日耳曼",
+   "name_en": "Paris Saint-Germain",
+   "aliases": [
+    "巴黎圣日耳曼",
+    "巴黎圣曼",
+    "日尔曼",
+    "巴黎",
+    "PSG",
+    "Paris Saint-Germain",
+    "Paris Saint Germain"
+   ],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-rennes",
+   "name_zh": "雷恩",
+   "name_en": "Rennes",
+   "aliases": ["雷恩", "Rennes", "Stade Rennais"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-strasbourg",
+   "name_zh": "斯特拉斯堡",
+   "name_en": "Strasbourg",
+   "aliases": ["斯特拉斯堡", "斯特拉斯", "斯特堡", "Strasbourg", "RC Strasbourg Alsace"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-toulouse",
+   "name_zh": "图卢兹",
+   "name_en": "Toulouse",
+   "aliases": ["图卢兹", "Toulouse", "Toulouse FC"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fra-troyes",
+   "name_zh": "特鲁瓦",
+   "name_en": "Troyes",
+   "aliases": ["特鲁瓦", "Troyes", "ESTAC Troyes"],
+   "competition_ids": ["fra-ligue1"],
+   "profile_notes": []
   }
  ]
 }

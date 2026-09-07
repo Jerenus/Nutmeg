@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+from datetime import date
+
+from nutmeg.decision.entities import (
+    load_seed_entities,
+    load_team_alias_table,
+    resolve_team,
+)
+
+LIGUE1_TEAMS = {
+    "fra-auxerre": ("欧塞尔", "Auxerre"),
+    "fra-monaco": ("摩纳哥", "AS Monaco"),
+    "fra-angers": ("昂热", "Angers"),
+    "fra-brest": ("布雷斯特", "Brest"),
+    "fra-le-havre": ("勒阿弗尔", "Le Havre AC"),
+    "fra-le-mans": ("勒芒", "Le Mans"),
+    "fra-lens": ("朗斯", "Lens"),
+    "fra-lille": ("里尔", "Lille"),
+    "fra-lorient": ("洛里昂", "Lorient"),
+    "fra-lyon": ("里昂", "Lyon"),
+    "fra-marseille": ("马赛", "Marseille"),
+    "fra-nice": ("尼斯", "Nice"),
+    "fra-paris-fc": ("巴黎FC", "Paris FC"),
+    "fra-paris-saint-germain": ("巴黎圣日耳曼", "Paris Saint-Germain"),
+    "fra-rennes": ("雷恩", "Rennes"),
+    "fra-strasbourg": ("斯特拉斯堡", "Strasbourg"),
+    "fra-toulouse": ("图卢兹", "Toulouse"),
+    "fra-troyes": ("特鲁瓦", "Troyes"),
+}
+
+LEAGUE_KEYS = {
+    "season_format_2026_27",
+    "result_baseline_2025_26",
+    "goal_regime_2025_26",
+    "home_away_regime_2025_26",
+    "schedule_congestion_2026_27",
+    "promoted_context_2026_27",
+}
+
+ENTITY_ALIASES = {
+    "fra-auxerre": {"欧塞尔", "Auxerre", "AJ Auxerre"},
+    "fra-monaco": {"摩纳哥", "Monaco", "AS Monaco"},
+    "fra-angers": {"昂热", "Angers", "Angers SCO"},
+    "fra-brest": {"布雷斯特", "布雷斯特29", "Brest", "Stade Brestois 29"},
+    "fra-le-havre": {"勒阿弗尔", "阿弗尔", "Le Havre", "Le Havre AC"},
+    "fra-le-mans": {"勒芒", "Le Mans", "Le Mans FC"},
+    "fra-lens": {"朗斯", "Lens", "RC Lens"},
+    "fra-lille": {"里尔", "Lille", "LOSC Lille"},
+    "fra-lorient": {"洛里昂", "Lorient", "FC Lorient"},
+    "fra-lyon": {"里昂", "Lyon", "Olympique Lyonnais"},
+    "fra-marseille": {"马赛", "Marseille", "Olympique de Marseille"},
+    "fra-nice": {"尼斯", "Nice", "OGC Nice"},
+    "fra-paris-fc": {"巴黎FC", "巴黎 FC", "Paris FC"},
+    "fra-paris-saint-germain": {
+        "巴黎圣日耳曼",
+        "巴黎圣曼",
+        "日尔曼",
+        "巴黎",
+        "PSG",
+        "Paris Saint-Germain",
+        "Paris Saint Germain",
+    },
+    "fra-rennes": {"雷恩", "Rennes", "Stade Rennais"},
+    "fra-strasbourg": {
+        "斯特拉斯堡",
+        "斯特拉斯",
+        "斯特堡",
+        "Strasbourg",
+        "RC Strasbourg Alsace",
+    },
+    "fra-toulouse": {"图卢兹", "Toulouse", "Toulouse FC"},
+    "fra-troyes": {"特鲁瓦", "Troyes", "ESTAC Troyes"},
+}
+
+
+def _note_map(entity) -> dict[str, list[dict]]:
+    grouped: dict[str, list[dict]] = {}
+    for note in entity.profile_notes:
+        grouped.setdefault(note["key"], []).append(note)
+    return grouped
+
+
+def test_ligue1_league_profile_is_current_and_evidenced() -> None:
+    _, leagues = load_seed_entities()
+    league = {item.league_id: item for item in leagues}["fra-ligue1"]
+    notes = _note_map(league)
+
+    assert league.season == "2026-27"
+    assert (league.name_zh, league.name_en, league.country) == (
+        "法甲",
+        "Ligue 1",
+        "France",
+    )
+    assert {"法国甲级联赛"} <= set(league.aliases)
+    assert LEAGUE_KEYS <= notes.keys()
+    assert all(len(notes[key]) == 1 for key in LEAGUE_KEYS)
+    for key in LEAGUE_KEYS:
+        note = notes[key][0]
+        assert note["note"].strip()
+        assert note["evidence"].strip()
+        date.fromisoformat(note["at"])
+    tombstone = notes["goal_residual_drift"]
+    assert len(tombstone) == 1
+    assert "superseded" in tombstone[0]["note"].casefold()
+    assert "2026-09-07-ligue-1-ontology-intelligence.md" in tombstone[0]["evidence"]
+
+
+def test_ligue1_membership_is_exact_and_aliases_are_unambiguous() -> None:
+    teams, _ = load_seed_entities()
+    members = {
+        team.team_id: team for team in teams if "fra-ligue1" in team.competition_ids
+    }
+
+    assert set(members) == set(LIGUE1_TEAMS)
+    assert len({team.name_en.casefold() for team in members.values()}) == 18
+    for team_id, (name_zh, name_en) in LIGUE1_TEAMS.items():
+        team = members[team_id]
+        assert (team.name_zh, team.name_en) == (name_zh, name_en)
+        assert team.competition_ids == ["fra-ligue1"]
+
+    table = load_team_alias_table()
+    for team_id, aliases in ENTITY_ALIASES.items():
+        for alias in aliases:
+            assert resolve_team(alias, table) == team_id
+    assert resolve_team("巴黎", table) == "fra-paris-saint-germain"
+    assert resolve_team("巴黎FC", table) == "fra-paris-fc"
+    assert "fra-ligue1" not in next(
+        team.competition_ids for team in teams if team.team_id == "fra-nantes"
+    )
+    assert "fra-ligue1" not in next(
+        team.competition_ids for team in teams if team.team_id == "fra-metz"
+    )
