@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import re
 from datetime import date
+from pathlib import Path
 
 from nutmeg.decision.entities import (
     load_seed_entities,
@@ -221,3 +223,80 @@ def test_ligue1_profiles_lens_through_nice() -> None:
             "fra-nice",
         }
     )
+
+
+def test_ligue1_profiles_paris_fc_through_troyes() -> None:
+    _assert_team_profiles(
+        {
+            "fra-paris-fc",
+            "fra-paris-saint-germain",
+            "fra-rennes",
+            "fra-strasbourg",
+            "fra-toulouse",
+            "fra-troyes",
+        }
+    )
+
+
+def test_every_ligue1_note_has_evidence_and_iso_date() -> None:
+    teams, leagues = load_seed_entities()
+    members = [team for team in teams if "fra-ligue1" in team.competition_ids]
+    league = next(item for item in leagues if item.league_id == "fra-ligue1")
+    for entity in [league, *members]:
+        for note in entity.profile_notes:
+            assert str(note.get("key") or "").strip(), (entity.id, note)
+            assert str(note.get("note") or "").strip(), (entity.id, note)
+            evidence = str(note.get("evidence") or "").strip()
+            assert evidence, (entity.id, note)
+            assert "综合判断" not in evidence, (entity.id, note)
+            assert "https://" in evidence or "docs/research/" in evidence, (
+                entity.id,
+                note,
+            )
+            date.fromisoformat(str(note.get("at") or ""))
+    for team in members:
+        notes = _note_map(team)
+        for key in TEAM_KEYS & DYNAMIC_TEAM_KEYS:
+            assert notes[key][0]["at"] == "2026-09-07"
+    tombstones = _note_map(league)["goal_residual_drift"]
+    assert len(tombstones) == 1
+    assert "superseded" in tombstones[0]["note"].casefold()
+
+
+def test_ligue1_board_profile_reads_team_knowledge(tmp_path) -> None:
+    from nutmeg.decision.entities import profiles_for_board, sync_entities
+    from nutmeg.decision.store import DecisionStore
+
+    store = DecisionStore(tmp_path / "decision")
+    sync_entities(store)
+    payload = profiles_for_board(
+        store,
+        ["法甲"],
+        ["特鲁瓦", "斯特拉斯", "马赛", "巴黎FC", "洛里昂", "勒芒"],
+    )
+    assert {row["team_id"] for row in payload["teams"]} == {
+        "fra-troyes",
+        "fra-strasbourg",
+        "fra-marseille",
+        "fra-paris-fc",
+        "fra-lorient",
+        "fra-le-mans",
+    }
+    assert all(len(row["profile_notes"]) >= 11 for row in payload["teams"])
+
+
+def test_ligue1_seed_urls_are_registered_in_research_archive() -> None:
+    archive = (
+        Path(__file__).parents[2]
+        / "docs/research/2026-09-07-ligue-1-ontology-intelligence.md"
+    ).read_text(encoding="utf-8")
+    registered_urls = set(re.findall(r"https://[^\s;)]+", archive))
+    teams, leagues = load_seed_entities()
+    members = [team for team in teams if "fra-ligue1" in team.competition_ids]
+    league = next(item for item in leagues if item.league_id == "fra-ligue1")
+
+    for entity in [league, *members]:
+        for note in entity.profile_notes:
+            evidence_urls = re.findall(r"https://[^\s;]+", note["evidence"])
+            for url in evidence_urls:
+                assert url in registered_urls, (entity.id, note["key"], url)
