@@ -1,7 +1,7 @@
 # 2026-27 法甲联赛与球队本体画像设计
 
 **日期：** 2026-09-07
-**状态：** 草案，待书面规格确认
+**状态：** 已确认，待实施
 **目标：** 使用 Nutmeg 现有 `League` / `Team` 实体、证据式 `profile_notes` 与
 既有采集别名层，完整建立 2026-27 法甲联赛及官方 18 支参赛队画像，使
 JCZQ 与足彩正式采集链解析到同一 Team ID，并使 `decision-profile` 能按 Team ID 或板面
@@ -30,6 +30,8 @@ JCZQ 与足彩正式采集链解析到同一 Team ID，并使 `decision-profile`
 - 可复算的赛果、主客场和首发统计可由一次性命令生成，不建设长期自动采集器。
 
 不创建每队 Markdown 副本，不增加数据库 schema、球队总评分、概率偏移或投注规则。
+唯一生产代码改动是纠正 `MatchAligner` 的别名来源，使 API-Football 消费者不再读取
+soccerdata/Understat 名称。
 `decision-sense` 与 `decision-sense-zucai` 负责解析并写入 Team ID，但当前不会自动加载
 `profile_notes`；需要画像的主循环必须显式调用 `decision-profile --run-date`。把画像自动
 注入应用或判读上下文属于后续消费者设计，不在本数据包中假装已经完成。
@@ -180,10 +182,11 @@ JCZQ 与足彩正式采集链解析到同一 Team ID，并使 `decision-profile`
 ### 6.2 Provider 别名
 
 - `jczq_club_team_aliases.json` 服务 API-Football，英文值必须与该 provider 的
-  `fixture.team.name` 精确一致；使用存档 provider 响应分别测试 flat alias 加载和双边 fixture
-  对齐，不能用 seed alias 测试替代；
-- `jczq_team_aliases.json["法甲"]` 服务 soccerdata/Understat，英文值必须与当前模型侧名称
-  精确一致；使用 `MatchAligner` / model identity 测试，不能复制 API-Football 值后视为通过；
+  `fixture.team.name` 精确一致；API-Football 当前把特鲁瓦命名为 `Estac Troyes`；
+- `MatchAligner` 默认改读上述 flat API-Football 表，并使用真实命名的存档 fixture 测试双边
+  对齐，不能用 seed alias 或模型侧名称替代；
+- `jczq_team_aliases.json["法甲"]` 只保留 soccerdata/Understat 模型侧名称，由 `fcom500`
+  model identity 消费；当前模型侧特鲁瓦命名为 `Troyes`；
 - 两表都必须锁定巴黎FC、洛里昂、勒芒、特鲁瓦的真实 provider 值及来源；
 - `jczq_team_aliases.json["法甲"]` 允许保留历史别名；
 - 参赛成员只由 Team `competition_ids` 判定，禁止以别名值数量推断联赛规模；
@@ -243,7 +246,8 @@ feature worktree 的相对 `.nutmeg-data` 不是生产数据目录，禁止依�
 - seed JSON、研究索引链接和实体加载测试通过；
 - 临时 store 首次同步完整，第二次完全 unchanged；
 - `decision-profile --league fra-ligue1` 和代表性 `--team` 查询返回完整画像；
-- flat API-Football alias fixture 测试与 nested soccerdata/Understat identity 测试分别通过；
+- flat API-Football alias fixture 与 `MatchAligner` 测试、nested `fcom500` model identity
+  测试分别通过，并证明 `Estac Troyes` / `Troyes` 不再互相污染；
 - 固定真实快照可解析 `2026-09-06` 巴黎FC/特鲁瓦、`2026-08-22` 洛里昂及足彩
   `26114` 勒芒；
 - live store 同步后可读取相同实体边界和画像；
@@ -272,6 +276,7 @@ feature worktree 的相对 `.nutmeg-data` 不是生产数据目录，禁止依�
 - 不实现球队总评分、自动概率偏移、自动方向或自动投注建议；
 - 不把赔率、EV 或价格倒推出球队事实；
 - 不建设新的常驻抓取服务、定时任务或无人值守资料生成器；
+- 不借别名职责修复重构整个采集层，只校正 `MatchAligner` 的错误数据源；
 - 不在本数据包内把 `profile_notes` 自动注入采集链、应用或判读上下文；
 - 不扩展到法乙全面重建，也不删除历史实体或别名；
 - 不直接改写历史 Match、运行时 JSONL、`scoreboard.json` 或任何资金数据；
