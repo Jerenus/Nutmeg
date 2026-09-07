@@ -208,3 +208,16 @@ def test_ligue1_profiles_auxerre_through_le_mans() -> None:
             "fra-le-mans",
         }
     )
+
+
+def test_ligue1_profiles_lens_through_nice() -> None:
+    _assert_team_profiles(
+        {
+            "fra-lens",
+            "fra-lille",
+            "fra-lorient",
+            "fra-lyon",
+            "fra-marseille",
+            "fra-nice",
+        }
+    )
