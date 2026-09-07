@@ -38,6 +38,28 @@ LEAGUE_KEYS = {
     "promoted_context_2026_27",
 }
 
+TEAM_KEYS = {
+    "strength_baseline_2026_27",
+    "coach_system_2026_27",
+    "squad_spine_2026_27",
+    "attack_profile_2026_27",
+    "defence_profile_2026_27",
+    "home_away_profile_2025_26",
+    "summer_window_2026",
+    "availability_2026_09_07",
+    "cohesion_2026_09_07",
+    "starting_xi_continuity_2026_09_07",
+    "watchlist_2026_09_07",
+}
+
+DYNAMIC_TEAM_KEYS = {
+    "summer_window_2026",
+    "availability_2026_09_07",
+    "cohesion_2026_09_07",
+    "starting_xi_continuity_2026_09_07",
+    "watchlist_2026_09_07",
+}
+
 ENTITY_ALIASES = {
     "fra-auxerre": {"欧塞尔", "Auxerre", "AJ Auxerre"},
     "fra-monaco": {"摩纳哥", "Monaco", "AS Monaco"},
@@ -130,4 +152,39 @@ def test_ligue1_membership_is_exact_and_aliases_are_unambiguous() -> None:
     )
     assert "fra-ligue1" not in next(
         team.competition_ids for team in teams if team.team_id == "fra-metz"
+    )
+
+
+def _assert_team_profiles(team_ids: set[str]) -> None:
+    teams, _ = load_seed_entities()
+    by_id = {team.team_id: team for team in teams}
+    for team_id in team_ids:
+        notes = _note_map(by_id[team_id])
+        assert TEAM_KEYS <= notes.keys(), team_id
+        assert all(len(notes[key]) == 1 for key in TEAM_KEYS), team_id
+        for key in TEAM_KEYS:
+            note = notes[key][0]
+            assert note["note"].strip(), (team_id, key)
+            evidence = note["evidence"].strip()
+            assert evidence, (team_id, key)
+            assert "综合判断" not in evidence, (team_id, key)
+            assert "https://" in evidence or "docs/research/" in evidence, (
+                team_id,
+                key,
+            )
+            date.fromisoformat(note["at"])
+        for key in DYNAMIC_TEAM_KEYS:
+            assert notes[key][0]["at"] == "2026-09-07", (team_id, key)
+
+
+def test_ligue1_profiles_auxerre_through_le_mans() -> None:
+    _assert_team_profiles(
+        {
+            "fra-auxerre",
+            "fra-monaco",
+            "fra-angers",
+            "fra-brest",
+            "fra-le-havre",
+            "fra-le-mans",
+        }
     )

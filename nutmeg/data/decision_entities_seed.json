@@ -13271,7 +13271,74 @@
    "name_en": "Auxerre",
    "aliases": ["欧塞尔", "Auxerre", "AJ Auxerre"],
    "competition_ids": ["fra-ligue1"],
-   "profile_notes": []
+   "profile_notes": [
+    {
+     "key": "strength_baseline_2026_27",
+     "note": "2025-26 Ligue 1第15，34分，8胜10平16负，34进球44失球，净胜-10；前三轮结果不改写这条完整赛季底座。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "coach_system_2026_27",
+     "note": "Will Still于2026-06-12获官方任命；前三轮阵型依次为4-3-3、4-3-3、4-2-3-1，只记录已观测形态。",
+     "evidence": "https://www.aja.fr/will-still-nouvel-entraineur-de-laj-auxerre/",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "squad_spine_2026_27",
+     "note": "前三轮重复首发中轴包括Mamadou Diop、Clément Akpa、Lamine Sy、Arthur Piedfort、Kévin Danois、Naouirou Ahamada与Danny Namaso。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-auxerre",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "attack_profile_2026_27",
+     "note": "上季34球，本季前三轮4球；Danny Namaso三场均首发，Remy Labeau Lascary两次首发，仅作为当前进攻人员通道事实。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2026",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "defence_profile_2026_27",
+     "note": "上季失44球，本季前三轮失11球；Mamadou Diop、Clément Akpa、Lamine Sy均3/3首发，Christ Makosso为2/3，不解释失球原因。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876472",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "home_away_profile_2025_26",
+     "note": "2025-26 Ligue 1主场6-4-7、18-17，客场2-6-9、16-27，主客各n=17。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/172/schedule?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "summer_window_2026",
+     "note": "官方确认Will Still接任；ESPN跨季名单代理为上季32人、本季36人、保留21人。名单差分可能含租借、青训上调或provider修订，不等于完整转会表。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/172/roster?season=2026 ; https://www.aja.fr/will-still-nouvel-entraineur-de-laj-auxerre/",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "availability_2026_09_07",
+     "note": "9月4日最新正式XI为Diop；Legros、Makosso、Akpa、Sy；Ahamada、Piedfort、Danois；Archer、Labeau Lascary、Namaso。只证明当场可出场，其余状态未完整取得。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876472",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "cohesion_2026_09_07",
+     "note": "跨季名单代理保留21/32；相邻正式首发重叠为9/11、9/11。两类口径分开，不能由重叠值自动推出强弱。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/172/roster?season=2025 ; docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-auxerre",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "starting_xi_continuity_2026_09_07",
+     "note": "前三轮阵型4-3-3/4-3-3/4-2-3-1；相邻首发重叠9/11、9/11。至少2/3首发者共12人，完整实名集合留在研究档案。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-auxerre ; https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20260801-20260907&limit=100",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "watchlist_2026_09_07",
+     "note": "下一场正式XI、Will Still首次稳定阵型变化、实名伤停或停赛官宣、ESPN与俱乐部名单冲突时刷新；具体比赛窗口重新采集。",
+     "evidence": "https://www.aja.fr/equipe-pro/effectif-pro/",
+     "at": "2026-09-07"
+    }
+   ]
   },
   {
    "team_id": "fra-monaco",
@@ -13279,7 +13346,74 @@
    "name_en": "AS Monaco",
    "aliases": ["摩纳哥", "Monaco", "AS Monaco"],
    "competition_ids": ["fra-ligue1"],
-   "profile_notes": []
+   "profile_notes": [
+    {
+     "key": "strength_baseline_2026_27",
+     "note": "2025-26 Ligue 1第7，54分，16胜6平12负，60进球54失球，净胜+6。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "coach_system_2026_27",
+     "note": "Filipe Luís于2026-07-06获官方任命，合同至2028-06；前三轮均使用4-2-3-1。",
+     "evidence": "https://www.asmonaco.com/en/news/press-release-filipe-luis-new-head-coach-of-as-monaco",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "squad_spine_2026_27",
+     "note": "前三轮首发11人完全相同：Lukas Hradecky、Eric Dier、Sadibou Sané、Názinho、Vanderson、Aleksandr Golovin、Denis Zakaria、Lamine Camara、Paris Brunner、Stanis Idumbo、Mamadou Coulibaly。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-monaco",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "attack_profile_2026_27",
+     "note": "上季60球，本季前三轮5球；Golovin、Brunner、Idumbo与Coulibaly均3/3首发，只保存人员及产量事实。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2026",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "defence_profile_2026_27",
+     "note": "上季失54球，本季前三轮失1球；Hradecky、Dier、Sané、Názinho、Vanderson三轮均首发，不把三场失球外推。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876469",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "home_away_profile_2025_26",
+     "note": "2025-26 Ligue 1主场10-2-5、33-23，客场6-4-7、27-31，主客各n=17。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/174/schedule?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "summer_window_2026",
+     "note": "官方确认Filipe Luís接任；ESPN名单代理由上季34人变为本季31人，保留22人。新增和未见姓名只用于官宣复核，不等同完整转会清单。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/174/roster?season=2026 ; https://www.asmonaco.com/en/news/press-release-filipe-luis-new-head-coach-of-as-monaco",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "availability_2026_09_07",
+     "note": "9月4日最新正式XI为Hradecky；Dier、Sané、Názinho、Vanderson；Golovin、Zakaria、Camara；Brunner、Idumbo、Coulibaly。只证明该场可出场，未覆盖其余伤停。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876469",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "cohesion_2026_09_07",
+     "note": "跨季名单代理保留22/34；前三轮相邻首发重叠均为11/11，当前已赛样本人员完全连续。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/174/roster?season=2025 ; docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-monaco",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "starting_xi_continuity_2026_09_07",
+     "note": "前三轮阵型均为4-2-3-1；相邻首发重叠11/11、11/11，11名球员均至少2/3首发。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-monaco ; https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20260801-20260907&limit=100",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "watchlist_2026_09_07",
+     "note": "下一场正式XI、首次非4-2-3-1、实名缺阵、主帅职责变化官宣时刷新；11/11只代表已赛三轮。",
+     "evidence": "https://www.asmonaco.com/en/pro-team/",
+     "at": "2026-09-07"
+    }
+   ]
   },
   {
    "team_id": "fra-angers",
@@ -13287,7 +13421,74 @@
    "name_en": "Angers",
    "aliases": ["昂热", "Angers", "Angers SCO"],
    "competition_ids": ["fra-ligue1"],
-   "profile_notes": []
+   "profile_notes": [
+    {
+     "key": "strength_baseline_2026_27",
+     "note": "2025-26 Ligue 1第13，36分，9胜9平16负，29进球48失球，净胜-19。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "coach_system_2026_27",
+     "note": "Stéphane Gilli于2026-06-09获官方任命，合同至2028；前三轮均使用4-2-3-1。",
+     "evidence": "https://angers-sco.fr/stephane-gilli-nomme-entraineur-dangers-sco/",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "squad_spine_2026_27",
+     "note": "前三轮重复首发骨架包括Anthony Lopes、Jordan Lefort、Ousmane Camara、Branco van den Boomen、Yassin Belkhdim、Amine El Ouazzani、Anthony Bermont与Jim Allevinah。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-angers",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "attack_profile_2026_27",
+     "note": "上季29球，本季前三轮4球；El Ouazzani、Bermont、Allevinah均3/3首发，仅记录当前进攻人员事实。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2026",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "defence_profile_2026_27",
+     "note": "上季失48球，本季前三轮失5球；Lopes、Lefort、Ousmane Camara均3/3首发，Arcus与Joseph Kalulu Kyatengwa为2/3。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876475",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "home_away_profile_2025_26",
+     "note": "2025-26 Ligue 1主场6-5-6、18-20，客场3-4-10、11-28，主客各n=17。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/7868/schedule?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "summer_window_2026",
+     "note": "官方确认Gilli接替Dujeux；ESPN名单代理为上季31人、本季26人、保留18人。名单差分不是完整转会官宣表。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/7868/roster?season=2026 ; https://angers-sco.fr/stephane-gilli-nomme-entraineur-dangers-sco/",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "availability_2026_09_07",
+     "note": "9月6日最新正式XI为Lopes；Lefort、Ousmane Camara、Kalulu Kyatengwa、Arcus；Sbaï、van den Boomen、Belkhdim；El Ouazzani、Bermont、Allevinah。其余状态须重采。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876475",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "cohesion_2026_09_07",
+     "note": "跨季名单代理保留18/31；相邻正式首发重叠由9/11升至11/11，只描述人员稳定度。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/7868/roster?season=2025 ; docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-angers",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "starting_xi_continuity_2026_09_07",
+     "note": "前三轮阵型均为4-2-3-1；相邻首发重叠9/11、11/11。至少2/3首发者共11人，完整实名集合留在研究档案。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-angers ; https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20260801-20260907&limit=100",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "watchlist_2026_09_07",
+     "note": "下一场正式XI、Gilli首次换阵、实名伤停或停赛、窗后名单修订时刷新；具体比赛窗口重新采集。",
+     "evidence": "https://angers-sco.fr/equipe-pro/effectif/",
+     "at": "2026-09-07"
+    }
+   ]
   },
   {
    "team_id": "fra-brest",
@@ -13295,7 +13496,74 @@
    "name_en": "Brest",
    "aliases": ["布雷斯特", "布雷斯特29", "Brest", "Stade Brestois 29"],
    "competition_ids": ["fra-ligue1"],
-   "profile_notes": []
+   "profile_notes": [
+    {
+     "key": "strength_baseline_2026_27",
+     "note": "2025-26 Ligue 1第12，39分，10胜9平15负，43进球55失球，净胜-12。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "coach_system_2026_27",
+     "note": "Julien Lachuer于2026-06-27获官方任命，合同两季；前三轮均使用4-2-3-1。",
+     "evidence": "https://www.sb29.bzh/27-06-26-julien-lachuer-dans-la-continuite-d-eric-roy.php",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "squad_spine_2026_27",
+     "note": "Selvik、Locko、Lala、Le Guen、Chotard、Doumbia、Ajorque与Mboup均3/3首发，是当前可确认骨架。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-brest",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "attack_profile_2026_27",
+     "note": "上季43球，本季前三轮6球；Ajorque与Mboup均3/3首发，Romain Del Castillo为2/3，不从短样本推断稳定产出率。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2026 ; docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-brest",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "defence_profile_2026_27",
+     "note": "上季失55球，本季前三轮失5球；Selvik、Locko、Lala、Le Guen均3/3首发，Gautier Lloris为2/3。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876474",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "home_away_profile_2025_26",
+     "note": "2025-26 Ligue 1主场7-5-5、28-23，客场3-4-10、15-32，主客各n=17。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/6997/schedule?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "summer_window_2026",
+     "note": "官方确认Lachuer接任；ESPN名单代理为上季27人、本季26人、保留14人。当前roster未列Romain Del Castillo，但比赛summary证明其2/3首发，属于provider冲突，须按俱乐部官宣复核。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/6997/roster?season=2026 ; https://www.sb29.bzh/27-06-26-julien-lachuer-dans-la-continuite-d-eric-roy.php ; docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-brest",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "availability_2026_09_07",
+     "note": "9月5日最新正式XI为Selvik；Lloris、Le Guen、Locko、Lala；Doumbia、Magnetti、Chotard；Ajorque、Mboup、Mama Baldé。未取得完整伤停表。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876474",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "cohesion_2026_09_07",
+     "note": "跨季名单代理保留14/27；相邻正式首发均重叠9/11。名单冲突存在，因此代理只决定复核优先级。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/6997/roster?season=2025 ; docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-brest",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "starting_xi_continuity_2026_09_07",
+     "note": "前三轮阵型均为4-2-3-1；相邻首发重叠9/11、9/11。至少2/3首发者共10人，完整实名集合留在研究档案。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-brest ; https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20260801-20260907&limit=100",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "watchlist_2026_09_07",
+     "note": "下一场正式XI、Lachuer首次阵型变化、实名伤停或停赛、名单差分和Del Castillo冲突得到官方解释时刷新。",
+     "evidence": "https://www.sb29.bzh/effectif.php",
+     "at": "2026-09-07"
+    }
+   ]
   },
   {
    "team_id": "fra-le-havre",
@@ -13303,7 +13571,74 @@
    "name_en": "Le Havre AC",
    "aliases": ["勒阿弗尔", "阿弗尔", "Le Havre", "Le Havre AC"],
    "competition_ids": ["fra-ligue1"],
-   "profile_notes": []
+   "profile_notes": [
+    {
+     "key": "strength_baseline_2026_27",
+     "note": "2025-26 Ligue 1第14，35分，7胜14平13负，32进球44失球，净胜-12。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "coach_system_2026_27",
+     "note": "俱乐部2026-09-05赛后稿确认Didier Digard为在任主帅；前三轮均使用3-4-2-1。",
+     "evidence": "https://hac.football/fr/posts/apres-hac-stade-brestois-29-les-reactions",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "squad_spine_2026_27",
+     "note": "Mpasi、Mwanga、Seko、Richardson、Ebonog、Pembélé、Samatta与Ndiaye均3/3首发，构成当前可确认骨架。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-le-havre",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "attack_profile_2026_27",
+     "note": "上季32球，本季前三轮2球；Samatta与Ndiaye三轮首发，最新XI加入Maja，只保存人员及产量事实。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2026",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "defence_profile_2026_27",
+     "note": "上季失44球，本季前三轮失4球；Mpasi、Mwanga、Seko三轮首发，Touba为2/3。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876474",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "home_away_profile_2025_26",
+     "note": "2025-26 Ligue 1主场5-8-4、20-18，客场2-6-9、12-26，主客各n=17。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/3236/schedule?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "summer_window_2026",
+     "note": "ESPN名单代理为上季35人、本季28人、保留14人；可见新增与未见姓名只用于官宣复核，未取得的逐笔清单不能解释为没有其他变动。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/3236/roster?season=2026",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "availability_2026_09_07",
+     "note": "9月5日最新正式XI为Mpasi；Mwanga、Touba、Seko；Richardson、Ebonog、Pembélé、Jelert；Maja、Samatta、Ndiaye。仅证明该场出场者。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876474",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "cohesion_2026_09_07",
+     "note": "跨季名单代理保留14/35；相邻正式首发重叠由8/11升至9/11，只用于决定后续复核优先级。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/3236/roster?season=2025 ; docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-le-havre",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "starting_xi_continuity_2026_09_07",
+     "note": "前三轮阵型均为3-4-2-1；相邻首发重叠8/11、9/11。至少2/3首发者共9人，完整实名集合留在研究档案。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-le-havre ; https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20260801-20260907&limit=100",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "watchlist_2026_09_07",
+     "note": "下一场正式XI、首个非3-4-2-1、官方实名缺阵或复出、低覆盖名单差分得到官宣解释时刷新。",
+     "evidence": "https://hac.football/fr/equipe-pro/effectif",
+     "at": "2026-09-07"
+    }
+   ]
   },
   {
    "team_id": "fra-le-mans",
@@ -13311,7 +13646,74 @@
    "name_en": "Le Mans",
    "aliases": ["勒芒", "Le Mans", "Le Mans FC"],
    "competition_ids": ["fra-ligue1"],
-   "profile_notes": []
+   "profile_notes": [
+    {
+     "key": "strength_baseline_2026_27",
+     "note": "2025-26 Ligue 2第2，62分，16胜14平4负，50进球31失球，净胜+19；这是升级前跨级底座，不能与法甲样本静默等价。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.2/standings?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "coach_system_2026_27",
+     "note": "俱乐部2026-09-05官方赛报确认Patrick Videira为在任主帅；前三轮阵型依次为3-5-2、3-1-4-2、3-1-4-2。",
+     "evidence": "https://www.lemansfc.fr/index.php?section=actualites-contenu&actu=4148",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "squad_spine_2026_27",
+     "note": "Bourabaa、Lauray、Guèye、Mafouta与Boissé均3/3首发；Voyer、Calodat、Rayan Bamba等至少2/3。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-le-mans",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "attack_profile_2026_27",
+     "note": "上季Ligue 2共50球，本季法甲前三轮5球；Guèye与Mafouta三轮均首发，不把跨级产量直接等同法甲预期。",
+     "evidence": "https://site.api.espn.com/apis/v2/sports/soccer/fra.1/standings?season=2026 ; https://site.api.espn.com/apis/v2/sports/soccer/fra.2/standings?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "defence_profile_2026_27",
+     "note": "上季Ligue 2失31球，本季法甲前三轮失6球；Boissé三轮首发，Voyer为2/3，防线继续按正式XI更新。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876470",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "home_away_profile_2025_26",
+     "note": "2025-26 Ligue 2主场9-6-2、20-8，客场7-8-2、30-23，主客各n=17；明确保留原级别标签。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.2/teams/2697/schedule?season=2025",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "summer_window_2026",
+     "note": "升入法甲是首要结构变化；ESPN的fra.1上季roster返回0人，本季可见29人，无法形成合法跨季连续率，也不能把29人全部标成引援。逐笔官宣仍待补录。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams/2697/roster?season=2026",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "availability_2026_09_07",
+     "note": "9月5日最新正式XI为ESPN所写Ewan Hatfout；Torrente、Voyer、Boissé；Lauray、Vercruysse、Bourabaa、Calodat、Bamba；Guèye、Mafouta。俱乐部写作Erwan Hatfout，拼写冲突待核。",
+     "evidence": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876470 ; https://www.lemansfc.fr/index.php?section=actualites-contenu&actu=4148",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "cohesion_2026_09_07",
+     "note": "跨季名单代理不可用；相邻正式首发重叠为8/11、7/11，是当前唯一同口径连续性。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-le-mans ; https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/summary?event=401876478",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "starting_xi_continuity_2026_09_07",
+     "note": "前三轮阵型3-5-2/3-1-4-2/3-1-4-2；相邻首发重叠8/11、7/11。至少2/3首发者共11人，完整实名集合留在研究档案。",
+     "evidence": "docs/research/2026-09-07-ligue-1-ontology-intelligence.md#fra-le-mans ; https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20260801-20260907&limit=100",
+     "at": "2026-09-07"
+    },
+    {
+     "key": "watchlist_2026_09_07",
+     "note": "下一场正式XI、Ewan/Erwan门将拼写得到官方统一、阵型再次变化、或实名伤停停赛出现时刷新。",
+     "evidence": "https://www.lemansfc.fr/",
+     "at": "2026-09-07"
+    }
+   ]
   },
   {
    "team_id": "fra-lens",
