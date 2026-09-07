@@ -1,6 +1,6 @@
 # Nutmeg Research Knowledge Index
 
-更新时间：2026-08-21（Asia/Shanghai）
+更新时间：2026-09-07（Asia/Shanghai）
 
 ## Usage Contract
 
@@ -34,6 +34,7 @@
 |---|---|---|---|---|---|
 | 2026-08-20 | 西甲、法乙、荷乙 League + Team 本体 | `active` | [西甲 / 法乙 / 荷乙本体备料](2026-08-20-la-liga-ligue-2-eerste-divisie-ontology-intelligence.md) | 统一维度比较、实体 ID、名单连续率、近期比赛入口 | 转会窗关闭、正式首发、新的实名伤停或已核实纠错 |
 | 2026-08-20 | 意甲、德甲、德乙 League + 56 支 Team 本体 | `active` | [意甲 / 德甲 / 德乙本体备料](2026-08-20-serie-a-bundesliga-bundesliga2-ontology-intelligence.md) | 联赛基线、11 维球队画像、磨合和近期准备队列 | 转会窗关闭、意甲/德甲首轮首发、德乙滚动首发、新的实名伤停或已核实纠错 |
+| 2026-09-07 | 2026-27 法甲 League + 官方 18 支 Team 本体 | `active` | [法甲联赛与球队本体证据](2026-09-07-ligue-1-ontology-intelligence.md) | 完整赛季基线、前三轮正式首发连续性、主帅及转会核验边界 | 每个比赛窗口重采实名伤停与正式首发；转会官宣、换帅、阵型或实体纠错时刷新 |
 
 这些档案负责解释结构和证据边界；结构化画像真身仍在 live decision store 与 `nutmeg/data/decision_entities_seed.json`。
 
