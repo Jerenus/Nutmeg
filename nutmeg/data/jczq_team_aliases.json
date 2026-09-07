@@ -1,5 +1,5 @@
 {
-  "_comment": "中国体彩球队中文名 → 模型侧英文队名。键为体彩 homeTeamAbbName/awayTeamAbbName（含体彩简称变体，如『布伦特』『西汉姆联』『巴黎圣曼』）。匹配按归一化（去空格/大小写）。英文值取 soccerdata(understat) 当前赛季队名 —— 模型侧 build_model_identity → FixtureSnapshotService → soccerdata 按此名解析球队趋势；若 understat 名与 API-Football 名不同，以 understat 名为准（经 config/teams.yaml 透传后落在 understat 名上）。冲突引擎覆盖联赛（英超/西甲/意甲/法甲/德甲）须做到 2025-26 赛季全队覆盖。未收录的球队对齐时该场无信号并记录日志，绝不猜测。",
+  "_comment": "中国体彩球队中文名 → 模型侧英文队名。键为体彩 homeTeamAbbName/awayTeamAbbName（含体彩简称变体，如『布伦特』『西汉姆联』『巴黎圣曼』）。匹配按归一化（去空格/大小写）。英文值取 soccerdata(understat) 当前赛季队名 —— 模型侧 build_model_identity → FixtureSnapshotService → soccerdata 按此名解析球队趋势；若 understat 名与 API-Football 名不同，以 understat 名为准（经 config/teams.yaml 透传后落在 understat 名上）。冲突引擎覆盖联赛（英超/西甲/意甲/法甲/德甲）须做到 2026-27 当前赛季全队覆盖。未收录球队在模型身份构建时无信号并记录日志，绝不猜测。",
   "英超": {
     "曼联": "Manchester United",
     "纽卡斯尔": "Newcastle United",

@@ -7,6 +7,7 @@ from nutmeg.decision.entities import (
     load_team_alias_table,
     resolve_team,
 )
+from nutmeg.decision.identity import norm_team
 
 LIGUE1_TEAMS = {
     "fra-auxerre": ("欧塞尔", "Auxerre"),
@@ -130,9 +131,11 @@ def test_ligue1_league_profile_is_current_and_evidenced() -> None:
 
 def test_ligue1_membership_is_exact_and_aliases_are_unambiguous() -> None:
     teams, _ = load_seed_entities()
-    members = {
-        team.team_id: team for team in teams if "fra-ligue1" in team.competition_ids
-    }
+    member_rows = [
+        team for team in teams if "fra-ligue1" in team.competition_ids
+    ]
+    assert len(member_rows) == 18
+    members = {team.team_id: team for team in member_rows}
 
     assert set(members) == set(LIGUE1_TEAMS)
     assert len({team.name_en.casefold() for team in members.values()}) == 18
@@ -153,6 +156,23 @@ def test_ligue1_membership_is_exact_and_aliases_are_unambiguous() -> None:
     assert "fra-ligue1" not in next(
         team.competition_ids for team in teams if team.team_id == "fra-metz"
     )
+
+
+def test_seed_team_aliases_are_globally_unambiguous() -> None:
+    teams, _ = load_seed_entities()
+    owners: dict[str, set[str]] = {}
+    for team in teams:
+        for alias in (team.name_zh, team.name_en, *team.aliases):
+            normalized = norm_team(alias)
+            if normalized:
+                owners.setdefault(normalized, set()).add(team.team_id)
+
+    conflicts = {
+        alias: sorted(team_ids)
+        for alias, team_ids in owners.items()
+        if len(team_ids) > 1
+    }
+    assert conflicts == {}
 
 
 def _assert_team_profiles(team_ids: set[str]) -> None:

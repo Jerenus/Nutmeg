@@ -1,5 +1,6 @@
 # tests/decision/test_sense.py
 import json
+from datetime import datetime
 from pathlib import Path
 
 from nutmeg.decision.ontology import MarketSnapshot, Match
@@ -12,6 +13,55 @@ _BOARD = {"matchInfoList": [{"businessDate": "2026-07-08", "subMatchList": [{
     "had": {"h": "2.03", "d": "3.30", "a": "3.55"},
     "hhad": {"h": "1.74", "d": "3.55", "a": "4.20", "goalLineValue": "-1.00"},
     "ttg": {}, "crs": {}}]}]}
+
+_COMPLETE_SPORTTERY_ROW_KEYS = {
+    "awayRank",
+    "awayTeamAbbEnName",
+    "awayTeamAbbName",
+    "awayTeamAllName",
+    "awayTeamCode",
+    "awayTeamId",
+    "backColor",
+    "baseAwayTeamId",
+    "baseHomeTeamId",
+    "bettingAllUp",
+    "bettingSingle",
+    "businessDate",
+    "crs",
+    "groupName",
+    "had",
+    "hafu",
+    "hhad",
+    "homeRank",
+    "homeTeamAbbEnName",
+    "homeTeamAbbName",
+    "homeTeamAllName",
+    "homeTeamCode",
+    "homeTeamId",
+    "isHide",
+    "isHot",
+    "leagueAbbName",
+    "leagueAllName",
+    "leagueCode",
+    "leagueId",
+    "lineNum",
+    "matchDate",
+    "matchId",
+    "matchName",
+    "matchNum",
+    "matchNumDate",
+    "matchNumStr",
+    "matchStatus",
+    "matchTime",
+    "matchWeek",
+    "oddsList",
+    "poolList",
+    "remark",
+    "sellStatus",
+    "taxDateNo",
+    "ttg",
+    "vote",
+}
 
 
 def test_sense_persists_match_and_snapshot(tmp_path):
@@ -87,11 +137,61 @@ def test_match_for_snapshot_fills_competition_and_resolved_ids():
     assert m.competition_id is None                  # 世界杯无联赛实体:未命中→None+log
 
 
+def test_ligue1_jczq_fixtures_preserve_source_rows_and_capture_order() -> None:
+    fixture_dir = Path(__file__).parents[1] / "fixtures/ligue1"
+    cases = {
+        "jczq-2026-09-06-sporttery.json": (
+            ".nutmeg-data/jczq/daily/2026-09-06/sporttery_markets.json",
+            "2026-09-06T17:13:55+08:00",
+            ["周日011", "周日022"],
+        ),
+        "jczq-2026-08-22-sporttery.json": (
+            ".nutmeg-data/jczq/daily/2026-08-22/sporttery_markets.json",
+            "2026-08-22T17:09:52+08:00",
+            ["周六025"],
+        ),
+    }
+
+    for filename, (source_path, captured_at, expected_rows) in cases.items():
+        payload = json.loads((fixture_dir / filename).read_text(encoding="utf-8"))
+        assert payload["_fixture_source"] == {
+            "path": source_path,
+            "captured_at": captured_at,
+            "rows": expected_rows,
+        }
+        rows = [
+            row
+            for day in payload["matchInfoList"]
+            for row in day["subMatchList"]
+        ]
+        assert [row["matchNumStr"] for row in rows] == expected_rows
+        captured = datetime.fromisoformat(captured_at)
+        for row in rows:
+            assert set(row) == _COMPLETE_SPORTTERY_ROW_KEYS
+            updates = [
+                datetime.fromisoformat(
+                    f"{market['updateDate']}T{market['updateTime']}+08:00"
+                )
+                for market in [
+                    row["crs"],
+                    row["had"],
+                    row["hafu"],
+                    row["hhad"],
+                    row["ttg"],
+                    *row["oddsList"],
+                ]
+                if market.get("updateDate") and market.get("updateTime")
+            ]
+            assert updates
+            assert max(updates) <= captured
+
+
 def test_ligue1_jczq_20260906_replay_resolves_troyes_and_paris_fc(tmp_path):
     source = (
         Path(__file__).parents[1]
         / "fixtures/ligue1/jczq-2026-09-06-sporttery.json"
     )
+    fixture_payload = json.loads(source.read_text(encoding="utf-8"))
     daily = tmp_path / "daily" / "2026-09-06"
     daily.mkdir(parents=True)
     (daily / "sporttery_markets.json").write_bytes(source.read_bytes())
@@ -101,7 +201,7 @@ def test_ligue1_jczq_20260906_replay_resolves_troyes_and_paris_fc(tmp_path):
         sense_day(
             "2026-09-06",
             output_dir=tmp_path,
-            taken_at="2026-09-06T12:00:00+08:00",
+            taken_at=fixture_payload["_fixture_source"]["captured_at"],
             store=store,
         )
         == 2
@@ -125,6 +225,7 @@ def test_ligue1_jczq_20260822_replay_resolves_lorient(tmp_path):
         Path(__file__).parents[1]
         / "fixtures/ligue1/jczq-2026-08-22-sporttery.json"
     )
+    fixture_payload = json.loads(source.read_text(encoding="utf-8"))
     daily = tmp_path / "daily" / "2026-08-22"
     daily.mkdir(parents=True)
     (daily / "sporttery_markets.json").write_bytes(source.read_bytes())
@@ -134,7 +235,7 @@ def test_ligue1_jczq_20260822_replay_resolves_lorient(tmp_path):
         sense_day(
             "2026-08-22",
             output_dir=tmp_path,
-            taken_at="2026-08-22T12:00:00+08:00",
+            taken_at=fixture_payload["_fixture_source"]["captured_at"],
             store=store,
         )
         == 1

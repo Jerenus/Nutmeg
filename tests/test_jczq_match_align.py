@@ -8,6 +8,7 @@ from nutmeg.domain.fixtures import Fixture, FixtureStatus
 from nutmeg.domain.jczq_daily import JczqDailyMatch
 from nutmeg.services.jczq_match_align import (
     MatchAligner,
+    load_alignment_team_aliases,
     load_league_aliases,
     load_team_aliases,
 )
@@ -140,6 +141,34 @@ def test_conflict_engine_leagues_cover_current_season_teams() -> None:
         assert len(distinct_english) == expected, (
             f"{league}: {len(distinct_english)} distinct teams, expected {expected}"
         )
+
+
+def test_alignment_aliases_cover_every_model_side_board_name() -> None:
+    nested = load_team_aliases()
+    flat = load_alignment_team_aliases()
+    nested_board_names = {
+        board_name
+        for league_aliases in nested.values()
+        for board_name in league_aliases
+    }
+    assert nested_board_names <= flat.keys()
+
+    same_provider_team = {
+        "纽卡素": "纽卡斯尔",
+        "纽卡斯尔联": "纽卡斯尔",
+        "托特纳姆热刺": "热刺",
+        "弗莱堡": "弗赖堡",
+        "不来梅": "云达不来梅",
+        "莱比锡红牛": "莱比锡",
+        "莱红牛": "莱比锡",
+        "瓦伦西亚": "巴伦西亚",
+        "皇家贝蒂斯": "贝蒂斯",
+        "皇家奥维耶多": "奥维耶多",
+        "米兰": "AC米兰",
+        "布雷斯特29": "布雷斯特",
+    }
+    for variant, canonical in same_provider_team.items():
+        assert flat[variant] == flat[canonical], (variant, canonical)
 
 
 class _FakeFixtureProvider:
