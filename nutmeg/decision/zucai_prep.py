@@ -541,7 +541,8 @@ def run_zucai_prep(
     if live_fetch:
         from nutmeg.decision.zucai_insale import fetch_and_write
         try:
-            written = fetch_and_write(Path(zucai_dir), slot=slot, today=today)
+            written = fetch_and_write(Path(zucai_dir), slot=slot, today=today,
+                                      issue=issue)
             if written["issue"] != issue:
                 raise ValueError(f"在售期已切换:期望 {issue},实抓 {written['issue']}")
         except Exception as exc:      # noqa: BLE001 — 抓取失败要说话,不要静默
