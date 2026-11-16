@@ -54,6 +54,16 @@ class ActionRepository:
     def __init__(self, connection: Connection) -> None:
         self._connection = connection
 
+    def request_payload(self, action_id: str) -> dict | None:
+        """The payload an Action was submitted with (`actions.payload_json`); unknown → None.
+
+        Read-only; the agent event bridge uses it to thread outbox rows to business objects.
+        """
+        row = self._connection.execute(
+            select(schema.actions.c.payload_json).where(schema.actions.c.action_id == action_id)
+        ).first()
+        return None if row is None else json.loads(row[0] or "{}")
+
     def release_failed_idempotency_key(self, key: str, action_id: str) -> None:
         """Free a FAILED attempt's key so an identical retry can execute.
 
