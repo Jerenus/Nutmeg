@@ -473,6 +473,7 @@ stateDiagram-v2
 - 登记原件 `experiments/registry/<ID>.json`（claim / mechanism / window / falsifier / stop_rule / duties），登记后冻结；改冻结字段只能另立新实验。
 - **判决只许系统，部署只许人**。退役（2026-10-02 起）同时把该实验的义务置为 retired，排程、到期、巡检都不再列它。
 - 「前瞻」的唯一证明：产物时刻早于开球（研究文件 `captured_at`、观察仪产物 mtime）；依赖判断的结账适配器只收 `provably_prospective is True` 的行。
+- **序贯三看与默认到期（2026-11-16，Jun 授权推进修正案 P-f01e77cd）**：看点＝n_min 的 1/3、2/3、全量；第 k 看只认首次 n_cum 达到该看点的那份 grade（任何时候调用结果相同，没有可选停止）。中间看按主张方向的 z（估计−阈值，除以 CI 宽度/3.92）≥ 3.471 / 2.454 → 提前成立，z ≤ −1 → 提前止损（判 falsified），快照记 `sequential`；终看沿用下面 v2 的 CI 规则。登记原件 `falsifier.looks: 1` 退回单次结账。没写 `date_to` 的登记按登记日 + 182 天到期。决策道（出口有 `rule:` / `rubric_cap:` / `retire_rule:`）的新判断类登记另要第二证据：要研究的因子写入 `falsifier.final_z`=2.454（终看 z 不到只判 inconclusive），只用价格的因子外部证据必须来自预筛试验账（`apply_lane_rules`，2026-11-17 起登记的才适用）。实现 `ontology/actions/rsi_actions.py::_interim_look`。
 - **判决协议 v2（2026-10-19，Jun 裁「冻结原文为准」）**：`Falsifier` 按登记的 `bound` 判；「累计 n 场结账」＝在**首次 n ≥ n_min 的结算 grade 上只判一次**（之前每天重判＝可选停止，F14 第 5 次才翻 survived）；登记带 `date_to` 的截止仍未够数记 expired；CR2 按原文第二次结账。判决后只有监测实验（`rsi_loop.MONITORS`）继续每日 grade。退役可 `--keep-duties`（观察仪产物另有读者时）。CI 只取决于样本集合（排序后自助）；新登记按日聚类。
 - **出口（2026-10-19）**：登记原件可写 `exits`（`on_survived / on_falsified / on_expired` → `rubric_cap:` / `rule:` / `retire_rule:` / `packet_column:` / `display_only` / `none`）；没写出口的照样登记，记「观察型」。
 - **落位守卫**：每个登记原件必须在 结账（`GRADED_EXPERIMENTS`）/ 不结账（`UNGRADED`，写原因）/ 已关闭（`CLOSED`）三处之一（`tests/decision/test_rsi_loop.py`）；`rsi status` 对内核里落空的实验打 ⚠️。
@@ -774,3 +775,4 @@ flowchart TB
 | v1.17 | 2026-11-16 | 承重事实核验默认只核可单选档（A/B/b，`fact_check.single_candidates`；`--all` 全核）：r3 下研究事实只经六条件决定能不能单，C/D 档与双选排除面不受研究事实影响；费用约 $3.9 → $1.3/期 |
 | v1.18 | 2026-11-16 | 实验层：标准化预筛跑器 `prescreen.py` 与 `rsi prescreen fetch|run|ledger`（固定样本表、冻结切分、同概率档对照、开发段过了才揭留出段、试验账与族级 BH、产出 `external_prescreen`）；人群层规则语言 `crowd_trigger.validate` 加 `fields` 参数供其复用 |
 | v1.19 | 2026-11-16 | 出口分道落地（Jun 对话同意修正案第①条的两道）：`rsi_prereg.lane` / `registry_lane`；展示道的研究类因子免外部证据、列标签给当前监测读数（`lab.evidence_label(lane=)`）、结账后继续 grade；能回溯的因子用 `rsi register --from-trial` 从预筛试验账取外部证据；预筛字段补休息天数 / 休息差 / 大小球 / 价差 |
+| v1.20 | 2026-11-16 | RSI 序贯三看（O'Brien–Fleming 3.471 / 2.454，z≤−1 提前止损，`falsifier.looks`）、无 `date_to` 登记 182 天到期、决策道新判断类登记的第二证据（`final_z` / 试验账证据）；列标签加「提前成立 / 提前止损」。沙盒：F17 第一看提前止损。CLAUDE.md / AGENTS.md 指针同步 |
