@@ -12,7 +12,8 @@ MAX_DEPTH = 2
 HOT = 0.65
 
 
-def validate(node: dict, depth: int = 0) -> None:
+def validate(node: dict, depth: int = 0, *, fields: frozenset[str] = FIELDS) -> None:
+    """封闭字段集校验；`fields` 让预筛跑器（`prescreen.FIELDS`）复用同一套规则语言。"""
     if not isinstance(node, dict) or not node:
         raise ValueError(f"trigger 节点必须是非空对象：{node!r}")
     for key in ("all", "any"):
@@ -23,17 +24,17 @@ def validate(node: dict, depth: int = 0) -> None:
             if not isinstance(kids, list) or not kids:
                 raise ValueError(f"{key} 必须是非空列表")
             for kid in kids:
-                validate(kid, depth + 1)
+                validate(kid, depth + 1, fields=fields)
             return
     if "not" in node:
         if depth >= MAX_DEPTH:
             raise ValueError(f"trigger 嵌套超过 {MAX_DEPTH} 层")
-        validate(node["not"], depth + 1)
+        validate(node["not"], depth + 1, fields=fields)
         return
     if set(node) != {"field", "op", "v"}:
         raise ValueError(f"叶子必须恰为 field/op/v：{node!r}")
-    if node["field"] not in FIELDS:
-        raise ValueError(f"未知字段 {node['field']!r}；可用 {sorted(FIELDS)}")
+    if node["field"] not in fields:
+        raise ValueError(f"未知字段 {node['field']!r}；可用 {sorted(fields)}")
     if node["op"] not in OPS:
         raise ValueError(f"未知运算符 {node['op']!r}；可用 {sorted(OPS)}")
     if node["op"] in ("in", "not_in") and not isinstance(node["v"], list):

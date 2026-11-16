@@ -1397,6 +1397,10 @@ def amend(exp: str = _EXP, what: str = _WHAT, why: str = _WHY, rule_check: str =
 weights_app = typer.Typer(help="T13 因子权重通路：只出提案，不写权重（改权重仍只许 rsi deploy）")
 rsi_app.add_typer(weights_app, name="weights")
 
+from nutmeg.interfaces.cli.prescreen import prescreen_app  # noqa: E402
+
+rsi_app.add_typer(prescreen_app, name="prescreen")
+
 
 def _factor_registry():
     import importlib.util

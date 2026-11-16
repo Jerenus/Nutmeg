@@ -1,0 +1,262 @@
+"""标准化预筛跑器（2026-11-16，Jun：RSI 要延续、因子晋级要更快）。
+
+此前每个预筛是一份手写脚本（`experiments/prescreen/` 23 份），取价链、切分、对照、区间各写各的，
+也不进任何试验账。这里把它们收成一条命令：
+
+- **固定样本表**：`fd`＝football-data 主表 22 个联赛的市场均价收盘（`AvgC*`，2019/20 起才有；
+  不用 Pinnacle 列——站方声明 2025-07-23 起失真）；`jc`＝上赛季起的竞彩终盘
+  （`jc-history` × titan007 sharp）。
+- **冻结切分**：fd 开发 1920–2223、留出 2324–2627；jc 以 2026-02-01 为界。
+  改切分＝改本文件，要过代码审查。
+- **同概率档对照**：效应＝选中格的「命中−价格」减去同一切分、同一面、同一 5pp 价格档的平均残差。
+  比例去水把热门低估 2–4pp（证据 evidence/2026-11-16-frontier-retrofit.md 一），不对照的话
+  任何「挑热门」的因子都会把这个形状重新发现一遍。生残差照样报出来。
+- **开发段过了才揭留出段**：开发段按声明方向 z≥2 才算留出段；否则留出段不看、不进族。
+  开发段随便挖，留出段每揭一次都记账——这是让探索变快而不把留出段用脏的办法。
+- **试验账与族级校正**：每跑一次追加 `experiments/prescreen/trials.jsonl`；揭过留出段的试验
+  （同一因子取最近一次）做 Benjamini–Hochberg（q=0.10）。
+- **产出直接喂登记**：揭了留出段就给出 `external_prescreen` 块，原样贴进登记原件
+  （`rsi_prereg.require_external_first` 要的字段）。
+
+规则语言与人群层同一套（`crowd_trigger.validate/evaluate`），只是字段集不同（`FIELDS`）。
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import math
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+
+from nutmeg.data.prices import devig
+from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.crowd_source import NATIONAL, TOP5
+from nutmeg.decision.crowd_trigger import evaluate, validate
+
+FIELDS = frozenset({"face", "p_face", "p_home", "p_draw", "p_away", "fav_face", "is_fav",
+                    "league", "league_group", "move_pp", "overround"})
+CODE = {"home": "3", "draw": "1", "away": "0"}
+FD_DEV = frozenset({"1920", "2021", "2122", "2223"})
+FD_HOLDOUT = frozenset({"2324", "2425", "2526", "2627"})
+FD_DIVS = ("E0", "E1", "E2", "E3", "EC", "SC0", "SC1", "SC2", "SC3", "D1", "D2", "I1", "I2",
+           "SP1", "SP2", "F1", "F2", "N1", "B1", "P1", "T1", "G1")
+FD_TOP5 = frozenset({"E0", "D1", "I1", "SP1", "F1"})
+FD_SECOND = frozenset({"E1", "D2", "I2", "SP2", "F2"})
+FD_URL = "https://football-data.co.uk/mmz4281/{season}/{div}.csv"
+JC_HOLDOUT_FROM = "2026-02-01"
+DEV_GATE_Z = 2.0
+BIN = 0.05
+BOOTS = 2000
+Q = 0.10
+LEDGER = Path("experiments/prescreen/trials.jsonl")
+_JC_FACE = {"胜": "home", "平": "draw", "负": "away"}
+_HOLDOUT_LABEL = {"fd": "2324–2627 赛季", "jc": f"{JC_HOLDOUT_FROM} 起"}
+
+
+@dataclass(frozen=True)
+class Cell:
+    """一个 (场, 面)：簇（fd＝联赛|赛季，jc＝比赛日）、切分、面、去水价格、开没开、可触发事实。"""
+    cluster: str
+    split: str
+    face: str
+    p: float
+    hit: bool
+    facts: dict
+
+
+def _odds(row: dict, keys: tuple[str, str, str]) -> dict[str, float] | None:
+    out = {}
+    for face, key in zip(("home", "draw", "away"), keys, strict=True):
+        try:
+            value = float(row.get(key) or "")
+        except ValueError:
+            return None
+        if value <= 1.0:
+            return None
+        out[face] = value
+    return out
+
+
+def _cells(cluster: str, split: str, league: str | None, group: str | None, close: dict,
+           opening: dict | None, result: str) -> list[Cell]:
+    fair = devig(close)
+    if len(fair) != 3:
+        return []
+    before = devig(opening) if opening else {}
+    fav = max(fair, key=fair.get)
+    overround = round((sum(1 / v for v in close.values()) - 1) * 100, 2)
+    shared = {"p_home": round(100 * fair["home"], 2), "p_draw": round(100 * fair["draw"], 2),
+              "p_away": round(100 * fair["away"], 2), "fav_face": CODE[fav], "league": league,
+              "league_group": group, "overround": overround}
+    return [Cell(cluster, split, CODE[face], fair[face], result == face,
+                 {**shared, "face": CODE[face], "p_face": round(100 * fair[face], 2),
+                  "is_fav": face == fav,
+                  "move_pp": (round(100 * (fair[face] - before[face]), 2)
+                              if len(before) == 3 else None)})
+            for face in ("home", "draw", "away")]
+
+
+def fd_group(div: str) -> str:
+    return "top5" if div in FD_TOP5 else "second" if div in FD_SECOND else "other"
+
+
+def fd_cells(root: Path) -> list[Cell]:
+    """football-data 主表 → 格。只收冻结切分里的赛季、三面收盘均价齐全、赛果 H/D/A 的场。"""
+    out: list[Cell] = []
+    for path in sorted(Path(root).glob("*/*.csv")):
+        season, div = path.parent.name, path.stem
+        split = "dev" if season in FD_DEV else "holdout" if season in FD_HOLDOUT else None
+        if split is None:
+            continue
+        with open(path, encoding="utf-8-sig", errors="replace", newline="") as handle:
+            for row in csv.DictReader(handle):
+                result = {"H": "home", "D": "draw", "A": "away"}.get((row.get("FTR") or "").strip())
+                close = _odds(row, ("AvgCH", "AvgCD", "AvgCA"))
+                if result is None or close is None:
+                    continue
+                out += _cells(f"{div}|{season}", split, div, fd_group(div), close,
+                              _odds(row, ("AvgH", "AvgD", "AvgA")), result)
+    return out
+
+
+def jc_group(league: str | None) -> str | None:
+    if not league:
+        return None
+    return "national" if league in NATIONAL else "top5" if league in TOP5 else "other"
+
+
+def jc_cells(data_dir: Path) -> list[Cell]:
+    """竞彩：`jc-history` 赛果 × 当日 titan007 终盘 sharp（收盘与开盘）。上赛季的板面文件不全，
+    `league` 多为空——联赛类叶子在空值上一律不触发。"""
+    root = Path(data_dir) / "jczq"
+    history = json.loads((root / "jc-history.json").read_text(encoding="utf-8"))
+    out: list[Cell] = []
+    for day in sorted(history):
+        path = root / "daily" / day / "closing_odds.json"
+        if not path.exists():
+            continue
+        closing = json.loads(path.read_text(encoding="utf-8"))
+        split = "holdout" if day >= JC_HOLDOUT_FROM else "dev"
+        for code, match in history[day].items():
+            result = _JC_FACE.get(((match.get("sp") or {}).get("had") or {}).get("outcome"))
+            sharp = (closing.get(code) or {}).get("sharp") or {}
+            close = _odds(sharp.get("odds") or {}, ("home", "draw", "away"))
+            if result is None or close is None:
+                continue
+            opening = _odds(sharp.get("opening_odds") or {}, ("home", "draw", "away"))
+            league = match.get("league")
+            out += _cells(day, split, league, jc_group(league), close, opening, result)
+    return out
+
+
+def excess(cells: list[Cell]) -> np.ndarray:
+    """每格「命中−价格」减去同切分、同面、同 5pp 价格档的平均残差。"""
+    resid = np.array([float(c.hit) - c.p for c in cells])
+    keys = [(c.split, c.face, int(c.p / BIN)) for c in cells]
+    total: dict[tuple, float] = defaultdict(float)
+    count: dict[tuple, int] = defaultdict(int)
+    for key, r in zip(keys, resid, strict=True):
+        total[key] += r
+        count[key] += 1
+    return resid - np.array([total[k] / count[k] for k in keys])
+
+
+def _upper_tail(z: float) -> float:
+    return 0.5 * math.erfc(z / math.sqrt(2))
+
+
+def _summary(values: np.ndarray, raw: np.ndarray, clusters: list[str], sign: float,
+             seed: int) -> dict:
+    """按簇整簇自助：均值、95% 区间、z（声明方向）、单侧 p。"""
+    if len(values) == 0:
+        return {"n": 0, "excess_pp": None, "raw_pp": None, "ci": None, "z": 0.0, "p_one": 1.0}
+    groups: dict[str, list[int]] = defaultdict(list)
+    for i, cluster in enumerate(clusters):
+        groups[cluster].append(i)
+    sums = np.array([values[idx].sum() for idx in groups.values()])
+    counts = np.array([len(idx) for idx in groups.values()])
+    rng = np.random.default_rng(seed)
+    pick = rng.integers(0, len(sums), (BOOTS, len(sums)))
+    boots = sums[pick].sum(axis=1) / counts[pick].sum(axis=1)
+    mean = float(values.mean())
+    se = float(boots.std()) or float("inf")
+    z = sign * mean / se
+    lo, hi = np.percentile(boots, [2.5, 97.5])
+    return {"n": int(len(values)), "clusters": len(groups), "excess_pp": round(100 * mean, 2),
+            "raw_pp": round(100 * float(raw.mean()), 2),
+            "ci": [round(100 * float(lo), 2), round(100 * float(hi), 2)],
+            "z": round(z, 2), "p_one": round(_upper_tail(z), 5)}
+
+
+def trial_hash(table: str, factor: dict, direction: str) -> str:
+    key = json.dumps({"table": table, "factor": factor, "direction": direction},
+                     sort_keys=True, ensure_ascii=False)
+    return hashlib.sha1(key.encode()).hexdigest()[:12]
+
+
+def run(factor: dict, cells: list[Cell], *, direction: str, table: str, trial_id: str,
+        seed: int = 7) -> dict:
+    """跑一个因子。direction＝pos（声明效应为正）/ neg。开发段 z≥2 才揭留出段。"""
+    validate(factor, fields=FIELDS)
+    if direction not in ("pos", "neg"):
+        raise ValueError("direction 只许 pos / neg")
+    sign = 1.0 if direction == "pos" else -1.0
+    ex = excess(cells)
+    raw = np.array([float(c.hit) - c.p for c in cells])
+    chosen = np.array([evaluate(factor, c.facts) for c in cells], dtype=bool)
+    digest = trial_hash(table, factor, direction)
+
+    def part(split: str) -> dict:
+        mask = chosen & np.array([c.split == split for c in cells], dtype=bool)
+        idx = np.flatnonzero(mask)
+        return _summary(ex[idx], raw[idx], [cells[i].cluster for i in idx], sign, seed)
+
+    dev = part("dev")
+    revealed = dev["z"] >= DEV_GATE_Z
+    holdout = part("holdout") if revealed else None
+    out = {"id": trial_id, "table": table, "factor": factor, "direction": direction,
+           "hash": digest, "dev": dev, "revealed": revealed, "holdout": holdout,
+           "pool": {s: sum(1 for c in cells if c.split == s) // 3 for s in ("dev", "holdout")}}
+    if revealed and holdout["n"]:
+        out["external_prescreen"] = {
+            "source": f"{table} 留出段（{_HOLDOUT_LABEL[table]}），同概率档对照的超额残差",
+            "n": holdout["n"], "effect_pp": holdout["excess_pp"],
+            "ci_low_pp": holdout["ci"][0], "ci_high_pp": holdout["ci"][1],
+            "script": f"nutmeg rsi prescreen run --table {table} （试验 {digest}）"}
+    return out
+
+
+def append_trial(path: Path, result: dict) -> None:
+    row = {"at": datetime.now(BJ).isoformat(timespec="seconds"),
+           **{k: result[k] for k in ("id", "table", "factor", "direction", "hash", "dev",
+                                     "revealed", "holdout")}}
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def family(path: Path) -> dict:
+    """试验账的族：试过几个不同因子、揭过几次留出段；揭过的（同一因子取最近一次）做 BH。"""
+    path = Path(path)
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()] if path.exists() else []
+    latest: dict[str, dict] = {}
+    for row in rows:
+        latest[row["hash"]] = row
+    shown = [r for r in latest.values() if r.get("revealed") and r.get("holdout")]
+    order = sorted(range(len(shown)), key=lambda i: shown[i]["holdout"]["p_one"])
+    cut = 0
+    for rank, i in enumerate(order, 1):
+        if shown[i]["holdout"]["p_one"] <= Q * rank / len(shown):
+            cut = rank
+    passed = {order[r] for r in range(cut)}
+    return {"tries": len(latest), "revealed": len(shown), "q": Q,
+            "rows": [{"id": r["id"], "hash": r["hash"], "p_one": r["holdout"]["p_one"],
+                      "excess_pp": r["holdout"].get("excess_pp"), "bh_pass": i in passed}
+                     for i, r in enumerate(shown)]}
