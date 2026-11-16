@@ -38,6 +38,10 @@ ZUCAI = ("renjiu", "shengfucai")
 PACK_MIN_FACE = 0.25            # 包只给三面都 ≥25% 的硬币场（票形字典 2026-10-12）
 BOLD_MODAL = 0.55               # 排掉 ≥55% 模态面＝博胆（§3a 第 3 条；26137–26147 n=5 全死）
 _CN = {"home": "3", "draw": "1", "away": "0"}
+# 任九奖金模型 b≈1：市场口径下 V1 几乎不随票形变（2026-11-16 回算 1,264 次预审：0.82–0.86，
+# 从未低于 0.5/0.65），又高于全体平均返奖 0.64——会计上不可能每张票都 0.84。
+# 证据 evidence/2026-11-16-frontier-retrofit.md 8.6；只提示，否决线不动（待 Jun 签）
+RENJIU_V1_NOTE = "；任九的 V1 几乎不随票形变、又高于全体平均返奖 0.64，只能当上界读"
 
 
 def prize_medians(data_dir: Path) -> dict[str, float | None]:
@@ -291,7 +295,10 @@ def review(slip: BetSlip, diagnosis: dict, *, prize_model: dict[str, dict],
                          "text": _v1_text(ratio, detail)
                                  + "（抽水基准约 0.64–0.86），偏向大热堆叠"})
     else:
-        verdicts.append({"code": "V1", "level": "info", "text": _v1_text(ratio, detail)})
+        text = _v1_text(ratio, detail)
+        if slip.channel == "renjiu" and detail and detail.get("basis") == "model":
+            text += RENJIU_V1_NOTE
+        verdicts.append({"code": "V1", "level": "info", "text": text})
     shared = diagnosis.get("shared_naked") or []
     if shared:
         keys = "、".join(f"{r['key']}{r['face']}" for r in shared)

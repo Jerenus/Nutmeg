@@ -68,7 +68,7 @@ uv run nutmeg betslip preview --channel jczq --placed-at $D --legs-file /tmp/leg
   --combo 1 --data-dir "$SB"
 ```
 
-**看点**：V1 期望回报、V2 共享裸单否决、刹车行（本月净 vs −3,000）。preview 只读，不登记。
+**看点**：V1 期望回报、V2 共享裸单否决、刹车行（本月净 vs −8,000）。preview 只读，不登记。
 
 ## 6. 结算：内核 reconcile → calibrate → report
 

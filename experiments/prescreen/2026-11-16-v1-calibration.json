@@ -1,0 +1,224 @@
+{
+ "question": "审票 V1 对常见任九票形是否系统高估",
+ "n_issues": 125,
+ "prize_model": {
+  "a": -5.2547,
+  "b": 1.007,
+  "resid_sd": 0.6205,
+  "n": 41
+ },
+ "shapes": {
+  "九单 ¥2": {
+   "全体": {
+    "issues": 125,
+    "V1_mean": 0.827,
+    "realized_mean": 2.34,
+    "realized_ci": [
+     0.124,
+     5.412
+    ],
+    "realized_over_V1": 2.829,
+    "realized_over_V1_ci": [
+     0.15,
+     6.551
+    ],
+    "hits": 4,
+    "model_expected_hits": 1.6,
+    "return_per_hit_real_over_model": 1.102
+   },
+   "拟合段 26091–26134": {
+    "issues": 41,
+    "V1_mean": 0.827,
+    "realized_mean": 2.61,
+    "realized_ci": [
+     0.0,
+     7.829
+    ],
+    "realized_over_V1": 3.157,
+    "realized_over_V1_ci": [
+     0.0,
+     9.48
+    ],
+    "hits": 1,
+    "model_expected_hits": 0.6,
+    "return_per_hit_real_over_model": 1.836
+   },
+   "拟合段以外": {
+    "issues": 84,
+    "V1_mean": 0.827,
+    "realized_mean": 2.208,
+    "realized_ci": [
+     0.0,
+     5.786
+    ],
+    "realized_over_V1": 2.669,
+    "realized_over_V1_ci": [
+     0.0,
+     6.991
+    ],
+    "hits": 3,
+    "model_expected_hits": 1.0,
+    "return_per_hit_real_over_model": 0.868
+   }
+  },
+  "3单6双 ¥128": {
+   "全体": {
+    "issues": 125,
+    "V1_mean": 0.841,
+    "realized_mean": 0.313,
+    "realized_ci": [
+     0.159,
+     0.495
+    ],
+    "realized_over_V1": 0.372,
+    "realized_over_V1_ci": [
+     0.19,
+     0.589
+    ],
+    "hits": 18,
+    "model_expected_hits": 12.2,
+    "return_per_hit_real_over_model": 0.253
+   },
+   "拟合段 26091–26134": {
+    "issues": 41,
+    "V1_mean": 0.841,
+    "realized_mean": 0.248,
+    "realized_ci": [
+     0.072,
+     0.476
+    ],
+    "realized_over_V1": 0.295,
+    "realized_over_V1_ci": [
+     0.085,
+     0.566
+    ],
+    "hits": 6,
+    "model_expected_hits": 4.3,
+    "return_per_hit_real_over_model": 0.211
+   },
+   "拟合段以外": {
+    "issues": 84,
+    "V1_mean": 0.841,
+    "realized_mean": 0.344,
+    "realized_ci": [
+     0.139,
+     0.593
+    ],
+    "realized_over_V1": 0.409,
+    "realized_over_V1_ci": [
+     0.165,
+     0.705
+    ],
+    "hits": 12,
+    "model_expected_hits": 7.9,
+    "return_per_hit_real_over_model": 0.271
+   }
+  },
+  "2单7双 ¥256": {
+   "全体": {
+    "issues": 125,
+    "V1_mean": 0.845,
+    "realized_mean": 1.221,
+    "realized_ci": [
+     0.231,
+     2.703
+    ],
+    "realized_over_V1": 1.445,
+    "realized_over_V1_ci": [
+     0.274,
+     3.2
+    ],
+    "hits": 25,
+    "model_expected_hits": 15.6,
+    "return_per_hit_real_over_model": 0.899
+   },
+   "拟合段 26091–26134": {
+    "issues": 41,
+    "V1_mean": 0.845,
+    "realized_mean": 3.184,
+    "realized_ci": [
+     0.203,
+     7.587
+    ],
+    "realized_over_V1": 3.77,
+    "realized_over_V1_ci": [
+     0.24,
+     8.978
+    ],
+    "hits": 10,
+    "model_expected_hits": 5.4,
+    "return_per_hit_real_over_model": 2.034
+   },
+   "拟合段以外": {
+    "issues": 84,
+    "V1_mean": 0.845,
+    "realized_mean": 0.262,
+    "realized_ci": [
+     0.117,
+     0.443
+    ],
+    "realized_over_V1": 0.311,
+    "realized_over_V1_ci": [
+     0.139,
+     0.524
+    ],
+    "hits": 15,
+    "model_expected_hits": 10.2,
+    "return_per_hit_real_over_model": 0.21
+   }
+  },
+  "九双 ¥1024": {
+   "全体": {
+    "issues": 125,
+    "V1_mean": 0.854,
+    "realized_mean": 0.432,
+    "realized_ci": [
+     0.145,
+     0.814
+    ],
+    "realized_over_V1": 0.506,
+    "realized_over_V1_ci": [
+     0.17,
+     0.953
+    ],
+    "hits": 30,
+    "model_expected_hits": 22.4,
+    "return_per_hit_real_over_model": 0.378
+   },
+   "拟合段 26091–26134": {
+    "issues": 41,
+    "V1_mean": 0.854,
+    "realized_mean": 0.796,
+    "realized_ci": [
+     0.052,
+     1.866
+    ],
+    "realized_over_V1": 0.932,
+    "realized_over_V1_ci": [
+     0.061,
+     2.184
+    ],
+    "hits": 10,
+    "model_expected_hits": 7.6,
+    "return_per_hit_real_over_model": 0.71
+   },
+   "拟合段以外": {
+    "issues": 84,
+    "V1_mean": 0.854,
+    "realized_mean": 0.254,
+    "realized_ci": [
+     0.083,
+     0.499
+    ],
+    "realized_over_V1": 0.298,
+    "realized_over_V1_ci": [
+     0.097,
+     0.584
+    ],
+    "hits": 20,
+    "model_expected_hits": 14.8,
+    "return_per_hit_real_over_model": 0.22
+   }
+  }
+ }
+}

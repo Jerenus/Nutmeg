@@ -171,6 +171,8 @@ def test_win_prize_estimates_what_a_winning_renjiu_ticket_pays() -> None:
     assert wide["stake"] == 1024 and wide["pays_back"] is False and wide["p_short"] > 0.5
     lines = review(_zucai_slip(hot, "31"), {"shared_naked": []}, prize_model=model,
                    market=market)
+    v1 = [v for v in lines["verdicts"] if v["code"] == "V1"]
+    assert v1[0]["level"] == "info" and "只能当上界读" in v1[0]["text"]   # 2026-11-16
     v6 = [v for v in lines["verdicts"] if v["code"] == "V6"]
     assert v6 and v6[0]["level"] == "warn" and "中了也不回本" in v6[0]["text"]
     assert lines["vetoed"] == any(v["level"] == "veto" for v in lines["verdicts"])
