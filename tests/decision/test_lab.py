@@ -8,6 +8,7 @@ from typer.testing import CliRunner
 
 from nutmeg.decision.bridge import BRIDGE_SUFFIX, cite_totals
 from nutmeg.decision.lab import columns_line, evidence_label, lab_board
+from nutmeg.decision.rsi_prereg import lane
 from nutmeg.interfaces.cli import app
 from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL
 
@@ -93,13 +94,14 @@ def _columns_before_move(data: Path, reg: Path) -> str:
             f = Falsifier.from_dict(e.falsifier)
             label = evidence_label(
                 e, uow.rsi.latest_verdict(e.exp_id), uow.rsi.latest_deployment(e.exp_id),
-                uow.rsi.latest_grade(e.exp_id, mode="prospective", stratum=f.stratum), f)
+                uow.rsi.latest_grade(e.exp_id, mode="prospective", stratum=f.stratum), f,
+                lane=lane(doc))
             for col in cols:
                 by_column.setdefault(col, []).append(f"{e.exp_id} {label}")
     if not by_column:
         return "列实证：（没有登记出口指向分析包的实验）\n"
     return ("列实证：" + " ｜ ".join(f"{col} {'·'.join(v)}" for col, v in sorted(by_column.items()))
-            + "（未证的列只是展示或纪律，不是有实证的判据）\n")
+            + "（未证与监测中的列只是展示或纪律，不是有实证的判据）\n")
 
 
 def test_rsi_columns_output_unchanged_by_the_move(tmp_path):
@@ -109,7 +111,8 @@ def test_rsi_columns_output_unchanged_by_the_move(tmp_path):
     assert r.exit_code == 0, r.output
     assert r.output == _columns_before_move(data, reg)
     # 同列两个实验按原件文件名排；退役照写；草稿与无出口的不出现
-    assert "许可证 F10 未证 0/140·F18 未证 0/140" in r.output
+    # 2026-11-16 展示道：夹具里两条出口都只有分析包列 → 标签是当前监测读数
+    assert "许可证 F10 监测 0/140·F18 监测 0/140" in r.output
     assert "表态面 F14b 退役" in r.output
     assert "草稿列" not in r.output and "F99" not in r.output
 
@@ -121,7 +124,7 @@ def test_lab_board_splits_live_and_settled(tmp_path):
     assert sorted(r["exp_id"] for r in board["live"]) == ["F10", "F18", "F99"]
     assert [r["exp_id"] for r in board["settled"]] == ["F14b"]
     f10 = next(r for r in board["live"] if r["exp_id"] == "F10")
-    assert f10["columns"] == ["热门带", "许可证"] and f10["label"] == "未证 0/140"
+    assert f10["columns"] == ["热门带", "许可证"] and f10["label"] == "监测 0/140"
     assert f10["n_min"] == 140 and f10["claim"] == "c" and f10["source_doc"]
     assert columns_line(board) + "\n" == _columns_before_move(data, reg)
     empty = {"live": [], "settled": [], "errors": []}
@@ -154,3 +157,16 @@ def test_cite_totals_adds_across_issues(tmp_path):
                                      "blank": 2}
     assert cite_totals(tmp_path / "nowhere") == {"issues": 0, "diffs": 0, "matrix": 0,
                                                  "outside": 0, "blank": 0}
+
+
+def test_display_lane_label_shows_the_live_monitoring_reading():
+    """2026-11-16：展示道（出口只有分析包列）先上列、前瞻只做监测——标签直接给当前读数。"""
+    f = NS(n_min=120, threshold_pp=0.0, direction="lt_means_falsified")
+    g = NS(n_cum=82, metric_value_pp=12.69, ci_low_pp=-5.1, ci_high_pp=27.01)
+    assert evidence_label(None, None, None, g, f, lane="display") == "监测 82 +12.7[-5.1,+27.0]"
+    assert evidence_label(None, _v("survived"), None, g, f, lane="display") == \
+        "实证·监测 82 +12.7[-5.1,+27.0]"
+    against = NS(n_cum=90, metric_value_pp=-9.0, ci_low_pp=-17.0, ci_high_pp=-1.0)
+    assert evidence_label(None, None, None, against, f, lane="display").endswith("·监测反向")
+    assert evidence_label(None, None, None, None, f, lane="display") == "监测 0/120"
+    assert evidence_label(None, None, None, g, f) == "未证 82/120"           # 决策道照旧

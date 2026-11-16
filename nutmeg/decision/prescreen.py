@@ -39,7 +39,12 @@ from nutmeg.decision.crowd_source import NATIONAL, TOP5
 from nutmeg.decision.crowd_trigger import evaluate, validate
 
 FIELDS = frozenset({"face", "p_face", "p_home", "p_draw", "p_away", "fav_face", "is_fav",
-                    "league", "league_group", "move_pp", "overround"})
+                    "league", "league_group", "move_pp", "overround",
+                    # 2026-11-16 补：赛程（本面那队距上一场的天数、与对手之差；平局面为空）、
+                    # 大小球（收盘 2.5 球大的去水概率 %，只 fd）、
+                    # 价差（本面最高价与均价的隐含概率差 pp，只 fd）
+                    "rest_days", "rest_diff", "p_over25", "spread_pp"})
+REST_MAX_DAYS = 60     # 隔了两个月以上＝跨赛季或表里缺场，不当休息天数
 CODE = {"home": "3", "draw": "1", "away": "0"}
 FD_DEV = frozenset({"1920", "2021", "2122", "2223"})
 FD_HOLDOUT = frozenset({"2324", "2425", "2526", "2627"})
@@ -83,22 +88,53 @@ def _odds(row: dict, keys: tuple[str, str, str]) -> dict[str, float] | None:
 
 
 def _cells(cluster: str, split: str, league: str | None, group: str | None, close: dict,
-           opening: dict | None, result: str) -> list[Cell]:
+           opening: dict | None, result: str, *, rest: tuple = (None, None),
+           over_under: dict | None = None, best: dict | None = None) -> list[Cell]:
     fair = devig(close)
     if len(fair) != 3:
         return []
     before = devig(opening) if opening else {}
     fav = max(fair, key=fair.get)
     overround = round((sum(1 / v for v in close.values()) - 1) * 100, 2)
+    ou = devig(over_under) if over_under else {}
     shared = {"p_home": round(100 * fair["home"], 2), "p_draw": round(100 * fair["draw"], 2),
               "p_away": round(100 * fair["away"], 2), "fav_face": CODE[fav], "league": league,
-              "league_group": group, "overround": overround}
+              "league_group": group, "overround": overround,
+              "p_over25": round(100 * ou["over"], 2) if len(ou) == 2 else None}
+    days = {"home": rest[0], "away": rest[1], "draw": None}
+    other = {"home": rest[1], "away": rest[0], "draw": None}
     return [Cell(cluster, split, CODE[face], fair[face], result == face,
                  {**shared, "face": CODE[face], "p_face": round(100 * fair[face], 2),
                   "is_fav": face == fav,
                   "move_pp": (round(100 * (fair[face] - before[face]), 2)
-                              if len(before) == 3 else None)})
+                              if len(before) == 3 else None),
+                  "rest_days": days[face],
+                  "rest_diff": (days[face] - other[face]
+                                if days[face] is not None and other[face] is not None else None),
+                  "spread_pp": (round(100 * (1 / close[face] - 1 / best[face]), 2)
+                                if best else None)})
             for face in ("home", "draw", "away")]
+
+
+def _rest(day: str, team: str, last: dict[str, str]) -> int | None:
+    """距这队在同一张表里上一场的天数；没有上一场或隔了两个月以上 → None。"""
+    from datetime import date
+
+    prev = last.get(team)
+    last[team] = day
+    if prev is None:
+        return None
+    gap = (date.fromisoformat(day) - date.fromisoformat(prev)).days
+    return gap if 0 < gap <= REST_MAX_DAYS else None
+
+
+def _fd_date(text: str) -> str | None:
+    for fmt in ("%d/%m/%Y", "%d/%m/%y"):
+        try:
+            return datetime.strptime(text.strip(), fmt).date().isoformat()
+        except ValueError:
+            continue
+    return None
 
 
 def fd_group(div: str) -> str:
@@ -106,21 +142,36 @@ def fd_group(div: str) -> str:
 
 
 def fd_cells(root: Path) -> list[Cell]:
-    """football-data 主表 → 格。只收冻结切分里的赛季、三面收盘均价齐全、赛果 H/D/A 的场。"""
-    out: list[Cell] = []
+    """football-data 主表 → 格。只收冻结切分里的赛季、三面收盘均价齐全、赛果 H/D/A 的场。
+    休息天数只看同一张联赛表（杯赛、欧战不在表里），所以偏长——是下界不准、方向可用。"""
+    rows: list[tuple[str, str, str, dict]] = []
     for path in sorted(Path(root).glob("*/*.csv")):
         season, div = path.parent.name, path.stem
-        split = "dev" if season in FD_DEV else "holdout" if season in FD_HOLDOUT else None
-        if split is None:
+        if season not in FD_DEV and season not in FD_HOLDOUT:
             continue
         with open(path, encoding="utf-8-sig", errors="replace", newline="") as handle:
             for row in csv.DictReader(handle):
-                result = {"H": "home", "D": "draw", "A": "away"}.get((row.get("FTR") or "").strip())
-                close = _odds(row, ("AvgCH", "AvgCD", "AvgCA"))
-                if result is None or close is None:
-                    continue
-                out += _cells(f"{div}|{season}", split, div, fd_group(div), close,
-                              _odds(row, ("AvgH", "AvgD", "AvgA")), result)
+                rows.append((div, season, _fd_date(row.get("Date") or "") or "", row))
+    out: list[Cell] = []
+    last: dict[str, str] = {}
+    for div, season, day, row in sorted(rows, key=lambda r: (r[0], r[2])):
+        result = {"H": "home", "D": "draw", "A": "away"}.get((row.get("FTR") or "").strip())
+        close = _odds(row, ("AvgCH", "AvgCD", "AvgCA"))
+        home, away = f"{div}|{row.get('HomeTeam')}", f"{div}|{row.get('AwayTeam')}"
+        rest = (_rest(day, home, last), _rest(day, away, last)) if day else (None, None)
+        if result is None or close is None:
+            continue
+        ou = {}
+        for side, key in (("over", "AvgC>2.5"), ("under", "AvgC<2.5")):
+            try:
+                ou[side] = float(row.get(key) or "")
+            except ValueError:
+                ou = {}
+                break
+        split = "dev" if season in FD_DEV else "holdout"
+        out += _cells(f"{div}|{season}", split, div, fd_group(div), close,
+                      _odds(row, ("AvgH", "AvgD", "AvgA")), result, rest=rest,
+                      over_under=ou or None, best=_odds(row, ("MaxCH", "MaxCD", "MaxCA")))
     return out
 
 
@@ -136,8 +187,11 @@ def jc_cells(data_dir: Path) -> list[Cell]:
     root = Path(data_dir) / "jczq"
     history = json.loads((root / "jc-history.json").read_text(encoding="utf-8"))
     out: list[Cell] = []
+    last: dict[str, str] = {}
     for day in sorted(history):
         path = root / "daily" / day / "closing_odds.json"
+        rests = {code: (_rest(day, str(m.get("home")), last), _rest(day, str(m.get("away")), last))
+                 for code, m in history[day].items() if m.get("home") and m.get("away")}
         if not path.exists():
             continue
         closing = json.loads(path.read_text(encoding="utf-8"))
@@ -150,7 +204,8 @@ def jc_cells(data_dir: Path) -> list[Cell]:
                 continue
             opening = _odds(sharp.get("opening_odds") or {}, ("home", "draw", "away"))
             league = match.get("league")
-            out += _cells(day, split, league, jc_group(league), close, opening, result)
+            out += _cells(day, split, league, jc_group(league), close, opening, result,
+                          rest=rests.get(code, (None, None)))
     return out
 
 
@@ -235,6 +290,8 @@ def append_trial(path: Path, result: dict) -> None:
     row = {"at": datetime.now(BJ).isoformat(timespec="seconds"),
            **{k: result[k] for k in ("id", "table", "factor", "direction", "hash", "dev",
                                      "revealed", "holdout")}}
+    if "external_prescreen" in result:
+        row["external_prescreen"] = result["external_prescreen"]
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
@@ -260,3 +317,25 @@ def family(path: Path) -> dict:
             "rows": [{"id": r["id"], "hash": r["hash"], "p_one": r["holdout"]["p_one"],
                       "excess_pp": r["holdout"].get("excess_pp"), "bh_pass": i in passed}
                      for i, r in enumerate(shown)]}
+
+
+def evidence_from_trial(path: Path, digest: str) -> dict:
+    """登记用（`rsi register --from-trial`）：从试验账取这个试验最近一次的 external_prescreen。
+    没揭留出段、留出段区间含 0、或族级 BH 不过 → 拒绝（ValueError）。"""
+    path = Path(path)
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()] if path.exists() else []
+    mine = [r for r in rows if r.get("hash") == digest]
+    if not mine:
+        raise ValueError(f"试验账里没有 {digest}（先跑 nutmeg rsi prescreen run）")
+    row = mine[-1]
+    ext = row.get("external_prescreen")
+    if not row.get("revealed") or not ext:
+        raise ValueError(f"试验 {digest} 没揭留出段（开发段没过 z≥{DEV_GATE_Z}），不能当外部证据")
+    if float(ext["ci_low_pp"]) <= 0 <= float(ext["ci_high_pp"]):
+        raise ValueError(f"试验 {digest} 留出段区间 [{ext['ci_low_pp']}, {ext['ci_high_pp']}] 含 0")
+    fam = family(path)
+    if not any(r["hash"] == digest and r["bh_pass"] for r in fam["rows"]):
+        raise ValueError(f"试验 {digest} 族级 BH 不过（揭过留出段 {fam['revealed']} 个，q={Q}）")
+    return {**ext, "trial": digest}
+

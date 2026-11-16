@@ -66,6 +66,9 @@ _PRESCREEN = typer.Option(None, "--prescreen",
                           help="两段式：structure_align.py --indicator 的预筛 JSON；不过地板拒登记")
 _N_MIN_OVERRIDE = typer.Option(None, "--n-min", help="与 --prescreen 同用，覆盖 n_min（≥60）")
 _DRY_RUN_REG = typer.Option(False, "--dry-run", help="只打印改写后的原件 / 将发生的动作，不登记")
+_FROM_TRIAL = typer.Option(None, "--from-trial",
+                           help="能回溯的因子：从预筛试验账取 external_prescreen（试验 hash）")
+_TRIAL_LEDGER = typer.Option(Path("experiments/prescreen/trials.jsonl"), "--ledger")
 _REGISTER_WINNER = typer.Option(
     False, "--register-winner", help="write a candidate registry draft for the winner"
 )
@@ -412,6 +415,8 @@ def register(
     prescreen: Path | None = _PRESCREEN,
     n_min: int | None = _N_MIN_OVERRIDE,
     dry_run: bool = _DRY_RUN_REG,
+    from_trial: str | None = _FROM_TRIAL,
+    ledger: Path = _TRIAL_LEDGER,
 ) -> None:
     """摄入登记原件（人）。同一 exp_id 二次登记拒绝。
 
@@ -443,6 +448,13 @@ def register(
                 window_from=str(window_from),
             )
         doc = load_registry_doc(doc_path)
+        if from_trial is not None:
+            # 2026-11-16 Jun「能回溯的因子全部走大样本回溯」：外部证据只认试验账里揭过、过族级校正的
+            from nutmeg.decision.prescreen import evidence_from_trial
+
+            doc["external_prescreen"] = evidence_from_trial(ledger, from_trial)
+            if not dry_run:
+                _write_registry_doc(doc_path, doc)
         if fork_from is None:      # 分人群的 fork 不是新主张
             require_external_first(doc)
         if prescreen is not None:
@@ -1194,10 +1206,12 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
     """Run an experiment's deterministic grading adapter."""
     from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS
     from nutmeg.decision.rsi_loop import MONITORS
-    from nutmeg.decision.rsi_prereg import base_exp_id, registry_role
+    from nutmeg.decision.rsi_prereg import base_exp_id, registry_lane, registry_role
     from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL
 
     role = registry_role(registry_dir, exp)
+    # 展示道（2026-11-16 Jun）：结账只改标签，前瞻继续做监测——结账后照样每天 grade
+    display = registry_lane(registry_dir, base_exp_id(exp)) == "display"
     if role == "display_only":
         typer.echo(f"{exp} 展示中（预筛过地板但 |效应| <10pp）：只做分析包列，不结账")
         return
@@ -1213,7 +1227,7 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
     if deployment is not None and deployment.decision == "retire":
         typer.echo(f"{exp} 已退役（{deployment.decided_at[:10]}），不再结账")
         return
-    if settled and exp not in MONITORS and role != "monitor":
+    if settled and exp not in MONITORS and role != "monitor" and not display:
         last = settled[-1]
         typer.echo(f"{exp} 已结账（{VERDICT_PROTOCOL}）→ {last.verdict} @ {last.decided_at[:10]}，"
                    "不再结账（非监测实验）")

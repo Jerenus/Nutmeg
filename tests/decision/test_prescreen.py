@@ -130,3 +130,54 @@ def test_cli_run_writes_ledger_and_hides_holdout_when_dev_fails(tmp_path):
     r = CliRunner().invoke(app, [*args[:-4], "--factor", '{"field": "face", "op": "==", "v": "1"}',
                                  "--fd-root", str(tmp_path / "empty"), "--ledger", str(ledger)])
     assert r.exit_code == 1 and "prescreen fetch" in r.output
+
+
+HEAD2 = ("Div,Date,HomeTeam,AwayTeam,FTR,AvgH,AvgD,AvgA,AvgCH,AvgCD,AvgCA,MaxCH,MaxCD,MaxCA,"
+         "AvgC>2.5,AvgC<2.5\n")
+
+
+def test_fd_cells_carry_rest_over_under_and_price_spread(tmp_path):
+    path = tmp_path / "2122" / "E0.csv"
+    path.parent.mkdir(parents=True)
+    path.write_text(HEAD2 + "E0,01/08/21,A,B,H,2.0,3.4,3.8,2.0,3.4,3.8,2.2,3.5,4.0,1.9,1.9\n"
+                    "E0,05/08/21,A,C,D,2.0,3.4,3.8,2.0,3.4,3.8,2.0,3.4,3.8,1.9,1.9\n"
+                    "E0,09/08/21,B,A,A,2.0,3.4,3.8,2.0,3.4,3.8,2.0,3.4,3.8,1.9,1.9\n",
+                    encoding="utf-8")
+    cells = fd_cells(tmp_path)
+    first = [c for c in cells if c.facts["move_pp"] is not None and c.cluster == "E0|2122"][:3]
+    assert first[0].facts["rest_days"] is None                    # 表里第一场：前面没比赛
+    home3 = next(c for c in cells[6:9] if c.face == "3")   # 第三场：B 主休 8 天、A 客休 4 天
+    away3 = next(c for c in cells[6:9] if c.face == "0")
+    assert home3.facts["rest_days"] == 8 and home3.facts["rest_diff"] == 4
+    assert away3.facts["rest_days"] == 4 and away3.facts["rest_diff"] == -4
+    assert next(c for c in cells[6:9] if c.face == "1").facts["rest_days"] is None
+    assert first[0].facts["p_over25"] == pytest.approx(50.0)
+    assert first[0].facts["spread_pp"] == pytest.approx(100 * (1 / 2.0 - 1 / 2.2), abs=0.01)
+
+
+def test_register_from_trial_fills_external_evidence_from_the_ledger(tmp_path):
+    from typer.testing import CliRunner
+
+    from nutmeg.interfaces.cli import app
+
+    ledger = tmp_path / "trials.jsonl"
+    ext = {"source": "fd 留出段", "n": 6000, "effect_pp": 1.2, "ci_low_pp": 0.4,
+           "ci_high_pp": 2.0, "script": "nutmeg rsi prescreen run --table fd （试验 abc123）"}
+    rows = [{"id": "x", "hash": "abc123", "revealed": True, "holdout": {"p_one": 0.001},
+             "external_prescreen": ext},
+            {"id": "y", "hash": "def456", "revealed": False, "holdout": None}]
+    ledger.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    from tests.decision.test_rsi_prereg import GOOD
+
+    doc = {**GOOD, "exp_id": "F40", "layer": "judgment", "registered_at": "2026-11-17",
+           "min_tier": "price_only"}
+    path = tmp_path / "F40.json"
+    path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    base = ["rsi", "register", str(path), "--by", "jun", "--dry-run", "--data-dir",
+            str(tmp_path / "data"), "--ledger", str(ledger)]
+    r = CliRunner().invoke(app, [*base, "--from-trial", "abc123"])
+    assert r.exit_code == 0 and '"trial": "abc123"' in r.output, r.output
+    r = CliRunner().invoke(app, [*base, "--from-trial", "def456"])
+    assert r.exit_code != 0 and "没揭留出段" in r.output
+    r = CliRunner().invoke(app, [*base, "--from-trial", "nope"])
+    assert r.exit_code != 0 and "试验账里没有" in r.output

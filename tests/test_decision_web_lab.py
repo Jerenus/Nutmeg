@@ -63,7 +63,8 @@ def test_lab_api_lists_live_experiments(tmp_path: Path):
     assert body["errors"] == []
     live = {row["exp_id"]: row for row in body["board"]["live"]}
     assert list(live) == ["F18"]                      # 退役的 F99 不在 live
-    assert live["F18"]["columns"] == ["许可证"] and live["F18"]["label"] == "未证 0/140"
+    # 2026-11-16 出口分道：夹具里 F18 的出口只有分析包列 → 展示道，标签是当前监测读数
+    assert live["F18"]["columns"] == ["许可证"] and live["F18"]["label"] == "监测 0/140"
     assert set(live["F18"]) == {"exp_id", "claim", "layer", "tier", "n", "n_min", "metric_pp",
                                 "ci", "label", "verdict", "columns", "window", "source_doc"}
     assert [(r["exp_id"], r["label"]) for r in body["board"]["settled"]] == [("F99", "退役")]

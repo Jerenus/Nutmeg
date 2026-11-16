@@ -29,6 +29,17 @@ ROLES = ("display_only", "monitor")
 PRESCREEN_N_MIN = 60
 
 
+DECISION_EXITS = ("rule", "rubric_cap", "retire_rule")
+
+
+def lane(doc: dict) -> str:
+    """出口分道（2026-11-16 Jun）：出口只有分析包列 / 只展示 / 无 → 展示道；
+    有改规则、拨上限、退役规则任一 → 决策道。没写出口的观察型算展示道。"""
+    exits = (doc or {}).get("exits") or {}
+    return ("decision" if any(str(a).split(":", 1)[0] in DECISION_EXITS for a in exits.values())
+            else "display")
+
+
 EXTERNAL_FIRST_FROM = "2026-11-13"
 EXTERNAL_N_MIN = 5000
 _EXTERNAL_REQUIRED = ("source", "n", "effect_pp", "ci_low_pp", "ci_high_pp", "script")
@@ -42,9 +53,15 @@ def require_external_first(doc: dict) -> None:
     所以 `registered_at` 在 `EXTERNAL_FIRST_FROM` 之后的 judgment 层登记，原件里必须带
     `external_prescreen`：{source, n ≥ EXTERNAL_N_MIN, effect_pp, ci_low_pp, ci_high_pp,
     script}，且 CI 不含 0。内部样本只用来确认，不用来发现。
-    不在此列：结构类实验、规矩之前登记的原件、口径变更的续登记（`epoch_of`）。"""
+    不在此列：结构类实验、规矩之前登记的原件、口径变更的续登记（`epoch_of`）。
+
+    2026-11-16 Jun「能回溯的因子全部走大样本回溯；LLM 判断类走展示道先上列，前瞻只做监测」：
+    要研究才能算的因子（min_tier 不是 price_only，回溯会泄漏赛果）且出口只在展示道 → 不要外部证据；
+    只用价格就能算的因子照旧要（`nutmeg rsi prescreen` 产出的 external_prescreen）。"""
     if (doc.get("layer") != Layer.JUDGMENT.value or doc.get("epoch_of")
             or str(doc.get("registered_at") or "") < EXTERNAL_FIRST_FROM):
+        return
+    if lane(doc) == "display" and doc.get("min_tier") != "price_only":
         return
     ext = doc.get("external_prescreen")
     if not isinstance(ext, dict):
@@ -135,6 +152,17 @@ def registry_role(registry_dir: Path, exp_id: str) -> str | None:
         return None
     try:
         return json.loads(path.read_text(encoding="utf-8")).get("role")
+    except (OSError, ValueError):
+        return None
+
+
+def registry_lane(registry_dir: Path, exp_id: str) -> str | None:
+    """登记原件的出口分道（`lane`）；原件读不出 → None。"""
+    path = Path(registry_dir) / f"{exp_id}.json"
+    if not path.exists():
+        return None
+    try:
+        return lane(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return None
 

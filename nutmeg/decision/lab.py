@@ -11,22 +11,43 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from nutmeg.decision.rsi_prereg import load_registry_doc
+from nutmeg.decision.rsi_prereg import lane, load_registry_doc
 
 _PACKET_COLUMN = "packet_column:"
 
 
-def evidence_label(e, v, d, g, f) -> str:
+REVERSE_Z = -2.0      # 展示道：当前读数与主张反向、离阈值两个标准误以上 → 标「监测反向」
+
+
+def _monitor_text(g, f) -> str:
+    """展示道的当前读数：「监测 n 估计[下界,上界]」；与主张反向且 z≤−2 时加「·监测反向」。"""
+    if g is None or g.n_cum == 0:
+        return f"监测 0/{f.n_min}"
+    text = f"监测 {g.n_cum} {g.metric_value_pp:+.1f}[{g.ci_low_pp:+.1f},{g.ci_high_pp:+.1f}]"
+    width = g.ci_high_pp - g.ci_low_pp
+    if width > 0:
+        sign = -1.0 if getattr(f, "direction", "") == "gt_means_falsified" else 1.0
+        threshold = float(getattr(f, "threshold_pp", 0.0) or 0.0)
+        z = sign * (g.metric_value_pp - threshold) / (width / 3.92)
+        if z <= REVERSE_Z:
+            text += "·监测反向"
+    return text
+
+
+def evidence_label(e, v, d, g, f, *, lane: str = "decision") -> str:
+    """列的实证标签。展示道（2026-11-16 Jun：先上列、前瞻只做监测）把当前读数一起写上。"""
     from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL
 
     if d is not None and d.decision == "retire":
         return "退役"
+    verdict = None
     if v is not None and v.criterion_snapshot.get("protocol") == VERDICT_PROTOCOL:
-        if v.criterion_snapshot.get("expired"):
-            return "测不出（到期）"
-        return {"survived": "实证", "falsified": "已证伪",
-                "inconclusive": "测不出"}.get(v.verdict, v.verdict)
-    return f"未证 {g.n_cum if g else 0}/{f.n_min}"
+        verdict = ("测不出（到期）" if v.criterion_snapshot.get("expired")
+                   else {"survived": "实证", "falsified": "已证伪",
+                         "inconclusive": "测不出"}.get(v.verdict, v.verdict))
+    if lane == "display":
+        return f"{verdict}·{_monitor_text(g, f)}" if verdict else _monitor_text(g, f)
+    return verdict or f"未证 {g.n_cum if g else 0}/{f.n_min}"
 
 
 def registry_docs(registry_dir: Path | str, errors: list[str] | None = None) -> dict[str, dict]:
@@ -81,13 +102,18 @@ def lab_board(data_dir: Path | str, registry_dir: Path | str) -> dict:
                 v = uow.rsi.latest_verdict(e.exp_id)
                 d = uow.rsi.latest_deployment(e.exp_id)
                 g = uow.rsi.latest_grade(e.exp_id, mode="prospective", stratum=f.stratum)
-                num = nums.get(e.exp_id) or {}
+                num = dict(nums.get(e.exp_id) or {})
+                road = lane(docs.get(e.exp_id) or {})
+                if road == "display" and g is not None:
+                    # 展示道：结账后仍在监测，页上给最新读数（账房里的数仍是结算读数）
+                    num.update(n=g.n_cum, metric_pp=round(g.metric_value_pp, 2),
+                               ci=[round(g.ci_low_pp, 2), round(g.ci_high_pp, 2)])
                 row = {
                     "exp_id": e.exp_id, "claim": e.claim,
                     "layer": num.get("layer", e.layer), "tier": num.get("tier", e.tier),
                     "n": num.get("n", 0), "n_min": num.get("n_min", f.n_min),
                     "metric_pp": num.get("metric_pp"), "ci": num.get("ci"),
-                    "label": evidence_label(e, v, d, g, f),
+                    "label": evidence_label(e, v, d, g, f, lane=road),
                     "verdict": v.verdict if v else None,
                     "columns": _columns(docs.get(e.exp_id)),
                     "window": e.window, "source_doc": e.source_doc,
@@ -111,4 +137,4 @@ def columns_line(board: dict) -> str:
     if not by_column:
         return "列实证：（没有登记出口指向分析包的实验）"
     return ("列实证：" + " ｜ ".join(f"{col} {'·'.join(v)}" for col, v in sorted(by_column.items()))
-            + "（未证的列只是展示或纪律，不是有实证的判据）")
+            + "（未证与监测中的列只是展示或纪律，不是有实证的判据）")

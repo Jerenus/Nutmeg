@@ -241,3 +241,43 @@ def test_mde_line_states_the_detectable_effect_at_n_min():
     doc = deepcopy(GOOD)
     doc["falsifier"]["n_min"] = 120
     assert "±12.8 pp" in mde_line(doc) and "n_min=120" in mde_line(doc)
+
+
+def test_lane_splits_display_exits_from_decision_exits():
+    from nutmeg.decision.rsi_prereg import lane
+
+    assert lane({"exits": {"on_survived": "packet_column:表态面", "on_falsified": "display_only",
+                           "on_expired": "none"}}) == "display"
+    assert lane({}) == "display"                                      # 观察型：没写出口
+    assert lane({"exits": {"on_survived": "packet_column:许可证",
+                           "on_falsified": "retire_rule:licence-dan-gate"}}) == "decision"
+    assert lane({"exits": {"on_survived": "rule:CR2"}}) == "decision"
+
+
+def test_research_factors_on_the_display_lane_skip_the_external_gate():
+    """2026-11-16 Jun：LLM 判断类走展示道先上列、前瞻只做监测；
+    能回溯的（price_only）仍要大样本回溯。"""
+    from nutmeg.decision.rsi_prereg import require_external_first
+
+    new = {**deepcopy(GOOD), "exp_id": "F30", "layer": "judgment", "registered_at": "2026-11-17",
+           "min_tier": "deep_research",
+           "exits": {"on_survived": "packet_column:新列", "on_falsified": "display_only",
+                     "on_expired": "none"}}
+    require_external_first(new)                                         # 展示道 + 要研究 → 放行
+    with pytest.raises(ValueError, match="外部样本"):
+        require_external_first({**new, "min_tier": "price_only"})       # 能回溯 → 照旧要外部证据
+    with pytest.raises(ValueError, match="外部样本"):
+        require_external_first({**new, "exits": {"on_survived": "rule:x"}})   # 决策道照旧
+
+
+def test_registry_lane_reads_the_original_document(tmp_path):
+    from nutmeg.decision.rsi_prereg import registry_lane
+
+    (tmp_path / "F30.json").write_text(json.dumps({"exits": {"on_survived": "rule:x"}}),
+                                       encoding="utf-8")
+    (tmp_path / "F31.json").write_text(json.dumps({"exits": {"on_survived": "packet_column:y"}}),
+                                       encoding="utf-8")
+    assert registry_lane(tmp_path, "F30") == "decision"
+    assert registry_lane(tmp_path, "F31") == "display"
+    assert registry_lane(tmp_path, "F99") is None
+
