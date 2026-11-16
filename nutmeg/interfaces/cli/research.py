@@ -367,6 +367,49 @@ def override(
     _refresh(refresh_for, data_dir)
 
 
+@research_app.command("fact-check")
+def fact_check(day: str | None = typer.Option(None, "--day"),
+               issue: str | None = typer.Option(None, "--issue"),
+               code: str | None = typer.Option(None, "--code", help="只核这一场（文件名里的场次）"),
+               data_dir: Path = _DATA_DIR) -> None:
+    """承重事实的独立检索核验（试点，只记录）：每份研究取最重的三条事件陈述，不给原来源，
+    另起一次检索逐条核对，写 `factcheck-<场次>.json`。每份一次模型调用，要手动跑。"""
+    from datetime import datetime
+
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.fact_check import check_file, sidecar_path, summarize
+    from nutmeg.decision.rubric_reader import research_files
+
+    if bool(day) == bool(issue):
+        typer.echo("--day 与 --issue 给且只给一个")
+        raise typer.Exit(2)
+    paths = [p for p in research_files(data_dir, day=day, issue=issue)
+             if code is None or code in p.name]
+    docs, failed = [], 0
+    for path in paths:
+        if sidecar_path(path).exists():
+            typer.echo(f"  {path.name} 已核过，跳过")
+            continue
+        try:
+            doc = check_file(path, now=datetime.now(BJ).isoformat(timespec="seconds"))
+        except ValueError as exc:
+            failed += 1
+            typer.echo(f"  ⚠️ {path.name}：{exc}")
+            continue
+        if doc is None:
+            typer.echo(f"  {path.name} 没有事件陈述，不核")
+            continue
+        docs.append(doc)
+        for check in doc["checks"]:
+            typer.echo(f"  {path.name} [{check['verdict']}] {check['claim'][:50]}"
+                       f" ← {check['url'][:70]}")
+    out = summarize(docs)
+    typer.echo(f"核验 {out['files']} 份 {out['claims']} 条：证实 {out['confirmed']}、"
+               f"相反 {out['contradicted']}、查不到 {out['not_found']}"
+               + (f"；⚠️未检索 {out['no_search']} 份" if out["no_search"] else "")
+               + (f"；失败 {failed} 份" if failed else ""))
+
+
 @research_app.command("verdict")
 def verdict(day: str = _DAY, data_dir: Path = _DATA_DIR) -> None:
     """当日判决参考页（Jun 2026-09-27）：主版 12:30 / 晚版 18:45 自动生成，供人工最终裁决。"""
