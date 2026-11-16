@@ -37,7 +37,8 @@ def test_check_file_writes_sidecar_and_never_touches_research(tmp_path):
         reply = {"checks": [
             {"i": 0, "verdict": "not_found", "url": "", "quote": ""},
             {"i": 1, "verdict": "confirmed", "url": "https://c.example/9", "quote": "ruled out"},
-            {"i": 2, "verdict": "contradicted", "url": "https://d.example/3", "quote": "doubtful"},
+            {"i": 2, "verdict": "contradicted", "url": "https://d.example/3", "quote": "doubtful",
+             "published": "2026-11-16"},
         ]}
         return 0, "说明文字 " + json.dumps(reply), {"cost_usd": 0.2, "web_searches": 4}
 
@@ -48,8 +49,9 @@ def test_check_file_writes_sidecar_and_never_touches_research(tmp_path):
     assert doc["telemetry"]["web_searches"] == 4
     assert json.loads((tmp_path / "factcheck-周日011.json").read_text(encoding="utf-8")) == doc
     assert json.loads(path.read_text(encoding="utf-8")) == RESEARCH   # 研究原件只读
+    assert doc["checks"][2]["published"] == "2026-11-16" and doc["checks"][0]["published"] == ""
     assert summarize([doc]) == {"files": 1, "claims": 3, "confirmed": 1, "contradicted": 1,
-                                "not_found": 1, "no_search": 0}
+                                "not_found": 1, "contradicted_later": 1, "no_search": 0}
 
 
 def test_check_file_rejects_malformed_replies(tmp_path):

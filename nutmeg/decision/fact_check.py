@@ -27,7 +27,8 @@ PROMPT = """你是事实核验员。下面给你一场足球比赛和几条关�
 - not_found：搜过了，没有来源能证实或否定。
 只输出一个 JSON 对象，不要别的文字：
 {"checks": [{"i": <陈述编号>, "verdict": "confirmed|contradicted|not_found",
-             "url": "<你依据的页面完整 URL，没有就空串>", "quote": "<页面里的原句，40 字以内>"}]}
+             "url": "<你依据的页面完整 URL，没有就空串>", "quote": "<页面里的原句，40 字以内>",
+             "published": "<那个页面的发布日期 YYYY-MM-DD，页面上看不到就空串>"}]}
 每条陈述都要有一项。不要评价比赛，不要给概率。"""
 
 Claude = Callable[[str, str], tuple]
@@ -59,7 +60,8 @@ def _parse(text: str, asked: list[dict]) -> list[dict]:
         if check.get("verdict") not in VERDICTS:
             raise ValueError(f"陈述 {claim['i']} 的 verdict 不合法：{check.get('verdict')!r}")
         out.append({**claim, "verdict": check["verdict"], "url": str(check.get("url") or ""),
-                    "quote": str(check.get("quote") or "")[:80]})
+                    "quote": str(check.get("quote") or "")[:80],
+                    "published": str(check.get("published") or "")[:10]})
     return out
 
 
@@ -85,9 +87,18 @@ def check_file(research_path: Path, *, claude: Claude = _claude_cli,
     return doc
 
 
+def later_than_research(check: dict, doc: dict) -> bool:
+    """反证页面发布日期晚于研究落盘日：多半是「之后变了」，不是研究时就错（11-16 试点后加）。"""
+    published, captured = check.get("published") or "", str(doc.get("research_captured_at") or "")
+    return bool(published and captured) and published > captured[:10]
+
+
 def summarize(docs: list[dict]) -> dict:
     checks = [c for d in docs for c in d["checks"]]
     return {"files": len(docs), "claims": len(checks),
             **{v: sum(1 for c in checks if c["verdict"] == v) for v in VERDICTS},
+            "contradicted_later": sum(1 for d in docs for c in d["checks"]
+                                      if c["verdict"] == "contradicted"
+                                      and later_than_research(c, d)),
             "no_search": sum(1 for d in docs
                              if (d.get("telemetry") or {}).get("web_searches") == 0)}

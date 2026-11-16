@@ -405,7 +405,8 @@ def fact_check(day: str | None = typer.Option(None, "--day"),
                        f" ← {check['url'][:70]}")
     out = summarize(docs)
     typer.echo(f"核验 {out['files']} 份 {out['claims']} 条：证实 {out['confirmed']}、"
-               f"相反 {out['contradicted']}、查不到 {out['not_found']}"
+               f"相反 {out['contradicted']}（其中反证晚于研究 {out['contradicted_later']}）、"
+               f"查不到 {out['not_found']}"
                + (f"；⚠️未检索 {out['no_search']} 份" if out["no_search"] else "")
                + (f"；失败 {failed} 份" if failed else ""))
 
