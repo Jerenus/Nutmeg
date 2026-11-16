@@ -20,7 +20,7 @@ from nutmeg.decision.claude_models import (
 )
 from nutmeg.decision.research_ledger import ResearchRunLedger
 from nutmeg.decision.research_prompt import render_brief, system_prompt
-from nutmeg.decision.research_sources import Probe, attach_sources, research_coverage
+from nutmeg.decision.research_sources import Pages, Probe, attach_sources, research_coverage
 from nutmeg.decision.rsi_wiring import _cli_invoke
 from nutmeg.decision.stance import validate_stance
 
@@ -42,10 +42,12 @@ RETRY_NOTE = (
 # 测试里的假回调仍可只回两元（2026-10-26 Tier 1 #4）
 Claude = Callable[[str, str], tuple]
 TELEMETRY_KEYS = ("model", "duration_s", "input_tokens", "cache_read_input_tokens",
-                  "cache_creation_input_tokens", "output_tokens", "cost_usd", "num_turns")
+                  "cache_creation_input_tokens", "output_tokens", "cost_usd", "num_turns",
+                  "web_searches")
 # 研究引用制 / 覆盖门（2026-10-27 P1/P2）：每行再落来源与收敛读数，
 # 日报按它报「带 URL n/m、收敛 k/m」
-SOURCE_KEYS = ("urls_cited", "sites_cited", "probe_ok", "converged", "stop_reason")
+SOURCE_KEYS = ("urls_cited", "sites_cited", "probe_ok", "converged", "stop_reason",
+               "tipster_urls", "quotes_checked", "quotes_found", "quotes_missing")
 
 # claude CLI 没登录/登录过期：环境问题，不是这场比赛的问题（2026-10-06 launchd 下 OAuth
 # 过期，12 场各试 2 次、各记一份「永久拒绝」，烧掉 24 次预算）。撞到即停整轮，
@@ -102,6 +104,13 @@ def _sources_from_matches(matches: list[dict]) -> dict:
         "stop_reasons": dict(Counter(str(m.get("stop_reason") or "undeclared") for m in done)),
         "total_num_turns": sum(turns),
         "avg_num_turns": round(sum(turns) / len(turns), 1) if turns else None,
+        # 2026-11-16：检索是否执行、原句是否在页、荐彩赔率页占比（只展示）
+        "no_search": sum(1 for m in done if m.get("web_searches") == 0),
+        "urls": sum(m.get("urls_cited") or 0 for m in done),
+        "tipster_urls": sum(m.get("tipster_urls") or 0 for m in done),
+        "quotes_checked": sum(m.get("quotes_checked") or 0 for m in done),
+        "quotes_found": sum(m.get("quotes_found") or 0 for m in done),
+        "quotes_missing": sum(m.get("quotes_missing") or 0 for m in done),
     }
 
 
@@ -412,9 +421,12 @@ def run_day(
     run_id: str | None = None,
     now: Now | None = None,
     probe: Probe | None = None,
+    pages: Pages | None = None,
 ) -> dict:
     """`probe`：研究引用制的回抓（2026-10-27 P1）。None＝不回抓（测试与离线）；CLI 传
-    `research_sources.probe_sources`。回抓结果只写进原件 `evidence_sources.probe`，不影响入库。"""
+    `research_sources.probe_sources`。回抓结果只写进原件 `evidence_sources.probe`，不影响入库。
+    `pages`（2026-11-16）：原句在页核验的正文抓取器，CLI 传 `research_sources.fetch_pages`；
+    同样只记录。"""
     current_time = now or (lambda: datetime.now(BJ))
     started_at = current_time()
     resolved_run_id = run_id or f"rr-{uuid4().hex}"
@@ -629,12 +641,16 @@ def run_day(
                     item["captured_at"] = research["captured_at"]
             research["model"] = model_used
             # 研究引用制（2026-10-27 P1）：来源账 + 可选回抓，落原件；行上留读数给日报
-            sources = attach_sources(research, probe=probe)
+            sources = attach_sources(research, probe=probe, pages=pages)
             coverage = research.get("coverage") or {}
+            quotes = sources.get("quotes") or {}
             result["sources_row"] = {
                 "urls_cited": len(sources["urls"]), "sites_cited": len(sources["sites"]),
                 "probe_ok": sources.get("probe_ok"),
                 "converged": coverage.get("converged"), "stop_reason": coverage.get("stop_reason"),
+                "tipster_urls": sources["tipster_urls"],
+                "quotes_checked": quotes.get("checked"), "quotes_found": quotes.get("found"),
+                "quotes_missing": quotes.get("missing"),
             }
             output.write_text(
                 json.dumps(research, ensure_ascii=False, indent=1), encoding="utf-8"

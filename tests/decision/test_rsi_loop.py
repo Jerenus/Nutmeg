@@ -340,3 +340,13 @@ def test_render_markdown_reports_source_coverage_next_to_cost():
                                    "stop_reasons": {"coverage": 9, "budget": 5},
                                    "total_num_turns": 210, "avg_num_turns": 15.0}}})
     assert "带 URL 13/14、收敛 9/14、均 15.0 轮" in md
+    assert "原句" not in md and "未检索" not in md          # 旧遥测行没有新读数 → 不出这几段
+    md = render_markdown(report, telemetry={
+        "2026-11-16": {"matches": 14, "total_cost_usd": 1.0, "total_duration_s": 900.0,
+                       "by_model": {"m": {"matches": 14}},
+                       "sources": {"done": 14, "cited": 14, "converged": 12, "stop_reasons": {},
+                                   "total_num_turns": 210, "avg_num_turns": 15.0,
+                                   "no_search": 2, "urls": 80, "tipster_urls": 15,
+                                   "quotes_checked": 66, "quotes_found": 56,
+                                   "quotes_missing": 10}}})
+    assert "原句在页 56/66（不在页 10）、荐彩赔率页 15/80；⚠️未检索 2 场" in md

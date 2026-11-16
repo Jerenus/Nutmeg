@@ -121,10 +121,10 @@ def run(
     budget: int | None = typer.Option(None, "--budget"),
     concurrency: int = typer.Option(2, "--concurrency", min=1),
     probe: bool = typer.Option(True, "--probe/--no-probe",
-                               help="研究引用制：落盘前回抓一次来源 URL（只记录，不拒收）"),
+                               help="研究引用制：落盘前回抓来源 URL、核原句在页（只记录）"),
 ) -> None:
     from nutmeg.decision.research_runner import RESEARCH_DAILY_BUDGET, run_day
-    from nutmeg.decision.research_sources import probe_sources
+    from nutmeg.decision.research_sources import fetch_pages, probe_sources
 
     report = run_day(
         day=day,
@@ -137,6 +137,7 @@ def run(
         code=code,
         concurrency=concurrency,
         probe=probe_sources if probe else None,
+        pages=fetch_pages if probe else None,
     )
     for row in report["matches"]:
         suffix = f" {row['seconds']}s" if "seconds" in row else ""

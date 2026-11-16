@@ -12,7 +12,9 @@ P2 覆盖门：研究员何时该停止检索，由三条可核的条件定（�
 """
 from __future__ import annotations
 
+import html
 import re
+import unicodedata
 from collections.abc import Callable, Iterable
 from urllib.parse import urlsplit
 
@@ -29,6 +31,20 @@ MIN_URLS = 3
 MIN_SITES = 2
 STOP_REASONS = ("coverage", "budget", "dead_end")
 UNDECLARED = "undeclared"
+# 荐彩 / 赔率评论页（2026-11-16，只展示）：LLM 的理由若主要来自这类页面，多半是在复述市场。
+# 封闭域名表 + 路径词；队报、联赛官网、综合体育媒体不在此列。
+TIPSTER_SITES = frozenset({
+    "forebet.com", "predictz.com", "windrawwin.com", "sportsgambler.com", "freesupertips.com",
+    "sportytrader.com", "footballpredictions.com", "footballpredictions.net", "bettingexpert.com",
+    "oddschecker.com", "oddsportal.com", "betexplorer.com", "soccervista.com", "statarea.com",
+    "500.com", "okooo.com", "zgzcw.com", "titan007.com", "win007.com", "vipc.cn", "310win.com",
+})
+_TIPSTER_PATH = re.compile(r"predict|betting|/tips|/odds|赔率|推荐|竞彩|足彩", re.IGNORECASE)
+_QUOTE_SEP = re.compile(r"\s*[｜|]\s*")
+_ELLIPSIS = re.compile(r"…+|\.{3,}")
+_MARKUP = re.compile(r"(?is)<(script|style)\b.*?</\1>|<[^>]+>")
+MIN_PAGE_KEY = 200        # 去标签去标点后不足这么多字符：多半是脚本渲染的空壳，算读不出
+MIN_FRAGMENT = 4
 
 
 def extract_urls(text: object) -> list[str]:
@@ -100,7 +116,88 @@ def evidence_sources(research: dict) -> dict:
         "events_with_url": events_with_url,
         "consulted": len(consulted_urls),
         "declared": "sources_consulted" in research,
+        "tipster_urls": sum(1 for u in urls if is_tipster(u)),
     }
+
+
+def is_tipster(url: str) -> bool:
+    site = site_of(url)
+    return (any(site == t or site.endswith("." + t) for t in TIPSTER_SITES)
+            or bool(_TIPSTER_PATH.search(urlsplit(url).path)))
+
+
+def source_quotes(research: dict) -> list[tuple[str, str]]:
+    """研究里按 `URL ｜ 原句` 写的来源 → [(url, 原句)]：现役事实项与事件，写法不合的跳过。"""
+    texts = [raw.get("source") for raw in _active_fact_items(research).values()]
+    events = (research.get("strength_balance") or {}).get("events") or []
+    texts += [e.get("source") for e in events if isinstance(e, dict)]
+    out: list[tuple[str, str]] = []
+    for text in texts:
+        if not isinstance(text, str):
+            continue
+        parts = _QUOTE_SEP.split(text, maxsplit=1)
+        urls = extract_urls(parts[0])
+        if len(parts) == 2 and urls and parts[1].strip():
+            out.append((urls[0], parts[1].strip()))
+    return out
+
+
+def _key(text: str) -> str:
+    """比对用的归一：全半角归一、去空白与标点、不分大小写。"""
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", text)).casefold()
+
+
+def quote_state(quote: str, page: str | None) -> str:
+    """原句在不在页面里：found / missing / unreadable（没抓到或正文太短）。省略号两侧分段比对。"""
+    if page is None:
+        return "unreadable"
+    body = _key(html.unescape(_MARKUP.sub(" ", page)))
+    if len(body) < MIN_PAGE_KEY:
+        return "unreadable"
+    fragments = [k for k in (_key(f) for f in _ELLIPSIS.split(quote)) if len(k) >= MIN_FRAGMENT]
+    if not fragments:
+        return "unreadable"
+    return "found" if all(f in body for f in fragments) else "missing"
+
+
+def check_quotes(pairs: list[tuple[str, str]], pages: dict[str, str | None]) -> dict:
+    rows = [{"url": url, "quote": quote[:80], "state": quote_state(quote, pages.get(url))}
+            for url, quote in pairs]
+    states = [row["state"] for row in rows]
+    return {"checked": len(rows), "found": states.count("found"),
+            "missing": states.count("missing"), "unreadable": states.count("unreadable"),
+            "rows": rows}
+
+
+def fetch_pages(urls: Iterable[str], *, timeout: float = 8.0, workers: int = 6,
+                limit: int = 2_000_000) -> dict[str, str | None]:
+    """原句核验用的正文抓取：每个 URL 一次 GET，读不到 → None。任何失败都只记录，不抛。"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import httpx
+
+    from nutmeg.data.http import browser_headers
+
+    def one(url: str) -> tuple[str, str | None]:
+        try:
+            with httpx.Client(headers=browser_headers(), timeout=timeout,
+                              follow_redirects=True) as client:
+                response = client.get(url)
+                if response.status_code >= 400:
+                    return url, None
+                body = response.content[:limit]
+                declared = re.search(rb"charset=[\"']?([\w-]+)", body[:4096])
+                encoding = response.charset_encoding or (
+                    declared.group(1).decode("ascii") if declared else "utf-8")
+                return url, body.decode(encoding, errors="replace")
+        except Exception:  # noqa: BLE001 —— 网络层、编码名不认识，都算读不出
+            return url, None
+
+    urls = list(dict.fromkeys(urls))
+    if not urls:
+        return {}
+    with ThreadPoolExecutor(max_workers=min(workers, len(urls))) as pool:
+        return dict(pool.map(one, urls))
 
 
 def probe_sources(urls: Iterable[str], *, timeout: float = 5.0, workers: int = 6) -> dict:
@@ -133,15 +230,23 @@ def probe_sources(urls: Iterable[str], *, timeout: float = 5.0, workers: int = 6
 
 
 Probe = Callable[[list[str]], dict]
+Pages = Callable[[list[str]], dict]
 
 
-def attach_sources(research: dict, *, probe: Probe | None = None) -> dict:
-    """给研究原件补 `evidence_sources`（含回抓结果 `probe_ok`/`probe`）。只加字段，不改判断。"""
+def attach_sources(research: dict, *, probe: Probe | None = None,
+                   pages: Pages | None = None) -> dict:
+    """给研究原件补 `evidence_sources`（含回抓结果 `probe_ok`/`probe`）。只加字段，不改判断。
+
+    `pages`（2026-11-16）：给了正文抓取器就核一遍「原句在不在页面里」，结果落 `quotes`；
+    不在页只记录——可能是转述、译文或页面改了，要人看 `rows` 才能定。"""
     summary = evidence_sources(research)
     if probe is not None and summary["urls"]:
         results = probe(summary["urls"])
         summary["probe"] = results
         summary["probe_ok"] = sum(1 for r in results.values() if r.get("ok"))
+    pairs = source_quotes(research)
+    if pages is not None and pairs:
+        summary["quotes"] = check_quotes(pairs, pages(list(dict.fromkeys(url for url, _ in pairs))))
     research["evidence_sources"] = summary
     return summary
 

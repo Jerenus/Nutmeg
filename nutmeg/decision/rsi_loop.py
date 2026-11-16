@@ -573,6 +573,14 @@ def render_markdown(report: LoopReport, *, prev_quiet: set[str] | None = None,
                 line += (f"；带 URL {src['cited']}/{src['done']}、"
                          f"收敛 {src['converged']}/{src['done']}"
                          + (f"、均 {src['avg_num_turns']} 轮" if src.get("avg_num_turns") else ""))
+                # 2026-11-16（只展示）：原句核验、荐彩赔率页占比、整场没调过 WebSearch 的场数
+                if src.get("quotes_checked"):
+                    line += (f"、原句在页 {src['quotes_found']}/{src['quotes_checked']}"
+                             f"（不在页 {src['quotes_missing']}）")
+                if src.get("urls"):
+                    line += f"、荐彩赔率页 {src['tipster_urls']}/{src['urls']}"
+                if src.get("no_search"):
+                    line += f"；⚠️未检索 {src['no_search']} 场"
             lines.append(line)
     if report.grades:
         primary = [g for g in report.grades if _grade_exp(g) in PRIMARY_EXPERIMENTS]

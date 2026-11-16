@@ -122,3 +122,55 @@ def test_coverage_stop_reason_is_budget_after_a_retry_and_undeclared_without_sto
     cov = research_coverage(bare, raw_items=[])
     assert cov["stop_reason"] == "undeclared" and cov["converged"] is False
     assert coverage_mark(None) == "—"
+
+
+def _quoted_research():
+    return {
+        "rubric": {"items": {
+            "F_absence_home": {"answer": "yes",
+                               "source": "https://a.example/news/1 ｜ "
+                                         "樋口 雄太選手が…FC東京戦で負傷しました"},
+            "F_absence_away": {"answer": "yes",
+                               "source": "https://b.example/x ｜ ruled out for three weeks"},
+            "F_venue": {"answer": "yes", "abstain": True, "source": "https://c.example/v ｜ 不算"},
+        }},
+        "strength_balance": {"events": [
+            {"event": "e", "source": "https://www.forebet.com/en/predictions/1 | Home win 55%"},
+            {"event": "f", "source": "只有站点名，没有 URL"},
+        ]},
+    }
+
+
+def test_source_quotes_pairs_url_with_quoted_sentence():
+    from nutmeg.decision.research_sources import source_quotes
+
+    assert source_quotes(_quoted_research()) == [
+        ("https://a.example/news/1", "樋口 雄太選手が…FC東京戦で負傷しました"),
+        ("https://b.example/x", "ruled out for three weeks"),
+        ("https://www.forebet.com/en/predictions/1", "Home win 55%"),
+    ]
+
+
+def test_check_quotes_has_three_states_and_ignores_markup_and_spacing():
+    from nutmeg.decision.research_sources import check_quotes, source_quotes
+
+    pages = {
+        "https://a.example/news/1": "<html><body>" + "あ" * 300
+        + "<p>樋口　雄太<b>選手</b>が11月7日（土）の試合、FC東京戦で負傷しました。</p></body>",
+        "https://b.example/x": "<body>" + "filler " * 80 + "He is out for a month.</body>",
+        "https://www.forebet.com/en/predictions/1": None,            # 没抓到
+    }
+    out = check_quotes(source_quotes(_quoted_research()), pages)
+    assert (out["checked"], out["found"], out["missing"], out["unreadable"]) == (3, 1, 1, 1)
+    assert [row["state"] for row in out["rows"]] == ["found", "missing", "unreadable"]
+    short = check_quotes([("https://d.example/", "anything long enough")],
+                         {"https://d.example/": "<p>hi</p>"})
+    assert short["unreadable"] == 1                # 页面正文太短（多半是脚本渲染）→ 读不出
+
+
+def test_attach_sources_adds_quote_check_and_tipster_count():
+    research = _quoted_research()
+    summary = attach_sources(research, pages=lambda urls: {u: None for u in urls})
+    assert summary["quotes"]["checked"] == 3 and summary["quotes"]["unreadable"] == 3
+    assert summary["tipster_urls"] == 1                              # forebet 的预测页
+    assert "quotes" not in attach_sources(_quoted_research())        # 不给抓取器 → 不核验

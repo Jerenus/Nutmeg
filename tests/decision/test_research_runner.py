@@ -1037,7 +1037,9 @@ def test_runner_lands_sources_coverage_and_probe_on_the_research_and_the_row(tmp
         (root / "daily" / "2026-09-19" / "research-run-2026-09-19.json").read_text())
     assert projection["telemetry"]["sources"] == {
         "done": 1, "cited": 1, "converged": 1, "stop_reasons": {"coverage": 1},
-        "total_num_turns": 9, "avg_num_turns": 9.0}
+        "total_num_turns": 9, "avg_num_turns": 9.0,
+        "no_search": 0, "urls": 10, "tipster_urls": 0,
+        "quotes_checked": 0, "quotes_found": 0, "quotes_missing": 0}
 
 
 def test_runner_marks_unconverged_research_without_rejecting_it(tmp_path):

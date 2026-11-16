@@ -121,8 +121,17 @@ def parse_claude_json_output(stdout: str) -> tuple[str, dict]:
         "cost_usd": doc.get("total_cost_usd"),
         # 轮数（2026-10-27 P1）：json 输出不带工具调用明细，num_turns 是「搜了几次」的最近代理
         "num_turns": doc.get("num_turns"),
+        # WebSearch 次数（2026-11-16）：只有 modelUsage.<模型>.webSearchRequests 可靠——
+        # usage.server_tool_use 实测搜过也是 0；不含 WebFetch。旧输出没有这个键 → None
+        "web_searches": _web_searches(model_usage),
     }
     return str(doc.get("result") or ""), meta
+
+
+def _web_searches(model_usage: dict) -> int | None:
+    counted = [usage["webSearchRequests"] for usage in model_usage.values()
+               if isinstance(usage, dict) and "webSearchRequests" in usage]
+    return sum(int(n) for n in counted) if counted else None
 
 
 def _run_claude_proc(system_prompt: str, stdin: str, *, model: str | None, allowed_tools: str,

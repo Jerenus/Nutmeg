@@ -207,3 +207,20 @@ def test_json_output_parser_keeps_num_turns_as_the_search_count_proxy():
          "usage": {"input_tokens": 1}, "modelUsage": {"claude-opus-5-5": {}}}))
     assert text == "{}" and meta["num_turns"] == 17 and meta["model"] == "claude-opus-5-5"
     assert parse_claude_json_output("not json")[1] == {}
+
+
+def test_json_output_parser_reads_web_search_count_from_model_usage():
+    """2026-11-16：usage.server_tool_use 实测搜过也是 0，modelUsage 的 webSearchRequests 才可靠。"""
+    import json
+
+    from nutmeg.decision.claude_models import parse_claude_json_output
+
+    doc = {"result": "{}", "usage": {"server_tool_use": {"web_search_requests": 0}},
+           "modelUsage": {"claude-opus-5-5": {"webSearchRequests": 6},
+                          "claude-haiku-5-5": {"webSearchRequests": 1}}}
+    assert parse_claude_json_output(json.dumps(doc))[1]["web_searches"] == 7
+    doc["modelUsage"] = {"claude-opus-5-5": {"webSearchRequests": 0}}
+    assert parse_claude_json_output(json.dumps(doc))[1]["web_searches"] == 0
+    doc["modelUsage"] = {"claude-opus-5-5": {}}                      # 旧版输出没有这个键 → 不猜
+    assert parse_claude_json_output(json.dumps(doc))[1]["web_searches"] is None
+
