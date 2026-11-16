@@ -776,3 +776,4 @@ flowchart TB
 | v1.18 | 2026-11-16 | 实验层：标准化预筛跑器 `prescreen.py` 与 `rsi prescreen fetch|run|ledger`（固定样本表、冻结切分、同概率档对照、开发段过了才揭留出段、试验账与族级 BH、产出 `external_prescreen`）；人群层规则语言 `crowd_trigger.validate` 加 `fields` 参数供其复用 |
 | v1.19 | 2026-11-16 | 出口分道落地（Jun 对话同意修正案第①条的两道）：`rsi_prereg.lane` / `registry_lane`；展示道的研究类因子免外部证据、列标签给当前监测读数（`lab.evidence_label(lane=)`）、结账后继续 grade；能回溯的因子用 `rsi register --from-trial` 从预筛试验账取外部证据；预筛字段补休息天数 / 休息差 / 大小球 / 价差 |
 | v1.20 | 2026-11-16 | RSI 序贯三看（O'Brien–Fleming 3.471 / 2.454，z≤−1 提前止损，`falsifier.looks`）、无 `date_to` 登记 182 天到期、决策道新判断类登记的第二证据（`final_z` / 试验账证据）；列标签加「提前成立 / 提前止损」。沙盒：F17 第一看提前止损。CLAUDE.md / AGENTS.md 指针同步 |
+| v1.21 | 2026-11-16 | 收尾定案：任九审票 V1 按税后（`review._with_tax`，胜负彩因 V1 只建模一等奖不扣税）；RULEBOOK 规则 a 补条「边线场按低一档」与「售日只重研有新事实的场」；证据 8.12 |
