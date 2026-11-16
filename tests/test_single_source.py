@@ -19,7 +19,7 @@ SCANNED = ("nutmeg", "scripts", "experiments")
 
 # 规则名 → (唯一实现所在文件, 该用的名字)
 HOMES = {
-    "devig": ("nutmeg/data/prices.py", "devig / devig_rounded"),
+    "devig": ("nutmeg/data/prices.py", "devig / devig_rounded / devig_power"),
     "outcome_90": ("nutmeg/decision/match_results.py", "outcome_90"),
     "brier": ("nutmeg/decision/scoring.py", "brier"),
     "read_json": ("nutmeg/decision/files.py", "read_json"),
@@ -37,7 +37,7 @@ HOMES = {
 
 # 函数名规则：在唯一实现之外定义这些名字＝又写了一份
 FUNCTION_NAMES = {
-    "devig": {"devig", "_devig", "devig_rounded"},
+    "devig": {"devig", "_devig", "devig_rounded", "devig_power"},
     "outcome_90": {"outcome_90", "_outcome_90", "_result_code", "result_code"},
     "brier": {"brier", "_brier"},
     "read_json": {"read_json", "_read_json", "_load_json"},

@@ -24,6 +24,19 @@ def devig(odds: dict) -> dict[str, float]:
     return {key: value / total for key, value in inverse.items()}
 
 
+def devig_power(odds: dict, beta: float, *, fixed: tuple[str, ...] = ()) -> dict[str, float]:
+    """偏差修正去水：`fixed` 里的面保留比例值，其余面按 (1/赔率)^beta 分剩余概率。
+
+    beta=1 即 `devig`；beta>1 抬高热门、压低冷门（比例去水的已知偏差方向相反）。
+    2026-11-16 起只供预筛标定用，belief 仍是 `devig`（切换要 Jun 定）。"""
+    base = devig(odds)
+    kept = {key: base[key] for key in fixed if key in base}
+    free = {key: value ** beta for key, value in base.items() if key not in kept}
+    total = sum(free.values())
+    rest = 1.0 - sum(kept.values())
+    return {key: kept[key] if key in kept else rest * free[key] / total for key in base}
+
+
 def devig_rounded(odds: dict[str, float]) -> dict[str, float]:
     """`devig` rounded to 6 dp for stored snapshots (`MarketOdds.fair_probability`).
 
