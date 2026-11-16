@@ -8,8 +8,10 @@
 `claude_env()` 把它注入 `CLAUDE_CODE_OAUTH_TOKEN`。token 不进 git、不打印。"""
 from __future__ import annotations
 
+import json
 import os
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 INHERIT = "default"
@@ -29,6 +31,69 @@ AUTH_FAILURE_MARKERS = (
 
 def is_auth_failure(text: str) -> bool:
     return any(marker in (text or "") for marker in AUTH_FAILURE_MARKERS)
+
+
+# 额度用尽（与登录失效分开：等额度回来即可，不用重写凭据）。真实样本只有一条
+# （2026-11-07/08：「You've reached your Fable limit … manage usage credits to continue.」）；
+# 措辞变了会落进 'error'——照样计入预算，只是不降级。见到新措辞就补进来。
+LIMIT_MARKERS = (
+    "You've reached your",
+    "usage limit",
+    "manage usage credits",
+)
+
+
+def is_limit_failure(text: str) -> bool:
+    return any(marker in (text or "") for marker in LIMIT_MARKERS)
+
+
+@dataclass(frozen=True)
+class CallResult:
+    """一次 `claude -p` 的结局。failure：None / auth / limit / timeout / error。
+    `detail` 只取 stderr+stdout 的末 200 字，永远不含 argv 与系统提示。"""
+    code: int
+    text: str
+    meta: dict
+    failure: str | None
+    detail: str = ""
+
+
+def classify_failure(code: int, stdout: str, stderr: str, meta: dict, text: str) -> str | None:
+    blob = f"{stdout or ''}\n{stderr or ''}"
+    if is_auth_failure(blob):
+        return "auth"
+    bad = code != 0 or bool(meta.get("is_error"))
+    # 模型的正常回答里也可能出现「usage limit」字样：只在失败或输出不是 JSON 时才认额度用尽
+    if is_limit_failure(blob) and (bad or not (text or "").lstrip().startswith("{")):
+        return "limit"
+    return "error" if bad else None
+
+
+def run_claude_checked(system_prompt: str, stdin: str, *, model: str | None, timeout: int = 120,
+                       extra_argv: tuple[str, ...] = ()) -> CallResult:
+    """S4 分诊专用：无工具、一轮、json 输出、固定空目录；保留 stderr 并分类失败。
+    旧六处调用（研究、核验、应答员、截图、读者 B、逻辑层）不走这里，行为不变。
+    环境里有 ANTHROPIC_API_KEY 就不调：CLI 会优先用它按量计费，分诊只许走订阅 token。"""
+    import subprocess
+
+    if claude_env().get("ANTHROPIC_API_KEY"):
+        return CallResult(-1, "", {}, "error",
+                          "ANTHROPIC_API_KEY 在环境里：分诊只走订阅 token，拒调")
+    try:
+        proc = _run_claude_proc(system_prompt, stdin, model=model, allowed_tools="",
+                                max_turns="1", timeout=timeout, output_format="json",
+                                extra_argv=tuple(extra_argv))
+    except subprocess.TimeoutExpired:
+        # str(exc) 带整条 argv（含 --system-prompt 全文）——永远不进回复与账
+        return CallResult(-1, "", {}, "timeout", f"timeout after {timeout}s")
+    except OSError as exc:
+        return CallResult(-1, "", {}, "error", type(exc).__name__)
+    text, meta = parse_claude_json_output(proc.stdout)
+    if meta.get("structured_output") is not None:
+        text = json.dumps(meta["structured_output"], ensure_ascii=False)
+    failure = classify_failure(proc.returncode, proc.stdout, proc.stderr, meta, text)
+    detail = "" if failure is None else f"{proc.stderr or ''}\n{proc.stdout or ''}".strip()[-200:]
+    return CallResult(proc.returncode, text, meta, failure, detail)
 
 
 def claude_bin() -> str:
@@ -99,14 +164,12 @@ def run_claude_json(system_prompt: str, stdin: str, *, model: str | None,
 
 def parse_claude_json_output(stdout: str) -> tuple[str, dict]:
     """`claude -p --output-format json` 的 stdout → (result 文本, 遥测 dict)；
-    解析失败 → (原文, {})。"""
-    import json
-
+    不是 JSON → (原文, {})；是 JSON 但没有 result（出错、预算截断）→ (原文, 遥测)——成本照记。"""
     try:
         doc = json.loads(stdout)
     except (ValueError, TypeError):
         return stdout, {}
-    if not isinstance(doc, dict) or "result" not in doc:
+    if not isinstance(doc, dict):
         return stdout, {}
     usage = doc.get("usage") if isinstance(doc.get("usage"), dict) else {}
     model_usage = doc.get("modelUsage") if isinstance(doc.get("modelUsage"), dict) else {}
@@ -125,6 +188,12 @@ def parse_claude_json_output(stdout: str) -> tuple[str, dict]:
         # usage.server_tool_use 实测搜过也是 0；不含 WebFetch。旧输出没有这个键 → None
         "web_searches": _web_searches(model_usage),
     }
+    # 2026-11 S4：失败形状与结构化输出（--json-schema）；只在出现时加键，旧输出的 meta 不变
+    for key in ("is_error", "subtype", "structured_output"):
+        if key in doc:
+            meta[key] = doc[key]
+    if "result" not in doc:
+        return stdout, meta
     return str(doc.get("result") or ""), meta
 
 

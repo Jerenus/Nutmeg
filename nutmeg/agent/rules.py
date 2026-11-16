@@ -1,4 +1,5 @@
-"""路由规则（类 Super-agent S2，2026-11-17）：事件 × 线程状态卡 → 动作。纯函数。
+"""路由规则（类 Super-agent S2，2026-11-17）：事件 × 线程状态卡 → 动作。纯函数
+（S4 起两条慢路径规则会读 `agent/slow.json` 与预算文件，只读）。
 
 动作只有两种：起作业（每条命令的前两段必须在 ALLOWED 里）、推一条消息（只推需要 Jun 动作的）。
 下单、登记、签字、部署、改规则、装载定时器都不在白名单——路由永远做不了这些事
@@ -18,6 +19,20 @@ ALLOWED = frozenset({("research", "run"), ("research", "refresh"), ("research", 
 RESEARCH_HORIZON = timedelta(hours=36)
 FACTCHECK_WINDOW = timedelta(hours=10)
 ALERT_WINDOW = timedelta(hours=6)
+# 慢路径（S4）：只有分诊规则能起 `agent triage`；分诊不能派分诊，前台派发也起不了它
+SLOW = frozenset({("agent", "triage")})
+SLOW_RULE = "triage_when_queued"
+
+
+def job_key(rule: str, thread: str, now: datetime, *, slot: str = "") -> str:
+    """作业键的唯一公式：路由规则与 `agent dispatch` 共用，同一件事在两条路上键相同。"""
+    if rule == "research_when_priced":
+        return f"research:{thread}:{slot}:{now.date()}"
+    if rule == "refresh_after_research":
+        return f"refresh:{thread}:{now:%Y-%m-%dT%H}"
+    if rule == "factcheck_when_due":
+        return f"factcheck:{thread}:{now:%Y-%m-%dT%H}"
+    raise KeyError(rule)
 
 
 @dataclass(frozen=True)
@@ -71,7 +86,8 @@ def research_when_priced(e: Event, card: Card | None, ctx: Context) -> list[Acti
         return []
     # --jczq-dir 必须显式给：默认是相对路径，作业在仓库根下跑会落到生产竞彩目录
     return [Action("research_when_priced", e.thread,
-                   f"research:{e.thread}:{e.payload.get('slot')}:{ctx.now.date()}",
+                   job_key("research_when_priced", e.thread, ctx.now,
+                           slot=str(e.payload.get("slot"))),
                    (("research", "run", "--day", _pool_day(card), "--data-dir",
                      ctx.data_dir, "--jczq-dir", f"{ctx.data_dir}/jczq"),))]
 
@@ -81,7 +97,8 @@ def refresh_after_research(e: Event, card: Card | None, ctx: Context) -> list[Ac
     if (e.topic != "research.done" or card is None or not e.thread.startswith("zucai:")
             or not _done(card, "研究") or _selling(card, ctx.now) is None):
         return []
-    return [Action("refresh_after_research", e.thread, f"refresh:{e.thread}:{ctx.now:%Y-%m-%dT%H}",
+    return [Action("refresh_after_research", e.thread,
+                   job_key("refresh_after_research", e.thread, ctx.now),
                    (("research", "refresh", "--day", _pool_day(card), "--data-dir",
                      ctx.data_dir),
                     ("judgment", "brief", "--issue", _issue(e.thread), "--write", "--data-dir",
@@ -103,7 +120,7 @@ def factcheck_when_due(e: Event, card: Card | None, ctx: Context) -> list[Action
     if e.topic == "agent.timer" and e.payload.get("kind") == "factcheck_due":
         if "factcheck_when_due" in ctx.busy:
             return []
-        key = f"factcheck:{e.thread}:{ctx.now:%Y-%m-%dT%H}"
+        key = job_key("factcheck_when_due", e.thread, ctx.now)
     elif e.topic == "research.done" and left <= FACTCHECK_WINDOW:
         key = f"factcheck:{e.thread}:{e.payload.get('file')}#{e.sequence}"
     else:
@@ -161,14 +178,49 @@ def retry_after_watchdog(e: Event, card: Card | None, ctx: Context) -> list[Acti
     return [Action("retry_after_watchdog", e.thread, f"retry:{e.payload.get('key')}", (argv,))]
 
 
+def triage_when_queued(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """慢路径（S4）：三类事件、分类开着、合格 → 起一次性分诊作业（键＝事件序号）。
+    闸门（预算 / 降级）在分诊进程里判：闸门不过就按卡兜底，不调模型。"""
+    from nutmeg.agent import slow, triage
+
+    if e.topic not in triage.KINDS or not slow.enabled(ctx.data_dir, triage.CLASS_OF[e.topic]):
+        return []
+    if not triage.eligible(e, card, ctx.now):
+        return []
+    return [Action(SLOW_RULE, e.thread, f"triage:{e.sequence}",
+                   (("agent", "triage", "--seq", str(e.sequence), "--data-dir", ctx.data_dir),))]
+
+
+def dispatch_requested(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """派发请求在路由侧复核：重新 build（白名单、线程、卡片状态、同类在跑），伪造的事件起不了作业；
+    请求之后才降级（登录失效 / 额度用尽）的，会调模型的动作路由侧也不起。"""
+    if e.topic != "agent.dispatch.requested":
+        return []
+    from nutmeg.agent import budget, slow
+    from nutmeg.agent.dispatch import VERBS, DispatchError, build
+
+    if not slow.enabled(ctx.data_dir, "dispatch"):
+        return []
+    verb = str(e.payload.get("verb"))
+    spec = VERBS.get(verb)
+    if spec is not None and spec.model_calls and budget.model_down(ctx.data_dir, now=ctx.now):
+        return []
+    try:
+        return [build(verb, e.thread, card=card, ctx=ctx)]
+    except DispatchError:
+        return []
+
+
 RULES = (research_when_priced, refresh_after_research, factcheck_when_due,
-         alert_anchor_contradiction, retro_ready, retry_after_watchdog)
+         alert_anchor_contradiction, retro_ready, retry_after_watchdog, triage_when_queued,
+         dispatch_requested)
 RULE_NAMES = frozenset(rule.__name__ for rule in RULES)
 
 
 def _check(action: Action) -> Action:
+    allowed = ALLOWED | SLOW if action.rule == SLOW_RULE else ALLOWED
     for argv in action.commands:
-        if tuple(argv[:2]) not in ALLOWED:
+        if tuple(argv[:2]) not in allowed:
             raise ValueError(f"动作不在白名单：{' '.join(argv[:2])}（{action.rule}）")
     return action
 

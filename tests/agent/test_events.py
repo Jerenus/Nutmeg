@@ -76,3 +76,17 @@ def test_router_topics_are_registered():
     for topic in ("agent.timer", "agent.job.started", "agent.job.ok", "agent.job.failed",
                   "agent.job.lost"):
         assert topic in events.TOPICS
+
+
+def test_s4_topics_and_lookups(tmp_path):
+    for topic in ("human.message", "triage.done", "agent.dispatch.requested", "slow.degraded"):
+        assert topic in events.TOPICS
+    assert "chat" in events.THREADS
+    assert events.has_key(tmp_path, "triage:1") is False
+    assert events.recent(tmp_path, "triage.done") == []
+    assert not events.db_path(tmp_path).exists()                     # 读空目录不建库
+    events.append(tmp_path, "human.message", "chat", {"text": "a"}, source="t")
+    events.append(tmp_path, "triage.done", "chat", {"seq": 1}, source="t", dedupe_key="triage:1")
+    events.append(tmp_path, "triage.done", "chat", {"seq": 2}, source="t", dedupe_key="triage:2")
+    assert events.has_key(tmp_path, "triage:1") and not events.has_key(tmp_path, "triage:3")
+    assert [e.payload["seq"] for e in events.recent(tmp_path, "triage.done", limit=5)] == [2, 1]

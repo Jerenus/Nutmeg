@@ -24,7 +24,7 @@ from nutmeg.decision.bj_time import BJ
 
 DB = "events.db"
 THREADS = ("zucai:<期>", "jczq:<YYYY-MM-DD>", "exp:<实验>", "match:<内核 match_id>",
-           "wallet:<YYYY-MM>", "inbox", "ops", "notify")
+           "wallet:<YYYY-MM>", "inbox", "ops", "notify", "chat")
 TOPICS: dict[str, str] = {
     "ops.run.ok": "ops-run 包装的作业一段跑成功",
     "ops.run.failed": "ops-run 包装的作业一段失败",
@@ -55,6 +55,12 @@ TOPICS: dict[str, str] = {
     "agent.job.ok": "路由起的作业跑完（退出码 0）",
     "agent.job.failed": "路由起的作业失败（含进程没起来：payload.exit 为空、带 error）",
     "agent.job.lost": "路由重启后发现作业进程已不在（结局看 runs.jsonl）",
+    "human.message": "Jun 的自由文本（前台转交 `agent say`；payload.text / channel / who / obj；"
+                     "不是签字）",
+    "triage.done": "慢路径分诊一条事件的结局"
+                   "（payload.seq / kind / verb / reply / reason / applied）",
+    "agent.dispatch.requested": "白名单派发请求（前台或分诊；路由复核后才起作业）",
+    "slow.degraded": "慢路径降级（payload.reason＝auth / limit）",
 }
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -220,3 +226,22 @@ def thread_of(path) -> str | None:
     if p.parent.parent.name == "daily" and p.parent.parent.parent.name == "jczq":
         return f"jczq:{p.parent.name}"
     return None
+
+
+def has_key(data_dir, dedupe_key: str) -> bool:
+    """去重键在账上没有。没有账 → False（不建库）。"""
+    if not db_path(data_dir).exists():
+        return False
+    with closing(connect(data_dir)) as conn:
+        return conn.execute("SELECT 1 FROM events WHERE dedupe_key = ?",
+                            (dedupe_key,)).fetchone() is not None
+
+
+def recent(data_dir, topic: str, *, limit: int = 20) -> list[Event]:
+    """某个 topic 最近 `limit` 条，从新到旧。没有账 → []。"""
+    if not db_path(data_dir).exists():
+        return []
+    with closing(connect(data_dir)) as conn:
+        return _events(conn.execute(
+            f"SELECT {_COLUMNS} FROM events WHERE topic = ? ORDER BY sequence DESC LIMIT ?",
+            (topic, int(limit))))

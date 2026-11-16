@@ -132,3 +132,182 @@ def topics() -> None:
 
     for name, text in TOPICS.items():
         typer.echo(f"{name}\t{text}")
+
+
+# ---- 慢路径（S4，默认关闭）----------------------------------------------------
+
+CHANNELS = ("telegram", "claude", "codex", "web")
+slow_app = typer.Typer(help="慢路径开关（默认关闭；开要 Jun 签过的、专为这份配置起草的提案）")
+agent_app.add_typer(slow_app, name="slow")
+_SAY_TEXT = typer.Option(..., "--text", help="Jun 的原话")
+_SAY_CHANNEL = typer.Option(..., "--channel", help="telegram / claude / codex / web")
+_SAY_OBJ = typer.Option("", "--obj", help="相关对象（可空）")
+_VERB = typer.Argument(..., help="research-run / refresh / fact-check")
+_DISPATCH_THREAD = typer.Argument(..., help="zucai:<五位期号>")
+_DISPATCH_DRY = typer.Option(False, "--dry-run", help="只校验并打印，不写事件")
+_SEQ = typer.Option(..., "--seq", help="事件序号")
+_TRIAGE_DRY = typer.Option(False, "--dry-run", help="打印这一批的输入与 argv，不调模型、不落账")
+_REPLIES_LIMIT = typer.Option(10, "--limit")
+_SLOW_MODE = typer.Option("on", "--mode", help="on / rules")
+_SLOW_CLASSES = typer.Option("human,news", "--classes", help="human,news,watchdog,dispatch 的子集")
+_SLOW_SHADOW = typer.Option("watchdog", "--shadow", help="只记录不落地的分类（可空）")
+_PROPOSAL = typer.Option(..., "--proposal", help="Jun 签过的「开慢路径」提案 id")
+
+
+def _split(text: str) -> tuple[str, ...]:
+    return tuple(x.strip() for x in text.split(",") if x.strip())
+
+
+@agent_app.command("say")
+def say(text: str = _SAY_TEXT, channel: str = _SAY_CHANNEL, obj: str = _SAY_OBJ,
+        data_dir: Path = _DATA_DIR) -> None:
+    """把前台答不了的一句 Jun 的话记成 human.message（不调模型；这不是签字）。"""
+    from nutmeg.agent import slow
+    from nutmeg.agent.events import append
+
+    if channel not in CHANNELS:
+        typer.echo(f"channel 须为 {' / '.join(CHANNELS)}")
+        raise typer.Exit(2)
+    if not text.strip():
+        typer.echo("text 不能为空")
+        raise typer.Exit(2)
+    e = append(data_dir, "human.message", "chat",
+               {"text": text[:2000], "channel": channel, "who": f"jun@{channel}", "obj": obj},
+               source=f"say:{channel}")
+    note = ("分诊开着：约 1 分钟后看 nutmeg agent replies 或 /day"
+            if slow.enabled(data_dir, "human") else "慢路径关闭：只记账，不会自动回复")
+    typer.echo(f"#{e.sequence} 记下了。{note}")
+
+
+@agent_app.command("dispatch")
+def dispatch_cmd(verb: str = _VERB, thread: str = _DISPATCH_THREAD, dry_run: bool = _DISPATCH_DRY,
+                 data_dir: Path = _DATA_DIR) -> None:
+    """白名单派发：只写一条请求，由路由复核后起作业（开关没有 dispatch 分类时只能 --dry-run）。"""
+    from nutmeg.agent.dispatch import DispatchError, request
+
+    try:
+        action = request(data_dir, verb, thread, origin="cli", now=_now(), dry_run=dry_run)
+    except DispatchError as exc:
+        typer.echo(f"不派：{exc}")
+        raise typer.Exit(1) from None
+    cmds = " && ".join(" ".join(c) for c in action.commands)
+    typer.echo(("[dry] " if dry_run else "请求已记：") + f"{action.key}\n  {cmds}\n"
+               "路由复核后才起作业；路由没在跑时不会开工（nutmeg agent jobs 看进度）")
+
+
+@agent_app.command("triage")
+def triage_cmd(seq: int = _SEQ, dry_run: bool = _TRIAGE_DRY, data_dir: Path = _DATA_DIR) -> None:
+    """慢路径分诊一批事件（路由起；手动跑也要开关开着，关着一律拒跑，没有绕过开关的旗标）。"""
+    from nutmeg.agent import triage
+    from nutmeg.decision.ops_run import _AUTH_CLI_MARK
+
+    now = _now()
+    if dry_run:
+        items, stdin, known = triage.preview(data_dir, seq, now=now)
+        typer.echo(f"这一批：{[e.sequence for e in items]}  可派线程：{sorted(known)}")
+        typer.echo("argv 尾：" + " ".join(repr(a) for a in triage.TRIAGE_ARGV[:-1]) + " <schema>")
+        typer.echo(stdin)
+        return
+    try:
+        report = triage.run(data_dir, seq, now=now)
+    except (PermissionError, LookupError) as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(1) from None
+    for v in report.verdicts:
+        typer.echo(" ".join(x for x in (f"#{v.seq}", v.kind, v.verb, v.reply, v.reason) if x))
+    if report.failure == "auth":
+        # ops-run 认这句话，沿用它已有的每日一条 ops.claude-auth 提醒，不另起推送
+        typer.echo(f"{_AUTH_CLI_MARK}（慢路径分诊）：终端 claude setup-token 后跑 "
+                   "nutmeg claude-auth-check", err=True)
+        raise typer.Exit(1)
+
+
+@agent_app.command("replies")
+def replies(limit: int = _REPLIES_LIMIT, data_dir: Path = _DATA_DIR) -> None:
+    """最近的分诊结局（只读）。"""
+    from nutmeg.agent.events import recent
+
+    rows = recent(data_dir, "triage.done", limit=limit)
+    if not rows:
+        typer.echo("还没有分诊回复")
+        return
+    for e in rows:
+        p = e.payload
+        typer.echo(f"{e.occurred_at[5:16]} #{p.get('seq')} {p.get('kind')} "
+                   f"{p.get('reply') or p.get('reason') or ''} {p.get('note') or ''}"[:200])
+
+
+@agent_app.command("budget")
+def budget_cmd(data_dir: Path = _DATA_DIR) -> None:
+    """慢路径今天的预算与闸门（只读）。"""
+    from nutmeg.agent import budget
+
+    now = _now()
+    doc = budget.load(data_dir, now=now)
+    gate = budget.gate(data_dir, now=now)
+    typer.echo(f"{doc['date']} 已用 {doc['used']}/{doc['cap']} 次（每小时 ≤{doc['hourly_cap']}）"
+               f" · ${float(doc['cost_usd']):.2f}/{float(doc['cost_cap_usd']):.2f}"
+               "（标价估值，占 Jun 交互会话共用的订阅额度）")
+    typer.echo("可调用" if gate.ok else f"不调用：{gate.label}")
+
+
+@slow_app.command("status")
+def slow_status(data_dir: Path = _DATA_DIR) -> None:
+    """开关现状（只读）。"""
+    from nutmeg.agent import slow
+
+    s = slow.state(data_dir)
+    label = {"off": "关闭", "rules": "只走规则", "on": "开启"}[s["mode"]]
+    typer.echo(f"{label}｜分类 {','.join(s['classes']) or '无'}"
+               f"｜影子 {','.join(s['shadow']) or '无'}｜提案 {s['proposal'] or '无'}"
+               f"｜{s['changed_at'] or ''}")
+
+
+@slow_app.command("propose")
+def slow_propose(mode: str = _SLOW_MODE, classes: str = _SLOW_CLASSES, shadow: str = _SLOW_SHADOW,
+                 data_dir: Path = _DATA_DIR) -> None:
+    """起草「开慢路径」提案（只起草、到期不做；签字只在 /inbox 由 Jun 本人）。"""
+    from nutmeg.agent import slow
+
+    try:
+        pid = slow.propose(data_dir, mode=mode, classes=_split(classes), shadow=_split(shadow),
+                           now=_now())
+    except ValueError as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(1) from None
+    typer.echo(f"已起草 {pid}（待签，到期不做）：Jun 在 /inbox 签后，用同样的 --mode/--classes/"
+               "--shadow 跑 nutmeg agent slow enable --proposal " + pid)
+
+
+@slow_app.command("enable")
+def slow_enable(proposal: str = _PROPOSAL, mode: str = _SLOW_MODE, classes: str = _SLOW_CLASSES,
+                shadow: str = _SLOW_SHADOW, data_dir: Path = _DATA_DIR) -> None:
+    """开慢路径（只在 Jun 签过提案、并且当次要求时跑；配置须与提案逐字相同）。"""
+    from nutmeg.agent import slow
+
+    try:
+        doc = slow.enable(data_dir, proposal=proposal, mode=mode, classes=_split(classes),
+                          shadow=_split(shadow), now=_now())
+    except (PermissionError, ValueError) as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(1) from None
+    typer.echo(f"已开：{doc['mode']}｜分类 {','.join(doc['classes'])}"
+               f"｜影子 {','.join(doc['shadow']) or '无'}")
+
+
+@slow_app.command("disable")
+def slow_disable(data_dir: Path = _DATA_DIR) -> None:
+    """关慢路径（随时可以，立即生效）。"""
+    from nutmeg.agent import slow
+
+    slow.disable(data_dir, now=_now())
+    typer.echo("已关：下一轮路由起不再起分诊")
+
+
+@slow_app.command("resume")
+def slow_resume(data_dir: Path = _DATA_DIR) -> None:
+    """手动解除登录失效 / 额度用尽的降级（重写凭据后）。"""
+    from nutmeg.agent import budget
+
+    previous = budget.resume(data_dir, now=_now())
+    typer.echo(f"已解除：{previous['reason']}" if previous else "本来就没在降级")

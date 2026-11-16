@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 文档 | 现役系统结构总图（权威） |
-| 版本 | v1.23 · 2026-11-17 |
+| 版本 | v1.24 · 2026-11-17 |
 | 范围 | 定位 · 系统总图 · 每日时序 · 判断层（含足彩人群层） · 出票审票与账务 · RSI 实验层 · 回放 gym · 数据对象 · 全量分析过程 · 工程流程 · 文档地图 · 术语表 |
 | 读者 | Jun（下注者与决策人）· Claude 主循环 · Codex / OpenClaw 会话 |
 | 权威关系 | 原则与规则以 SOP 三件套为准；数字以 `.nutmeg-data/scoreboard.json` 与内核为准；本文与它们冲突时以它们为准，并回来改本文 |
@@ -248,11 +248,13 @@ sequenceDiagram
 | 内核桥 | `nutmeg/agent/bridge.py` | 内核 outbox 只读转入实验结账 / 判决 / 部署、判读写入、赛果写入；不走工作单元、不跑迁移、不回灌历史、不转历史回放 |
 | 线程状态卡 | `nutmeg/agent/cards.py` | 从权威文件推出（不从事件账推）：足彩期次（备料→研究→核验→分析包→停售→赛果→官方奖金→复盘，带「谁在等」）、竞彩日、待签、钱包、运维；读卡全程只读 |
 
-线程键：`zucai:<期>`、`jczq:<日>`、`exp:<实验>`、`match:<内核 match_id>`、`wallet:<月>`、`inbox`、`ops`、`notify`。命令：`nutmeg agent brief`（所有在跑的线程）、`agent card <线程> [--json]`、`agent timeline <线程>`、`agent sync`、`agent topics`。
+线程键：`zucai:<期>`、`jczq:<日>`、`exp:<实验>`、`match:<内核 match_id>`、`wallet:<月>`、`inbox`、`ops`、`notify`、`chat`（Jun 的自由文本，S4）。命令：`nutmeg agent brief`（所有在跑的线程）、`agent card <线程> [--json]`、`agent timeline <线程>`、`agent sync`、`agent topics`。
 
 **路由（S2，2026-11-17，`nutmeg/agent/calendar.py` `rules.py` `jobs.py` `router.py`）**：业务日历从期次截止时刻排定时器（截止前 10 小时核验、前 3 小时临近截止，每个只响一次）；规则是纯函数「事件 × 状态卡 → 动作」，动作只有两种——起白名单作业（只许 `research run/refresh/fact-check` 与 `judgment brief`，进测试）或推一条需要你动作的消息；作业表同键只做一次、经 `ops-run agent.<规则>` 跑、逐段进运行账；常驻 `nutmeg agent run`（单实例锁、心跳、第一次不重放历史、`--dry-run` 什么都不写）。现有 cron 全部保留作兜底；`research fact-check` 按期次加排他锁，两边同时起也不重复付费。规则：备料落盘且离停售 ≤36 小时 → 研究；研究齐 → 刷新判读并出初稿；截止前 10 小时或之后晚到的研究 → 核验；离停售 ≤6 小时锚方有反证 → 推；官方奖金出了、复盘没写 → 推；看门狗说研究 / 核验没齐 → 重试一次。
 
 **看门狗、钱包、周决定清单、线程页（S3）**：`nutmeg agent watchdog` 只观察、记 `watchdog.alert`、推需要你动作的（时限分档：研究前 10 小时记账重试、前 6 小时推；核验前 6 小时记账重试、前 3 小时推；分析包前 6 小时推；路由心跳断、同一作业当天 ≥2 段失败、作业跑 >2 小时、钱包对不上；周一 09:00 后推一次待签清单 `proposals.digest`，`nutmeg inbox digest` 随时看）。钱包：`nutmeg wallet snapshot --balance <元>` 记你报的 500 app 余额（同时记下当时账上与待结的实购票），`wallet status` 按「上次余额 − 新登记注金 + 结掉的派奖」对账、只提示不改账，泳道表来自 `account.slip_book / lane_ledger`（与待结账同口径，arena 永远 ¥0）。decision-web `/agent` 一线程一卡、时间线按需读。
+
+**慢路径（S4，默认关闭）**：`nutmeg/agent/triage.py` 是一次性分诊员，路由按事件起 `agent triage --seq N`。它只处理 Jun 的自由文本（`agent say`）、离停售还远的锚方反证、看门狗的作业卡住 / 研究迟到；一批最多 8 条，合成一次无工具的 sonnet 调用（`claude_models.run_claude_checked`：不连 MCP、不留会话、不读设置、`--json-schema` 封闭输出、每次 ≤$0.30；环境里有按量 API key 就拒调）；结论只有回答 / 派白名单动作 / 起草提案（每天 ≤1 条，到期不做）/ 不管，越界的输出一律当「不管」。派发 `nutmeg/agent/dispatch.py` 只收「动词 + 线程」（`research-run` / `refresh` / `fact-check` × `zucai:<期>`），argv 与作业键跟路由规则同源（`rules.job_key`），只写 `agent.dispatch.requested`，路由的 `dispatch_requested` 规则复核后才起作业；派发每个北京日最多 4 条（所有来源合计）；重研不在白名单。预算 `nutmeg/agent/budget.py`：日 20 次、时 6 次、$3（调用前计数）；登录失效或额度用尽（分诊自己的调用、当天 ops-run 失败段、通知账的 `ops.claude-auth`）时只走规则、按卡兜底，运维卡显示「慢路径 降级中」。开关 `nutmeg/agent/slow.py`（`agent/slow.json`，缺失＝关闭）：开启只认 `agent slow propose` 专门起草、Jun 本人签过、ref 与这次 mode / 分类 / 影子逐字相同的提案，范围不能比提案宽；关着时 `agent triage` 拒跑（没有绕过开关的旗标）、`agent dispatch` 只能 `--dry-run`。前台路由技能 `.agents/skills/nutmeg-front-desk/SKILL.md`（nutmegbot / Claude Code / Codex 共用）。命令：`agent say / dispatch / triage / replies / budget / slow status|propose|enable|disable|resume`。
 
 **装载状态**：`com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog` 已合入、**未装载**（阶段门 A：S1 生产跑满 3 天 + Jun 当次同意）。S4 慢路径与 S5 执行者默认关闭，门 B 后由 Jun 打开。
 
@@ -620,6 +622,7 @@ flowchart TB
 | `analytics/` | `rsi-loop/` `rubric/` `account/` `gym/` `team_strength.json`（`dream-compare/` 为 Dream 退役前的历史账） |
 | `logs/` | 各定时器的 out / err 日志（状态页按日志时刻判断，不默认它是今天的） |
 | `agent/events.db` | **事件账**（2026-11-17，类 Super-agent S1）：events（只追加、去重键）与 cursors（各消费者读到第几条）；`nutmeg agent …` 读写，见 §2.4 |
+| `agent/slow.json`、`agent/budget.json`（+ `budget.lock`、`triage.lock`） | 慢路径开关（缺失＝关闭）与当天分诊预算（北京日翻页），见 §2.4 |
 
 ### 7.2 内核（基线 schema 1，55 张表；2026-10-13 重排）
 
@@ -801,3 +804,4 @@ flowchart TB
 | v1.21 | 2026-11-16 | 收尾定案：任九审票 V1 按税后（`review._with_tax`，胜负彩因 V1 只建模一等奖不扣税）；RULEBOOK 规则 a 补条「边线场按低一档」与「售日只重研有新事实的场」；证据 8.12 |
 | v1.22 | 2026-11-17 | 类 Super-agent S1：事件账 `agent/events.db`、十个接缝、内核 outbox 只读桥、线程状态卡与 `nutmeg agent brief|card|timeline|sync|topics`（§2.4、§7.1）；不改任何调度、零模型调用。CLAUDE.md / AGENTS.md 触发短语同步 |
 | v1.23 | 2026-11-17 | 类 Super-agent S2 / S3：业务日历 + 规则路由（`agent run|jobs`、作业表、白名单）、看门狗（`agent watchdog`）、钱包对账（`wallet snapshot|status`）、周决定清单（`inbox digest`）、`/agent` 线程页；两个常驻 / 定时作业已合入未装载（§2.1、§2.4）；S1 复审修正（状态卡按 check_delivery 同一定位数研究、内核桥北京时间与分批）|
+| v1.24 | 2026-11-17 | 类 Super-agent S4 慢路径合入、**默认关闭**：分诊员（`agent triage`）、白名单派发（`agent dispatch`，路由侧复核）、预算与降级（日 20 / 时 6 / $3，登录失效只走规则）、开关（`agent slow …`，只认专门起草且 Jun 本人签过的对应提案）、`agent say / replies / budget`、运维卡「慢路径」一行、前台路由技能 `nutmeg-front-desk`（§2.4、§7.1）。沙盒演练与启用待 Jun 同意（证据 `docs/superpowers/evidence/<日>-s4-sandbox-and-auth-drill.md` 尚未产出）。CLAUDE.md / AGENTS.md 触发短语同步；AGENTS.md 与 OpenClaw 说明里已退役路由的描述改为指向前台技能 |

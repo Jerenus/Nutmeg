@@ -184,3 +184,34 @@ def test_watchdog_retries_research_and_factcheck_once_and_only_when_idle():
     assert rules.evaluate(fc, _card(), _at(13, busy={"factcheck_when_due"})) == []
     parse_cli(a.commands[0])
     parse_cli(b.commands[0])
+
+
+def test_job_key_is_the_single_formula_for_rule_keys():
+    assert rules.job_key("research_when_priced", "zucai:26999", NOW, slot="morning") == \
+        "research:zucai:26999:morning:2026-11-17"
+    assert rules.job_key("refresh_after_research", "zucai:26999", NOW) == \
+        "refresh:zucai:26999:2026-11-17T13"
+    assert rules.job_key("factcheck_when_due", "zucai:26999", NOW) == \
+        "factcheck:zucai:26999:2026-11-17T13"
+    with pytest.raises(KeyError):
+        rules.job_key("retro_ready", "zucai:26999", NOW)
+    # 13:00 离停售 9 小时，在核验窗口内：research.done 同时出 refresh 与晚到核验两条，按规则名挑
+    (a,) = [x for x in rules.evaluate(_event("research.done"), _card(research=True), CTX)
+            if x.rule == "refresh_after_research"]
+    assert a.key == rules.job_key("refresh_after_research", "zucai:26999", NOW)
+    (t,) = rules.evaluate(_event("agent.timer", kind="factcheck_due"), _card(), CTX)
+    assert t.key == rules.job_key("factcheck_when_due", "zucai:26999", NOW)
+    late = Event(7, "e", "research.done", "zucai:26999", "t", {"file": "26999-research-m7.json"})
+    keys = {x.key for x in rules.evaluate(late, _card(), CTX)}
+    assert "factcheck:zucai:26999:26999-research-m7.json#7" in keys       # 晚到分支不变
+
+
+def test_agent_triage_is_whitelisted_only_for_the_triage_rule():
+    ok = rules.Action("triage_when_queued", "chat", "triage:7",
+                      (("agent", "triage", "--seq", "7"),))
+    assert rules._check(ok) is ok
+    with pytest.raises(ValueError, match="白名单"):
+        rules._check(rules.Action("research_when_priced", "zucai:1", "k", (("agent", "triage"),)))
+    with pytest.raises(ValueError, match="白名单"):
+        rules._check(rules.Action("triage_when_queued", "chat", "k", (("betslip", "register"),)))
+    assert ("agent", "triage") not in rules.ALLOWED

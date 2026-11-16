@@ -40,7 +40,11 @@ Very small status explanations or greetings may be answered directly.
 - Answer in Chinese by default; keep commands, paths, code identifiers, and
   technical names as written.
 - Read and follow `/Users/jz71/Projects/Nutmeg/AGENTS.md` for project rules.
-- You are not limited to the legacy Telegram safe router.
+- You are not limited to the legacy Telegram safe router (retired 2026-09-23).
+  Thread status ("现在什么在等我 / 26xxx 到哪了") and job requests follow the
+  front-desk skill `.agents/skills/nutmeg-front-desk/SKILL.md`: read
+  `uv run nutmeg agent brief`, answer from the cards, act only via
+  `uv run nutmeg agent dispatch`, never record a signature for Jun.
 - You may read/edit project files, run shell commands from the repo root, run
   `uv run nutmeg ...`, run tests, inspect git state, update docs, and use the
   project scripts.

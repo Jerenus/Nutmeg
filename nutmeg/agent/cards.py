@@ -267,13 +267,38 @@ def inbox_card(data_dir, *, now: datetime) -> Card:
     return Card("inbox", "待签提案", "清空" if not rows else "待签", steps, waiting)
 
 
+def _slow_step(data_dir, now: datetime) -> tuple[str, bool, str]:
+    """慢路径一行（S4，只读）：开关、分诊用量与降级原因、今日研究成本（研究不受分诊预算管）。"""
+    from nutmeg.agent import budget, slow
+    from nutmeg.decision.research_runner import research_telemetry_summary
+
+    mode = slow.mode(data_dir)
+    if mode == "off":
+        return ("慢路径", True, "关闭")
+    doc = budget.load(data_dir, now=now)
+    try:
+        research = float(research_telemetry_summary(Path(data_dir), now.date().isoformat())
+                         .get("total_cost_usd") or 0)
+    except (OSError, ValueError):
+        research = 0.0
+    head = (f"{'开启' if mode == 'on' else '只走规则'} {doc['used']}/{doc['cap']} 次 · "
+            f"${float(doc['cost_usd']):.2f}｜今日研究 ${research:.2f}")
+    gate = budget.gate(data_dir, now=now)
+    if not gate.ok and gate.reason != "rules":
+        return ("慢路径", False, f"降级中：{gate.label}｜{head}")
+    return ("慢路径", True, head)
+
+
 def ops_card(data_dir, *, now: datetime) -> Card:
     from nutmeg.decision.ops_run import failed_segments
 
     failed = failed_segments(Path(data_dir), day=now.date().isoformat())
     steps = ([(label, False, "；".join(rows[-2:])) for label, rows in sorted(failed.items())]
              or [("今天的作业", True, "没有失败段")])
-    return Card("ops", "运维", "有失败段" if failed else "正常", steps)
+    slow_step = _slow_step(data_dir, now)
+    steps.append(slow_step)
+    stage = "有失败段" if failed else ("慢路径降级" if not slow_step[1] else "正常")
+    return Card("ops", "运维", stage, steps)
 
 
 def wallet_card(data_dir, *, now: datetime) -> Card:
