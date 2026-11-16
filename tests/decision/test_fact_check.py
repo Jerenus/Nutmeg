@@ -128,7 +128,7 @@ def test_cli_fact_check_skips_fresh_sidecars_and_runs_in_parallel(tmp_path, monk
 
     monkeypatch.setattr(fc, "_claude_cli", fake)
     args = ["research", "fact-check", "--issue", "26999", "--data-dir", str(tmp_path),
-            "--concurrency", "3"]
+            "--concurrency", "3", "--all"]
     r = CliRunner().invoke(app, args)
     assert r.exit_code == 0 and len(calls) == 3 and "核验 3 份 9 条" in r.output, r.output
     r = CliRunner().invoke(app, args)
@@ -136,3 +136,44 @@ def test_cli_fact_check_skips_fresh_sidecars_and_runs_in_parallel(tmp_path, monk
     r = CliRunner().invoke(app, ["research", "fact-flags", "--issue", "26999",
                                  "--data-dir", str(tmp_path)])
     assert r.exit_code == 0 and "反证 0 场" in r.output, r.output
+
+
+def test_single_candidates_are_matches_at_or_above_the_b_line(tmp_path):
+    from nutmeg.decision.fact_check import single_candidates
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    legs = {"1": {"fair": {"home": 0.70, "draw": 0.18, "away": 0.12}},
+            "2": {"fair": {"home": 0.50, "draw": 0.28, "away": 0.22}},
+            "3": {"prior": {"home": 0.15, "draw": 0.25, "away": 0.60}}}
+    (zdir / "26999-legs-base.json").write_text(json.dumps({"legs": legs}), encoding="utf-8")
+    paths = [_write(zdir, f"26999-research-m{n}.json", RESEARCH) for n in (1, 2, 3, 4)]
+    assert [p.name for p in single_candidates(paths, data_dir=tmp_path, issue="26999")] == [
+        "26999-research-m1.json", "26999-research-m3.json"]
+    assert single_candidates(paths, data_dir=tmp_path, issue="26000") is None   # 没 legs-base
+
+
+
+def test_cli_fact_check_defaults_to_single_candidates(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    import nutmeg.decision.fact_check as fc
+    from nutmeg.interfaces.cli import app
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    legs = {"1": {"fair": {"home": 0.70, "draw": 0.18, "away": 0.12}},
+            "2": {"fair": {"home": 0.50, "draw": 0.28, "away": 0.22}}}
+    (zdir / "26999-legs-base.json").write_text(json.dumps({"legs": legs}), encoding="utf-8")
+    for n in (1, 2):
+        _write(zdir, f"26999-research-m{n}.json", RESEARCH)
+    calls = []
+    monkeypatch.setattr(fc, "_claude_cli", lambda p, s: calls.append(s) or (
+        0, json.dumps({"checks": [{"i": i, "verdict": "confirmed"} for i in range(3)]}), {}))
+    r = CliRunner().invoke(app, ["research", "fact-check", "--issue", "26999",
+                                 "--data-dir", str(tmp_path)])
+    assert r.exit_code == 0 and len(calls) == 1 and "不在可单选档 1 份" in r.output, r.output
+    (zdir / "26999-legs-base.json").unlink()
+    r = CliRunner().invoke(app, ["research", "fact-check", "--issue", "26998",
+                                 "--data-dir", str(tmp_path)])
+    assert "没有 legs-base" in r.output

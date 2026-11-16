@@ -372,23 +372,35 @@ def fact_check(day: str | None = typer.Option(None, "--day"),
                issue: str | None = typer.Option(None, "--issue"),
                code: str | None = typer.Option(None, "--code", help="只核这一场（文件名里的场次）"),
                concurrency: int = typer.Option(4, "--concurrency", min=1),
+               everything: bool = typer.Option(False, "--all",
+                                               help="全部场都核（默认只核可单选档 A/B/b）"),
                data_dir: Path = _DATA_DIR) -> None:
     """承重事实的独立检索核验（只记录）：每份研究取最重的三条事件陈述，不给原来源，
     另起一次检索逐条核对，写 `factcheck-<场次>.json`。今天核过、研究没换的跳过。
+    默认只核可单选档（系统 P ≥57%）：r3 下研究事实只决定能不能单，其余场核了也不改决定。
     足彩截止日备料后自动跑（`rsi_wiring.after_prep`）；竞彩要手动。"""
     from concurrent.futures import ThreadPoolExecutor
     from datetime import datetime
 
     from nutmeg.decision.bj_time import BJ
-    from nutmeg.decision.fact_check import check_file, needs_check, summarize
+    from nutmeg.decision.fact_check import check_file, needs_check, single_candidates, summarize
     from nutmeg.decision.rubric_reader import research_files
 
     if bool(day) == bool(issue):
         typer.echo("--day 与 --issue 给且只给一个")
         raise typer.Exit(2)
     now = datetime.now(BJ).isoformat(timespec="seconds")
+    paths = research_files(data_dir, day=day, issue=issue)
+    if not everything:
+        chosen = single_candidates(paths, data_dir=data_dir, issue=issue, day=day)
+        if chosen is None:
+            typer.echo("没有 legs-base（先跑 research refresh），不核；要全核加 --all")
+            return
+        if len(chosen) < len(paths):
+            typer.echo(f"  不在可单选档 {len(paths) - len(chosen)} 份，不核（要全核加 --all）")
+        paths = chosen
     todo = []
-    for path in research_files(data_dir, day=day, issue=issue):
+    for path in paths:
         if code is not None and code not in path.name:
             continue
         if needs_check(path, today=now[:10]):

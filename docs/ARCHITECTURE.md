@@ -189,7 +189,7 @@ gantt
 | `day.settle` | 09:45 / 15:45 | `day run --job results` + `--job settle` | 实票结算、记分牌复盘编码、处方预测记账、人群线索结算（`crowd settle --pending`）；09:45 时 jc-results 常未封存，15:45 赛果到了结算段重跑（2026-10-08 起） | 昨日票未结、账房缺数 |
 | `jczq.research` | 10:00 | `decision-am` → `research run` → `research refresh` | 研究文件、Read、内核 revision、足彩自动 legs-base | 判断层零产出；空盘日两步自动跳过 |
 | `rsi.loop` | 10:45 | `rsi loop`（9 步，见 5.3；结账/判决含已签字的 CR 人群假说） | 实验结账、因子提案、实力指数、语料 | 判决与提案停在前一天 |
-| `zucai.prep-morning` / `prep` / `prep-revision` | 11:00 / 14:00 / 18:30 | `zucai-prep --slot … --dispatch-telegram` | 足彩期次、store-ids、位移复核；`after_prep` 末尾 `crowd fetch` + `crowd scan`（人群层快照与线索）；**截止日**再接 `research fact-check --issue`（承重事实独立核验，2026-11-16，约 $3.9/期） | 足彩样本池与初稿没有输入 |
+| `zucai.prep-morning` / `prep` / `prep-revision` | 11:00 / 14:00 / 18:30 | `zucai-prep --slot … --dispatch-telegram` | 足彩期次、store-ids、位移复核；`after_prep` 末尾 `crowd fetch` + `crowd scan`（人群层快照与线索）；**截止日**再接 `research fact-check --issue`（承重事实独立核验，2026-11-16，只核可单选档 A/B/b，约 $1.3/期） | 足彩样本池与初稿没有输入 |
 | `day.brief` | 12:00 / 14:20 / 18:35 | `day run --job brief`（12:00 带模型解释）+ `day publish` | 当日报告、会话入口、站点、足彩初稿自动重建 | `/today` 会话入口与 `/day` 页读到旧报告 |
 | `day.verdict` | 12:30 / 18:45 | `research refresh` + `research verdict` | 判决参考页 | 人工裁决看旧页 |
 | `day.broadcast` | 每 10 分 | `day run --job broadcast` | Jun（Telegram） | 截止无人提醒（26130 复发） |
@@ -769,3 +769,4 @@ flowchart TB
 | v1.14 | 2026-11-16 | 同日第二轮：边线场 `tier_edge.py` 与 `judgment tier-edges`（系统 P 离档位线 ≤2pp 或修正口径会换档，只展示）；审票 V6 在单注过 1 万元时加税后数；承重事实独立核验 `fact_check.py` 与 `research fact-check`（试点，手动）；分析包命令加「热门带」读法、边线场一行、售日复核升档难于降档；§3.3 补注 b≈1 是热场 1.12 / 冷场 0.74 的混合且选场不能当杠杆。定案：belief 不切换去水口径。待签三条 P-2b35951f / P-6736c958 / P-04cd21af |
 | v1.15 | 2026-11-16 | 同日第三轮：任九 V1 行加「只能当上界读」（`review.RENJIU_V1_NOTE`；1,264 次预审 V1 全在 0.82–0.86、从未否决，重新锚定待签 P-d5074390）；`fact_check` 核验员回页面发布日期、汇总分出「反证晚于研究」；独立核验试点三期 125 条（证据 8.8）；RULEBOOK 十加人群平局对照读数 |
 | v1.16 | 2026-11-16 | 逐场判断：承重事实核验接进截止日备料（`rsi_wiring.after_prep`，11:00 档核全部、之后只核换过的研究，4 路并行）；`research fact-flags` 逐场归位反证（锚方 / 弱方），分析包「锚方中轴」列、条件④与售日复核第四件据此只降不升；RUNBOOK B0 与定时数据流文档同步 |
+| v1.17 | 2026-11-16 | 承重事实核验默认只核可单选档（A/B/b，`fact_check.single_candidates`；`--all` 全核）：r3 下研究事实只经六条件决定能不能单，C/D 档与双选排除面不受研究事实影响；费用约 $3.9 → $1.3/期 |

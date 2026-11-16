@@ -154,3 +154,26 @@ def flags(research_paths: list[Path]) -> dict:
     return {"checked": len(research_paths) - len(unchecked), "unchecked": unchecked,
             "rows": rows}
 
+
+def single_candidates(research_paths: list[Path], *, data_dir: Path, issue: str | None = None,
+                      day: str | None = None) -> list[Path] | None:
+    """可单选档（A/B/b，系统 P ≥57%）的研究；没有 legs-base → None（不猜，调用方决定核不核）。
+
+    r3 起 belief＝市场，研究事实只经六条件决定「能不能单」；双选的排除面按系统 P 最小面定，
+    C/D 档不进单——所以只有这几场的事实会改变决定（2026-11-16，费用约为全核的三分之一）。"""
+    from nutmeg.decision.tier_edge import tier_of
+
+    path = (Path(data_dir) / "zucai" / f"{issue}-legs-base.json" if issue
+            else Path(data_dir) / "jczq" / "daily" / str(day) / "jczq-legs-base.json")
+    if not path.exists():
+        return None
+    legs = json.loads(path.read_text(encoding="utf-8")).get("legs") or {}
+    out = []
+    for research_path in research_paths:
+        key = _match_id(research_path)
+        leg = legs.get(key[1:] if issue and key.startswith("m") else key) or {}
+        dist = leg.get("fair") or leg.get("prior") or {}
+        if dist and tier_of(max(float(v) for v in dist.values())) in ("A", "B", "b"):
+            out.append(research_path)
+    return out
+

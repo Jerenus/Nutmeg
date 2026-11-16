@@ -291,3 +291,4 @@ def test_after_prep_fact_checks_only_on_the_closing_day(tmp_path):
         assert (calls[-1][:2] == ["research", "fact-check"]) is expect
         if expect:
             assert calls[-1][2:4] == ["--issue", "26136"]
+            assert "--all" not in calls[-1]                 # 默认只核可单选的场（A/B/b）

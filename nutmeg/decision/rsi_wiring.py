@@ -86,8 +86,9 @@ def after_prep(*, issue: str, day: str, data_dir: Path, invoke: Invoker = _cli_i
     # Polymarket 关注度（2026-10-09）：扫描要用 pm_volume_k / pm_rank，所以在 scan 之前
     invoke(["crowd", "polymarket", "--issue", issue, "--data-dir", str(data_dir)])
     invoke(["crowd", "scan", "--issue", issue, "--data-dir", str(data_dir)])
-    # 承重事实独立核验（2026-11-16）：只在截止日跑；11:00 档核全部，之后的档只核换过的研究。
-    # 约 $3.9/期（每份研究一次 sonnet 检索）。26165 的反证停售前 10 分钟才出来，所以接进备料。
+    # 承重事实独立核验（2026-11-16）：只在截止日跑、只核可单选档（A/B/b）；11:00 档核齐，
+    # 之后的档只核换过的研究。约 $1.3/期（每份一次 sonnet 检索，$0.28）。
+    # 26165 的反证停售前 10 分钟才出来，所以接进备料。
     if closing_today:
         invoke(["research", "fact-check", "--issue", issue, "--data-dir", str(data_dir)])
 
