@@ -2,7 +2,7 @@
 
 汇总含净额、ROI、最大回撤、按日 bootstrap CI、相对空仓/最优的 regret、regime 分桶。
 
-月度止损（宪法 §4，−¥3,000）由这里按 gym 自己的月账强制：触发后该策略当月余下的板一律空仓，
+月度止损（宪法 §4，−¥8,000）由这里按 gym 自己的月账强制：触发后该策略当月余下的板一律空仓，
 ledger 记 `forced_flat`。策略拿到的永远是 `board.visible()`。
 """
 from __future__ import annotations
