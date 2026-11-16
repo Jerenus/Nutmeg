@@ -35,7 +35,7 @@
 3. **独立核验试点续跑到约 10 期**：已跑三期 125 条（证据 8.8）；起 26166 截止日备料后自动跑、只核可单选档 A/B/b，约 $1.3/期（证据 8.9），每期分析包 §5 记「事实反证账」。约十期后看：反证改了几场④或档位、那几场开了什么、反证事后对不对，再定长期去留。竞彩泳道仍手动（`research fact-check --day`）。
 4. **人群反推方法在有真值的奖池上验证**：瑞典 Stryktipset 公布逐场份额，数据可得性未查。
 5. ~~预筛也记一笔试验账~~：已由 `nutmeg rsi prescreen run|ledger` 做到（试验账 `experiments/prescreen/trials.jsonl`，揭过留出段的做族级 BH）。旧的 23 份手写脚本不回补。
-7. **RSI 快道修正案**（P-f01e77cd，草案 `specs/2026-11-16-rsi-fast-lane-design.md`）：签了约一天实现。
+7. **RSI 快道修正案**（P-f01e77cd，草案 `specs/2026-11-16-rsi-fast-lane-design.md`）：第①条的两道已按 Jun 对话同意实现（证据 8.10）；第②条序贯三看、第③条到期日待签，签了约半天实现。Jun 要本人在提案上记答复（`uv run nutmeg inbox answer P-f01e77cd --verdict modify --words "…"`）。
 6. **F18 对照臂等样本**；**gym verify 26132 的 +386 旧差额**原因未查。
 
 不做：重建 Elo/Poisson、市场残差模型、首发模型、图网络、更多智能体、选场杠杆（已被实现值否定）、队级名气溢价（CR2 在测）、评分护栏（等别名缺口出事）。

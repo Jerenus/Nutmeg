@@ -476,7 +476,8 @@ stateDiagram-v2
 - **判决协议 v2（2026-10-19，Jun 裁「冻结原文为准」）**：`Falsifier` 按登记的 `bound` 判；「累计 n 场结账」＝在**首次 n ≥ n_min 的结算 grade 上只判一次**（之前每天重判＝可选停止，F14 第 5 次才翻 survived）；登记带 `date_to` 的截止仍未够数记 expired；CR2 按原文第二次结账。判决后只有监测实验（`rsi_loop.MONITORS`）继续每日 grade。退役可 `--keep-duties`（观察仪产物另有读者时）。CI 只取决于样本集合（排序后自助）；新登记按日聚类。
 - **出口（2026-10-19）**：登记原件可写 `exits`（`on_survived / on_falsified / on_expired` → `rubric_cap:` / `rule:` / `retire_rule:` / `packet_column:` / `display_only` / `none`）；没写出口的照样登记，记「观察型」。
 - **落位守卫**：每个登记原件必须在 结账（`GRADED_EXPERIMENTS`）/ 不结账（`UNGRADED`，写原因）/ 已关闭（`CLOSED`）三处之一（`tests/decision/test_rsi_loop.py`）；`rsi status` 对内核里落空的实验打 ⚠️。
-- **登记前的预筛（2026-11-16，`nutmeg/decision/prescreen.py`，`nutmeg rsi prescreen fetch|run|ledger`）**：因子用与人群层同一套封闭规则语言写（字段 `prescreen.FIELDS`：面、三面价格、热门、联赛组、收盘较开盘的位移、抽水）；样本表固定——`fd`＝football-data 22 联赛市场均价收盘（本地 `.nutmeg-data/external/football-data/`，不进 git）、`jc`＝竞彩终盘；切分冻结（fd 开发 1920–2223 / 留出 2324–2627，jc 以 2026-02-01 为界）。效应＝选中格的残差减去同切分、同面、同 5pp 价格档的平均残差，所以去水形状不会被当成新因子（代价：纯价格档的因子在这里恒为 0，只能对着修正去水口径检验）。开发段按声明方向 z≥2 才揭留出段；每跑一次记 `experiments/prescreen/trials.jsonl`，揭过的做族级 BH；揭了就给出可直接贴进登记原件的 `external_prescreen`。
+- **出口分道（2026-11-16 Jun：「能回溯的因子全部走大样本回溯；LLM 判断类走展示道先上列，前瞻只做监测」）**：`rsi_prereg.lane` 按出口分——出口只有分析包列 / 只展示 / 无 → 展示道；有 `rule:` / `rubric_cap:` / `retire_rule:` → 决策道。展示道里要研究才能算的因子（`min_tier` 不是 `price_only`）登记不要外部证据；只用价格就能算的因子不论哪道都要（`rsi register --from-trial <试验>` 从预筛试验账取，只认揭过留出段、区间不含 0、过族级 BH 的）。展示道的列从登记当天就在 `rsi columns` 里，标签是当前监测读数（「监测 n 估计[区间]」，反向且 z≤−2 加「监测反向」）；结账只改标签，之后照样每天 grade。决策道照旧（序贯三看等仍待签 P-f01e77cd）。
+- **登记前的预筛（2026-11-16，`nutmeg/decision/prescreen.py`，`nutmeg rsi prescreen fetch|run|ledger`）**：因子用与人群层同一套封闭规则语言写（字段 `prescreen.FIELDS`：面、三面价格、热门、联赛组、收盘较开盘的位移、抽水、本面那队的休息天数与休息差、大小球价格、最高价与均价之差）；样本表固定——`fd`＝football-data 22 联赛市场均价收盘（本地 `.nutmeg-data/external/football-data/`，不进 git）、`jc`＝竞彩终盘；切分冻结（fd 开发 1920–2223 / 留出 2324–2627，jc 以 2026-02-01 为界）。效应＝选中格的残差减去同切分、同面、同 5pp 价格档的平均残差，所以去水形状不会被当成新因子（代价：纯价格档的因子在这里恒为 0，只能对着修正去水口径检验）。开发段按声明方向 z≥2 才揭留出段；每跑一次记 `experiments/prescreen/trials.jsonl`，揭过的做族级 BH；揭了就给出可直接贴进登记原件的 `external_prescreen`。
 
 ### 5.2 实验清单（2026-10-19 快照）
 
@@ -772,3 +773,4 @@ flowchart TB
 | v1.16 | 2026-11-16 | 逐场判断：承重事实核验接进截止日备料（`rsi_wiring.after_prep`，11:00 档核全部、之后只核换过的研究，4 路并行）；`research fact-flags` 逐场归位反证（锚方 / 弱方），分析包「锚方中轴」列、条件④与售日复核第四件据此只降不升；RUNBOOK B0 与定时数据流文档同步 |
 | v1.17 | 2026-11-16 | 承重事实核验默认只核可单选档（A/B/b，`fact_check.single_candidates`；`--all` 全核）：r3 下研究事实只经六条件决定能不能单，C/D 档与双选排除面不受研究事实影响；费用约 $3.9 → $1.3/期 |
 | v1.18 | 2026-11-16 | 实验层：标准化预筛跑器 `prescreen.py` 与 `rsi prescreen fetch|run|ledger`（固定样本表、冻结切分、同概率档对照、开发段过了才揭留出段、试验账与族级 BH、产出 `external_prescreen`）；人群层规则语言 `crowd_trigger.validate` 加 `fields` 参数供其复用 |
+| v1.19 | 2026-11-16 | 出口分道落地（Jun 对话同意修正案第①条的两道）：`rsi_prereg.lane` / `registry_lane`；展示道的研究类因子免外部证据、列标签给当前监测读数（`lab.evidence_label(lane=)`）、结账后继续 grade；能回溯的因子用 `rsi register --from-trial` 从预筛试验账取外部证据；预筛字段补休息天数 / 休息差 / 大小球 / 价差 |
