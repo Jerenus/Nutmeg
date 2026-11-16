@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 文档 | 现役系统结构总图（权威） |
-| 版本 | v1.12 · 2026-11-13 |
+| 版本 | v1.22 · 2026-11-17 |
 | 范围 | 定位 · 系统总图 · 每日时序 · 判断层（含足彩人群层） · 出票审票与账务 · RSI 实验层 · 回放 gym · 数据对象 · 全量分析过程 · 工程流程 · 文档地图 · 术语表 |
 | 读者 | Jun（下注者与决策人）· Claude 主循环 · Codex / OpenClaw 会话 |
 | 权威关系 | 原则与规则以 SOP 三件套为准；数字以 `.nutmeg-data/scoreboard.json` 与内核为准；本文与它们冲突时以它们为准，并回来改本文 |
@@ -234,6 +234,19 @@ sequenceDiagram
 ```
 
 *图 3　人机分工的一天：机器给判断与审票，人决定买什么。*
+
+### 2.4 事件层与线程（类 Super-agent，2026-11-17 起）
+
+设计 `docs/superpowers/specs/2026-11-16-nutmeg-super-agent-design.md`，总规划与逐阶段计划 `docs/superpowers/plans/2026-11-17-super-agent-*.md`。目标是把「定时作业 + 人起会话」改成「业务事件驱动 + 一处看全所有在跑的事」；定位不变——机器管什么时候做什么、谁在等什么，不管买什么。
+
+| 部件 | 位置 | 做什么 |
+|---|---|---|
+| 事件账 | `nutmeg/agent/events.py` → `.nutmeg-data/agent/events.db` | 一件发生了的事一行（`topic` 必须登记，`nutmeg agent topics`）；去重键让同一件事只记一次；消费者各记游标。写入是旁路：失败只在 stderr 打一行，不影响主任务 |
+| 十个接缝 | `nutmeg/agent/emitters.py`（调用处各一行） | ops-run 每段、足彩备料落盘、研究落盘、承重事实核验、审票预审、实票登记、提案账、官方奖金新出、官方赛果、Telegram 推送 |
+| 内核桥 | `nutmeg/agent/bridge.py` | 内核 outbox 只读转入实验结账 / 判决 / 部署、判读写入、赛果写入；不走工作单元、不跑迁移、不回灌历史、不转历史回放 |
+| 线程状态卡 | `nutmeg/agent/cards.py` | 从权威文件推出（不从事件账推）：足彩期次（备料→研究→核验→分析包→停售→赛果→官方奖金→复盘，带「谁在等」）、竞彩日、待签、钱包、运维；读卡全程只读 |
+
+线程键：`zucai:<期>`、`jczq:<日>`、`exp:<实验>`、`match:<内核 match_id>`、`wallet:<月>`、`inbox`、`ops`、`notify`。命令：`nutmeg agent brief`（所有在跑的线程）、`agent card <线程> [--json]`、`agent timeline <线程>`、`agent sync`、`agent topics`。
 
 ---
 
@@ -598,6 +611,7 @@ flowchart TB
 | `ontology/ontology.db` | 本体内核 |
 | `analytics/` | `rsi-loop/` `rubric/` `account/` `gym/` `team_strength.json`（`dream-compare/` 为 Dream 退役前的历史账） |
 | `logs/` | 各定时器的 out / err 日志（状态页按日志时刻判断，不默认它是今天的） |
+| `agent/events.db` | **事件账**（2026-11-17，类 Super-agent S1）：events（只追加、去重键）与 cursors（各消费者读到第几条）；`nutmeg agent …` 读写，见 §2.4 |
 
 ### 7.2 内核（基线 schema 1，55 张表；2026-10-13 重排）
 
@@ -777,3 +791,4 @@ flowchart TB
 | v1.19 | 2026-11-16 | 出口分道落地（Jun 对话同意修正案第①条的两道）：`rsi_prereg.lane` / `registry_lane`；展示道的研究类因子免外部证据、列标签给当前监测读数（`lab.evidence_label(lane=)`）、结账后继续 grade；能回溯的因子用 `rsi register --from-trial` 从预筛试验账取外部证据；预筛字段补休息天数 / 休息差 / 大小球 / 价差 |
 | v1.20 | 2026-11-16 | RSI 序贯三看（O'Brien–Fleming 3.471 / 2.454，z≤−1 提前止损，`falsifier.looks`）、无 `date_to` 登记 182 天到期、决策道新判断类登记的第二证据（`final_z` / 试验账证据）；列标签加「提前成立 / 提前止损」。沙盒：F17 第一看提前止损。CLAUDE.md / AGENTS.md 指针同步 |
 | v1.21 | 2026-11-16 | 收尾定案：任九审票 V1 按税后（`review._with_tax`，胜负彩因 V1 只建模一等奖不扣税）；RULEBOOK 规则 a 补条「边线场按低一档」与「售日只重研有新事实的场」；证据 8.12 |
+| v1.22 | 2026-11-17 | 类 Super-agent S1：事件账 `agent/events.db`、十个接缝、内核 outbox 只读桥、线程状态卡与 `nutmeg agent brief|card|timeline|sync|topics`（§2.4、§7.1）；不改任何调度、零模型调用。CLAUDE.md / AGENTS.md 触发短语同步 |

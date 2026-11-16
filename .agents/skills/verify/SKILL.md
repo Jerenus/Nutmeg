@@ -93,3 +93,9 @@ uv run nutmeg gym verify --data-dir "$SB"          # 必须复现记分牌：差
 - 不在沙盒里跑 `research run`（每场一次 opus `claude -p`）与 `day run --with-logic`，除非改的
   就是它们。
 - `.nutmeg-data` 是生产数据：验证时只读，不手改（修数据要留 note 字段）。
+- `rsi grade` / 非 dry-run 的 `rsi loop` 会写仓库里的 `experiments/rsi-samples.json`（前瞻样本账
+  不随 `--data-dir` 隔离，首次入选即冻结）：沙盒里跑过就 `git diff --stat -- experiments/` 核对，
+  只还原这次跑出来的行（`git checkout -- experiments/rsi-samples.json`，先确认改动全是这次的）。
+- 提交时 pre-commit 会把全部未暂存改动（含别人的）暂存进 `~/.cache/pre-commit/patch*`；提交被打断
+  就不会还回来：`git apply --check <最新补丁> && git apply <最新补丁>`。提交命令不接管道，写
+  `git commit -q -m …; echo "EXIT=$?"` 再 `git log --oneline -1` 复验。
