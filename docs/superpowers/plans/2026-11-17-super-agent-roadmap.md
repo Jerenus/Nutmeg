@@ -87,3 +87,21 @@ S1 事件账 + 线程状态卡 ──┬──> S2 业务日历 + 规则路由 �
 ## 执行顺序
 
 S1（现在可开工）→ 门 A → S2 / S3 并行 → 稳定两周 → 门 B → S4 → S5 按需。
+
+## 实施状态（2026-11-17）
+
+| 阶段 | 状态 | 提交 |
+|---|---|---|
+| S1 事件账 + 状态卡 | ✅ 上线（定时作业从工作区跑，落盘即生效；生产已有 `agent/events.db`）；复审 25 条、成立 24 条已修 | 723aa2d5 b700b306 c92bdfd9 bd75a32a |
+| S2 业务日历 + 规则路由 | ✅ 代码合入；`com.nutmeg.agent` **未装载** | bd75a32a |
+| S3 看门狗 / 钱包 / 周清单 / 线程页 | ✅ 代码合入；`com.nutmeg.agent.watchdog` **未装载**；钱包等你第一次报余额 | bd75a32a 7026820d |
+| S4 慢路径 | ✅ 代码合入，**默认关闭**（Task 1–13） | 7ff9ea52 |
+| S5 执行者 | ✅ P0–P2 合入，起草员默认 off；P3 待签；S5.2 暂缓 | fd3d815b |
+
+**只能 Jun 做的（按顺序）**：
+1. 门 A：S1 生产跑满 3 天后（最早 11-20），当次同意装载 `com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog`（plist 在 `ops/launchd/`）。
+2. 钱包：`nutmeg wallet snapshot --balance <500 app 余额>`，之后每次大额变动后再报一次。
+3. 门 B（装载后稳定两周）之后：S4 Task 14 沙盒真调用 + 登录失效演练（会真调一次模型）、Task 15 启用（`agent slow propose` → 在 /inbox 签 → `agent slow enable`）。
+4. S5 起草员：Task 21 沙盒真调用校准后，改 `.env` 的 `NUTMEG_AGENT_PACKET_DRAFTER=shadow` 并重启路由；shadow 期结束再签 live。
+5. S5 P3：签或否提案 P-a6e20cec（预筛批量族口径）；签了才开工 Task 26–30。
+6. S5.2 混合投注探索员：恢复条件见 S5 计划文末（赛季机制、门 B、至少一个可表达的存活因子）。
