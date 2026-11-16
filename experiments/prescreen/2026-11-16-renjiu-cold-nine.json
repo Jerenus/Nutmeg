@@ -1,0 +1,133 @@
+{
+ "question": "让出最热的 k 场、换进排名 10…9+k 的场，任九单选票的期望回报怎么变（模型推演）",
+ "n_issues": 125,
+ "issues": [
+  "26035",
+  "26164"
+ ],
+ "model": {
+  "a": -3.905,
+  "b_hot": 1.123,
+  "b_cold": 0.735,
+  "resid_sd": 0.546
+ },
+ "shapes": {
+  "让出最热 0 场": {
+   "expected_return_ratio": 0.665,
+   "ci": [
+    0.558,
+    0.787
+   ],
+   "relative_to_hottest_nine": 1.0,
+   "relative_ci": [
+    1.0,
+    1.0
+   ],
+   "mean_hit_prob": 0.01246
+  },
+  "让出最热 1 场": {
+   "expected_return_ratio": 0.861,
+   "ci": [
+    0.736,
+    0.992
+   ],
+   "relative_to_hottest_nine": 1.295,
+   "relative_ci": [
+    1.162,
+    1.451
+   ],
+   "mean_hit_prob": 0.00741
+  },
+  "让出最热 2 场": {
+   "expected_return_ratio": 1.064,
+   "ci": [
+    0.875,
+    1.273
+   ],
+   "relative_to_hottest_nine": 1.601,
+   "relative_ci": [
+    1.314,
+    1.976
+   ],
+   "mean_hit_prob": 0.00449
+  },
+  "让出最热 3 场": {
+   "expected_return_ratio": 1.274,
+   "ci": [
+    0.992,
+    1.608
+   ],
+   "relative_to_hottest_nine": 1.916,
+   "relative_ci": [
+    1.459,
+    2.575
+   ],
+   "mean_hit_prob": 0.00274
+  },
+  "让出最热 5 场": {
+   "expected_return_ratio": 1.686,
+   "ci": [
+    1.201,
+    2.377
+   ],
+   "relative_to_hottest_nine": 2.536,
+   "relative_ci": [
+    1.717,
+    3.907
+   ],
+   "mean_hit_prob": 0.00102
+  }
+ },
+ "realized_all_doubles": {
+  "让出最热 0 场·九双": {
+   "hits": 30,
+   "issues": 125,
+   "realized_return_ratio": 0.432,
+   "ci": [
+    0.141,
+    0.817
+   ],
+   "model_predicted": 0.952
+  },
+  "让出最热 1 场·九双": {
+   "hits": 24,
+   "issues": 125,
+   "realized_return_ratio": 0.368,
+   "ci": [
+    0.147,
+    0.678
+   ],
+   "model_predicted": 1.044
+  },
+  "让出最热 2 场·九双": {
+   "hits": 14,
+   "issues": 125,
+   "realized_return_ratio": 0.223,
+   "ci": [
+    0.064,
+    0.435
+   ],
+   "model_predicted": 1.125
+  },
+  "让出最热 3 场·九双": {
+   "hits": 14,
+   "issues": 125,
+   "realized_return_ratio": 0.227,
+   "ci": [
+    0.067,
+    0.429
+   ],
+   "model_predicted": 1.204
+  },
+  "让出最热 5 场·九双": {
+   "hits": 6,
+   "issues": 125,
+   "realized_return_ratio": 0.145,
+   "ci": [
+    0.029,
+    0.302
+   ],
+   "model_predicted": 1.341
+  }
+ }
+}

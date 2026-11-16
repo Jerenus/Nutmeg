@@ -1,0 +1,34 @@
+{
+ "window": {
+  "date_from": "2026-10-15",
+  "n_min": 60
+ },
+ "eligible": 158,
+ "licensed": {
+  "n": 4,
+  "hit_pct": 75.0,
+  "mean_p_pct": 63.3,
+  "residual_pp": 11.7
+ },
+ "unlicensed": {
+  "n": 154,
+  "hit_pct": 75.3,
+  "mean_p_pct": 67.2,
+  "residual_pp": 8.1
+ },
+ "control_top_by_market": {
+  "n": 4,
+  "hit_pct": 100.0,
+  "mean_p_pct": 87.6,
+  "residual_pp": 12.4
+ },
+ "overlap_with_licensed": 0,
+ "hit_diff_licensed_minus_control_pp": {
+  "point": -25.0,
+  "ci": [
+   -75.0,
+   0.0
+  ]
+ },
+ "read": "n<30：只看方向"
+}

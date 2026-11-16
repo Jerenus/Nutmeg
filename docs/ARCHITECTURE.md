@@ -131,14 +131,14 @@ flowchart TB
 |---|---|---|
 | 采集 | `nutmeg/decision/fetch.py` `market_data.py` `zucai_prep.py`、`scripts/titan007_closing_backfill.py` `scripts/jczq_result_backfill.py` | `jczq/daily/<日>/sporttery_markets.json` `jczq/jc-results.json` `zucai/<期>-issue.json` `zucai/official-*.json` |
 | 内核 | `nutmeg/ontology/`（repository / actions / migrations，基线 schema 1，2026-10-13 起） | `.nutmeg-data/ontology/ontology.db` |
-| 判断 | `research_runner.py` `research_prompt.py` `rubric_items.py` `rubric.py` `stance.py` `jczq_reads.py` `zucai_auto_judgment.py` `pool.py` `overrides.py` `rubric_reader.py` `judgment_projection.py`；人群层 `crowd_source.py` `crowd_trigger.py` `crowd_model.py` `crowd_clues.py`、滚存期望行 `pool_ev.py`（`nutmeg crowd pool --issue`，2026-11-16，只展示） | `research-<code>.json` / `<期>-research-m<N>.json`、`reads.json`、`legs-base`、内核 forecast revision；`<期>-zgzcw.json` `<期>-clues.jsonl` |
+| 判断 | `research_runner.py` `research_prompt.py` `rubric_items.py` `rubric.py` `stance.py` `jczq_reads.py` `zucai_auto_judgment.py` `pool.py` `overrides.py` `rubric_reader.py` `judgment_projection.py`；人群层 `crowd_source.py` `crowd_trigger.py` `crowd_model.py` `crowd_clues.py`、滚存期望行 `pool_ev.py`（`nutmeg crowd pool --issue`，2026-11-16，只展示）、边线场 `tier_edge.py`（`nutmeg judgment tier-edges --issue`，只展示）、承重事实独立核验 `fact_check.py`（`nutmeg research fact-check`，试点、手动跑、只记录） | `research-<code>.json` / `<期>-research-m<N>.json`、`reads.json`、`legs-base`、内核 forecast revision；`<期>-zgzcw.json` `<期>-clues.jsonl` |
 | 面板 | `day_brief.py` `day_session.py` `day_publish.py` `verdict_page.py` `judgment_brief.py` `zucai_draft.py` `signals.py` | `daily/<日>/brief.md` `session.md`、`site/`、`verdict.html`、`<期>-draft.md` |
 | Polymarket 关注度（2026-10-09，只展示） | `data/polymarket.py`（只读公开接口）、`crowd_polymarket.py`（`nutmeg crowd polymarket [--flow]` / `polymarket-backfill`；备料链与入板旁支；`--flow` 2026-10-18：分市场量 + data-api 逐笔 → `money_to`/`lopsided`） | `zucai/<期>-polymarket.json`、`jczq/daily/<日>/polymarket.json` → 初判包「关注度」列、人群 DSL `pm_volume_k`/`pm_rank`、语料行 `polymarket` → F17 结账；CR2 用 `pm_rank` |
 | 损耗台账（2026-10-09，只展示） | `team_load.py`（`nutmeg load ledger`；`research refresh` 旁支自动写） | `jczq/daily/<日>/team-load.json`、`zucai/<期>-team-load.json` → 初判包「损耗」列（只列事实，机器旗标 2026-11-13 起不显示）、语料行 `team_load`；F16 已退役、逐场义务 2026-11-13 停，`rsi team-load` 随之删除 |
 | 审票与账务 | `review.py` `review_runner.py` `betslip.py` `betslip_diagnosis.py` `slip_group.py` `bankroll.py` `account.py` `retro_encoder.py` `white_line.py` | `betslips.jsonl` `scoreboard.json` `analytics/account/<月>.md` |
 | 实验 | `rsi_loop.py` `rsi_grading.py` `rsi_samples.py` `crowd_model.py` `experiments/*.py` `nutmeg/gym/` | 内核 rsi_* 表、`experiments/corpus-v2.json` `rsi-samples.json` `factors.json` `registry/`（含 `CR*.json`）`candidates/`、`analytics/rsi-loop/` |
 | 运行 | `day_runner.py` `day_decisions.py` `day_broadcast.py` `day_ops.py` `day_runs.py` `ops_status.py`（launchd / plist / 日程只在这里解析一次）、`nutmeg/notifications/notify.py` | `daily/<日>/timeline.json` `decisions.json` `broadcasts.jsonl` `previews.jsonl`、`notifications/ledger.jsonl` |
-| 共享（各算一份已出过分歧的，只许在这里实现） | `match_results.py`（90' 赛果，唯一来源 `jc-results.json`）`board_rows.py`（每场一行）`faces.py`（面与标签）`bj_time.py` `files.py`、`nutmeg/data/prices.py`（去水；`devig_power` 是偏差修正口径，2026-11-16 起只供预筛标定，belief 仍用比例去水）`http.py`（浏览器头与抓取）`sporttery_board.py`（体彩快照的在售 + 业务日遍历与摊平）、`zucai_identity.load_channel_map`（跨渠道对号表唯一读取处） | — |
+| 共享（各算一份已出过分歧的，只许在这里实现） | `match_results.py`（90' 赛果，唯一来源 `jc-results.json`）`board_rows.py`（每场一行）`faces.py`（面与标签）`bj_time.py` `files.py`、`nutmeg/data/prices.py`（去水；`devig_power` 是偏差修正口径，2026-11-16 起供预筛标定与边线场展示，belief 仍用比例去水）`http.py`（浏览器头与抓取）`sporttery_board.py`（体彩快照的在售 + 业务日遍历与摊平）、`zucai_identity.load_channel_map`（跨渠道对号表唯一读取处） | — |
 
 ---
 
@@ -327,7 +327,7 @@ flowchart TB
 
 - **自动 legs-base（2026-10-02）**：并集池刷新时为截止当天的期次自动建 legs-base（判断来源与 Read 相同，研究的结构字段与 rubric 经 `research_intake` 转录）；没有 `auto` 标记的手工版一律不动。
 - **初稿规则**：处方面集合装进帽，任九 14 选 9 只丢场不降档；装不下才降档，每步砍票内判断概率最低的面并写出。
-- **奖金模型**（`scripts/zucai_prize_model.py`）：log(奖金) = a + b·S（S＝按市场概率的全板意外度）；任九 n=41、b=1.007、相关 0.95（zgzcw 统一口径 101 期复算：b=1.01、相关 0.956）。b≈1 意味着**市场口径下任何形状的期望回报都≈返奖率**，差别只在判断溢价——以及 3.4 的人群偏离。
+- **奖金模型**（`scripts/zucai_prize_model.py`）：log(奖金) = a + b·S（S＝按市场概率的全板意外度）；任九 n=41、b=1.007、相关 0.95（zgzcw 统一口径 101 期复算：b=1.01、相关 0.956）。b≈1 意味着**市场口径下任何形状的期望回报都≈返奖率**，差别只在判断溢价——以及 3.4 的人群偏离。**2026-11-16 补注**：全板 b≈1 是「热七场 1.12、冷七场 0.74」的混合（125 期，扣掉胜负彩对照后差 0.26 [0.11, 0.40]），任九的人群偏选热门场上票，b≈1 不能读成「人群≈市场」；但据此推演「让出最热的场有正期望」被九双票的实现值否定（模型预测 0.95–1.34，实现 0.43→0.15），选场不能当杠杆用。
 
 ### 3.4 人群层：官方奖金反推（足彩，2026-10-07）
 
@@ -766,3 +766,4 @@ flowchart TB
 | v1.11 | 2026-11-13 | Jun 签 P-574c4d0b / P-f3689160 后的一组收缩与治理：①待签提案带默认动作与到期时刻，到期没答按默认动作落账（`proposals.expire`，`inbox terms`；宪法 §6）；②读者 B 改抽样（约一成）；③损耗台账停逐场义务与机器旗标，删 `rsi team-load`；④分析包 §1 自 26165 起拆主表六列 + 折叠附表；⑤判断类新实验登记前必须带外部样本证据（`rsi_prereg.require_external_first`）。审票新增 V6 提醒：任九票「中了估派多少、不回本的概率」（`review.win_prize`，只提醒）。删除从未生效的 `decision.lanip` 作业定义（内网域名未配置）。此前悬空的白防线、SOP 恢复、别名与预筛脚本同日分主题入库 |
 | v1.12 | 2026-11-13 | 受 Jun 委托清理旧待签：判死面不再在 belief 里清零（`stance.research_belief` 去掉 `alive`，与宪法 §2 对齐，P-70233890）；首发巡检在没有实票时看试玩票 B1 里名单停售前可见的许可胆（`lineup_watch.trial_faces`，P-7909d59a）；分析包六条件 ②④⑤ 的计数口径写明（P-4c457607）。无人值守登录凭据同日重建 |
 | v1.13 | 2026-11-16 | 前沿调研后的改造（证据 `evidence/2026-11-16-frontier-retrofit.md`）：`prices.devig_power`（偏差修正去水，只供预筛）；奖金缓存留 `pool_after`，新增 `pool_ev.py` 与 `nutmeg crowd pool`（胜负彩滚存期望行，分析包 §0 只展示）；`rsi register` 打印可检出效应；研究记录加原句在页核验、荐彩赔率页个数、WebSearch 次数；止损数字四处由 −¥3,000 更正为 −¥8,000。belief、票面 P、V1、门槛均未动 |
+| v1.14 | 2026-11-16 | 同日第二轮：边线场 `tier_edge.py` 与 `judgment tier-edges`（系统 P 离档位线 ≤2pp 或修正口径会换档，只展示）；审票 V6 在单注过 1 万元时加税后数；承重事实独立核验 `fact_check.py` 与 `research fact-check`（试点，手动）；分析包命令加「热门带」读法、边线场一行、售日复核升档难于降档；§3.3 补注 b≈1 是热场 1.12 / 冷场 0.74 的混合且选场不能当杠杆。定案：belief 不切换去水口径。待签三条 P-2b35951f / P-6736c958 / P-04cd21af |
