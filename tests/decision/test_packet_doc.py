@@ -113,3 +113,73 @@ def test_complete_reference_packet_does_not_require_betting_or_bridge(tmp_path):
     out = check_delivery(tmp_path, "26151")
     assert out["ready"] is True and out["errors"] == []
     assert "不表示桥/实购/复盘已完成" in out["scope"]
+
+
+# —— S5.1 起草员覆盖层（2026-11-17）———————————————————————————————————————
+def _full_packet(issue="26999"):
+    rows = [{"no": str(i), "tier": "D", "k": None, "n": None, "default": "丢", "anchor": "a",
+             "hole": "h", "flip": "f", "cond": "—", "watch": "w", "d1": {"line": "x"}}
+            for i in range(1, 15)]
+    shape = {"label": "2单7双", "faces": {str(i): "31" for i in range(1, 10)}, "price": 256,
+             "p": 0.01}
+    return {"issue": issue, "default": {"action": "空仓", "reason": "r"}, "rows": rows,
+            "main_shape": shape, "alternatives": [shape | {"role": "替代"}],
+            "drafted_by": "packet-drafter", "run_id": "R1", "prompt_sha": "p",
+            "input_hash": "h"}
+
+
+def test_overlay_is_strict_and_never_falls_back_to_stale_zdir_artifacts(tmp_path):
+    from nutmeg.decision.packet_doc import check_delivery
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    for suffix in ("counter-matrix.md", "structure-align.md", "dead-align.md"):
+        (zdir / f"26999-{suffix}").write_text("旧会话产物", "utf-8")       # 上一轮会话留下的
+    overlay = tmp_path / "draft"
+    overlay.mkdir()
+    (overlay / "26999-packet.json").write_text(json.dumps(_full_packet()), "utf-8")
+    (overlay / "26999-packet.md").write_text("md", "utf-8")
+    out = check_delivery(tmp_path, "26999", overlay=overlay)
+    assert "缺产物 26999-counter-matrix.md（草稿目录）" in out["errors"]
+    assert "缺产物 26999-structure-align.md（草稿目录）" in out["errors"]
+    assert not any("缺 26999-packet.json" in e for e in out["errors"])     # 旁车读的是草稿
+    assert out["overlay"] == str(overlay)
+    live = check_delivery(tmp_path, "26999")
+    assert "缺产物 26999-counter-matrix.md" not in live["errors"] and live["overlay"] is None
+
+
+def test_overlay_flags_missing_polymarket_flow(tmp_path):
+    from nutmeg.decision.packet_doc import flow_gaps
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    snap = {"fetched_at": "t", "rows": {"26999-1": {"volume": 50_000.0},
+                                        "26999-2": {"volume": 50_000.0, "flow": {"home": 1}},
+                                        "26999-3": {"volume": 10.0}}}
+    (zdir / "26999-polymarket.json").write_text(json.dumps({"issue": "26999",
+                                                            "snapshots": [snap]}), "utf-8")
+    assert flow_gaps(zdir, "26999") == ["26999-1"]
+
+
+def test_provenance_defaults_to_session_and_reads_drafter_fields(tmp_path):
+    from nutmeg.decision.packet_doc import provenance
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    assert provenance(tmp_path, "26999")["drafted_by"] == "session"
+    (zdir / "26999-packet.json").write_text(json.dumps(_full_packet()), "utf-8")
+    p = provenance(tmp_path, "26999")
+    assert p["drafted_by"] == "packet-drafter" and p["run_id"] == "R1"
+
+
+def test_cli_packet_check_draft_reads_the_overlay(tmp_path):
+    from typer.testing import CliRunner
+
+    from nutmeg.interfaces.cli import app
+
+    overlay = tmp_path / "draft"
+    overlay.mkdir()
+    (tmp_path / "zucai").mkdir()
+    r = CliRunner().invoke(app, ["judgment", "packet-check", "--issue", "26999", "--draft",
+                                 str(overlay), "--data-dir", str(tmp_path)])
+    assert r.exit_code == 1 and "（草稿目录）" in r.output

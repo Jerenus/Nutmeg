@@ -18,6 +18,17 @@ from nutmeg.decision.files import read_json
 FACTCHECK_BEFORE = timedelta(hours=10)
 DEADLINE_SOON = timedelta(hours=3)
 KINDS = (("factcheck_due", FACTCHECK_BEFORE), ("deadline_soon", DEADLINE_SOON))
+PACKET_DRAFT_BEFORE = timedelta(hours=9)
+
+
+def _kinds() -> tuple:
+    """起草员开着才多一个停售前 9 小时的兜底定时器（核验事件丢了也能起草；S5，2026-11-17）。
+    每次现读设置：开关 off 时定时器根本不排。"""
+    from nutmeg.config.settings import AppSettings
+
+    extra = ((("packet_draft_due", PACKET_DRAFT_BEFORE),)
+             if AppSettings().agent_packet_drafter != "off" else ())
+    return KINDS + extra
 
 
 @dataclass(frozen=True)
@@ -37,7 +48,7 @@ def zucai_timers(data_dir, *, now: datetime) -> list[Timer]:
         if deadline is None or deadline <= now:
             continue
         out += [Timer(kind, f"zucai:{issue}", deadline - before, f"timer:{kind}:{issue}")
-                for kind, before in KINDS]
+                for kind, before in _kinds()]
     return out
 
 

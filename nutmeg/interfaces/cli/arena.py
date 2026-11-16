@@ -45,7 +45,14 @@ def _stances(data_dir: Path, day: str) -> dict[str, str]:
 
 @arena_app.command("init")
 def arena_init(season: str = _SEASON, data_dir: Path = _DATA_DIR) -> None:
-    """写入基线和研究席位，已存在的跳过。"""
+    """写入基线和研究席位，已存在的跳过。赛季已有冻结日一律拒绝（2026-11-17，不许插队）。"""
+    from nutmeg.decision.arena.seasons import admission_block
+
+    why = admission_block(data_dir, season)
+    if why:
+        _cli.typer.echo(f"拒绝：{why}")
+        raise _cli.typer.Exit(code=1)
+
     from nutmeg.decision.arena.baseline import baseline_rules
     from nutmeg.decision.arena.ledger import add_rule, load_rules
 
@@ -115,7 +122,15 @@ def arena_dev_pack(out: Path = _OUT, data_dir: Path = _DATA_DIR) -> None:
 @arena_app.command("admit")
 def arena_admit(rule: Path = _RULE_REQ, review: str = _REVIEW,
                 season: str = _SEASON, data_dir: Path = _DATA_DIR) -> None:
-    """过封存验证的规则入赛。不过就退出 1，不入库。"""
+    """过封存验证的规则入赛。不过就退出 1，不入库。赛季已有冻结日、或非 S1 一律拒绝
+    （2026-11-17：赛季中途不许插队；新季准入等 season.py）。"""
+    from nutmeg.decision.arena.seasons import admission_block
+
+    why = admission_block(data_dir, season)
+    if why:
+        _cli.typer.echo(f"拒绝：{why}")
+        raise _cli.typer.Exit(code=1)
+
     from nutmeg.decision.arena.backtest import SEALED, check_admission, history_days
     from nutmeg.decision.arena.ledger import add_rule
     from nutmeg.decision.arena.rules import validate_rule

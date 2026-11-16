@@ -21,8 +21,13 @@ def freeze_day(data_dir, day: str, value: dict, odds: dict, *, now: datetime, so
     legs = [x for x in build_legs(value, odds, day, ref=now, stances=stances)
             if aware(x["kickoff"]) > now + _LEAD]
     frozen_at = now.isoformat(timespec="seconds")
-    tickets, empty = [], []
+    from nutmeg.decision.arena.seasons import ticketable
+
+    tickets, empty, gated = [], [], []
     for rule in load_rules(data_dir):
+        if not ticketable(rule["season"], day):
+            gated.append(rule["id"])          # 未登记/未开/已被新季接替：不出票（2026-11-17）
+            continue
         picked = pick_legs(legs, rule)
         if picked:
             tickets.append(make_ticket(rule, day, picked, frozen_at))
@@ -37,6 +42,6 @@ def freeze_day(data_dir, day: str, value: dict, odds: dict, *, now: datetime, so
         append_jsonl(root / "tickets.jsonl", ticket)
     summary = {"day": day, "frozen_at": frozen_at, "source": source,
                "candidates": len({x["code"] for x in legs}), "tickets": len(tickets),
-               "empty": empty}
+               "empty": empty} | ({"gated": gated} if gated else {})
     append_jsonl(root / "days.jsonl", summary)
-    return summary | {"status": "frozen"}
+    return summary | {"status": "frozen", "gated": gated}

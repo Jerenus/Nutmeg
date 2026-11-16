@@ -176,12 +176,22 @@ def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
     passed = not slips and _passed(root, issue, str(doc.get("sale_deadline") or ""))
     tickets = (f"实购 {len(slips)} 张" + (f" ¥{staked:,}" if staked is not None else "")
                if slips else ("空仓已登记" if passed else "未登记实票"))
+    packet_note = ("packet-check 通过" if ready
+                   else ("有包、packet-check 未过" if has_packet else "未出包"))
+    if not has_packet:
+        # S5.1：只显示 live 档草稿；shadow 停售前对谁都不可见（唯一的无锚定对照期）
+        from nutmeg.agent.workers.packet_drafter import input_changed, live_ready
+
+        draft = live_ready(root, issue)
+        if draft:
+            packet_note += (f"；草稿 {draft['run_id']} 就绪·check "
+                            f"{'✓' if draft.get('check_ok') else '✗'}"
+                            + ("·输入已变" if input_changed(draft) else ""))
     steps = [
         ("备料", bool(slots), "、".join(slots) or "未备料"),
         ("研究", len(research) >= total, f"{len(research)}/{total}"),
         ("核验", checked, check_note),
-        ("分析包", ready, "packet-check 通过" if ready
-         else ("有包、packet-check 未过" if has_packet else "未出包")),
+        ("分析包", ready, packet_note),
         ("停售", closed, f"截止 {doc.get('sale_deadline')}；{tickets}"),
         ("赛果", bool(results), results or "未开"),
         ("官方奖金", prizes, "已入库" if prizes else "未出"),

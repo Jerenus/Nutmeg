@@ -47,6 +47,24 @@ def is_limit_failure(text: str) -> bool:
     return any(marker in (text or "") for marker in LIMIT_MARKERS)
 
 
+STDERR_TAIL = 800
+
+
+def is_outage(text: str) -> bool:
+    """登录失效或额度用尽：整轮该停、不记拒绝、退还预算（2026-11-17 S5 前置）。"""
+    return is_auth_failure(text) or is_limit_failure(text)
+
+
+def _with_stderr(proc) -> str:
+    """失败时把 stderr 尾部接到输出后面——认证/额度原文常只在 stderr（2026-11-17 S5 前置修复）。
+    成功时原样返回 stdout：研究要把它当 JSON 解析。"""
+    out = proc.stdout or ""
+    err = (proc.stderr or "").strip()
+    if proc.returncode != 0 and err:
+        out = f"{out}\n[stderr] {err[-STDERR_TAIL:]}"
+    return out
+
+
 @dataclass(frozen=True)
 class CallResult:
     """一次 `claude -p` 的结局。failure：None / auth / limit / timeout / error。
@@ -70,10 +88,12 @@ def classify_failure(code: int, stdout: str, stderr: str, meta: dict, text: str)
 
 
 def run_claude_checked(system_prompt: str, stdin: str, *, model: str | None, timeout: int = 120,
-                       extra_argv: tuple[str, ...] = ()) -> CallResult:
+                       extra_argv: tuple[str, ...] = (), max_turns: str = "1",
+                       scrub_session: bool = False) -> CallResult:
     """S4 分诊专用：无工具、一轮、json 输出、固定空目录；保留 stderr 并分类失败。
     旧六处调用（研究、核验、应答员、截图、读者 B、逻辑层）不走这里，行为不变。
-    环境里有 ANTHROPIC_API_KEY 就不调：CLI 会优先用它按量计费，分诊只许走订阅 token。"""
+    环境里有 ANTHROPIC_API_KEY 就不调：CLI 会优先用它按量计费，分诊只许走订阅 token。
+    S5（2026-11-17）：`max_turns` / `scrub_session` 给闭合调用 `run_claude_closed` 用，缺省不变。"""
     import subprocess
 
     if claude_env().get("ANTHROPIC_API_KEY"):
@@ -81,11 +101,13 @@ def run_claude_checked(system_prompt: str, stdin: str, *, model: str | None, tim
                           "ANTHROPIC_API_KEY 在环境里：分诊只走订阅 token，拒调")
     try:
         proc = _run_claude_proc(system_prompt, stdin, model=model, allowed_tools="",
-                                max_turns="1", timeout=timeout, output_format="json",
-                                extra_argv=tuple(extra_argv))
+                                max_turns=str(max_turns), timeout=timeout, output_format="json",
+                                extra_argv=tuple(extra_argv),
+                                env=claude_env(scrub_session=scrub_session))
     except subprocess.TimeoutExpired:
         # str(exc) 带整条 argv（含 --system-prompt 全文）——永远不进回复与账
-        return CallResult(-1, "", {}, "timeout", f"timeout after {timeout}s")
+        return CallResult(-1, "", {"duration_s": float(timeout)}, "timeout",
+                          f"timeout after {timeout}s")
     except OSError as exc:
         return CallResult(-1, "", {}, "error", type(exc).__name__)
     text, meta = parse_claude_json_output(proc.stdout)
@@ -94,6 +116,57 @@ def run_claude_checked(system_prompt: str, stdin: str, *, model: str | None, tim
     failure = classify_failure(proc.returncode, proc.stdout, proc.stderr, meta, text)
     detail = "" if failure is None else f"{proc.stderr or ''}\n{proc.stdout or ''}".strip()[-200:]
     return CallResult(proc.returncode, text, meta, failure, detail)
+
+
+# —— 闭合调用（S5 起草员唯一的模型入口，2026-11-17）————————————————————————
+# 不加载用户级 CLAUDE.md/hooks/插件/技能/MCP、没有任何工具、不留会话记录、输出受 schema
+# 约束、单次有成本上限、清掉会话环境变量。`--bare` 不能用：它不读 OAuth。
+CLOSED_FLAGS = ("--safe-mode", "--disable-slash-commands", "--strict-mcp-config",
+                "--no-session-persistence")
+MAX_TURNS_MARKERS = ("error_max_turns", "Reached max turns")
+
+
+def closed_extra_argv(*, schema: dict, budget_usd: float,
+                      effort: str | None = None) -> tuple[str, ...]:
+    """接在 S4 `run_claude_checked` 后面的闭合参数
+    （它自带 `--allowedTools ""`、json 输出、空目录）。"""
+    return ("--tools", "", *CLOSED_FLAGS,
+            "--json-schema", json.dumps(schema, ensure_ascii=False),
+            "--max-budget-usd", f"{budget_usd:.2f}",
+            *(("--effort", effort) if effort else ()))
+
+
+def _schema_failure(text: str, schema: dict) -> bool:
+    try:
+        doc = json.loads(text)
+    except (ValueError, TypeError):
+        return True
+    required = schema.get("required") or []
+    if (schema.get("type") == "object" or required) and not isinstance(doc, dict):
+        return True
+    return any(key not in doc for key in required)
+
+
+def run_claude_closed(system_prompt: str, stdin: str, *, model: str | None, schema: dict,
+                      budget_usd: float, timeout: int, max_turns: str = "3",
+                      effort: str | None = None) -> CallResult:
+    """闭合调用：S4 `run_claude_checked` 加闭合参数与会话变量清理，失败再细分两类——
+    `max_turns`（轮数用尽）与 `schema`（退出 0 但结果不合 schema 的 required）。
+    failure：None｜auth｜limit｜timeout｜max_turns｜schema｜error。"""
+    result = run_claude_checked(system_prompt, stdin, model=model, timeout=timeout,
+                                max_turns=max_turns, scrub_session=True,
+                                extra_argv=closed_extra_argv(schema=schema, budget_usd=budget_usd,
+                                                             effort=effort))
+    failure = result.failure
+    if failure == "error" and (result.meta.get("subtype") == "error_max_turns" or any(
+            marker in result.detail for marker in MAX_TURNS_MARKERS)):
+        failure = "max_turns"
+    elif failure is None and _schema_failure(result.text, schema):
+        failure = "schema"
+    if failure == result.failure:
+        return result
+    detail = result.detail or result.text[-200:]
+    return CallResult(result.code, result.text, result.meta, failure, detail)
 
 
 def claude_bin() -> str:
@@ -112,14 +185,25 @@ def token_file() -> Path:
     return Path(os.environ.get(TOKEN_FILE_ENV) or DEFAULT_TOKEN_FILE).expanduser()
 
 
-def claude_env() -> dict[str, str]:
+SESSION_ENV = ("CLAUDE_EFFORT", "CLAUDECODE")
+SESSION_ENV_PREFIXES = ("CLAUDE_CODE_SESSION", "CLAUDE_CODE_MESSAGING_", "CLAUDE_CODE_ENTRYPOINT")
+
+
+def claude_env(*, scrub_session: bool = False) -> dict[str, str]:
     """`claude -p` 子进程的环境：继承当前环境，缺 token 时从私有文件补上。
+
+    `scrub_session=True`（闭合调用，2026-11-17 S5）：剔除会话带进来的变量（effort、会话号、
+    消息端口），让无人值守调用不继承交互会话的设定；token 注入逻辑不变。
 
     已显式设置 `CLAUDE_CODE_OAUTH_TOKEN` 的不覆盖；文件不存在就原样继承（退回钥匙串登录）。
     文件对他人可读时收紧为 600（同 ssh 私钥的约定），不因权限放弃使用——
     放弃只会退回已过期的登录，让失败更难查。
     """
     env = dict(os.environ)
+    if scrub_session:
+        for key in list(env):
+            if key in SESSION_ENV or key.startswith(SESSION_ENV_PREFIXES):
+                env.pop(key)
     if env.get(TOKEN_ENV):
         return env
     path = token_file()
@@ -141,7 +225,7 @@ def run_claude(system_prompt: str, stdin: str, *, model: str | None, allowed_too
     （2026-10-08 B5，此前三份）。"""
     proc = _run_claude_proc(system_prompt, stdin, model=model, allowed_tools=allowed_tools,
                             max_turns=max_turns, timeout=timeout, output_format="text")
-    return proc.returncode, proc.stdout
+    return proc.returncode, _with_stderr(proc)
 
 
 def run_claude_json(system_prompt: str, stdin: str, *, model: str | None,
@@ -159,6 +243,8 @@ def run_claude_json(system_prompt: str, stdin: str, *, model: str | None,
                             max_turns=max_turns, timeout=timeout, output_format="json",
                             cwd=cwd, extra_argv=extra_argv)
     text, meta = parse_claude_json_output(proc.stdout)
+    if proc.returncode != 0 and (proc.stderr or "").strip():
+        text = f"{text}\n[stderr] {proc.stderr.strip()[-STDERR_TAIL:]}"
     return proc.returncode, text, meta
 
 
@@ -205,15 +291,16 @@ def _web_searches(model_usage: dict) -> int | None:
 
 def _run_claude_proc(system_prompt: str, stdin: str, *, model: str | None, allowed_tools: str,
                      max_turns: str, timeout: int, output_format: str,
-                     cwd: str | None = None, extra_argv: tuple[str, ...] = ()):
+                     cwd: str | None = None, extra_argv: tuple[str, ...] = (),
+                     env: dict[str, str] | None = None):
     import subprocess
 
     argv = [claude_bin(), "-p", *model_argv(model), "--system-prompt", system_prompt,
             "--allowedTools", allowed_tools, "--max-turns", str(max_turns),
             "--output-format", output_format, *extra_argv]
     return subprocess.run(argv, input=stdin, capture_output=True, text=True,
-                          timeout=timeout, cwd=cwd or neutral_cwd(), env=claude_env(),
-                          check=False)
+                          timeout=timeout, cwd=cwd or neutral_cwd(),
+                          env=claude_env() if env is None else env, check=False)
 
 
 def neutral_cwd() -> str:

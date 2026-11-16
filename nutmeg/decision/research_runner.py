@@ -14,6 +14,7 @@ from uuid import uuid4
 from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.claude_models import (
     is_auth_failure,
+    is_outage,
     model_label,
     research_model,
     run_claude_json,
@@ -52,7 +53,8 @@ SOURCE_KEYS = ("urls_cited", "sites_cited", "probe_ok", "converged", "stop_reaso
 # claude CLI 没登录/登录过期：环境问题，不是这场比赛的问题（2026-10-06 launchd 下 OAuth
 # 过期，12 场各试 2 次、各记一份「永久拒绝」，烧掉 24 次预算）。撞到即停整轮，
 # 不重试、不记拒绝、不占预算。
-_is_auth_failure = is_auth_failure
+# 2026-11-17：额度用尽（Fable limit）同样是环境停摆——同一套「停、退还、不记拒绝」
+_is_auth_failure = is_outage
 Fulfill = Callable[[list[str]], tuple[int, str]]
 Profile = Callable[[str], dict]
 Now = Callable[[], datetime]
@@ -485,7 +487,7 @@ def run_day(
     if day_lock is None:
         return {
             "run_id": resolved_run_id, "day": day, "budget": budget,
-            "used_attempts": 0, "written": 0, "auth_failed": False, "busy": True,
+            "used_attempts": 0, "written": 0, "auth_failed": False, "outage": [], "busy": True,
             "concurrency": concurrency,
             "started_at": started_at.isoformat(timespec="seconds"),
             "finished_at": current_time().isoformat(timespec="seconds"),
@@ -500,11 +502,13 @@ def run_day(
     extra_attempts_used = 0
     attempt_lock = Lock()
     auth_down = Event()
+    outage_kinds: set[str] = set()
 
     def watched_claude(system: str, brief: str) -> tuple:
         reply = claude(system, brief)
         return_code, text = reply[0], reply[1]
         if return_code != 0 and _is_auth_failure(text):
+            outage_kinds.add("auth" if is_auth_failure(text) else "limit")
             auth_down.set()
         return reply
 
@@ -747,6 +751,7 @@ def run_day(
         "used_attempts": used_attempts,
         "written": written,
         "auth_failed": auth_down.is_set(),
+        "outage": sorted(outage_kinds),
         "concurrency": concurrency,
         "started_at": started_at.isoformat(timespec="seconds"),
         "finished_at": current_time().isoformat(timespec="seconds"),

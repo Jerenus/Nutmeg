@@ -306,3 +306,64 @@ def test_build_board_from_settled_ledger(tmp_path):
     text = build_board(tmp_path, "2026-11").read_text("utf-8")
     assert "| 1 | T-1 | 10-20 | 1 | 1 | +924.0% |" in text and "超预期" in text
     assert "待结 0" in text
+
+
+# --- 赛季闸门（2026-11-17）-------------------------------------------------
+def _frozen_row(root, day):
+    append_jsonl(arena_dir(root) / "days.jsonl", {"day": day, "frozen_at": f"{day}T18:40:00+08:00",
+                                                  "source": "t", "candidates": 0, "tickets": 0,
+                                                  "empty": []})
+
+
+def test_admission_block_refuses_a_season_that_has_frozen_days(tmp_path):
+    from nutmeg.decision.arena.seasons import admission_block
+
+    assert admission_block(tmp_path, "S1") is None
+    _frozen_row(tmp_path, "2026-11-08")
+    assert "插队" in admission_block(tmp_path, "S1")
+    assert "season.py" in admission_block(tmp_path, "S2")
+
+
+def test_cli_admit_and_init_refuse_mid_season(tmp_path):
+    from typer.testing import CliRunner
+
+    from nutmeg.interfaces.cli import app
+
+    _frozen_row(tmp_path, "2026-11-08")
+    rule = tmp_path / "r.json"
+    rule.write_text(json.dumps(_rule()), "utf-8")
+    r = CliRunner().invoke(app, ["arena", "admit", "--rule", str(rule), "--review", "x",
+                                 "--data-dir", str(tmp_path)])
+    assert r.exit_code == 1 and "插队" in r.output
+    r = CliRunner().invoke(app, ["arena", "init", "--data-dir", str(tmp_path)])
+    assert r.exit_code == 1 and "插队" in r.output
+    assert load_rules(tmp_path) == []
+
+
+def test_freeze_never_tickets_an_unregistered_season(tmp_path):
+    add_rule(tmp_path, "S1", _rule(filter={"face": ["draw"]}))
+    add_rule(tmp_path, "S2", _rule(id="X-1", filter={"face": ["draw"]}))   # 绕过 CLI 写进来的
+    done = _freeze(tmp_path)
+    tickets = read_jsonl(arena_dir(tmp_path) / "tickets.jsonl")
+    assert [t["ticket_id"] for t in tickets] == ["2026-11-06:T-1"]
+    assert done["gated"] == ["X-1"]
+    assert read_jsonl(arena_dir(tmp_path) / "days.jsonl")[0]["gated"] == ["X-1"]
+
+
+def test_freeze_row_format_unchanged_when_nothing_is_gated(tmp_path):
+    """S1 现役赛季：冻结行格式与出票逐字不变（返回值多一个空 gated）。"""
+    add_rule(tmp_path, "S1", _rule(filter={"face": ["draw"]}))
+    done = _freeze(tmp_path)
+    assert done["gated"] == [] and "gated" not in read_jsonl(arena_dir(tmp_path) / "days.jsonl")[0]
+
+
+def test_ticketable_follows_the_registry(monkeypatch):
+    from nutmeg.decision.arena import seasons
+
+    assert seasons.ticketable("S1", "2026-11-06") and not seasons.ticketable("S2", "2026-12-01")
+    monkeypatch.setitem(seasons.SEASONS, "S2", ("2027-02-10", "P-0123abcd"))
+    assert seasons.ticketable("S1", "2027-02-09") and not seasons.ticketable("S1", "2027-02-10")
+    assert seasons.ticketable("S2", "2027-02-10") and not seasons.ticketable("S2", "2027-02-09")
+    assert seasons.check_registry() == []
+    monkeypatch.setitem(seasons.SEASONS, "S3", ("2027-05-10", None))
+    assert seasons.check_registry() == ["S3 缺季末签字提案号"]

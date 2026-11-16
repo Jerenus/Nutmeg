@@ -50,7 +50,8 @@ TOPICS: dict[str, str] = {
     "read.committed": "判读写入内核（内核桥）",
     "read.drafted": "判读草稿写入内核（内核桥；竞彩 09-30 起只走草稿）",
     "match.result": "赛果写入内核（内核桥）",
-    "agent.timer": "业务日历定时器到点（payload.kind＝factcheck_due / deadline_soon）",
+    "agent.timer": "业务日历定时器到点（payload.kind＝factcheck_due / deadline_soon；"
+                   "起草员开着时还有 packet_draft_due）",
     "agent.job.started": "路由起了一个作业",
     "agent.job.ok": "路由起的作业跑完（退出码 0）",
     "agent.job.failed": "路由起的作业失败（含进程没起来：payload.exit 为空、带 error）",
@@ -61,6 +62,16 @@ TOPICS: dict[str, str] = {
                    "（payload.seq / kind / verb / reply / reason / applied）",
     "agent.dispatch.requested": "白名单派发请求（前台或分诊；路由复核后才起作业）",
     "slow.degraded": "慢路径降级（payload.reason＝auth / limit）",
+    # 类 Super-agent S5（2026-11-17）
+    "packet.draft.started": "分析包起草员开跑（payload：run_id、mode、input_hash）",
+    "packet.draft.ready": "草稿落盘（payload：run_id、mode、check_ok、check_errors、calls、"
+                          "cost_usd、lead_hours、superseded_by_session）",
+    "packet.draft.failed": "起草失败（payload.failure＝auth/limit/schema/wall/error）",
+    "packet.draft.skipped": "起草跳过（payload.reason）",
+    "packet.draft.revealed": "shadow 草稿在停售前被人打开（盲测失效，draft-stats 剔除该期）",
+    "nominate.freeze": "Jun 冻结批量提名目录（payload：catalog_sha、fd_fingerprint；"
+                       "P3 签字后才用）",
+    "nominate.batch.done": "一周批量提名跑完（payload：week、tried、revealed、survivors；P3）",
 }
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (

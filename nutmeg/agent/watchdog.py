@@ -61,9 +61,22 @@ def issue_findings(data_dir, *, now: datetime) -> list[Finding]:
                 if left <= hours:
                     out.append(Finding(
                         kind, card.thread, f"{kind}:{issue}:{hours}h",
-                        f"{card.title} 离停售 {left:.1f} 小时，{step}还没就位：{note}",
+                        f"{card.title} 离停售 {left:.1f} 小时，{step}还没就位：{note}"
+                        + _draft_hint(data_dir, issue, kind),
                         push=push, retry=kind in RETRYABLE and i == 0))
     return out
+
+
+def _draft_hint(data_dir, issue: str, kind: str) -> str:
+    """S5.1：`packet_late` 只在有 live 档草稿时多一句去哪看（草稿号与 check 已在状态卡的注里）；
+    shadow 一律不提（盲测）。不新增推送种类，草稿失败只进状态卡。"""
+    if kind != "packet_late":
+        return ""
+    from nutmeg.agent.workers.packet_drafter import live_ready
+
+    if live_ready(data_dir, issue) is None:
+        return ""
+    return f"（看 nutmeg packet drafts --issue {issue}，转正 nutmeg packet promote）"
 
 
 def router_findings(data_dir, *, now: datetime, launchctl_text: str) -> list[Finding]:

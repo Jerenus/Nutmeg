@@ -86,6 +86,30 @@ uv run nutmeg rsi loop --dry-run --data-dir "$SB"  # 只打印每步命令
 uv run nutmeg gym verify --data-dir "$SB"          # 必须复现记分牌：差 +0
 ```
 
+## 8. S5 分析包起草员（改 `nutmeg/agent/workers/` 时）
+
+```bash
+I=<一个还有 legs-base 与研究的期号>
+uv run nutmeg packet draft --issue $I --dry-run --manual --data-dir "$SB"   # 零调用、零写盘
+SB="$SB" I="$I" uv run python - <<'PY'
+import os
+from datetime import datetime, timedelta
+from pathlib import Path
+from nutmeg.agent.workers import packet_drafter as pd
+from nutmeg.decision.bj_time import BJ
+from tests.agent.test_packet_drafter import Caller, _capture, _snapshot
+sb = Path(os.environ["SB"]); issue = os.environ["I"]; before = _snapshot(sb)
+deadline = pd.gather(sb, issue, now=datetime.now(BJ)).deadline
+now = deadline - timedelta(hours=9)          # 停售前 9 小时（与日历兜底定时器同一时刻）
+print(pd.run(sb, issue, now=now, mode="shadow", call=Caller(), capture=_capture))
+assert _snapshot(sb) == before, "drafts/ 与 agent/ 之外有变化"
+PY
+```
+
+**看点**：预演给出 `calls_max=19`、`usd_cap`；假调用跑完 `status=ready`，`zucai/<期>-packet.*` 一字不动、
+只多 `zucai/drafts/<期>/<run>/`。开关 off 时 `packet draft`（含 `--manual`）退 2。
+**红线**：真模型调用只在 Jun 当次同意后、只在沙盒跑一次 `--manual --confirm-usd`（开关临时开 shadow）。
+
 ## 红线
 
 - 验证一律在沙盒里做；任何 `--dispatch-telegram --no-dry-run` 推送都是对外动作，必须用户明确

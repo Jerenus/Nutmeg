@@ -127,14 +127,17 @@ def settle_form(form: dict | None, issue_obj, *, jun_stake: float) -> dict:
             "hits": s.get("first_notes"), "source": form.get("source")}
 
 
-def issue_row(issue: str, *, jun: dict, machine: dict, drop_c: dict, flat: bool) -> dict:
+def issue_row(issue: str, *, jun: dict, machine: dict, drop_c: dict, flat: bool,
+              source: str = "session") -> dict:
     if flat and machine.get("shape") is not None:
         machine = {**machine, "flat": True, "form_stake": machine["stake"], "stake": 0,
                    "net": 0.0, "payout": 0.0, "hits": 0}
-    return {"issue": issue, "jun": jun, "machine": machine, "drop_c": drop_c}
+    # 出处（2026-11-17 S5.1）：起草员转正的包与会话手出的分层，不并进同一序列
+    return {"issue": issue, "jun": jun, "machine": machine, "drop_c": drop_c, "source": source}
 
 
 def build_choices(data_dir: Path, *, start: str, end: str | None = None) -> dict:
+    from nutmeg.decision.packet_doc import provenance
     from nutmeg.gym.board import load_zucai_issue
 
     data_dir = Path(data_dir)
@@ -153,7 +156,8 @@ def build_choices(data_dir: Path, *, start: str, end: str | None = None) -> dict
             issue, jun=jun,
             machine=settle_form(machine_form(data_dir, issue), zi, jun_stake=jun["stake"]),
             drop_c=settle_form(drop_c_form(data_dir, issue), zi, jun_stake=jun["stake"]),
-            flat=machine_is_flat(data_dir, issue)))
+            flat=machine_is_flat(data_dir, issue),
+            source=provenance(data_dir, issue)["drafted_by"]))
     return {"start": start, "end": end, "rows": rows}
 
 

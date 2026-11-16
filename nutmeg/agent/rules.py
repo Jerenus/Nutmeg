@@ -1,12 +1,14 @@
 """路由规则（类 Super-agent S2，2026-11-17）：事件 × 线程状态卡 → 动作。纯函数
 （S4 起两条慢路径规则会读 `agent/slow.json` 与预算文件，只读）。
 
-动作只有两种：起作业（每条命令的前两段必须在 ALLOWED 里）、推一条消息（只推需要 Jun 动作的）。
+动作只有两种：起作业（每条命令的前两段必须在 ALLOWED 里；登记在 ARG_SCHEMA 里的前缀整条 argv
+精确匹配）、推一条消息（只推需要 Jun 动作的）。
 下单、登记、签字、部署、改规则、装载定时器都不在白名单——路由永远做不了这些事
 （`_check` 拦、测试守）。停售之后不起任何作业；卡读不出（None）或没有截止时刻的卡什么都不做。
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -14,8 +16,15 @@ from nutmeg.agent.cards import Card
 from nutmeg.agent.events import Event
 from nutmeg.decision.bj_time import parse_bj
 
-ALLOWED = frozenset({("research", "run"), ("research", "refresh"), ("research", "fact-check"),
-                     ("judgment", "brief")})
+BASE_ALLOWED = frozenset({("research", "run"), ("research", "refresh"),
+                          ("research", "fact-check"), ("judgment", "brief")})
+# 前缀 → 整条 argv 的精确格式（逐段正则）；登记了的前缀不许多一个参数（S5，2026-11-17）：
+# `packet draft` 进白名单后 `--manual`、`--mode live` 都不许带——档位只由 CLI 现读设置决定
+_ISSUE_RE = r"\d{5}"
+ARG_SCHEMA: dict[tuple[str, str], tuple[str, ...]] = {
+    ("packet", "draft"): ("packet", "draft", "--issue", _ISSUE_RE, "--data-dir", r"/.+"),
+}
+PACKET_DRAFT_HORIZON = timedelta(hours=3)
 RESEARCH_HORIZON = timedelta(hours=36)
 FACTCHECK_WINDOW = timedelta(hours=10)
 ALERT_WINDOW = timedelta(hours=6)
@@ -211,17 +220,63 @@ def dispatch_requested(e: Event, card: Card | None, ctx: Context) -> list[Action
         return []
 
 
-RULES = (research_when_priced, refresh_after_research, factcheck_when_due,
-         alert_anchor_contradiction, retro_ready, retry_after_watchdog, triage_when_queued,
-         dispatch_requested)
+def draft_packet_when_ready(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """S5.1：研究齐、核验完、还没有过检的包、离停售 >3 小时 → 起一份草稿（每期每日一次）。
+    只在起草员开关不为 off 时注册；档位由 CLI 现读设置决定，argv 不带档位。"""
+    triggers = (e.topic == "factcheck.done"
+                or (e.topic == "agent.job.ok" and e.payload.get("rule") == "factcheck_when_due")
+                or (e.topic == "agent.timer" and e.payload.get("kind") == "packet_draft_due"))
+    if not triggers or card is None or not e.thread.startswith("zucai:"):
+        return []
+    left = _selling(card, ctx.now)
+    if left is None or left <= PACKET_DRAFT_HORIZON:
+        return []
+    if not (_done(card, "研究") and _done(card, "核验")) or _done(card, "分析包"):
+        return []
+    if "draft_packet_when_ready" in ctx.busy:
+        return []
+    return [Action("draft_packet_when_ready", e.thread,
+                   f"packet:{e.thread}:{ctx.now.date()}",
+                   (("packet", "draft", "--issue", _issue(e.thread), "--data-dir",
+                     ctx.data_dir),))]
+
+
+BASE_RULES = (research_when_priced, refresh_after_research, factcheck_when_due,
+              alert_anchor_contradiction, retro_ready, retry_after_watchdog, triage_when_queued,
+              dispatch_requested)
+
+
+def registry(drafter_on: bool) -> tuple[frozenset, tuple]:
+    """白名单与规则表：起草员开关不为 off 才多 `packet draft` 与 `draft_packet_when_ready`。"""
+    allowed = BASE_ALLOWED | ({("packet", "draft")} if drafter_on else frozenset())
+    return frozenset(allowed), BASE_RULES + ((draft_packet_when_ready,) if drafter_on else ())
+
+
+def _drafter_on() -> bool:
+    """模块加载时读一次（路由进程启动时）；CLI 运行时再现读一次取较低档。"""
+    from nutmeg.config.settings import AppSettings
+
+    return AppSettings().agent_packet_drafter != "off"
+
+
+ALLOWED, RULES = registry(_drafter_on())
 RULE_NAMES = frozenset(rule.__name__ for rule in RULES)
+
+
+def _argv_ok(argv, allowed: frozenset) -> bool:
+    head = tuple(argv[:2])
+    if head not in allowed:
+        return False
+    schema = ARG_SCHEMA.get(head)
+    return schema is None or (len(argv) == len(schema) and all(
+        re.fullmatch(p, str(a)) for p, a in zip(schema, argv, strict=True)))
 
 
 def _check(action: Action) -> Action:
     allowed = ALLOWED | SLOW if action.rule == SLOW_RULE else ALLOWED
     for argv in action.commands:
-        if tuple(argv[:2]) not in allowed:
-            raise ValueError(f"动作不在白名单：{' '.join(argv[:2])}（{action.rule}）")
+        if not _argv_ok(argv, allowed):
+            raise ValueError(f"动作不在白名单：{' '.join(map(str, argv))}（{action.rule}）")
     return action
 
 

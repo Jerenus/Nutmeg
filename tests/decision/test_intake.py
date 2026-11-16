@@ -88,3 +88,19 @@ def test_daily_cap(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="每日上限"):
         intake.save_image(tmp_path, "26156", PNG, "png", now=datetime(2026, 11, 2, 11, tzinfo=BJ))
     intake.save_image(tmp_path, "26156", PNG, "png", now=datetime(2026, 11, 3, 9, tzinfo=BJ))
+
+
+def test_read_ticket_passes_absolute_paths_to_the_model(tmp_path, monkeypatch):
+    """2026-11-17：data_dir 是相对路径时，claude -p 在空目录里跑，相对路径指不到截图。"""
+    monkeypatch.chdir(tmp_path)
+    raw, ext = intake.decode_data_url(URL)
+    iid = intake.save_image(".nutmeg-data", "26155", raw, ext)
+    seen = {}
+
+    def runner(system, stdin, *, folder):
+        seen["stdin"], seen["folder"] = stdin, folder
+        return 1, "x", {}
+
+    intake.read_ticket(".nutmeg-data", "26155", iid, names={}, runner=runner)
+    assert seen["folder"].is_absolute()
+    assert str(tmp_path.resolve()) in seen["stdin"]

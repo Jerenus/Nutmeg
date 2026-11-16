@@ -254,17 +254,32 @@ def trial_hash(table: str, factor: dict, direction: str) -> str:
     return hashlib.sha1(key.encode()).hexdigest()[:12]
 
 
-def run(factor: dict, cells: list[Cell], *, direction: str, table: str, trial_id: str,
-        seed: int = 7) -> dict:
-    """跑一个因子。direction＝pos（声明效应为正）/ neg。开发段 z≥2 才揭留出段。"""
-    validate(factor, fields=FIELDS)
-    if direction not in ("pos", "neg"):
-        raise ValueError("direction 只许 pos / neg")
+# 冻结切分的版本串：进数据指纹，切分一改指纹就变（2026-11-17 S5 P0）
+SPLIT_VERSION = "fd:dev=1920-2223,holdout=2324-2627|jc:holdout>=2026-02-01"
+
+
+def read_trials(path: Path) -> list[dict]:
+    """试验账全部行（缺文件＝空）。"""
+    path = Path(path)
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()] if path.exists() else []
+
+
+def bh(p_values: list[float], q: float) -> set[int]:
+    """Benjamini–Hochberg：返回过门的下标。注意 BH 对加入的试验不单调（强 p 会抬高排位门槛）。"""
+    order = sorted(range(len(p_values)), key=lambda i: p_values[i])
+    cut = 0
+    for rank, i in enumerate(order, 1):
+        if p_values[i] <= q * rank / len(p_values):
+            cut = rank
+    return {order[r] for r in range(cut)}
+
+
+def _measure(chosen: np.ndarray, cells: list[Cell], *, direction: str, table: str,
+             trial_id: str, digest: str, factor: dict, seed: int, dev_only: bool) -> dict:
     sign = 1.0 if direction == "pos" else -1.0
     ex = excess(cells)
     raw = np.array([float(c.hit) - c.p for c in cells])
-    chosen = np.array([evaluate(factor, c.facts) for c in cells], dtype=bool)
-    digest = trial_hash(table, factor, direction)
 
     def part(split: str) -> dict:
         mask = chosen & np.array([c.split == split for c in cells], dtype=bool)
@@ -272,11 +287,14 @@ def run(factor: dict, cells: list[Cell], *, direction: str, table: str, trial_id
         return _summary(ex[idx], raw[idx], [cells[i].cluster for i in idx], sign, seed)
 
     dev = part("dev")
-    revealed = dev["z"] >= DEV_GATE_Z
+    revealed = (not dev_only) and dev["z"] >= DEV_GATE_Z
     holdout = part("holdout") if revealed else None
     out = {"id": trial_id, "table": table, "factor": factor, "direction": direction,
            "hash": digest, "dev": dev, "revealed": revealed, "holdout": holdout,
            "pool": {s: sum(1 for c in cells if c.split == s) // 3 for s in ("dev", "holdout")}}
+    if dev_only:
+        out["dev_only"] = True
+        out["dev_gate"] = dev["z"] >= DEV_GATE_Z
     if revealed and holdout["n"]:
         out["external_prescreen"] = {
             "source": f"{table} 留出段（{_HOLDOUT_LABEL[table]}），同概率档对照的超额残差",
@@ -284,6 +302,40 @@ def run(factor: dict, cells: list[Cell], *, direction: str, table: str, trial_id
             "ci_low_pp": holdout["ci"][0], "ci_high_pp": holdout["ci"][1],
             "script": f"nutmeg rsi prescreen run --table {table} （试验 {digest}）"}
     return out
+
+
+def run(factor: dict, cells: list[Cell], *, direction: str, table: str, trial_id: str,
+        seed: int = 7, dev_only: bool = False) -> dict:
+    """跑一个因子。direction＝pos（声明效应为正）/ neg。开发段 z≥2 才揭留出段；
+    `dev_only=True` 永不揭（批量提名的 --dry-run 用：开发段随便挖，留出段每揭一次都要记账）。"""
+    validate(factor, fields=FIELDS)
+    if direction not in ("pos", "neg"):
+        raise ValueError("direction 只许 pos / neg")
+    chosen = np.array([evaluate(factor, c.facts) for c in cells], dtype=bool)
+    return _measure(chosen, cells, direction=direction, table=table, trial_id=trial_id,
+                    digest=trial_hash(table, factor, direction), factor=factor, seed=seed,
+                    dev_only=dev_only)
+
+
+def run_mask(mask, cells: list[Cell], *, table: str, trial_id: str, direction: str = "pos",
+             seed: int = 7) -> dict:
+    """诱饵（零假设对照）：随机掩码当因子，永远只算开发段，不揭留出段、不进任何族。"""
+    mask = np.asarray(mask, dtype=bool)
+    if len(mask) != len(cells):
+        raise ValueError("掩码长度与格数不符")
+    digest = hashlib.sha1(f"mask|{table}|{trial_id}".encode()).hexdigest()[:12]
+    return _measure(mask, cells, direction=direction, table=table, trial_id=trial_id,
+                    digest=digest, factor={"mask": trial_id}, seed=seed, dev_only=True)
+
+
+def fd_fingerprint(root: Path) -> str:
+    """fd 主表的数据指纹（含切分版本）：任何一个文件补下或重下都会变。"""
+    h = hashlib.sha256(SPLIT_VERSION.encode())
+    for season in sorted(FD_DEV | FD_HOLDOUT):
+        for path in sorted((Path(root) / season).glob("*.csv")):
+            h.update(f"{season}/{path.name}:".encode())
+            h.update(hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()[:16]
 
 
 def append_trial(path: Path, result: dict) -> None:
@@ -300,19 +352,11 @@ def append_trial(path: Path, result: dict) -> None:
 
 def family(path: Path) -> dict:
     """试验账的族：试过几个不同因子、揭过几次留出段；揭过的（同一因子取最近一次）做 BH。"""
-    path = Path(path)
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip()] if path.exists() else []
     latest: dict[str, dict] = {}
-    for row in rows:
+    for row in read_trials(path):
         latest[row["hash"]] = row
     shown = [r for r in latest.values() if r.get("revealed") and r.get("holdout")]
-    order = sorted(range(len(shown)), key=lambda i: shown[i]["holdout"]["p_one"])
-    cut = 0
-    for rank, i in enumerate(order, 1):
-        if shown[i]["holdout"]["p_one"] <= Q * rank / len(shown):
-            cut = rank
-    passed = {order[r] for r in range(cut)}
+    passed = bh([r["holdout"]["p_one"] for r in shown], Q)
     return {"tries": len(latest), "revealed": len(shown), "q": Q,
             "rows": [{"id": r["id"], "hash": r["hash"], "p_one": r["holdout"]["p_one"],
                       "excess_pp": r["holdout"].get("excess_pp"), "bh_pass": i in passed}
@@ -322,9 +366,7 @@ def family(path: Path) -> dict:
 def evidence_from_trial(path: Path, digest: str) -> dict:
     """登记用（`rsi register --from-trial`）：从试验账取这个试验最近一次的 external_prescreen。
     没揭留出段、留出段区间含 0、或族级 BH 不过 → 拒绝（ValueError）。"""
-    path = Path(path)
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip()] if path.exists() else []
+    rows = read_trials(path)
     mine = [r for r in rows if r.get("hash") == digest]
     if not mine:
         raise ValueError(f"试验账里没有 {digest}（先跑 nutmeg rsi prescreen run）")

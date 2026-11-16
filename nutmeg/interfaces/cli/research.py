@@ -153,9 +153,15 @@ def run(
         # 义务永远履约不了（2026-09-26 017–025 全漏）
         _refresh(day, data_dir)
     if report.get("auth_failed"):
-        # 环境问题不是「今天没场次」：exit 1 让状态页变红（2026-10-06 launchd 下 OAuth 过期）
-        typer.echo("⚠️ claude CLI 认证失败（登录过期）：本轮已停，未占预算、未记拒绝；"
-                   "重新登录后再跑 `nutmeg research run`", err=True)
+        # 环境问题不是「今天没场次」：exit 1 让状态页变红（2026-10-06 launchd 下 OAuth 过期）。
+        # 登录失效带「claude CLI 认证失败」字样（ops-run 据此发每日一条登录告警）；
+        # 额度用尽不带——Jun 无需动手，不推（2026-11-17）
+        if "auth" in (report.get("outage") or ["auth"]):
+            typer.echo("⚠️ claude CLI 认证失败（登录过期）：本轮已停，未占预算、未记拒绝；"
+                       "重新登录后再跑 `nutmeg research run`", err=True)
+        else:
+            typer.echo("⚠️ claude 额度用尽：本轮已停，未占预算、未记拒绝；"
+                       "额度恢复后定时与路由会重跑", err=True)
         raise typer.Exit(code=1)
 
 
@@ -457,6 +463,9 @@ def _fact_check_locked(*, day: str | None, issue: str | None, code: str | None,
                f"查不到 {out['not_found']}"
                + (f"；⚠️未检索 {out['no_search']} 份" if out["no_search"] else "")
                + (f"；失败 {failed} 份" if failed else ""))
+    if failed:
+        # 2026-11-17 S5 前置：此前全失败也退 0，ops-run 看不出核验坏了
+        raise typer.Exit(code=1)
 
 
 @research_app.command("fact-flags")

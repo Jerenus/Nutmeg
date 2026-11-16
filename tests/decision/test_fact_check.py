@@ -210,3 +210,31 @@ def test_cli_fact_check_waits_for_a_running_check_and_never_pays_twice(tmp_path,
         t.join(timeout=10)
     assert not any(t.is_alive() for t in runners)
     assert len(calls) == 2                                   # 两份研究各核一次，不是四次
+
+
+def test_cli_fact_check_exits_nonzero_and_names_auth_on_failure(tmp_path, monkeypatch):
+    """2026-11-17 S5 前置：此前全失败也退 0，ops-run 看不出核验坏了、登录告警也不触发。"""
+    from typer.testing import CliRunner
+
+    import nutmeg.decision.fact_check as fc
+    from nutmeg.interfaces.cli import app
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    _write(zdir, "26999-research-m1.json", {**RESEARCH, "anchor_side": "home"})
+    monkeypatch.setattr(fc, "_claude_cli",
+                        lambda prompt, stdin: (1, "Failed to authenticate. API Error: 401", {}))
+    r = CliRunner().invoke(app, ["research", "fact-check", "--issue", "26999", "--data-dir",
+                                 str(tmp_path), "--all"])
+    assert r.exit_code == 1, r.output
+    assert "claude CLI 认证失败" in r.output                   # ops-run 的登录告警据此触发
+    assert not (zdir / "26999-factcheck-m1.json").exists()
+
+
+def test_fact_check_failure_names_the_usage_limit(tmp_path):
+    from nutmeg.decision.fact_check import check_file
+    from tests.decision.test_claude_models import LIMIT_TEXT
+
+    path = _write(tmp_path, "26999-research-m1.json", RESEARCH)
+    with pytest.raises(ValueError, match="额度用尽"):
+        check_file(path, claude=lambda p, s: (1, LIMIT_TEXT, {}))

@@ -83,3 +83,14 @@ def test_render_flat_machine_row_shows_zero_money_and_form():
                 "| 18.0% | — | 0 | 5单4包·重建 ×1 | 162 | 8.6% | 待 | 待 |")
     assert expected in md
     assert "机器默认 0 期出票" in md and "退役形 1 期" in md
+
+
+def test_issue_row_carries_provenance():
+    """S5.1（2026-11-17）：起草员转正的包与会话手出的分层。"""
+    from nutmeg.decision.choice_ledger import issue_row
+
+    row = issue_row("26999", jun={}, machine={"shape": None}, drop_c={}, flat=False,
+                    source="packet-drafter")
+    assert row["source"] == "packet-drafter"
+    assert issue_row("26999", jun={}, machine={"shape": None}, drop_c={}, flat=False)["source"] \
+        == "session"

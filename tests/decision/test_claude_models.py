@@ -224,3 +224,175 @@ def test_json_output_parser_reads_web_search_count_from_model_usage():
     doc["modelUsage"] = {"claude-opus-5-5": {}}                      # 旧版输出没有这个键 → 不猜
     assert parse_claude_json_output(json.dumps(doc))[1]["web_searches"] is None
 
+
+
+# —— S5 前置（2026-11-17）：失败带回 stderr 尾部；额度用尽＝环境停摆 ————————————————
+def _fake_run(monkeypatch, *, code, stdout="", stderr=""):
+    import subprocess
+
+    seen = {}
+
+    def fake(argv, **kw):
+        seen["argv"], seen["kw"] = argv, kw
+        return subprocess.CompletedProcess(argv, code, stdout=stdout, stderr=stderr)
+
+    monkeypatch.setattr(subprocess, "run", fake)
+    return seen
+
+
+LIMIT_TEXT = ("You've reached your Fable limit · resets 3am (Asia/Shanghai). "
+              "Run /usage to manage usage credits to continue.")
+
+
+def test_failed_call_carries_the_stderr_tail_so_auth_markers_are_seen(token_file, monkeypatch):
+    import nutmeg.decision.claude_models as cm
+
+    _fake_run(monkeypatch, code=1, stdout="", stderr="boom\nFailed to authenticate. API Error: 401")
+    code, text = cm.run_claude("sys", "in", model=None)
+    assert code == 1 and cm.is_auth_failure(text) and "[stderr]" in text
+    code, text, meta = cm.run_claude_json("sys", "in", model=None)
+    assert code == 1 and cm.is_auth_failure(text) and meta == {}
+
+
+def test_successful_call_ignores_stderr_noise(token_file, monkeypatch):
+    import nutmeg.decision.claude_models as cm
+
+    _fake_run(monkeypatch, code=0, stdout="hello", stderr="warning: something")
+    assert cm.run_claude("sys", "in", model=None) == (0, "hello")
+
+
+def test_limit_messages_are_outages_but_not_auth():
+    from nutmeg.decision.claude_models import is_auth_failure, is_limit_failure, is_outage
+
+    assert is_limit_failure(LIMIT_TEXT) and not is_auth_failure(LIMIT_TEXT)
+    assert is_outage(LIMIT_TEXT) and is_outage("Please run /login")
+    assert not is_outage("claude 退出码 1")
+
+
+# —— 闭合调用（S5，2026-11-17）：S4 run_claude_checked 的薄包装 ——————————————————
+def test_closed_argv_has_no_tools_no_customizations_and_a_budget(token_file, monkeypatch):
+    import json
+
+    import nutmeg.decision.claude_models as cm
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    seen = _fake_run(monkeypatch, code=0, stdout=json.dumps({"result": '{"a": 1}'}))
+    cm.run_claude_closed("SYS", "in", model="sonnet", schema={"type": "object"},
+                         budget_usd=0.6, timeout=10, max_turns="3")
+    argv = seen["argv"]
+    for flag in ("--safe-mode", "--disable-slash-commands", "--strict-mcp-config",
+                 "--no-session-persistence", "--json-schema", "--max-budget-usd"):
+        assert flag in argv
+    assert argv[argv.index("--tools") + 1] == ""
+    assert argv[argv.index("--allowedTools") + 1] == ""          # S4 原语自带：零放行
+    assert argv[argv.index("--max-budget-usd") + 1] == "0.60"
+    assert argv[argv.index("--max-turns") + 1] == "3"
+    assert "--add-dir" not in argv and "--bare" not in argv
+    assert argv[argv.index("--model") + 1] == "sonnet"
+    assert seen["kw"]["cwd"] == cm.neutral_cwd()
+
+
+def test_env_scrubs_session_vars_keeps_token(token_file, monkeypatch):
+    from nutmeg.decision.claude_models import TOKEN_ENV, claude_env
+
+    token_file.write_text("tok", encoding="utf-8")
+    token_file.chmod(0o600)
+    for key in ("CLAUDE_EFFORT", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID",
+                "CLAUDE_CODE_MESSAGING_PORT"):
+        monkeypatch.setenv(key, "x")
+    env = claude_env(scrub_session=True)
+    assert env[TOKEN_ENV] == "tok"
+    assert not {"CLAUDE_EFFORT", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID",
+                "CLAUDE_CODE_MESSAGING_PORT"} & set(env)
+    assert "CLAUDE_EFFORT" in claude_env()                 # 默认不清：其它调用点行为不变
+
+
+def test_closed_call_runs_with_the_scrubbed_env(token_file, monkeypatch):
+    import json
+
+    import nutmeg.decision.claude_models as cm
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("CLAUDE_EFFORT", "max")
+    seen = _fake_run(monkeypatch, code=0, stdout=json.dumps({"result": '{"a": 1}'}))
+    cm.run_claude_closed("S", "in", model=None, schema={}, budget_usd=1.0, timeout=10)
+    assert "CLAUDE_EFFORT" not in seen["kw"]["env"]
+
+
+def test_closed_call_parses_result_or_structured_output_and_classifies(token_file, monkeypatch):
+    import json
+
+    import nutmeg.decision.claude_models as cm
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    schema = {"type": "object", "required": ["a"]}
+    ok = json.dumps({"result": "", "structured_output": {"a": 1}, "total_cost_usd": 0.2,
+                     "modelUsage": {"m": {}}, "duration_ms": 1000})
+    _fake_run(monkeypatch, code=0, stdout=ok)
+    res = cm.run_claude_closed("S", "in", model=None, schema=schema, budget_usd=1.0, timeout=10)
+    assert res.failure is None and json.loads(res.text) == {"a": 1}
+    assert res.meta["cost_usd"] == 0.2
+    _fake_run(monkeypatch, code=0, stdout=json.dumps({"result": "not json"}))
+    assert cm.run_claude_closed("S", "in", model=None, schema=schema, budget_usd=1.0,
+                                timeout=10).failure == "schema"
+    _fake_run(monkeypatch, code=0, stdout=json.dumps({"result": '{"b": 1}'}))
+    assert cm.run_claude_closed("S", "in", model=None, schema=schema, budget_usd=1.0,
+                                timeout=10).failure == "schema"
+    _fake_run(monkeypatch, code=1, stderr=LIMIT_TEXT)
+    assert cm.run_claude_closed("S", "in", model=None, schema=schema, budget_usd=1.0,
+                                timeout=10).failure == "limit"
+    _fake_run(monkeypatch, code=1, stderr="Please run /login")
+    assert cm.run_claude_closed("S", "in", model=None, schema=schema, budget_usd=1.0,
+                                timeout=10).failure == "auth"
+
+
+def test_closed_meta_kept_without_result_and_max_turns_classified(token_file, monkeypatch):
+    import json
+
+    import nutmeg.decision.claude_models as cm
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    _fake_run(monkeypatch, code=1, stdout=json.dumps({"subtype": "error_max_turns",
+                                                       "total_cost_usd": 0.31, "num_turns": 3}))
+    res = cm.run_claude_closed("S", "in", model=None, schema={"type": "object"}, budget_usd=1.0,
+                               timeout=10)
+    assert res.failure == "max_turns" and res.meta["cost_usd"] == 0.31
+
+
+def test_closed_timeout_text_has_no_argv(token_file, monkeypatch):
+    import subprocess
+
+    import nutmeg.decision.claude_models as cm
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    def boom(argv, **kw):
+        raise subprocess.TimeoutExpired(argv, kw["timeout"])
+
+    monkeypatch.setattr(subprocess, "run", boom)
+    res = cm.run_claude_closed("SECRET-SYSTEM-PROMPT", "in", model=None, schema={},
+                               budget_usd=1.0, timeout=7)
+    assert res.failure == "timeout" and "SECRET" not in res.text + res.detail
+    assert res.meta["duration_s"] == 7.0
+
+
+# —— S5 开关（2026-11-17）：一律默认关闭；测试与 .env 隔离 ———————————————————————
+def test_s5_switches_default_off(monkeypatch):
+    monkeypatch.delenv("NUTMEG_AGENT_PACKET_DRAFTER", raising=False)
+    monkeypatch.delenv("NUTMEG_AGENT_NOMINATE", raising=False)
+    s = AppSettings(_env_file=None)
+    assert s.agent_packet_drafter == "off" and s.agent_nominate is False
+    assert s.model_packet == "" and s.packet_draft_max_runs == 2
+    monkeypatch.setenv("NUTMEG_AGENT_PACKET_DRAFTER", "LIVE ")
+    assert AppSettings(_env_file=None).agent_packet_drafter == "live"
+    monkeypatch.setenv("NUTMEG_AGENT_PACKET_DRAFTER", "on")
+    with pytest.raises(ValueError):
+        AppSettings(_env_file=None)
+
+
+def test_s5_switches_are_pinned_off_even_if_dotenv_turns_them_on(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("NUTMEG_AGENT_PACKET_DRAFTER=live\nNUTMEG_AGENT_NOMINATE=true\n", "utf-8")
+    s = AppSettings(_env_file=env)
+    # 环境变量（conftest 钉的默认值）胜出
+    assert s.agent_packet_drafter == "off" and s.agent_nominate is False

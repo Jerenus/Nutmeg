@@ -25,6 +25,7 @@
 | `com.nutmeg.account.month` | 每月 1 日 16:10 | `account month --previous --write` → `analytics/account/<上月>.md` | Jun（月报） | 月报缺席（可手跑） |
 | `com.nutmeg.ops.deadcode` | 每周一 09:20 | `python scripts/deadcode_report.py` → `analytics/deadcode/<日>.md` + `latest.json` | 工程（`ops-status` 待办行；不推送） | 死代码重新堆积到上千行才被发现（可手跑） |
 | `com.nutmeg.agent`（未装载） | 常驻（KeepAlive，每 30 秒一轮） | `nutmeg agent run`：内核桥、业务日历定时器、规则路由、作业表（`ops-run agent.<规则>`）、心跳 `agent/heartbeat.json` | 研究 / 刷新与初稿 / 核验提前到事件发生时；Jun（只推要动作的） | 退回固定钟点；cron 照跑（动作幂等） |
+| `com.nutmeg.agent`（同上，S5.1 起草员开关不为 off 时） | 事件驱动：核验完 / 停售前 9 小时定时器 | 规则 `draft_packet_when_ready` → `ops-run agent.draft_packet_when_ready` → `nutmeg packet draft --issue <期> --data-dir <根>`：只写 `zucai/drafts/<期>/` | Jun（live 档在状态卡看草稿；shadow 停售前不可见） | 没有草稿，会话照常手出包；开关默认 off，规则与定时器不注册 |
 | `com.nutmeg.agent.watchdog`（未装载） | 每 30 分 | `ops-run agent.watchdog` → `nutmeg agent watchdog`：时限分档、路由心跳、连续失败、作业卡住、钱包对账、周一待签清单；只记 `agent/events.db` 的 `watchdog.alert` 与推送 | Jun（Telegram）、路由的重试规则 | 时限失守与路由断线没人提醒；不影响任何数据 |
 
 ## OpenClaw（确定性任务，GPT 判断链 2026-10-01 已停用）

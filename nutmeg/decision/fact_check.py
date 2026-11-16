@@ -95,7 +95,11 @@ def check_file(research_path: Path, *, claude: Claude | None = None,
     stdin = json.dumps({"match": research.get("name"), "claims": asked}, ensure_ascii=False)
     code, text, *rest = (claude or _claude_cli)(PROMPT, stdin)
     if code != 0:
-        raise ValueError(f"核验员退出码 {code}")
+        from nutmeg.decision.claude_models import is_auth_failure, is_limit_failure
+
+        tag = ("（claude CLI 认证失败）" if is_auth_failure(text)
+               else "（claude 额度用尽）" if is_limit_failure(text) else "")
+        raise ValueError(f"核验员退出码 {code}{tag}")
     doc = {"research": research_path.name, "research_captured_at": research.get("captured_at"),
            "checked_at": now, "checks": _parse(text, asked), "telemetry": rest[0] if rest else {}}
     sidecar_path(research_path).write_text(json.dumps(doc, ensure_ascii=False, indent=1),

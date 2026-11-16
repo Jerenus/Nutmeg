@@ -58,6 +58,10 @@ from nutmeg.decision.files import read_json
 
 REQUIRED = ("tier", "k", "n", "default")
 NOT_SCORED = ("k", "n")
+# S5.1（2026-11-17）：起草员负责的产物——带 overlay 时只在草稿目录找，不回落 zdir 的旧文件
+DRAFTER_ARTIFACTS = ("packet.md", "counter-matrix.md", "structure-align.md", "dead-align.md")
+INPUT_ARTIFACTS = ("judgment-brief.md", "draft.json", "team-load.json", "polymarket.json")
+PROVENANCE_KEYS = ("drafted_by", "run_id", "prompt_sha", "input_hash", "promoted_at")
 """D 档不数条件：这两项可为 null。"""
 
 
@@ -70,9 +74,31 @@ def _face_error(face) -> str | None:
     return None if canon and canon == face else (canon or str(face))
 
 
-def load_packet(data_dir: Path, issue: str) -> dict:
+def provenance(data_dir: Path, issue: str) -> dict:
+    """live 包的出处：起草员转正的包带 drafted_by=packet-drafter；没写＝会话手出（session）。
+    choice_ledger、复盘 ⑮ 账与 draft-stats 据此分层——不分层就不能把起草员期并进既有序列。"""
+    doc = read_json(Path(data_dir) / "zucai" / f"{issue}-packet.json", None)
+    doc = doc if isinstance(doc, dict) else {}
+    out = {k: doc.get(k) for k in PROVENANCE_KEYS}
+    out["drafted_by"] = out["drafted_by"] or "session"
+    return out
+
+
+def flow_gaps(zdir: Path, issue: str) -> list[str]:
+    """§1b 人群地图要 `crowd polymarket --flow`：有量的场缺 flow → 列出场键。"""
+    from nutmeg.decision.crowd_polymarket import SHOW_MIN_VOLUME
+
+    doc = read_json(Path(zdir) / f"{issue}-polymarket.json", {}) or {}
+    snaps = doc.get("snapshots") or []
+    rows = (snaps[-1].get("rows") or {}) if snaps else {}
+    return sorted(key for key, row in rows.items()
+                  if float(row.get("volume") or 0) >= SHOW_MIN_VOLUME and "flow" not in row)
+
+
+def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> dict:
     name = f"{issue}-packet.json"
-    doc = read_json(Path(data_dir) / "zucai" / name, None)
+    base = Path(overlay) if overlay is not None else Path(data_dir) / "zucai"
+    doc = read_json(base / name, None)
     if not isinstance(doc, dict):
         return {"issue": issue, "rows": [], "by_no": {}, "main_shape": None,
                 "alternatives": [], "default": None, "signed_bold": [],
@@ -102,12 +128,14 @@ def load_packet(data_dir: Path, issue: str) -> dict:
             "built_at": doc.get("built_at"), "errors": errors}
 
 
-def check_delivery(data_dir: Path, issue: str) -> dict:
-    """只读核验 A 三屏核心产物结构；不判许可、不审事实、不代表 B/C/D 完成。"""
+def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -> dict:
+    """只读核验 A 三屏核心产物结构；不判许可、不审事实、不代表 B/C/D 完成。
+    `overlay`（起草员草稿目录，S5.1）：严格模式——起草产物只在草稿目录找、不回落 zdir；
+    输入类产物只读 zdir；另查 §1b 缺 flow（live 包不查，行为一字不变）。"""
     from nutmeg.decision.zucai_auto_judgment import market_gaps
 
     zdir = Path(data_dir) / "zucai"
-    packet = load_packet(data_dir, issue)
+    packet = load_packet(data_dir, issue, overlay=overlay)
     errors = list(packet["errors"])
     expected = {str(i) for i in range(1, 15)}
     nos = [str(r["no"]) for r in packet["rows"]]
@@ -135,11 +163,17 @@ def check_delivery(data_dir: Path, issue: str) -> dict:
             errors.append(f"{candidate.get('label', '主形')} 缺价格/P核算")
     if not any(s.get("role") == "替代" for s in packet["alternatives"]):
         errors.append("缺替代参考票")
-    for suffix in ("packet.md", "judgment-brief.md", "draft.json", "counter-matrix.md",
-                   "structure-align.md", "dead-align.md", "team-load.json", "polymarket.json"):
+    for suffix in DRAFTER_ARTIFACTS:
+        path = (Path(overlay) if overlay is not None else zdir) / f"{issue}-{suffix}"
+        if not path.exists() or not path.stat().st_size:
+            errors.append(f"缺产物 {path.name}" + ("（草稿目录）" if overlay is not None else ""))
+    for suffix in INPUT_ARTIFACTS:
         path = zdir / f"{issue}-{suffix}"
         if not path.exists() or not path.stat().st_size:
             errors.append(f"缺产物 {path.name}")
+    if overlay is not None and (gaps_flow := flow_gaps(zdir, issue)):
+        errors.append(f"§1b 缺 flow：{'、'.join(gaps_flow)}（先跑 crowd polymarket --issue {issue}"
+                      " --flow）")
     # 与自动转录使用同一研究定位（含并集竞彩），不要求复制研究文件。
     from nutmeg.decision.zucai_auto_judgment import _jczq_research_by_match_id, _research_path
     from nutmeg.decision.zucai_identity import load_channel_map
@@ -160,4 +194,5 @@ def check_delivery(data_dir: Path, issue: str) -> dict:
         errors.append("市场输入缺口：" + "; ".join(f"场{n} {r}" for n, r in gaps.items()))
     return {"issue": issue, "ready": not errors, "errors": errors,
             "scope": ("A 三屏核心产物结构；事实、统计口径与页面仍须人工核验；"
-                      "不表示桥/实购/复盘已完成")}
+                      "不表示桥/实购/复盘已完成"),
+            "overlay": str(overlay) if overlay is not None else None}

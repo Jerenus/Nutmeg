@@ -109,3 +109,18 @@ def test_one_broken_check_does_not_hide_the_others(tmp_path, monkeypatch):
     found = watchdog.check(tmp_path, now=datetime(2026, 11, 17, 15, 0, tzinfo=BJ),
                            launchctl_text="123\t0\tcom.nutmeg.agent\n")
     assert {f.kind for f in found} >= {"router_down", "check_failed"}
+
+
+def test_packet_late_mentions_only_live_drafts_and_push_count_unchanged(tmp_path):
+    """S5.1（2026-11-17）：shadow 草稿停售前不进看门狗文案；live 草稿写明去哪看，推送种类不变。"""
+    from tests.agent.test_cards import _draft_manifest
+
+    _issue(tmp_path, issue="26999", deadline="2026-11-17 22:00")
+    later = datetime(2026, 11, 17, 17, 0, tzinfo=BJ)
+    base = [f for f in watchdog.issue_findings(tmp_path, now=later) if f.kind == "packet_late"]
+    _draft_manifest(tmp_path, "shadow")
+    (f,) = [f for f in watchdog.issue_findings(tmp_path, now=later) if f.kind == "packet_late"]
+    assert "草稿" not in f.text and "packet drafts" not in f.text and len(base) == 1
+    _draft_manifest(tmp_path, "live", run_id="20261117T100000-123456")
+    (f,) = [f for f in watchdog.issue_findings(tmp_path, now=later) if f.kind == "packet_late"]
+    assert "草稿 20261117T100000-123456" in f.text and "packet drafts" in f.text and f.push

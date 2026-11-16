@@ -187,3 +187,90 @@ PATH = "26135-channel-map.json"
 '''
     rules = {hit[0] for hit in _hits(Path("x.py"), ast.parse(source))}
     assert rules == {"devig", "beijing_tz", "browser_ua", "channel_map"}
+
+
+# —— S5 执行者守卫（2026-11-17）：不推、不答、不碰钱；探索员等 season.py ——————————————
+def _imports(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module)
+            names.update(f"{node.module}.{a.name}" for a in node.names)
+        elif isinstance(node, ast.Import):
+            names.update(a.name for a in node.names)
+    return names
+
+
+S5_WORKERS = sorted((ROOT / "nutmeg" / "agent" / "workers").glob("*.py")) + [
+    ROOT / "nutmeg" / "decision" / "nominate.py"]
+# 名字按 2026-11-17 仓库实况：登记实票＝betslip.register_slip / precheck.register_reviewed，
+# 期前定额＝bankroll.write_precommit，提案答复/改条款/执行＝proposals.answer/terms/done/expire
+S5_FORBIDDEN = ("nutmeg.notifications", "nutmeg.decision.proposals.answer",
+                "nutmeg.decision.proposals.terms", "nutmeg.decision.proposals.done",
+                "nutmeg.decision.proposals.expire", "nutmeg.decision.proposals.inbox",
+                "nutmeg.decision.proposals.pending_count", "nutmeg.decision.betslip",
+                "nutmeg.decision.precheck", "nutmeg.decision.bankroll.write_precommit",
+                "nutmeg.decision.arena", "nutmeg.agent.router", "nutmeg.agent.jobs")
+# 模块级 import（`from nutmeg.decision import proposals`）之后的属性调用也要拦
+S5_FORBIDDEN_ATTRS = {"proposals": {"answer", "terms", "done", "expire"},
+                      "notify": None, "register_slip": None, "register_reviewed": None,
+                      "write_precommit": None}
+# 不含「rsi register」：nominate.py 的文档与候选清单备注要写明「不能 rsi register --from-trial」
+S5_FORBIDDEN_TEXT = ("launchctl", "inbox answer", "rsi deploy", "betslip register")
+
+
+def _forbidden_calls(path: Path) -> list[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    hits = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            allowed = S5_FORBIDDEN_ATTRS.get(node.value.id, set())
+            if allowed is not None and node.attr in allowed:
+                hits.append(f"{node.value.id}.{node.attr}")
+        if isinstance(node, ast.Name) and node.id in S5_FORBIDDEN_ATTRS \
+                and S5_FORBIDDEN_ATTRS[node.id] is None:
+            hits.append(node.id)
+    return hits
+
+
+def test_s5_workers_never_push_answer_or_touch_money():
+    assert S5_WORKERS[0].parent.name == "workers"                 # 目录在：守卫不是空转
+    for path in S5_WORKERS:
+        if not path.exists():
+            continue
+        names = _imports(path)
+        bad = [n for n in names if n.startswith(S5_FORBIDDEN)]
+        assert not bad, f"{path.name} import 了 {bad}"
+        assert not _forbidden_calls(path), f"{path.name} 调了 {_forbidden_calls(path)}"
+        text = path.read_text(encoding="utf-8")
+        assert not [s for s in S5_FORBIDDEN_TEXT if s in text], path.name
+        if path.parent.name == "workers":
+            assert "subprocess" not in names or path.name == "packet_sections.py", path.name
+
+
+def test_s5_drafter_never_names_the_live_packet_as_a_write_target():
+    """起草员只写 `zucai/drafts/<期>/`：它的源码里 live 包文件名只许出现在
+    「存在就跳过 / 接手标记」里；转正（`packet_stats.promote`）是唯一写 live 包的地方，
+    且只给人用。"""
+    text = (ROOT / "nutmeg" / "agent" / "workers" / "packet_drafter.py").read_text("utf-8")
+    lines = [line for line in text.splitlines() if '{issue}-packet.' in line]
+    assert lines
+    for line in lines:
+        assert ".exists()" in line or "_write(tmp /" in line, line
+
+
+def test_s5_guard_really_catches_a_violation(tmp_path):
+    """守卫自己要能失败：造一个违规文件，三种拦法各中一次。"""
+    bad = tmp_path / "bad.py"
+    bad.write_text("from nutmeg.decision import proposals\nproposals.answer(1, 2, 'sign')\n"
+                   "import subprocess\nsubprocess.run(['launchctl', 'load'])\n", "utf-8")
+    assert _forbidden_calls(bad) == ["proposals.answer"]
+    assert "launchctl" in bad.read_text("utf-8")
+    assert "nutmeg.decision.proposals" in _imports(bad)
+
+
+def test_no_explorer_module_until_season_machinery_exists():
+    """S5.2 暂缓：season.py 落地前不许出现探索员（它没有合法的准入路径）。"""
+    assert not (ROOT / "nutmeg" / "decision" / "arena" / "explorer.py").exists() or \
+        (ROOT / "nutmeg" / "decision" / "arena" / "season.py").exists()

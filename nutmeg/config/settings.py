@@ -35,6 +35,18 @@ class AppSettings(BaseSettings):
     # 系统一读者（2026-10-02 判断 rubric）：只读研究文本、只回类型化问题的概率、不解释——
     # Jev 形状的任务，便宜模型即可；两读 kappa 与历史重打分都走它。
     model_reader: str = 'haiku'
+    # 类 Super-agent S5（2026-11-17 计划）：一律默认关闭，开启由 Jun 本人改 .env 并当次重启路由。
+    # 分析包起草员：off｜shadow（只起草、停售前对谁都不可见、只记事件）｜live（卡片显示草稿）。
+    # off 时任何入口（路由、CLI、--manual、Python 直调）都不真调模型。
+    agent_packet_drafter: str = 'off'
+    # 起草模型：空＝继承默认（与会话出包同级）；改档由 Jun 签
+    model_packet: str = ''
+    packet_draft_effort: str = ''
+    packet_draft_row_usd: float = 0.60
+    packet_draft_compose_usd: float = 1.50
+    packet_draft_max_runs: int = 2
+    # 预筛批量提名（S5.3）：Jun 签族口径提案后才可开（本期不实现）
+    agent_nominate: bool = False
     api_football_base_url: str = 'https://v3.football.api-sports.io/'
     api_football_key: str | None = Field(default=None, repr=False)
     telegram_api_base_url: str = 'https://api.telegram.org'
@@ -47,6 +59,14 @@ class AppSettings(BaseSettings):
     decision_web_url: str = ''
     # decision-web 绑非本机地址时必填（2026-10-30）：非本机访问先过密码页。见 decision_web_auth。
     decision_web_password: str = Field(default='', repr=False)
+
+    @field_validator('agent_packet_drafter', mode='before')
+    @classmethod
+    def _drafter_mode(cls, value) -> str:
+        mode = str(value or 'off').strip().lower()
+        if mode not in ('off', 'shadow', 'live'):
+            raise ValueError('agent_packet_drafter 只许 off / shadow / live')
+        return mode
 
     @field_validator('production_data_dir')
     @classmethod

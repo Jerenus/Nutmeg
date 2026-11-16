@@ -150,6 +150,7 @@ def read_ticket(data_dir: Path | str, issue: str, iid: str, *, names: dict[str, 
     path = image_path(data_dir, issue, iid)
     if path is None:
         raise KeyError(iid)
+    path = path.resolve()          # 2026-11-17：claude -p 在空目录里跑，相对路径指不到截图
     try:
         code, text, meta = (runner or _default_runner)(SYSTEM, build_prompt(path, issue, names),
                                                         folder=path.parent)

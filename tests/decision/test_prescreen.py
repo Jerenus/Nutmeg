@@ -181,3 +181,66 @@ def test_register_from_trial_fills_external_evidence_from_the_ledger(tmp_path):
     assert r.exit_code != 0 and "没揭留出段" in r.output
     r = CliRunner().invoke(app, [*base, "--from-trial", "nope"])
     assert r.exit_code != 0 and "试验账里没有" in r.output
+
+
+# —— S5 P0 纯函数（2026-11-17）：只算开发段、掩码试验、BH、数据指纹 ——————————————
+def test_dev_only_never_computes_the_holdout(monkeypatch):
+    import nutmeg.decision.prescreen as ps
+
+    cells = _cells(4000, lift_draw_when_moved=True)
+    calls = []
+    real = ps._summary
+    monkeypatch.setattr(ps, "_summary", lambda v, r, c, s, seed: calls.append(len(v)) or
+                        real(v, r, c, s, seed))
+    out = ps.run({"all": [{"field": "face", "op": "==", "v": "1"},
+                          {"field": "move_pp", "op": ">=", "v": 2}]}, cells, direction="pos",
+                 table="fd", trial_id="t", dev_only=True)
+    assert out["revealed"] is False and out["holdout"] is None and out["dev_only"] is True
+    assert len(calls) == 1                                    # 只算了开发段
+    assert out["dev_gate"] == (out["dev"]["z"] >= ps.DEV_GATE_Z)
+
+
+def test_run_without_dev_only_is_unchanged():
+    import nutmeg.decision.prescreen as ps
+
+    cells = _cells(4000, lift_draw_when_moved=True)
+    out = ps.run({"all": [{"field": "face", "op": "==", "v": "1"},
+                          {"field": "move_pp", "op": ">=", "v": 2}]}, cells, direction="pos",
+                 table="fd", trial_id="t")
+    assert "dev_only" not in out and "dev_gate" not in out
+    assert out["revealed"] == (out["dev"]["z"] >= ps.DEV_GATE_Z)
+
+
+def test_run_mask_is_dev_only_and_hashes_by_id():
+    import numpy as np
+
+    import nutmeg.decision.prescreen as ps
+
+    cells = _cells(600, lift_draw_when_moved=False)
+    mask = np.zeros(len(cells), dtype=bool)
+    mask[::7] = True
+    a = ps.run_mask(mask, cells, table="fd", trial_id="decoy-2026-W47-0")
+    assert a["holdout"] is None and a["dev_only"] is True
+    assert a["factor"] == {"mask": "decoy-2026-W47-0"}
+    assert a["hash"] == ps.run_mask(mask, cells, table="fd", trial_id="decoy-2026-W47-0")["hash"]
+    with pytest.raises(ValueError, match="掩码长度"):
+        ps.run_mask(mask[:-1], cells, table="fd", trial_id="x")
+
+
+def test_bh_matches_the_family_cut():
+    from nutmeg.decision.prescreen import bh
+
+    assert bh([0.08, 0.9], 0.10) == set()
+    assert bh([0.08, 0.9, 0.001, 0.002, 0.003], 0.10) == {0, 2, 3, 4}   # 评审指出的非单调例
+    assert bh([], 0.1) == set()
+
+
+def test_fd_fingerprint_changes_with_any_byte(tmp_path):
+    from nutmeg.decision.prescreen import fd_fingerprint
+
+    _fd(tmp_path, "2324", "E0", ["E0,01/08/23,A,B,H,2.0,3.4,3.8,2.0,3.4,3.8\n"])
+    first = fd_fingerprint(tmp_path)
+    assert first == fd_fingerprint(tmp_path)
+    p = tmp_path / "2324" / "E0.csv"
+    p.write_text(p.read_text("utf-8") + "\n", "utf-8")
+    assert fd_fingerprint(tmp_path) != first

@@ -801,6 +801,22 @@ def test_auth_failure_stops_the_run_without_burning_budget_or_marking_permanent(
     assert not list((root / "daily" / "2026-09-19").glob("*.rejected.json"))
 
 
+
+def test_usage_limit_stops_like_auth_but_reports_limit(tmp_path):
+    """2026-11-07/08：Fable 额度用尽被当成普通错误，两次同错记成永久拒绝。额度是环境停摆：
+    停整轮、不占预算、不记拒绝，报告标 outage=limit（CLI 不发登录告警）。"""
+    from tests.decision.test_claude_models import LIMIT_TEXT
+
+    root = _board(tmp_path, n=2)
+    report = run_day(day="2026-09-19", jczq_dir=root, data_dir=tmp_path,
+                     claude=lambda system, brief: (1, LIMIT_TEXT),
+                     fulfill=lambda argv: (0, ""), profile=lambda match_id: {},
+                     budget=10, concurrency=1)
+    assert report["auth_failed"] is True and report["outage"] == ["limit"]
+    assert report["used_attempts"] == 0
+    assert not list((root / "daily" / "2026-09-19").glob("*.rejected.json"))
+
+
 def test_legacy_auth_only_rejection_is_retried_as_never_attempted(tmp_path):
     """修复前写下的「永久拒绝」若全是认证错误，按没试过处理（今天那 12 份）。"""
     root = _board(tmp_path, n=1)

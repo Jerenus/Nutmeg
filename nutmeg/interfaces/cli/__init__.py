@@ -50,6 +50,7 @@ from nutmeg.interfaces.cli import inbox as inbox  # noqa: E402
 from nutmeg.interfaces.cli import judgment as judgment  # noqa: E402
 from nutmeg.interfaces.cli import load as load  # noqa: E402
 from nutmeg.interfaces.cli import ontology as ontology  # noqa: E402
+from nutmeg.interfaces.cli import packet as packet  # noqa: E402
 from nutmeg.interfaces.cli import research as research  # noqa: E402
 from nutmeg.interfaces.cli import retro as retro  # noqa: E402
 from nutmeg.interfaces.cli import rsi as rsi  # noqa: E402

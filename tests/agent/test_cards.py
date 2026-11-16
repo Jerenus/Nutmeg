@@ -96,3 +96,22 @@ def test_a_broken_card_does_not_break_the_brief(tmp_path, monkeypatch):
 def test_other_cards_render_on_an_empty_data_dir(tmp_path, thread):
     card = cards.card_for(tmp_path, thread, now=NOW)
     assert card is not None and cards.render(card).startswith(thread)
+
+
+# —— S5.1 草稿（2026-11-17）：卡片只显示 live 档草稿 ———————————————————————————
+def _draft_manifest(root, mode, run_id="20261117T090000-abcdef"):
+    d = root / "zucai" / "drafts" / "26999" / run_id
+    d.mkdir(parents=True)
+    (d / "manifest.json").write_text(json.dumps({
+        "run_id": run_id, "mode": mode, "status": "ready", "check_ok": True, "files": {},
+        "deadline": "2026-11-17T22:00:00+08:00"}), encoding="utf-8")
+
+
+def test_card_shows_live_drafts_but_never_shadow_before_close(tmp_path):
+    _issue(tmp_path)
+    _draft_manifest(tmp_path, "shadow")
+    note = dict((n, t) for n, _, t in cards.zucai_card(tmp_path, "26999", now=NOW).steps)["分析包"]
+    assert "草稿" not in note
+    _draft_manifest(tmp_path, "live", run_id="20261117T100000-123456")
+    note = dict((n, t) for n, _, t in cards.zucai_card(tmp_path, "26999", now=NOW).steps)["分析包"]
+    assert "草稿 20261117T100000-123456 就绪·check ✓" in note

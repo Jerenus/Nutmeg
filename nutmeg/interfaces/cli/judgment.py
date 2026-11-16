@@ -99,14 +99,20 @@ def tier_edges(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo("  " + line)
 
 
+_PACKET_DRAFT = _cli.typer.Option(
+    None, "--draft", help="起草员草稿目录（zucai/drafts/<期>/<run>）：起草产物只在这里找")
+
+
 @judgment_app.command("packet-check")
 def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
+                 draft: Path | None = _PACKET_DRAFT,
                  data_dir: Path = _DATA_DIR) -> None:
-    """只读检查 A 三屏核心交付缺项；不替代判断或审票。"""
+    """只读检查 A 三屏核心交付缺项；不替代判断或审票。`--draft` 查起草员草稿（S5.1）。"""
     from nutmeg.decision.packet_doc import check_delivery
 
-    out = check_delivery(data_dir, issue)
-    _cli.typer.echo(f"{issue}：{'核心结构齐全' if out['ready'] else '未齐全'}")
+    out = check_delivery(data_dir, issue, overlay=draft)
+    _cli.typer.echo(f"{issue}：{'核心结构齐全' if out['ready'] else '未齐全'}"
+                    + (f"（草稿 {draft}）" if draft else ""))
     _cli.typer.echo(out["scope"])
     for error in out["errors"]:
         _cli.typer.echo(f"- {error}")

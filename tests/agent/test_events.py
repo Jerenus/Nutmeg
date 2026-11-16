@@ -90,3 +90,12 @@ def test_s4_topics_and_lookups(tmp_path):
     events.append(tmp_path, "triage.done", "chat", {"seq": 2}, source="t", dedupe_key="triage:2")
     assert events.has_key(tmp_path, "triage:1") and not events.has_key(tmp_path, "triage:3")
     assert [e.payload["seq"] for e in events.recent(tmp_path, "triage.done", limit=5)] == [2, 1]
+
+
+def test_s5_topics_registered():
+    from nutmeg.agent.events import TOPICS
+
+    for topic in ("packet.draft.started", "packet.draft.ready", "packet.draft.failed",
+                  "packet.draft.skipped", "packet.draft.revealed", "nominate.freeze",
+                  "nominate.batch.done"):
+        assert topic in TOPICS

@@ -38,3 +38,14 @@ def test_due_lists_ripe_unfired_timers_and_writes_nothing(tmp_path):
     assert calendar.due(tmp_path, timers, now=NOW) == []          # 响过的不再算到点
     late = datetime(2026, 11, 17, 20, 0, tzinfo=BJ)
     assert [t.kind for t in calendar.due(tmp_path, timers, now=late)] == ["deadline_soon"]
+
+
+def test_packet_timer_only_when_the_drafter_is_on(tmp_path, monkeypatch):
+    _issue(tmp_path, issue="26999", deadline="2026-11-17 22:00")
+    now = datetime(2026, 11, 17, 13, 0, tzinfo=BJ)
+    kinds = {t.kind for t in calendar.zucai_timers(tmp_path, now=now)}
+    assert "packet_draft_due" not in kinds
+    monkeypatch.setenv("NUTMEG_AGENT_PACKET_DRAFTER", "shadow")
+    timers = {t.kind: t for t in calendar.zucai_timers(tmp_path, now=now)}
+    assert timers["packet_draft_due"].at.strftime("%H:%M") == "13:00"
+    assert timers["packet_draft_due"].key == "timer:packet_draft_due:26999"

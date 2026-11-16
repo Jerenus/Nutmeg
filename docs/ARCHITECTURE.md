@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 文档 | 现役系统结构总图（权威） |
-| 版本 | v1.24 · 2026-11-17 |
+| 版本 | v1.25 · 2026-11-17 |
 | 范围 | 定位 · 系统总图 · 每日时序 · 判断层（含足彩人群层） · 出票审票与账务 · RSI 实验层 · 回放 gym · 数据对象 · 全量分析过程 · 工程流程 · 文档地图 · 术语表 |
 | 读者 | Jun（下注者与决策人）· Claude 主循环 · Codex / OpenClaw 会话 |
 | 权威关系 | 原则与规则以 SOP 三件套为准；数字以 `.nutmeg-data/scoreboard.json` 与内核为准；本文与它们冲突时以它们为准，并回来改本文 |
@@ -255,6 +255,10 @@ sequenceDiagram
 **看门狗、钱包、周决定清单、线程页（S3）**：`nutmeg agent watchdog` 只观察、记 `watchdog.alert`、推需要你动作的（时限分档：研究前 10 小时记账重试、前 6 小时推；核验前 6 小时记账重试、前 3 小时推；分析包前 6 小时推；路由心跳断、同一作业当天 ≥2 段失败、作业跑 >2 小时、钱包对不上；周一 09:00 后推一次待签清单 `proposals.digest`，`nutmeg inbox digest` 随时看）。钱包：`nutmeg wallet snapshot --balance <元>` 记你报的 500 app 余额（同时记下当时账上与待结的实购票），`wallet status` 按「上次余额 − 新登记注金 + 结掉的派奖」对账、只提示不改账，泳道表来自 `account.slip_book / lane_ledger`（与待结账同口径，arena 永远 ¥0）。decision-web `/agent` 一线程一卡、时间线按需读。
 
 **慢路径（S4，默认关闭）**：`nutmeg/agent/triage.py` 是一次性分诊员，路由按事件起 `agent triage --seq N`。它只处理 Jun 的自由文本（`agent say`）、离停售还远的锚方反证、看门狗的作业卡住 / 研究迟到；一批最多 8 条，合成一次无工具的 sonnet 调用（`claude_models.run_claude_checked`：不连 MCP、不留会话、不读设置、`--json-schema` 封闭输出、每次 ≤$0.30；环境里有按量 API key 就拒调）；结论只有回答 / 派白名单动作 / 起草提案（每天 ≤1 条，到期不做）/ 不管，越界的输出一律当「不管」。派发 `nutmeg/agent/dispatch.py` 只收「动词 + 线程」（`research-run` / `refresh` / `fact-check` × `zucai:<期>`），argv 与作业键跟路由规则同源（`rules.job_key`），只写 `agent.dispatch.requested`，路由的 `dispatch_requested` 规则复核后才起作业；派发每个北京日最多 4 条（所有来源合计）；重研不在白名单。预算 `nutmeg/agent/budget.py`：日 20 次、时 6 次、$3（调用前计数）；登录失效或额度用尽（分诊自己的调用、当天 ops-run 失败段、通知账的 `ops.claude-auth`）时只走规则、按卡兜底，运维卡显示「慢路径 降级中」。开关 `nutmeg/agent/slow.py`（`agent/slow.json`，缺失＝关闭）：开启只认 `agent slow propose` 专门起草、Jun 本人签过、ref 与这次 mode / 分类 / 影子逐字相同的提案，范围不能比提案宽；关着时 `agent triage` 拒跑（没有绕过开关的旗标）、`agent dispatch` 只能 `--dry-run`。前台路由技能 `.agents/skills/nutmeg-front-desk/SKILL.md`（nutmegbot / Claude Code / Codex 共用）。命令：`agent say / dispatch / triage / replies / budget / slow status|propose|enable|disable|resume`。
+
+**分析包起草员（S5.1，默认关闭）**：`nutmeg/agent/workers/`，开关 `NUTMEG_AGENT_PACKET_DRAFTER=off|shadow|live`（默认 off，开启由 Jun 本人改 `.env`）。为一期足彩起草 A 三屏，**只写** `zucai/drafts/<期>/<run_id>/`（`<期>-packet.json/md`、§1c/§1d/§1e 产物、`manifest.json`、`calls.jsonl`、`check.json`），永不写 live 包 `zucai/<期>-packet.md/json`、不推送、不进提案收件箱。确定性的格全由代码算（`packet_defaults`：边线降档、默认动作、④ 机械判只降不升、板型与规则 a、主形 / 替代 / 丢光C）；模型只写逐场散文与条件逐条标记（14 次）和一次组合散文，走闭合调用 `claude_models.run_claude_closed`（S4 `run_claude_checked` 加 `--tools ""`、`--safe-mode`、`--no-session-persistence`、`--json-schema`、`--max-budget-usd`、清会话变量）。§0/§1c-e 只原样抄沙盒核实过只读的命令（证据 `docs/superpowers/evidence/2026-11-17-s5-section-readonly.md`）。shadow：停售前对谁都不可见（卡片、看门狗不显示；`packet drafts` 只列状态，`--reveal` 作废盲测并记事件），停售后 `packet draft-stats` 算盲测一致率（Wilson）与按赛果的人改对 / 人改错；live：状态卡「分析包」一步与看门狗 `packet_late` 文案带草稿。转正 `nutmeg packet promote` 只给人用、永不进路由白名单：原子创建（live 包已存在即拒，会话的包永不被覆盖）、输入已变即拒、shadow 停售前即拒，写出处 `drafted_by / promoted_at`（`packet_doc.provenance`，选择账按出处分层）。预算走 S4 预算的车道 `packet_draft`（单期最坏 19 次 / $13.2 占位、实测回填；跨车道日总 60 次 / $35、周总 200 次 / $100，分诊也计入）；登录失效或额度用尽沿用 S4 的降级，所有车道停。开关 off 时没有任何真调用入口：路由规则 `draft_packet_when_ready` 与停售前 9 小时定时器 `packet_draft_due` 不注册，`packet draft` 退 2（`--manual` 也一样，只能 `--dry-run`），`run()` 不注入调用时现读开关、默认调用每次调用前再读一次。开着时路由 argv 精确匹配 `ARG_SCHEMA`（不带 `--manual / --mode`），`--manual` 真调用另要 `--confirm-usd ≥ 最坏成本`。`judgment packet-check --draft <草稿目录>` 严格模式（起草产物只在草稿目录找，另查 §1b 缺 flow）。
+
+**竞足竞赛赛季闸门（S5 P0）**：`nutmeg/decision/arena/seasons.py` 登记已开赛季；`arena admit / init` 在已有冻结日的赛季一律拒绝（不许赛季中途插队，含默认 S1），非 S1 等 season.py；`arena freeze` 只给登记过且未被新季接替的赛季出票（越界规则记 `gated`）。S1 现役行为不变。S5.2 混合投注探索员暂缓。
 
 **装载状态**：`com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog` 已合入、**未装载**（阶段门 A：S1 生产跑满 3 天 + Jun 当次同意）。S4 慢路径与 S5 执行者默认关闭，门 B 后由 Jun 打开。
 
@@ -623,6 +627,8 @@ flowchart TB
 | `logs/` | 各定时器的 out / err 日志（状态页按日志时刻判断，不默认它是今天的） |
 | `agent/events.db` | **事件账**（2026-11-17，类 Super-agent S1）：events（只追加、去重键）与 cursors（各消费者读到第几条）；`nutmeg agent …` 读写，见 §2.4 |
 | `agent/slow.json`、`agent/budget.json`（+ `budget.lock`、`triage.lock`） | 慢路径开关（缺失＝关闭）与当天分诊预算（北京日翻页），见 §2.4 |
+| `agent/budget-lanes.json` | 预算车道账（S5，2026-11-17）：按北京日记各车道（`triage`、`packet_draft`）次数与标价、未结占位；跨车道日总 / 周总闸读它，留 21 天 |
+| `zucai/drafts/<期>/<run_id>/` | 分析包起草员草稿（S5.1，默认关闭）：`<期>-packet.json/md`、§1c-e 产物、`manifest.json`（输入 sha、档位、成本、就位时刻）、`calls.jsonl`、`check.json`；`stats.json` 是停售后的盲测指标。live 包只由 `packet promote` 写 |
 
 ### 7.2 内核（基线 schema 1，55 张表；2026-10-13 重排）
 
@@ -804,4 +810,5 @@ flowchart TB
 | v1.21 | 2026-11-16 | 收尾定案：任九审票 V1 按税后（`review._with_tax`，胜负彩因 V1 只建模一等奖不扣税）；RULEBOOK 规则 a 补条「边线场按低一档」与「售日只重研有新事实的场」；证据 8.12 |
 | v1.22 | 2026-11-17 | 类 Super-agent S1：事件账 `agent/events.db`、十个接缝、内核 outbox 只读桥、线程状态卡与 `nutmeg agent brief|card|timeline|sync|topics`（§2.4、§7.1）；不改任何调度、零模型调用。CLAUDE.md / AGENTS.md 触发短语同步 |
 | v1.23 | 2026-11-17 | 类 Super-agent S2 / S3：业务日历 + 规则路由（`agent run|jobs`、作业表、白名单）、看门狗（`agent watchdog`）、钱包对账（`wallet snapshot|status`）、周决定清单（`inbox digest`）、`/agent` 线程页；两个常驻 / 定时作业已合入未装载（§2.1、§2.4）；S1 复审修正（状态卡按 check_delivery 同一定位数研究、内核桥北京时间与分批）|
+| v1.25 | 2026-11-17 | 类 Super-agent S5 执行者（P0–P2）合入、**默认关闭**：模型层失败带 stderr 尾部、额度用尽按环境停摆（研究 `outage`、核验失败退 1）、闭合调用 `run_claude_closed`；截图路径绝对化；竞足竞赛赛季闸门（`arena/seasons.py`）；预筛纯函数（`dev_only`、`run_mask`、`bh`、`fd_fingerprint`，登记口径不变）；分析包起草员 `nutmeg packet draft|drafts|promote|draft-stats`、`packet-check --draft`、预算车道、`ARG_SCHEMA` 精确白名单、停售前 9 小时定时器（§2.4、§7.1）。§0 命令只读核实证据 `evidence/2026-11-17-s5-section-readonly.md`；真调用校准与启用待 Jun 同意。S5.2 探索员暂缓、S5.3 批量提名待族口径签字 |
 | v1.24 | 2026-11-17 | 类 Super-agent S4 慢路径合入、**默认关闭**：分诊员（`agent triage`）、白名单派发（`agent dispatch`，路由侧复核）、预算与降级（日 20 / 时 6 / $3，登录失效只走规则）、开关（`agent slow …`，只认专门起草且 Jun 本人签过的对应提案）、`agent say / replies / budget`、运维卡「慢路径」一行、前台路由技能 `nutmeg-front-desk`（§2.4、§7.1）。沙盒演练与启用待 Jun 同意（证据 `docs/superpowers/evidence/<日>-s4-sandbox-and-auth-drill.md` 尚未产出）。CLAUDE.md / AGENTS.md 触发短语同步；AGENTS.md 与 OpenClaw 说明里已退役路由的描述改为指向前台技能 |

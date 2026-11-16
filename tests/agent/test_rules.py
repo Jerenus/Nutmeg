@@ -215,3 +215,69 @@ def test_agent_triage_is_whitelisted_only_for_the_triage_rule():
     with pytest.raises(ValueError, match="白名单"):
         rules._check(rules.Action("triage_when_queued", "chat", "k", (("betslip", "register"),)))
     assert ("agent", "triage") not in rules.ALLOWED
+
+
+# —— S5.1 起草规则（2026-11-17）：只在开关不为 off 时注册；argv 精确匹配 ————————————————
+def test_draft_rule_absent_when_flag_off():
+    assert "draft_packet_when_ready" not in rules.RULE_NAMES
+    assert ("packet", "draft") not in rules.ALLOWED
+    assert rules._drafter_on() is False
+
+
+def test_module_load_reads_the_switch(monkeypatch):
+    monkeypatch.setenv("NUTMEG_AGENT_PACKET_DRAFTER", "shadow")
+    assert rules._drafter_on() is True
+    allowed, table = rules.registry(rules._drafter_on())
+    assert ("packet", "draft") in allowed and table[-1] is rules.draft_packet_when_ready
+    assert rules.registry(False) == (rules.BASE_ALLOWED, rules.BASE_RULES)
+
+
+def _drafter_on(monkeypatch):
+    allowed, table = rules.registry(True)
+    monkeypatch.setattr(rules, "ALLOWED", allowed)
+    monkeypatch.setattr(rules, "RULES", table)
+    monkeypatch.setattr(rules, "RULE_NAMES", frozenset(r.__name__ for r in table))
+
+
+def _packet_card(*, packet=False, research=True, checked=True, deadline="2026-11-17 22:00"):
+    steps = [("备料", True, ""), ("研究", research, ""), ("核验", checked, ""),
+             ("分析包", packet, ""), ("复盘", False, "")]
+    return Card("zucai:26999", "足彩 26999", "分析包", steps, [], deadline, [])
+
+
+def test_draft_rule_fires_once_a_day_with_an_exact_argv(monkeypatch):
+    _drafter_on(monkeypatch)
+    (a,) = [x for x in rules.evaluate(_event("factcheck.done"), _packet_card(), CTX)
+            if x.rule == "draft_packet_when_ready"]
+    assert a.commands == (("packet", "draft", "--issue", "26999", "--data-dir", "/data"),)
+    assert a.key == "packet:zucai:26999:2026-11-17"
+    parse_cli(a.commands[0])
+    timer = _event("agent.timer", kind="packet_draft_due")
+    assert [x for x in rules.evaluate(timer, _packet_card(), CTX)
+            if x.rule == "draft_packet_when_ready"]
+    job = _event("agent.job.ok", rule="factcheck_when_due")
+    assert [x for x in rules.evaluate(job, _packet_card(), CTX)
+            if x.rule == "draft_packet_when_ready"]
+    assert not [x for x in rules.evaluate(_event("factcheck.done"), _packet_card(packet=True), CTX)
+                if x.rule == "draft_packet_when_ready"]
+    assert not [x for x in rules.evaluate(_event("factcheck.done"), _packet_card(checked=False),
+                                          CTX) if x.rule == "draft_packet_when_ready"]
+    near = rules.Context("/data", datetime(2026, 11, 17, 19, 30, tzinfo=BJ), frozenset())
+    assert not [x for x in rules.evaluate(_event("factcheck.done"), _packet_card(), near)
+                if x.rule == "draft_packet_when_ready"]
+    busy = rules.Context("/data", NOW, frozenset({"draft_packet_when_ready"}))
+    assert not [x for x in rules.evaluate(_event("factcheck.done"), _packet_card(), busy)
+                if x.rule == "draft_packet_when_ready"]
+    for bad in (("packet", "draft", "--issue", "26999", "--manual", "--data-dir", "/data"),
+                ("packet", "draft", "--issue", "26999", "--mode", "live", "--data-dir", "/data"),
+                ("packet", "draft", "--issue", "26999", "--data-dir", "/data", "--dry-run"),
+                ("packet", "draft", "--issue", "x; rm", "--data-dir", "/data"),
+                ("packet", "promote", "--issue", "26999", "--run", "x")):
+        with pytest.raises(ValueError, match="白名单"):
+            rules._check(rules.Action("x", "t", "k", (bad,)))
+
+
+def test_packet_draft_is_never_allowed_while_off():
+    with pytest.raises(ValueError, match="白名单"):
+        rules._check(rules.Action("x", "t", "k", (("packet", "draft", "--issue", "26999",
+                                                   "--data-dir", "/data"),)))
