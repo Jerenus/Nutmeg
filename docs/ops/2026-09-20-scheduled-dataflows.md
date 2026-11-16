@@ -15,7 +15,7 @@
 | `com.nutmeg.arena.settle` | 09:50 / 15:50 | `arena settle` + `arena board`：结算虚拟票，重算当月榜单 | `jczq/arena/settled.jsonl`、`board-<月>.md` | 不进净值 |
 | `com.nutmeg.arena.freeze` | 18:40 | `arena freeze`：抓实时体彩价和国际盘，冻结当日虚拟票和随机地板；失败不补票 | `jczq/arena/{tickets,days}.jsonl`、`floor/`、`legs/` | 不进净值 |
 | `com.nutmeg.rsi.loop` | 10:45 | `rsi loop` 9 步：终盘补采 → 两读 → 语料 → 前瞻结账 → 到期判决 → 因子提案 → 实力指数 → 记分牌解析 → 自动提交实验文件 → `analytics/rsi-loop/latest.md` | 实验层、当日报告的「待人决定」 | 判决与提案停在前一天；`--force` 可当天重跑 |
-| `com.nutmeg.zucai.prep-morning` | 11:00 | `zucai-prep --slot morning --dispatch-telegram`；备料后带期号入本体（产 store-ids）。三档推送同一规则（2026-10-05）：只在位移超门槛（列出场次与 pp）或分歧闸状态变化时发，探测/抓取失败照发 | 足彩样本池、legs-base | 当期赛程与早盘快照缺 |
+| `com.nutmeg.zucai.prep-morning` | 11:00 | `zucai-prep --slot morning --dispatch-telegram`；备料后带期号入本体（产 store-ids）；**截止日当天**三档备料后都接 `research fact-check --issue`（2026-11-16，11:00 档核全部研究，之后只核换过的；约 $3.9/期）。三档推送同一规则（2026-10-05）：只在位移超门槛（列出场次与 pp）或分歧闸状态变化时发，探测/抓取失败照发 | 足彩样本池、legs-base | 当期赛程与早盘快照缺 |
 | `com.nutmeg.zucai.prep` | 14:00 | `zucai-prep --slot afternoon --dispatch-telegram`：重抓、与早间比位移 | 同上 | 午后位移不可见 |
 | `com.nutmeg.zucai.prep-revision` | 18:30 | `zucai-prep --slot revision --dispatch-telegram`：截止前最后一次位移复核 | 同上 | 晚盘变化未进入最终判断 |
 | `com.nutmeg.day.brief` | 12:00 / 14:20 / 18:35 | `day run --job brief`（12:00 带模型解释）+ `day publish --out site`：当日报告、会话入口、待人决定、足彩初稿自动重建 | `/today`、站点、Jun | 读到旧报告 |
