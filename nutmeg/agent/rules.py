@@ -141,8 +141,28 @@ def retro_ready(e: Event, card: Card | None, ctx: Context) -> list[Action]:
                         f"（/zucai-packet {issue} retro）")]
 
 
+def retry_after_watchdog(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """看门狗说研究 / 核验没齐且可重试（S3）→ 起一次白名单作业；同类作业在跑、或已停售就不起。"""
+    if (e.topic != "watchdog.alert" or not e.payload.get("retry") or card is None
+            or not e.thread.startswith("zucai:") or _selling(card, ctx.now) is None):
+        return []
+    kind = e.payload.get("kind")
+    if kind == "research_late":
+        if ctx.busy & {"research_when_priced", "retry_after_watchdog"}:
+            return []
+        argv = ("research", "run", "--day", _pool_day(card), "--data-dir", ctx.data_dir,
+                "--jczq-dir", f"{ctx.data_dir}/jczq")
+    elif kind == "factcheck_late":
+        if ctx.busy & {"factcheck_when_due", "retry_after_watchdog"}:
+            return []
+        argv = ("research", "fact-check", "--issue", _issue(e.thread), "--data-dir", ctx.data_dir)
+    else:
+        return []
+    return [Action("retry_after_watchdog", e.thread, f"retry:{e.payload.get('key')}", (argv,))]
+
+
 RULES = (research_when_priced, refresh_after_research, factcheck_when_due,
-         alert_anchor_contradiction, retro_ready)
+         alert_anchor_contradiction, retro_ready, retry_after_watchdog)
 RULE_NAMES = frozenset(rule.__name__ for rule in RULES)
 
 

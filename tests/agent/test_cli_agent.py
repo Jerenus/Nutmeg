@@ -38,3 +38,9 @@ def test_run_once_dry_writes_nothing_and_jobs_lists_the_job_table(tmp_path):
                now="2026-11-17T13:00:00+08:00", spawner=lambda argv, d: FakeProc())
     r = CliRunner().invoke(app, ["agent", "jobs", "--data-dir", str(tmp_path)])
     assert r.exit_code == 0 and "#1 running 11-17 13:00 factcheck_when_due factcheck:x" in r.output
+
+
+def test_watchdog_dry_run_lists_without_writing(tmp_path):
+    r = CliRunner().invoke(app, ["agent", "watchdog", "--dry-run", "--data-dir", str(tmp_path)])
+    assert r.exit_code == 0, r.output
+    assert "看门狗" in r.output and not (tmp_path / "agent").exists()

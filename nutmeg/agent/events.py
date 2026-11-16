@@ -42,6 +42,7 @@ TOPICS: dict[str, str] = {
     "zucai.prizes.official": "足彩官方奖金入库（新的一期）",
     "notify.sent": "Telegram 推送发出",
     "notify.failed": "Telegram 推送失败",
+    "watchdog.alert": "看门狗发现（payload.kind / key / push / retry）",
     "wallet.snapshot": "你报的 500 app 余额快照",
     "rsi.grade": "实验结账读数（内核桥）",
     "rsi.verdict": "实验判决（内核桥）",

@@ -57,3 +57,13 @@ def test_agent_router_is_resident_throttled_and_never_a_dry_run():
     assert "--dry-run" not in program and "--once" not in program
     for key in ("StandardOutPath", "StandardErrorPath"):
         assert doc[key].startswith("/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/agent.")
+
+
+def test_agent_watchdog_runs_every_half_hour_through_ops_run():
+    """com.nutmeg.agent.watchdog（2026-11-17）：每 30 分钟经 ops-run 进运行账；装载同属阶段门 A。"""
+    doc = plistlib.loads((PLISTS / "com.nutmeg.agent.watchdog.plist").read_bytes())
+    assert doc["StartInterval"] == 1800 and "KeepAlive" not in doc
+    program = " ".join(doc["ProgramArguments"])
+    assert ("nutmeg ops-run agent.watchdog '/opt/homebrew/bin/uv run nutmeg agent watchdog'"
+            in program)
+    assert "--dry-run" not in program

@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 文档 | 现役系统结构总图（权威） |
-| 版本 | v1.22 · 2026-11-17 |
+| 版本 | v1.23 · 2026-11-17 |
 | 范围 | 定位 · 系统总图 · 每日时序 · 判断层（含足彩人群层） · 出票审票与账务 · RSI 实验层 · 回放 gym · 数据对象 · 全量分析过程 · 工程流程 · 文档地图 · 术语表 |
 | 读者 | Jun（下注者与决策人）· Claude 主循环 · Codex / OpenClaw 会话 |
 | 权威关系 | 原则与规则以 SOP 三件套为准；数字以 `.nutmeg-data/scoreboard.json` 与内核为准；本文与它们冲突时以它们为准，并回来改本文 |
@@ -146,7 +146,7 @@ flowchart TB
 
 ### 2.1 定时任务
 
-launchd **21 个**（plist 单一来源 `ops/launchd/`，装载副本在 `~/Library/LaunchAgents/`），OpenClaw **3 个**确定性任务仍在用。
+launchd **21 个在装载**，另有 2 个只合入未装载（`com.nutmeg.agent` 常驻路由、`com.nutmeg.agent.watchdog` 看门狗，装载要 Jun 当次同意，阶段门 A）（plist 单一来源 `ops/launchd/`，装载副本在 `~/Library/LaunchAgents/`），OpenClaw **3 个**确定性任务仍在用。
 
 ```mermaid
 %%{init: {"theme": "base", "themeCSS": ".grid .tick line { stroke: #E2E8F0; } .grid path { stroke: none; } .sectionTitle { font-weight: 600; }", "themeVariables": {"fontSize": "14px", "taskBkgColor": "#F3E8FF", "taskBorderColor": "#9333EA", "doneTaskBkgColor": "#E0F2FE", "doneTaskBorderColor": "#0284C7", "activeTaskBkgColor": "#CCFBF1", "activeTaskBorderColor": "#0D9488", "critBkgColor": "#FFE4E6", "critBorderColor": "#E11D48", "taskTextColor": "#0F172A", "taskTextDarkColor": "#0F172A", "taskTextOutsideColor": "#0F172A", "taskTextLightColor": "#0F172A", "sectionBkgColor": "#F8FAFC", "altSectionBkgColor": "#FFFFFF", "sectionBkgColor2": "#F8FAFC", "gridColor": "#E2E8F0", "titleColor": "#0F172A", "todayLineColor": "transparent"}, "gantt": {"barHeight": 18, "barGap": 6, "topPadding": 40, "leftPadding": 96, "fontSize": 13, "sectionFontSize": 14}}}%%
@@ -197,6 +197,8 @@ gantt
 | `account.month` | 每月 1 日 16:10 | `account month --previous --write` | 账房月报 | 月报缺席（可手跑） |
 | `ops.deadcode` | 每周一 09:20 | `python scripts/deadcode_report.py` → `analytics/deadcode/<日>.md` | 工程（`ops-status` 待办行） | 死代码又会攒到上千行才被看见（可手跑） |
 | `decision.web` | 常驻（KeepAlive，2026-10-13 起） | `decision-web --port 8787` | `/observe` `/betslips` `/day` `/verdict` `/runs` `/issue/{期}` 页面（期页数据 `/api/issue/{期}`、点格即审 `/api/precheck`） | 页面不可达；此前手工进程 10-08 起跑了 5 天旧代码 |
+| `agent`（未装载） | 常驻（KeepAlive；每 30 秒一轮） | `agent run`：内核桥 → 业务日历定时器 → 新事件过规则 → 起白名单作业（`ops-run agent.<规则>`）/ 推需要你动作的 → 收作业结局 → 写心跳 `agent/heartbeat.json` | 研究、刷新与初稿、核验提前到事件发生时 | 回到只有固定钟点；cron 作业照跑（路由与 cron 的动作都幂等） |
+| `agent.watchdog`（未装载） | 每 30 分 | `ops-run agent.watchdog` → `agent watchdog` | Jun（Telegram：时限失守、路由心跳断、作业连续失败、钱包对不上、周一待签清单） | 没人提醒时限失守与路由断线；不影响任何数据 |
 
 > **作业包装（2026-10-13）**：多段作业（settle / research / verdict / brief / loop / sweep / backfill / prep ×3）经 `nutmeg ops-run <label> <段>…` 逐段执行并记 `logs/runs.jsonl`（每段 ts / exit / secs / tail），任一段失败整条作业退出 1 且末行 `NUTMEG_FAILED … step=i/n` 带时间戳；`ops-status` 在该行下列出失败段。此前 plist 用 `;` 串联，只有末段退出码进 launchctl（10-12 `results` 段两次 exit 1 被 `settle` 的 0 盖住）。
 
@@ -247,6 +249,12 @@ sequenceDiagram
 | 线程状态卡 | `nutmeg/agent/cards.py` | 从权威文件推出（不从事件账推）：足彩期次（备料→研究→核验→分析包→停售→赛果→官方奖金→复盘，带「谁在等」）、竞彩日、待签、钱包、运维；读卡全程只读 |
 
 线程键：`zucai:<期>`、`jczq:<日>`、`exp:<实验>`、`match:<内核 match_id>`、`wallet:<月>`、`inbox`、`ops`、`notify`。命令：`nutmeg agent brief`（所有在跑的线程）、`agent card <线程> [--json]`、`agent timeline <线程>`、`agent sync`、`agent topics`。
+
+**路由（S2，2026-11-17，`nutmeg/agent/calendar.py` `rules.py` `jobs.py` `router.py`）**：业务日历从期次截止时刻排定时器（截止前 10 小时核验、前 3 小时临近截止，每个只响一次）；规则是纯函数「事件 × 状态卡 → 动作」，动作只有两种——起白名单作业（只许 `research run/refresh/fact-check` 与 `judgment brief`，进测试）或推一条需要你动作的消息；作业表同键只做一次、经 `ops-run agent.<规则>` 跑、逐段进运行账；常驻 `nutmeg agent run`（单实例锁、心跳、第一次不重放历史、`--dry-run` 什么都不写）。现有 cron 全部保留作兜底；`research fact-check` 按期次加排他锁，两边同时起也不重复付费。规则：备料落盘且离停售 ≤36 小时 → 研究；研究齐 → 刷新判读并出初稿；截止前 10 小时或之后晚到的研究 → 核验；离停售 ≤6 小时锚方有反证 → 推；官方奖金出了、复盘没写 → 推；看门狗说研究 / 核验没齐 → 重试一次。
+
+**看门狗、钱包、周决定清单、线程页（S3）**：`nutmeg agent watchdog` 只观察、记 `watchdog.alert`、推需要你动作的（时限分档：研究前 10 小时记账重试、前 6 小时推；核验前 6 小时记账重试、前 3 小时推；分析包前 6 小时推；路由心跳断、同一作业当天 ≥2 段失败、作业跑 >2 小时、钱包对不上；周一 09:00 后推一次待签清单 `proposals.digest`，`nutmeg inbox digest` 随时看）。钱包：`nutmeg wallet snapshot --balance <元>` 记你报的 500 app 余额（同时记下当时账上与待结的实购票），`wallet status` 按「上次余额 − 新登记注金 + 结掉的派奖」对账、只提示不改账，泳道表来自 `account.slip_book / lane_ledger`（与待结账同口径，arena 永远 ¥0）。decision-web `/agent` 一线程一卡、时间线按需读。
+
+**装载状态**：`com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog` 已合入、**未装载**（阶段门 A：S1 生产跑满 3 天 + Jun 当次同意）。S4 慢路径与 S5 执行者默认关闭，门 B 后由 Jun 打开。
 
 ---
 
@@ -792,3 +800,4 @@ flowchart TB
 | v1.20 | 2026-11-16 | RSI 序贯三看（O'Brien–Fleming 3.471 / 2.454，z≤−1 提前止损，`falsifier.looks`）、无 `date_to` 登记 182 天到期、决策道新判断类登记的第二证据（`final_z` / 试验账证据）；列标签加「提前成立 / 提前止损」。沙盒：F17 第一看提前止损。CLAUDE.md / AGENTS.md 指针同步 |
 | v1.21 | 2026-11-16 | 收尾定案：任九审票 V1 按税后（`review._with_tax`，胜负彩因 V1 只建模一等奖不扣税）；RULEBOOK 规则 a 补条「边线场按低一档」与「售日只重研有新事实的场」；证据 8.12 |
 | v1.22 | 2026-11-17 | 类 Super-agent S1：事件账 `agent/events.db`、十个接缝、内核 outbox 只读桥、线程状态卡与 `nutmeg agent brief|card|timeline|sync|topics`（§2.4、§7.1）；不改任何调度、零模型调用。CLAUDE.md / AGENTS.md 触发短语同步 |
+| v1.23 | 2026-11-17 | 类 Super-agent S2 / S3：业务日历 + 规则路由（`agent run|jobs`、作业表、白名单）、看门狗（`agent watchdog`）、钱包对账（`wallet snapshot|status`）、周决定清单（`inbox digest`）、`/agent` 线程页；两个常驻 / 定时作业已合入未装载（§2.1、§2.4）；S1 复审修正（状态卡按 check_delivery 同一定位数研究、内核桥北京时间与分批）|

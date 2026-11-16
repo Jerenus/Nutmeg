@@ -166,3 +166,21 @@ def test_parse_cli_really_rejects_bad_arguments():
         parse_cli(["research", "run", "--bogus"])
     with pytest.raises(click.UsageError):
         parse_cli(["research", "run"])                           # --day 必填
+
+
+def test_watchdog_retries_research_and_factcheck_once_and_only_when_idle():
+    e = _event("watchdog.alert", kind="research_late", key="research_late:26999:10h", retry=True)
+    (a,) = rules.evaluate(e, _card(), CTX)
+    assert a.key == "retry:research_late:26999:10h" and a.commands[0][:2] == ("research", "run")
+    assert "--jczq-dir" in a.commands[0]
+    assert rules.evaluate(e, _card(), _at(13, busy={"research_when_priced"})) == []
+    assert rules.evaluate(e, _card(), _at(23)) == []                               # 停售了
+    pushed_only = _event("watchdog.alert", kind="packet_late", key="packet_late:26999:6h",
+                         retry=False)
+    assert rules.evaluate(pushed_only, _card(), CTX) == []
+    fc = _event("watchdog.alert", kind="factcheck_late", key="factcheck_late:26999:6h", retry=True)
+    (b,) = rules.evaluate(fc, _card(), CTX)
+    assert b.commands[0][:2] == ("research", "fact-check")
+    assert rules.evaluate(fc, _card(), _at(13, busy={"factcheck_when_due"})) == []
+    parse_cli(a.commands[0])
+    parse_cli(b.commands[0])

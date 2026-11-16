@@ -104,6 +104,27 @@ def jobs_cmd(limit: int = _JOBS_LIMIT, data_dir: Path = _DATA_DIR) -> None:
                    f"{j.key}" + (f" exit={j.exit}" if j.exit is not None else ""))
 
 
+_WATCH_DRY = typer.Option(False, "--dry-run", help="只列发现：不记账、不推")
+
+
+@agent_app.command("watchdog")
+def watchdog_cmd(dry_run: bool = _WATCH_DRY, data_dir: Path = _DATA_DIR) -> None:
+    """看门狗一轮（launchd com.nutmeg.agent.watchdog 每 30 分钟）。
+
+    查时限、路由心跳、连续失败、钱包对账，周一出待签清单。"""
+    from nutmeg.agent.watchdog import run
+    from nutmeg.decision.ops_status import launchctl_list
+
+    rows = run(data_dir, now=_now(), launchctl_text=launchctl_list(), dry_run=dry_run)
+    if not rows:
+        typer.echo("看门狗：没有发现")
+    for r in rows:
+        mark = "dry" if dry_run else ("新" if r["new"] else "·")
+        typer.echo(f"[{mark}] {r['kind']} {r['key']}"
+                   + (f" 推送={r['pushed']}" if r["pushed"] else "")
+                   + f"\n    {r['text'][:160]}")
+
+
 @agent_app.command("topics")
 def topics() -> None:
     """事件目录。"""
