@@ -231,3 +231,13 @@ def test_external_first_leaves_old_structural_and_epoch_registrations_alone():
                             "registered_at": "2026-11-14"})                  # 结构类不在此列
     require_external_first({**deepcopy(GOOD), "exp_id": "F9.v2", "epoch_of": "F9",
                             "registered_at": "2026-11-14"})                  # 口径变更续登记
+
+
+def test_mde_line_states_the_detectable_effect_at_n_min():
+    from nutmeg.decision.rsi_prereg import mde_line, mde_pp
+
+    assert mde_pp(100) == pytest.approx(14.0, abs=0.05)
+    assert mde_pp(500) == pytest.approx(6.26, abs=0.05)
+    doc = deepcopy(GOOD)
+    doc["falsifier"]["n_min"] = 120
+    assert "±12.8 pp" in mde_line(doc) and "n_min=120" in mde_line(doc)

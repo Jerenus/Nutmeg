@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -193,3 +194,16 @@ def render_instrument(argv: list[str], *, issue: str | None, day: str) -> list[s
             a = a.replace("{issue}", issue)
         out.append(a.replace("{day}", day))
     return out
+
+
+def mde_pp(n: int, *, sd: float = 0.5) -> float:
+    """n 个样本能检出的最小效应（pp）：单样本、双侧 α=0.05、功效 0.8 的粗估，命中类指标取 σ=0.5。"""
+    return 2.80 * sd / math.sqrt(n) * 100
+
+
+def mde_line(doc: dict) -> str:
+    """登记时打印的一行（2026-11-16）：只提示，不拦截。真实效应小于它，实验只能排除大效应。"""
+    n = int(doc["falsifier"]["n_min"])
+    return (f"  可检出效应 ≈ ±{mde_pp(n):.1f} pp（n_min={n}，单样本粗估）；"
+            "真实效应小于此值时本实验只能排除大效应，发现不了小边")
+

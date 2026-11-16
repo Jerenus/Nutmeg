@@ -423,6 +423,7 @@ def register(
     from nutmeg.decision.rsi_prereg import (
         apply_prescreen,
         load_registry_doc,
+        mde_line,
         require_external_first,
     )
 
@@ -457,6 +458,7 @@ def register(
         typer.echo(json.dumps({k_: v for k_, v in doc.items() if k_ != "prescreen"},
                               ensure_ascii=False, indent=1))
         typer.echo(f"[dry-run] 未登记；role={doc.get('role')} n_min={doc['window'].get('n_min')}")
+        typer.echo(mde_line(doc))
         return
     # 键上调用时刻而非文件 mtime：同一原件二次登记必须落到 handler 的「已登记」拒绝，
     # 不能被幂等重放吞成成功。
@@ -469,6 +471,7 @@ def register(
         e = uow.rsi.experiment(doc["exp_id"])
     typer.echo(f"已登记 {e.exp_id}  tier={e.tier} layer={e.layer} population={e.population}\n"
                f"  frozen_hash={e.frozen_hash[:16]}…  duties={len(doc.get('duties') or [])}")
+    typer.echo(mde_line(doc))
     from nutmeg.decision.rsi_prereg import is_observation_only
 
     if is_observation_only(doc):

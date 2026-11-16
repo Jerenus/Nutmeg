@@ -1,0 +1,194 @@
+{
+ "family_size": 9,
+ "q": 0.1,
+ "n_floor": 30,
+ "p_any_false_positive_if_all_null_at_0.025": 0.204,
+ "bonferroni_z": 2.77,
+ "eb_mean_pp": 0.64,
+ "eb_tau_pp": 5.44,
+ "family": [
+  {
+   "exp": "F10",
+   "n": 150,
+   "n_min": 150,
+   "verdict": "survived",
+   "metric_pp": 9.96,
+   "ci": [
+    3.09,
+    16.55
+   ],
+   "se_pp": 3.43,
+   "z": 2.9,
+   "p_one_sided": 0.0019,
+   "claim_effect_pp": 9.96,
+   "bh_pass": true,
+   "by_pass": true,
+   "shrunk_pp": 7.31
+  },
+  {
+   "exp": "F14b",
+   "n": 82,
+   "n_min": 120,
+   "verdict": null,
+   "metric_pp": 12.69,
+   "ci": [
+    -5.1,
+    27.01
+   ],
+   "se_pp": 8.19,
+   "z": 1.55,
+   "p_one_sided": 0.0607,
+   "claim_effect_pp": 12.69,
+   "bh_pass": false,
+   "by_pass": false,
+   "shrunk_pp": 4.33
+  },
+  {
+   "exp": "F14",
+   "n": 77,
+   "n_min": 60,
+   "verdict": "falsified",
+   "metric_pp": 5.52,
+   "ci": [
+    -3.61,
+    14.05
+   ],
+   "se_pp": 4.51,
+   "z": 1.23,
+   "p_one_sided": 0.1102,
+   "claim_effect_pp": 5.52,
+   "bh_pass": false,
+   "by_pass": false,
+   "shrunk_pp": 3.53
+  },
+  {
+   "exp": "F3",
+   "n": 37,
+   "n_min": 120,
+   "verdict": null,
+   "metric_pp": 7.95,
+   "ci": [
+    -5.11,
+    19.2
+   ],
+   "se_pp": 6.2,
+   "z": 0.96,
+   "p_one_sided": 0.1687,
+   "claim_effect_pp": 5.95,
+   "bh_pass": false,
+   "by_pass": false,
+   "shrunk_pp": 2.95
+  },
+  {
+   "exp": "F19",
+   "n": 51,
+   "n_min": 50,
+   "verdict": "inconclusive",
+   "metric_pp": -1.64,
+   "ci": [
+    -13.76,
+    10.94
+   ],
+   "se_pp": 6.3,
+   "z": 0.26,
+   "p_one_sided": 0.3973,
+   "claim_effect_pp": 1.64,
+   "bh_pass": false,
+   "by_pass": false,
+   "shrunk_pp": 1.06
+  },
+  {
+   "exp": "F17",
+   "n": 40,
+   "n_min": 120,
+   "verdict": null,
+   "metric_pp": 10.17,
+   "ci": [
+    -3.14,
+    21.91
+   ],
+   "se_pp": 6.39,
+   "z": -1.59,
+   "p_one_sided": 0.9442,
+   "claim_effect_pp": -10.17,
+   "bh_pass": false,
+   "by_pass": false,
+   "shrunk_pp": -3.91
+  },
+  {
+   "exp": "F9",
+   "n": 219,
+   "n_min": 60,
+   "verdict": "inconclusive",
+   "metric_pp": -0.55,
+   "ci": [
+    -1.15,
+    0.06
+   ],
+   "se_pp": 0.31,
+   "z": -1.78,
+   "p_one_sided": 0.9626,
+   "claim_effect_pp": -0.55,
+   "bh_pass": false,
+   "by_pass": false,
+   "shrunk_pp": -0.55
+  },
+  {
+   "exp": "F5",
+   "n": 86,
+   "n_min": 120,
+   "verdict": null,
+   "metric_pp": 8.13,
+   "ci": [
+    -2.39,
+    18.51
+   ],
+   "se_pp": 5.33,
+   "z": -1.9,
+   "p_one_sided": 0.9713,
+   "claim_effect_pp": -10.13,
+   "bh_pass": false,
+   "by_pass": false,
+   "shrunk_pp": -4.86
+  },
+  {
+   "exp": "F11",
+   "n": 80,
+   "n_min": 80,
+   "verdict": "falsified",
+   "metric_pp": -17.18,
+   "ci": [
+    -35.14,
+    0.07
+   ],
+   "se_pp": 8.98,
+   "z": -1.91,
+   "p_one_sided": 0.9721,
+   "claim_effect_pp": -17.18,
+   "bh_pass": false,
+   "by_pass": false,
+   "shrunk_pp": -4.15
+  }
+ ],
+ "excluded": {
+  "CR2": "n=27<30",
+  "F13": "n=7<30",
+  "F15": "n=14<30",
+  "F16": "n=2<30",
+  "F18": "n=6<30",
+  "F1c": "无读数",
+  "F2": "n=11<30",
+  "F4": "无读数",
+  "F8": "无读数",
+  "G1": "n=4<30",
+  "K1": "一致性指标",
+  "K2": "一致性指标",
+  "N0": "噪声地板",
+  "R0": "运维指标",
+  "R1": "运维指标"
+ },
+ "denominators": {
+  "prescreen_scripts": 18,
+  "attempts_log_lines": 1732
+ }
+}
