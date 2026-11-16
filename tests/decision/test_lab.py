@@ -170,3 +170,5 @@ def test_display_lane_label_shows_the_live_monitoring_reading():
     assert evidence_label(None, None, None, against, f, lane="display").endswith("·监测反向")
     assert evidence_label(None, None, None, None, f, lane="display") == "监测 0/120"
     assert evidence_label(None, None, None, g, f) == "未证 82/120"           # 决策道照旧
+    stopped = _v("falsified", sequential={"look": 1, "looks": 3, "early": "futility"})
+    assert evidence_label(None, stopped, None, None, f) == "已证伪（提前止损）"

@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from nutmeg.ontology.actions.models import ActionCommand, ActionOutcome, ActorRole, ObjectRef
 from nutmeg.ontology.actions.service import ActionService
@@ -404,6 +404,14 @@ class RsiActions:
 
     # ── verdict（只许系统；只读 prospective；只读 CI 边界）────────
     def record_verdict(self, request: RecordVerdictRequest) -> ActionOutcome:
+        """协议 v2 + 序贯三看（2026-11-16，Jun 授权推进 P-f01e77cd ②③）。
+
+        看点＝n_min 的 1/3、2/3、全量（登记原件 falsifier.looks=1 退回 v2 单次结账）。
+        第 k 看只认「首次 n_cum 达到第 k 个看点的那份 grade」——什么时候调都是同一份，没有可选停止。
+        中间看：按主张方向的 z（估计−阈值，除以 CI 宽度/3.92）≥ 3.471 / 2.454 → 提前成立；
+        z ≤ −1 → 提前止损（判 falsified）；否则继续。
+        那份 grade 已到 n_min 的直接按终看判（v2 原规则）。
+        没写 date_to 的登记，到期＝登记日 + 182 天。"""
         command = ActionCommand.for_request(
             "rsi_record_verdict", request,
             {"exp_id": request.exp_id})
@@ -426,23 +434,42 @@ class RsiActions:
                         f"已结账（{VERDICT_PROTOCOL}）：{request.exp_id} → {last.verdict} "
                         f"@ {last.decided_at[:10]}；判决只判一次")
                 look_n = second
+            looks = 1 if settled else int((exp.falsifier or {}).get("looks") or SEQ_LOOKS)
+            early = _interim_look(uow, request.exp_id, f, looks) if looks > 1 else None
             primary = uow.rsi.settlement_grade(request.exp_id, mode="prospective",
                                                stratum=f.stratum, n_min=look_n)
             expired = False
-            if primary is None:
+            implied_to = None
+            if early is not None:
+                primary = early["grade"]
+            elif primary is None:
                 latest = uow.rsi.latest_grade(request.exp_id, mode="prospective",
                                               stratum=f.stratum)
                 if latest is None:
                     raise ValueError("没有 prospective 档的 grade——重放结果进不了判决")
                 date_to = (exp.window or {}).get("date_to")
-                if not date_to or _iso(request.requested_at)[:10] <= str(date_to):
+                if not date_to:
+                    implied_to = (date.fromisoformat(str(exp.registered_at)[:10])
+                                  + timedelta(days=EXPIRY_DAYS)).isoformat()
+                    date_to = implied_to
+                if _iso(request.requested_at)[:10] <= str(date_to):
                     raise ValueError(
                         f"未到期：n_cum={latest.n_cum}，距 n_min 还差 {look_n - latest.n_cum}")
                 # 窗口截止仍未够数＝到期（2026-10-19）：按登记的 on_expired 出口处理，判一次
                 primary, expired = latest, True
-            verdict = (Verdict.INCONCLUSIVE if expired else
-                       f.evaluate(n_cum=primary.n_cum, ci_low=primary.ci_low_pp,
-                                  ci_high=primary.ci_high_pp))
+            if early is not None:
+                verdict = early["verdict"]
+            else:
+                verdict = (Verdict.INCONCLUSIVE if expired else
+                           f.evaluate(n_cum=primary.n_cum, ci_low=primary.ci_low_pp,
+                                      ci_high=primary.ci_high_pp))
+                final_z = (exp.falsifier or {}).get("final_z")
+                z = _claim_z(f, primary)
+                if verdict is Verdict.SURVIVED and final_z is not None and (
+                        z is None or z < float(final_z)):
+                    verdict = Verdict.INCONCLUSIVE     # 决策道第二证据：成立但不够终看门槛
+            sequential = ({k: v for k, v in early.items() if k not in ("grade", "verdict")}
+                          if early is not None else {"look": looks, "looks": looks})
             # 分层优先：population=both 时两层符号相反且 CI 不重叠 → 合并层 inconclusive
             if exp.population == Population.BOTH.value and verdict is Verdict.SURVIVED:
                 z = uow.rsi.latest_grade(request.exp_id, mode="prospective", stratum="zucai",
@@ -461,7 +488,10 @@ class RsiActions:
                 criterion_snapshot={**exp.falsifier, "protocol": VERDICT_PROTOCOL,
                                     "look_n": look_n, "settlement_n": primary.n_cum,
                                     "settlement_graded_at": primary.graded_at,
-                                    **({"expired": True} if expired else {})},
+                                    "sequential": sequential,
+                                    **({"expired": True} if expired else {}),
+                                    **({"implied_date_to": implied_to} if expired and implied_to
+                                       else {})},
                 decided_at=_iso(request.requested_at)))
             return (ObjectRef("rsi_verdict", vid),)
 
@@ -508,3 +538,41 @@ class RsiActions:
             return (ObjectRef("rsi_deployment", did),)
 
         return self._svc.execute(command, handler)
+
+
+SEQ_LOOKS = 3
+# O'Brien–Fleming K=3 的中间两看门槛（双侧 α≈0.05）；终看沿用 v2 的 CI 规则
+SEQ_BOUNDARIES = (3.471, 2.454)
+FUTILITY_Z = -1.0
+EXPIRY_DAYS = 182
+
+
+def _claim_z(f: Falsifier, grade) -> float | None:
+    """按主张方向的 z：lt_means_falsified＝主张估计不低于阈值，gt 反之；标准误取 CI 宽度 / 3.92。"""
+    width = grade.ci_high_pp - grade.ci_low_pp
+    if width <= 0:
+        return None
+    sign = 1.0 if f.direction == "lt_means_falsified" else -1.0
+    return sign * (grade.metric_value_pp - f.threshold_pp) / (width / 3.92)
+
+
+def _interim_look(uow, exp_id: str, f: Falsifier, looks: int) -> dict | None:
+    """中间看点有没有提前结账：返回 {grade, verdict, look, looks, z, boundary, early} 或 None。"""
+    points = [max(1, round(f.n_min * k / looks)) for k in range(1, looks)]
+    for k, n_k in enumerate(points):
+        grade = uow.rsi.settlement_grade(exp_id, mode="prospective", stratum=f.stratum,
+                                         n_min=n_k)
+        if grade is None or grade.n_cum >= f.n_min:
+            return None                     # 还没到这一看，或者第一份 grade 就已到终看
+        if k + 1 < len(points) and grade.n_cum >= points[k + 1]:
+            continue                        # 这份 grade 属于更后的看点
+        z = _claim_z(f, grade)
+        if z is None:
+            continue
+        boundary = SEQ_BOUNDARIES[min(k, len(SEQ_BOUNDARIES) - 1)]
+        if z >= boundary or z <= FUTILITY_Z:
+            return {"grade": grade, "look": k + 1, "looks": looks, "z": round(z, 3),
+                    "boundary": boundary, "early": "efficacy" if z >= boundary else "futility",
+                    "verdict": Verdict.SURVIVED if z >= boundary else Verdict.FALSIFIED}
+    return None
+

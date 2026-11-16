@@ -501,3 +501,113 @@ def test_refulfilling_with_new_content_supersedes_and_counts_only_the_tip(tmp_pa
         assert uow.rsi.count_observations("F2") == 1
         assert uow.rsi.prospective_n_rows("F2", stratum="zucai") == 10
         assert uow.rsi.duty_instance("F2:f2-observation", "2026-09-19").artifact_hash == hash_b
+
+
+# ── 序贯三看与默认到期（2026-11-16 Jun 授权推进 P-f01e77cd ②③）─────────
+
+
+def _seq_rig(tmp_path, *, looks=None, window=None):
+    actions, engine = _rig(tmp_path)
+    falsifier = {"metric": "m", "stratum": "pooled", "n_min": 60, "bound": "ci_lower",
+                 "threshold_pp": 0.0, "direction": "lt_means_falsified",
+                 **({"looks": looks} if looks else {})}
+    doc = {**F2_DOC, "exp_id": "S1", "window": window or {"date_from": "2026-10-01"},
+           "falsifier": falsifier, "registered_at": "2026-10-01"}
+    actions.register_experiment(RegisterExperimentRequest(
+        doc=doc, idempotency_key="reg:S1", requested_at=T0, **HUMAN))
+    return actions, engine
+
+
+def _verdict(actions, engine, key, at):
+    actions.record_verdict(RecordVerdictRequest(exp_id="S1", idempotency_key=key,
+                                                requested_at=at, **SYSTEM))
+    with OntologyUnitOfWork(engine) as uow:
+        v = uow.rsi.latest_verdict("S1")
+        return v, uow.rsi.grade(v.grade_id)
+
+
+DAY = lambda d: datetime(2026, 10, d, 2, 45, tzinfo=UTC)  # noqa: E731
+
+
+def test_first_look_stops_early_for_a_large_effect(tmp_path):
+    actions, engine = _seq_rig(tmp_path)
+    actions.grade_experiment(_grade_at("S1", "a", n=21, lo=10.0, hi=30.0, at=DAY(5),
+                                       stratum="pooled"))          # z≈3.9 ≥ 3.47
+    v, g = _verdict(actions, engine, "v:a", DAY(6))
+    assert v.verdict == "survived" and g.n_cum == 21
+    seq = v.criterion_snapshot["sequential"]
+    assert (seq["look"], seq["looks"], seq["early"]) == (1, 3, "efficacy")
+    assert seq["boundary"] == 3.471 and seq["z"] >= 3.471
+
+
+def test_interim_look_stops_for_futility_when_the_estimate_points_the_wrong_way(tmp_path):
+    actions, engine = _seq_rig(tmp_path)
+    actions.grade_experiment(_grade_at("S1", "a", n=22, lo=-16.0, hi=0.0, at=DAY(5),
+                                       stratum="pooled"))          # z≈−1.96 ≤ −1
+    v, _ = _verdict(actions, engine, "v:a", DAY(6))
+    assert v.verdict == "falsified" and v.criterion_snapshot["sequential"]["early"] == "futility"
+
+
+def test_second_look_uses_the_first_grade_that_reached_two_thirds(tmp_path):
+    actions, engine = _seq_rig(tmp_path)
+    actions.grade_experiment(_grade_at("S1", "a", n=25, lo=-4.0, hi=10.0, at=DAY(5),
+                                       stratum="pooled"))          # 第一看 z≈1.1：继续
+    with pytest.raises(ValueError, match="未到期"):
+        _verdict(actions, engine, "v:a", DAY(6))
+    actions.grade_experiment(_grade_at("S1", "b", n=41, lo=3.0, hi=13.0, at=DAY(8),
+                                       stratum="pooled"))          # 第二看 z≈3.1 ≥ 2.45
+    actions.grade_experiment(_grade_at("S1", "c", n=50, lo=-1.0, hi=9.0, at=DAY(9),
+                                       stratum="pooled"))          # 之后的读数不算
+    v, g = _verdict(actions, engine, "v:b", DAY(10))
+    assert v.verdict == "survived" and g.n_cum == 41
+    assert v.criterion_snapshot["sequential"]["look"] == 2
+
+
+def test_looks_one_keeps_the_v2_single_shot(tmp_path):
+    actions, engine = _seq_rig(tmp_path, looks=1)
+    actions.grade_experiment(_grade_at("S1", "a", n=21, lo=10.0, hi=30.0, at=DAY(5),
+                                       stratum="pooled"))
+    with pytest.raises(ValueError, match="未到期"):
+        _verdict(actions, engine, "v:a", DAY(6))
+    actions.grade_experiment(_grade_at("S1", "b", n=60, lo=1.0, hi=9.0, at=DAY(9),
+                                       stratum="pooled"))
+    v, _ = _verdict(actions, engine, "v:b", DAY(10))
+    assert v.verdict == "survived" and v.criterion_snapshot["sequential"]["look"] == 1
+    assert v.criterion_snapshot["sequential"]["looks"] == 1
+
+
+def test_a_grade_already_past_n_min_is_judged_as_the_final_look(tmp_path):
+    actions, engine = _seq_rig(tmp_path)
+    actions.grade_experiment(_grade_at("S1", "a", n=70, lo=-1.0, hi=9.0, at=DAY(5),
+                                       stratum="pooled"))
+    v, _ = _verdict(actions, engine, "v:a", DAY(6))
+    assert v.verdict == "falsified"                                  # 终看照 v2：下界 <0
+    assert v.criterion_snapshot["sequential"] == {"look": 3, "looks": 3}
+
+
+def test_registration_without_date_to_expires_six_months_after_registering(tmp_path):
+    actions, engine = _seq_rig(tmp_path)
+    actions.grade_experiment(_grade_at("S1", "a", n=12, lo=-5.0, hi=8.0, at=DAY(5),
+                                       stratum="pooled"))
+    with pytest.raises(ValueError, match="未到期"):
+        _verdict(actions, engine, "v:a", datetime(2027, 3, 31, 4, tzinfo=UTC))
+    v, _ = _verdict(actions, engine, "v:b", datetime(2027, 4, 2, 4, tzinfo=UTC))
+    assert v.verdict == "inconclusive" and v.criterion_snapshot["expired"] is True
+    assert v.criterion_snapshot["implied_date_to"] == "2027-04-01"
+
+
+def test_final_z_turns_a_marginal_survival_into_inconclusive(tmp_path):
+    actions, engine = _rig(tmp_path)
+    falsifier = {"metric": "m", "stratum": "pooled", "n_min": 60, "bound": "ci_lower",
+                 "threshold_pp": 0.0, "direction": "lt_means_falsified", "final_z": 2.454}
+    doc = {**F2_DOC, "exp_id": "S2", "window": {"date_from": "2026-10-01"},
+           "falsifier": falsifier, "registered_at": "2026-11-17"}
+    actions.register_experiment(RegisterExperimentRequest(
+        doc=doc, idempotency_key="reg:S2", requested_at=T0, **HUMAN))
+    actions.grade_experiment(_grade_at("S2", "a", n=60, lo=0.5, hi=10.5, at=DAY(9),
+                                       stratum="pooled"))           # 下界 >0 但 z≈2.15 < 2.454
+    actions.record_verdict(RecordVerdictRequest(exp_id="S2", idempotency_key="v:a",
+                                                requested_at=DAY(10), **SYSTEM))
+    with OntologyUnitOfWork(engine) as uow:
+        assert uow.rsi.latest_verdict("S2").verdict == "inconclusive"
+

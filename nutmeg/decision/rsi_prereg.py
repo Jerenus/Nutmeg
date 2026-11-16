@@ -156,6 +156,31 @@ def registry_role(registry_dir: Path, exp_id: str) -> str | None:
         return None
 
 
+DECISION_FINAL_Z = 2.454    # 决策道·判断类的终看门槛（第二证据；O'Brien–Fleming 第二看同值）
+
+
+def apply_lane_rules(doc: dict) -> dict:
+    """决策道的第二证据（2026-11-16，修正案 P-f01e77cd ①，只对新登记）：
+    - 要研究才能算的判断类因子：falsifier 写入 `final_z`，终看 z 不到它只能判 inconclusive；
+    - 只用价格就能算的判断类因子：外部证据必须来自预筛试验账（`--from-trial`，带 `trial`）。
+    展示道、结构类、规矩之前登记的、口径续登记都不动。"""
+    if (lane(doc) != "decision" or doc.get("layer") != Layer.JUDGMENT.value
+            or doc.get("epoch_of") or str(doc.get("registered_at") or "") < LANE_RULES_FROM):
+        return doc
+    if doc.get("min_tier") == "price_only":
+        if not (doc.get("external_prescreen") or {}).get("trial"):
+            raise ValueError(f"{doc.get('exp_id')} 是能回溯的决策类因子：外部证据要从预筛试验账取"
+                             "（rsi register --from-trial <试验>）")
+        return doc
+    out = json.loads(json.dumps(doc, ensure_ascii=False))
+    out["falsifier"] = {**out["falsifier"], "final_z": out["falsifier"].get("final_z",
+                                                                          DECISION_FINAL_Z)}
+    return out
+
+
+LANE_RULES_FROM = "2026-11-17"
+
+
 def registry_lane(registry_dir: Path, exp_id: str) -> str | None:
     """登记原件的出口分道（`lane`）；原件读不出 → None。"""
     path = Path(registry_dir) / f"{exp_id}.json"

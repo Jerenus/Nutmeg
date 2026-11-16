@@ -426,6 +426,7 @@ def register(
     --prescreen（两段式 2026-10-26）：读回溯预筛结果——不过地板拒登记；过地板但 |效应| <10pp
     → role=display_only 只做展示列；否则 n_min=60（--n-min 可抬高）。改写后的原件回写文件。"""
     from nutmeg.decision.rsi_prereg import (
+        apply_lane_rules,
         apply_prescreen,
         load_registry_doc,
         mde_line,
@@ -457,6 +458,7 @@ def register(
                 _write_registry_doc(doc_path, doc)
         if fork_from is None:      # 分人群的 fork 不是新主张
             require_external_first(doc)
+            doc = apply_lane_rules(doc)
         if prescreen is not None:
             doc = apply_prescreen(doc, json.loads(prescreen.read_text(encoding="utf-8")),
                                   n_min=n_min)

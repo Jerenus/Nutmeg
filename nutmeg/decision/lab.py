@@ -45,6 +45,9 @@ def evidence_label(e, v, d, g, f, *, lane: str = "decision") -> str:
         verdict = ("测不出（到期）" if v.criterion_snapshot.get("expired")
                    else {"survived": "实证", "falsified": "已证伪",
                          "inconclusive": "测不出"}.get(v.verdict, v.verdict))
+        early = (v.criterion_snapshot.get("sequential") or {}).get("early")
+        if early:   # 序贯三看在中间看点结账（2026-11-16）
+            verdict += "（提前成立）" if early == "efficacy" else "（提前止损）"
     if lane == "display":
         return f"{verdict}·{_monitor_text(g, f)}" if verdict else _monitor_text(g, f)
     return verdict or f"未证 {g.n_cum if g else 0}/{f.n_min}"

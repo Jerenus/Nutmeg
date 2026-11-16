@@ -281,3 +281,20 @@ def test_registry_lane_reads_the_original_document(tmp_path):
     assert registry_lane(tmp_path, "F31") == "display"
     assert registry_lane(tmp_path, "F99") is None
 
+
+def test_decision_lane_rules_for_new_judgment_registrations():
+    from nutmeg.decision.rsi_prereg import DECISION_FINAL_Z, apply_lane_rules
+
+    base = {**deepcopy(GOOD), "exp_id": "F41", "layer": "judgment", "registered_at": "2026-11-17",
+            "exits": {"on_survived": "rule:x", "on_falsified": "none", "on_expired": "none"}}
+    research = apply_lane_rules({**base, "min_tier": "deep_research"})
+    assert research["falsifier"]["final_z"] == DECISION_FINAL_Z
+    with pytest.raises(ValueError, match="from-trial"):
+        apply_lane_rules({**base, "min_tier": "price_only", "external_prescreen": {"n": 9000}})
+    ok = {**base, "min_tier": "price_only", "external_prescreen": {"trial": "abc"}}
+    assert apply_lane_rules(ok) == ok
+    shown = {**base, "min_tier": "deep_research", "exits": {"on_survived": "packet_column:y"}}
+    assert apply_lane_rules(shown) == shown                          # 展示道不动
+    old = {**base, "min_tier": "deep_research", "registered_at": "2026-11-16"}
+    assert apply_lane_rules(old) == old                              # 规矩之前的不动
+
