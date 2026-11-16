@@ -25,6 +25,8 @@ from pathlib import Path
 
 from nutmeg.decision.betslip import RENJIU_PICK, BetSlip, SlipLeg
 from nutmeg.decision.faces import FACES
+from nutmeg.decision.pool_ev import TAX as PRIZE_TAX
+from nutmeg.decision.pool_ev import TAX_FLOOR_YUAN as PRIZE_TAX_FLOOR_YUAN
 from nutmeg.decision.reconcile import normalize_selection
 
 VETO_RATIO = 0.5
@@ -195,10 +197,14 @@ def win_prize(slip: BetSlip, *, model: dict[str, dict],
     need = math.log(slip.stake_yuan / slip.multiplier)       # 每注奖金要过这条线才回本
     p_short = sum(w * 0.5 * (1 + math.erf((need - a - b * k) / (sd * math.sqrt(2))))
                   for k, w in dist.items()) / mass
+    per_note = math.exp(a + b * s_median)
     return {"median": round(median), "low": round(math.exp(centre - spread) * slip.multiplier),
             "high": round(math.exp(centre + spread) * slip.multiplier),
             "stake": slip.stake_yuan, "p_short": round(p_short, 3),
-            "pays_back": p_short < 0.5}
+            "pays_back": p_short < 0.5,
+            # 单注奖金超 1 万元扣 20% 偶然所得税（2026-11-16，只展示；回本线不受影响）
+            "median_after_tax": (round(median * (1 - PRIZE_TAX))
+                                 if per_note > PRIZE_TAX_FLOOR_YUAN else None)}
 
 
 def expected_return_ratio(slip: BetSlip, *, prize_model: dict[str, dict],
@@ -326,8 +332,11 @@ def review(slip: BetSlip, diagnosis: dict, *, prize_model: dict[str, dict],
     verdicts.extend(structure_notes(slip))
     won = win_prize(slip, model=prize_model, market=market)
     if won:
-        text = (f"中了估派 ¥{won['median']:,}（±1sd ¥{won['low']:,}–{won['high']:,}，奖金模型），"
-                f"票价 ¥{won['stake']:,}，中了也不回本的概率 {won['p_short'] * 100:.0f}%")
+        taxed = (f"，单注超 1 万元、税后约 ¥{won['median_after_tax']:,}"
+                 if won["median_after_tax"] else "")
+        text = (f"中了估派 ¥{won['median']:,}（±1sd ¥{won['low']:,}–{won['high']:,}，"
+                f"奖金模型{taxed}），票价 ¥{won['stake']:,}，"
+                f"中了也不回本的概率 {won['p_short'] * 100:.0f}%")
         verdicts.append({"code": "V6", "level": "info" if won["pays_back"] else "warn",
                          "text": text if won["pays_back"]
                          else text + "：多半中了也不回本（只提醒，不否决）"})

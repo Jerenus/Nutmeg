@@ -81,6 +81,24 @@ def judgment_brief(
 _CAP = _cli.typer.Option(800, "--cap", help="初稿注金帽（元）；刹车档自动取一半")
 
 
+@judgment_app.command("tier-edges")
+def tier_edges(issue: str = _cli.typer.Option(..., "--issue"),
+               data_dir: Path = _DATA_DIR) -> None:
+    """边线场：系统 P 离档位线 ≤2pp，或换成偏差修正去水会换档的场。只展示，分析包 §0 抄。"""
+    import json
+
+    from nutmeg.decision.tier_edge import edge_lines
+
+    path = Path(data_dir) / "zucai" / f"{issue}-legs-base.json"
+    if not path.exists():
+        _cli.typer.echo(f"{issue}：没有 legs-base，先跑 research refresh")
+        raise _cli.typer.Exit(1)
+    lines = edge_lines(json.loads(path.read_text(encoding="utf-8")).get("legs") or {})
+    _cli.typer.echo(f"边线场 {issue}：{len(lines)} 场（比例去水有 2–4pp 误差带，只展示）")
+    for line in lines:
+        _cli.typer.echo("  " + line)
+
+
 @judgment_app.command("packet-check")
 def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
                  data_dir: Path = _DATA_DIR) -> None:

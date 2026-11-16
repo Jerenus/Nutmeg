@@ -174,6 +174,12 @@ def test_win_prize_estimates_what_a_winning_renjiu_ticket_pays() -> None:
     v6 = [v for v in lines["verdicts"] if v["code"] == "V6"]
     assert v6 and v6[0]["level"] == "warn" and "中了也不回本" in v6[0]["text"]
     assert lines["vetoed"] == any(v["level"] == "veto" for v in lines["verdicts"])
+    # 单注奖金过 1 万元才有税后数（2026-11-16，只展示）：热板中位数远低于 1 万 → 不出
+    assert out["median_after_tax"] is None and "税后" not in v6[0]["text"]
+    cold = {"home": 0.36, "draw": 0.32, "away": 0.32}
+    cold_market = {str(i): cold for i in range(1, 15)}
+    rich = win_prize(_zucai_slip(cold, "3"), model=model, market=cold_market)
+    assert rich["median"] > 10_000 and rich["median_after_tax"] == round(rich["median"] * 0.8)
     # 缺市场分布、没有模型系数、不是任九 → 不给估计（不猜）
     assert win_prize(_zucai_slip(hot, "3"), model=model, market={}) is None
     assert win_prize(_zucai_slip(hot, "3"), model={"renjiu": {"median": 3774.0}},
