@@ -160,3 +160,16 @@ def test_crowd_polymarket_snapshots_an_issue_and_backfill_marks_the_source(tmp_p
     assert back.exit_code == 0, back.output
     doc = json.loads((tmp_path / "zucai" / "26136-polymarket.json").read_text("utf-8"))
     assert doc["snapshots"][-1]["source"] == "closed_backfill"
+
+
+def test_crowd_pool_prints_rollover_line(tmp_path):
+    zdir = tmp_path / "data" / "zucai"
+    zdir.mkdir(parents=True)
+    row = {"sale_amount_sfc": 20_000_000.0, "pool_after": 9_000_000.0,
+           "sfc_first": {"stake_count": 0, "stake_amount": 0.0},
+           "sfc_second": {"stake_count": 300, "stake_amount": 4000.0}}
+    (zdir / "official-prizes.json").write_text(json.dumps({"issues": {"26003": row}}),
+                                               encoding="utf-8")
+    r = CliRunner().invoke(app, ["crowd", "pool", "--issue", "26004",
+                                 "--data-dir", str(tmp_path / "data")])
+    assert r.exit_code == 0 and "滚入 ¥9,000,000" in r.output and "税前 109%" in r.output, r.output

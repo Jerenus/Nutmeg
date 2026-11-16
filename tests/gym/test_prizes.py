@@ -46,3 +46,12 @@ def test_cache_merges_incrementally_and_newer_fetch_wins(tmp_path: Path) -> None
 
 def test_load_prizes_without_cache_is_empty(tmp_path: Path) -> None:
     assert load_prizes(tmp_path) == {}
+
+
+def test_cache_keeps_pool_balance_after_draw(tmp_path: Path) -> None:
+    zdir = tmp_path / "zucai"
+    with_pool = {**ITEM, "poolBalanceAfterdraw": "8,450,159.87"}
+    build_prize_cache(zdir, fetcher=lambda url: {"value": {"list": [with_pool]}}, page_size=1)
+    assert load_prizes(zdir)["26127"]["pool_after"] == 8450159.87
+    build_prize_cache(zdir, fetcher=lambda url: {"value": {"list": [ITEM]}}, page_size=1)
+    assert load_prizes(zdir)["26127"]["pool_after"] is None    # 官方条目不带 → 不猜

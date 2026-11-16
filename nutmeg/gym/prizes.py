@@ -41,6 +41,7 @@ def parse_item(item: dict) -> tuple[str, dict] | None:
         "sfc_second": _prize(levels, "二等奖"),
         "sale_amount_sfc": _num(item.get("totalSaleAmount")),
         "sale_amount_rj": _num(item.get("totalSaleAmountRj")),
+        "pool_after": _num(item.get("poolBalanceAfterdraw")),   # 开奖后奖池余额＝下一期胜负彩的滚入
     }
 
 

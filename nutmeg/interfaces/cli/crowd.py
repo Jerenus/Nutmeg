@@ -1,4 +1,4 @@
-"""足彩人群偏离笔记本：`nutmeg crowd fetch/backfill/scan/map/settle/nominate/sign`。
+"""足彩人群偏离笔记本：`nutmeg crowd fetch/backfill/scan/map/pool/settle/nominate/sign`。
 
 设计见 docs/superpowers/specs/2026-10-07-zucai-crowd-notebook-design.md。全部只追加、幂等；
 判决不在这里——CR 假说的结账/判决/上线走 `nutmeg rsi grade|verdict|deploy`。
@@ -216,6 +216,15 @@ def map_cmd(issue: str = _ISSUE, registry_dir: Path = _REGISTRY,
             data_dir: Path = _DATA_DIR) -> None:
     """人群地图 markdown（初稿同款）。"""
     typer.echo(crowd_map_text(data_dir, issue, registry_dir))
+
+
+@crowd_app.command("pool")
+def pool(issue: str = _ISSUE, data_dir: Path = _DATA_DIR) -> None:
+    """胜负彩滚存期望行：滚入÷销量与奖池层面返还（税前 / 税后）。只展示，分析包 §0 抄这一行。"""
+    from nutmeg.decision.pool_ev import pool_line
+    from nutmeg.gym.prizes import load_prizes
+
+    typer.echo(pool_line(load_prizes(_zdir(data_dir)), issue))
 
 
 @crowd_app.command("settle")

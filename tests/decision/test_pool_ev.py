@@ -1,0 +1,45 @@
+"""胜负彩滚存期望行：奖池层面返还＝0.64＋滚入÷销量（税前）。"""
+import pytest
+
+from nutmeg.decision.pool_ev import carried_in, pool_line, pool_return, sales_forecast
+
+
+def _row(sale, pool_after, first=(10, 500000.0), second=(300, 4000.0)):
+    return {"sale_amount_sfc": sale, "pool_after": pool_after,
+            "sfc_first": {"stake_count": first[0], "stake_amount": first[1]},
+            "sfc_second": {"stake_count": second[0], "stake_amount": second[1]}}
+
+
+PRIZES = {
+    "26001": _row(20_000_000.0, 0.0),
+    "26002": _row(18_000_000.0, 0.0),
+    "26003": _row(22_000_000.0, 9_000_000.0, first=(0, 0.0)),   # 无人中一等 → 滚存 900 万
+}
+
+
+def test_carried_in_is_previous_issue_pool_balance():
+    assert carried_in(PRIZES, "26004") == 9_000_000.0
+    assert carried_in(PRIZES, "26003") == 0.0
+    assert carried_in(PRIZES, "26001") is None                 # 上一期不在缓存 → 不猜
+
+
+def test_sales_forecast_is_median_of_recent_issues():
+    assert sales_forecast(PRIZES, "26004") == 20_000_000.0
+    assert sales_forecast(PRIZES, "26003") == 19_000_000.0     # 只用更早的期
+
+
+def test_pool_return_pre_and_post_tax():
+    pre, post = pool_return(0.0, 20_000_000.0, taxed_first=1.0, taxed_second=0.0)
+    assert pre == pytest.approx(0.64)
+    assert post == pytest.approx(0.448 * 0.8 + 0.192)
+    pre, post = pool_return(9_000_000.0, 20_000_000.0, taxed_first=1.0, taxed_second=0.5)
+    assert pre == pytest.approx(0.64 + 0.45)
+    assert post == pytest.approx((0.448 + 0.45) * 0.8 + 0.192 * 0.9)
+
+
+def test_pool_line_reports_rollover_and_break_even():
+    line = pool_line(PRIZES, "26004")
+    assert "滚入 ¥9,000,000" in line and "÷销量 0.45" in line
+    assert "税前 109%" in line and "过税前保本线" in line
+    assert "无滚入" in pool_line(PRIZES, "26003")
+    assert "上一期奖池余额未知" in pool_line(PRIZES, "26001")
