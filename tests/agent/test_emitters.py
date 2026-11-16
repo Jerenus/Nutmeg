@@ -45,3 +45,23 @@ def test_slips_proposals_prizes_results_notify(tmp_path):
         ("slip.registered", "jczq:2026-11-17"), ("slip.previewed", "zucai:26166"),
         ("proposal.create", "inbox"), ("zucai.prizes.official", "zucai:26165"),
         ("zucai.results.official", "zucai:26165"), ("notify.sent", "notify")]
+
+
+def test_a_broken_host_object_never_escapes_the_seam(tmp_path, capsys):
+    emitters.slip_registered(tmp_path, object())                 # 没有任何票据属性
+    emitters.ops_segment(tmp_path, None)
+    assert "事件账没记上" in capsys.readouterr().err
+
+
+def test_storage_failure_is_swallowed(tmp_path, capsys):
+    blocker = tmp_path / "root"
+    blocker.write_text("不是目录", encoding="utf-8")             # agent/events.db 建不出来
+    emitters.prep_done(blocker, "26166", "morning")
+    assert "事件账没记上" in capsys.readouterr().err
+
+
+def test_overlap_research_also_lands_on_the_issue_thread(tmp_path):
+    out = tmp_path / "jczq" / "daily" / "2026-11-17" / "research-周二009.json"
+    emitters.research_done(tmp_path, out, {"name": "x"}, day="2026-11-17", also=["zucai:26999"])
+    assert _topics(tmp_path) == [("research.done", "jczq:2026-11-17"),
+                                 ("research.done", "zucai:26999")]

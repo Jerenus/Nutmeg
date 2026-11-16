@@ -54,7 +54,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
                      "issue.js", "issue.css", "jczq.js", "jczq.css", "shell.css",
                      "ledger.js", "ledger.css", "lab.js", "lab.css", "corrections.js",
                      "corrections.css", "inbox.js", "inbox.css", "pwa.js", "ask.js",
-                     "ask.css")
+                     "ask.css", "agent.js", "agent.css")
     ]
     _mtimes = [asset.stat().st_mtime for asset in _assets if asset.exists()]
     templates.env.globals["asset_v"] = str(int(max(_mtimes))) if _mtimes else "0"
@@ -552,6 +552,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
             # 登记被拒要说清是哪一条纪律拒的——静默失败会让人以为票已入账。
             return {"ok": False, "error": str(error)}
 
+    from nutmeg.interfaces.decision_web_agent import register_agent_routes
     from nutmeg.interfaces.decision_web_asks import register_ask_routes
     from nutmeg.interfaces.decision_web_corrections import register_corrections_routes
     from nutmeg.interfaces.decision_web_inbox import register_inbox_routes
@@ -569,6 +570,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
     register_lab_routes(app, templates)
     register_corrections_routes(app, templates)
     register_inbox_routes(app, templates)
+    register_agent_routes(app, templates)
     register_ask_routes(app)
     register_intake_routes(app)
     return app

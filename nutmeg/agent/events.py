@@ -42,11 +42,18 @@ TOPICS: dict[str, str] = {
     "zucai.prizes.official": "足彩官方奖金入库（新的一期）",
     "notify.sent": "Telegram 推送发出",
     "notify.failed": "Telegram 推送失败",
+    "wallet.snapshot": "你报的 500 app 余额快照",
     "rsi.grade": "实验结账读数（内核桥）",
     "rsi.verdict": "实验判决（内核桥）",
     "rsi.deployment": "实验部署 / 退役（内核桥）",
     "read.committed": "判读写入内核（内核桥）",
+    "read.drafted": "判读草稿写入内核（内核桥；竞彩 09-30 起只走草稿）",
     "match.result": "赛果写入内核（内核桥）",
+    "agent.timer": "业务日历定时器到点（payload.kind＝factcheck_due / deadline_soon）",
+    "agent.job.started": "路由起了一个作业",
+    "agent.job.ok": "路由起的作业跑完（退出码 0）",
+    "agent.job.failed": "路由起的作业失败（含进程没起来：payload.exit 为空、带 error）",
+    "agent.job.lost": "路由重启后发现作业进程已不在（结局看 runs.jsonl）",
 }
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -147,6 +154,26 @@ def after(data_dir, sequence: int, *, limit: int = 500) -> list[Event]:
         return _events(conn.execute(
             f"SELECT {_COLUMNS} FROM events WHERE sequence > ? ORDER BY sequence LIMIT ?",
             (int(sequence), int(limit))))
+
+
+def latest(data_dir) -> int:
+    """当前最大序号；没有账 → 0（不建库）。"""
+    if not db_path(data_dir).exists():
+        return 0
+    with closing(connect(data_dir)) as conn:
+        row = conn.execute("SELECT MAX(sequence) FROM events").fetchone()
+    return int(row[0] or 0)
+
+
+def seen_keys(data_dir, keys) -> set[str]:
+    """这些去重键里已经记过的；没有账 → 空集（不建库）。只读，供 dry-run 判断「会不会响」。"""
+    wanted = sorted({str(k) for k in keys})
+    if not wanted or not db_path(data_dir).exists():
+        return set()
+    marks = ", ".join("?" * len(wanted))
+    with closing(connect(data_dir)) as conn:
+        return {row[0] for row in conn.execute(
+            f"SELECT dedupe_key FROM events WHERE dedupe_key IN ({marks})", wanted)}
 
 
 def thread_events(data_dir, thread: str, *, limit: int = 200) -> list[Event]:

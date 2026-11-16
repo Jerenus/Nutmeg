@@ -378,7 +378,34 @@ def fact_check(day: str | None = typer.Option(None, "--day"),
     """承重事实的独立检索核验（只记录）：每份研究取最重的三条事件陈述，不给原来源，
     另起一次检索逐条核对，写 `factcheck-<场次>.json`。今天核过、研究没换的跳过。
     默认只核可单选档（系统 P ≥57%）：r3 下研究事实只决定能不能单，其余场核了也不改决定。
-    足彩截止日备料后自动跑（`rsi_wiring.after_prep`）；竞彩要手动。"""
+    足彩截止日备料后自动跑（`rsi_wiring.after_prep`）；竞彩要手动；常驻路由按定时器与晚到研究起。
+    同一期（日）同时只许一份在核：后到的等前一份跑完，再按边车只核没核过的，不重复花钱。"""
+    if bool(day) == bool(issue):
+        typer.echo("--day 与 --issue 给且只给一个")
+        raise typer.Exit(2)
+    lock = _fact_check_lock(data_dir, day=day, issue=issue)
+    try:
+        _fact_check_locked(day=day, issue=issue, code=code, concurrency=concurrency,
+                           everything=everything, data_dir=data_dir)
+    finally:
+        lock.close()
+
+
+def _fact_check_lock(data_dir: Path, *, day: str | None, issue: str | None):
+    """期次（竞彩按日）排他锁，拿不到就等（2026-11-17：路由与备料链可能同时起核验，
+    两份都在边车落盘前判「要核」，同一份研究付两次检索费、边车后写的盖先写的）。"""
+    import fcntl
+
+    base = (Path(data_dir) / "zucai" if issue
+            else Path(data_dir) / "jczq" / "daily" / str(day))
+    base.mkdir(parents=True, exist_ok=True)
+    handle = open(base / f".fact-check-{issue or 'day'}.lock", "a")  # noqa: SIM115 — 持有到核完
+    fcntl.flock(handle, fcntl.LOCK_EX)
+    return handle
+
+
+def _fact_check_locked(*, day: str | None, issue: str | None, code: str | None,
+                       concurrency: int, everything: bool, data_dir: Path) -> None:
     from concurrent.futures import ThreadPoolExecutor
     from datetime import datetime
 
@@ -386,9 +413,6 @@ def fact_check(day: str | None = typer.Option(None, "--day"),
     from nutmeg.decision.fact_check import check_file, needs_check, single_candidates, summarize
     from nutmeg.decision.rubric_reader import research_files
 
-    if bool(day) == bool(issue):
-        typer.echo("--day 与 --issue 给且只给一个")
-        raise typer.Exit(2)
     now = datetime.now(BJ).isoformat(timespec="seconds")
     paths = research_files(data_dir, day=day, issue=issue)
     if not everything:

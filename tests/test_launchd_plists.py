@@ -42,3 +42,18 @@ def test_daily_surface_plists_call_expected_commands():
         program = " ".join(doc["ProgramArguments"])
         for fragment in fragments:
             assert fragment in program, (label, fragment)
+
+
+def test_agent_router_is_resident_throttled_and_never_a_dry_run():
+    """com.nutmeg.agent（2026-11-17）：常驻路由；装载要 Jun 当次同意（阶段门 A），这里只守定义。"""
+    from nutmeg.agent.jobs import UV
+
+    doc = plistlib.loads((PLISTS / "com.nutmeg.agent.plist").read_bytes())
+    assert doc["KeepAlive"] is True and doc["RunAtLoad"] is True and doc["ThrottleInterval"] == 60
+    assert "StartCalendarInterval" not in doc and "StartInterval" not in doc
+    program = " ".join(doc["ProgramArguments"])
+    assert (f"exec {UV} run nutmeg agent run --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data"
+            in program)                                   # exec：launchd 的 SIGTERM 直达路由
+    assert "--dry-run" not in program and "--once" not in program
+    for key in ("StandardOutPath", "StandardErrorPath"):
+        assert doc[key].startswith("/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/agent.")

@@ -242,3 +242,30 @@ def test_ops_run_wrapped_jobs_read_rounds_from_the_segment_ledger(tmp_path: Path
     assert [(s["planned"], s["status"], s["at"], s["summary"]) for s in job["slots"]] == [
         ("16:30", "ok", "16:30", "refresh 读 9 条"), ("20:00", "upcoming", None, ""),
         (None, "fail", "18:00", "refresh 崩了")]
+
+
+def test_the_resident_router_reads_its_heartbeat_as_evidence(tmp_path: Path):
+    plists, data = tmp_path / "plists", tmp_path / "data"
+    _plist(plists, "com.nutmeg.agent", {"KeepAlive": True, "RunAtLoad": True})
+    day, now = "2026-11-17", datetime(2026, 11, 17, 15, 0)
+
+    view = day_runs(data_dir=data, plists_dir=plists, day=day, now=now)
+    job = _job(view, "agent")
+    assert view["errors"] == [] and job["schedule"] == "常驻" and job["slots"] == []   # 没心跳
+
+    beat = {"at": f"{day}T14:59:30+08:00", "pid": 1, "cursor": 9, "running": ["k"], "errors": []}
+    _write(data / "agent" / "heartbeat.json", beat)
+    [slot] = _job(day_runs(data_dir=data, plists_dir=plists, day=day, now=now), "agent")["slots"]
+    assert (slot["status"], slot["at"], slot["evidence"]) == ("ok", "14:59",
+                                                              "agent/heartbeat.json")
+    assert "在跑 1 个作业" in slot["summary"]
+
+    _write(data / "agent" / "heartbeat.json", {**beat, "errors": ["bridge: OSError: x"]})
+    [slot] = _job(day_runs(data_dir=data, plists_dir=plists, day=day, now=now), "agent")["slots"]
+    assert slot["status"] == "warn" and "bridge" in slot["summary"]
+    logged = [{"at": f"{day}T13:10:00+08:00", "error": "bridge: OSError: y"}]
+    _write(data / "agent" / "heartbeat.json", {**beat, "errors": logged})
+    [slot] = _job(day_runs(data_dir=data, plists_dir=plists, day=day, now=now), "agent")["slots"]
+    assert slot["status"] == "warn" and "13:10 bridge: OSError: y" in slot["summary"]
+    other = day_runs(data_dir=data, plists_dir=plists, day="2026-11-16", now=now)
+    assert _job(other, "agent")["slots"] == []                   # 心跳只证明写它的那天

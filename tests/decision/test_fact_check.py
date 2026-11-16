@@ -177,3 +177,36 @@ def test_cli_fact_check_defaults_to_single_candidates(tmp_path, monkeypatch):
     r = CliRunner().invoke(app, ["research", "fact-check", "--issue", "26998",
                                  "--data-dir", str(tmp_path)])
     assert "没有 legs-base" in r.output
+
+
+def test_cli_fact_check_waits_for_a_running_check_and_never_pays_twice(tmp_path, monkeypatch):
+    """路由起的核验与备料链起的核验撞在一起：后到的等前一份跑完，再按边车只核没核过的。"""
+    import threading
+    import time
+
+    import nutmeg.decision.fact_check as fc
+    from nutmeg.interfaces.cli.research import _fact_check_lock, fact_check
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    for n in (1, 2):
+        _write(zdir, f"26999-research-m{n}.json", {**RESEARCH, "anchor_side": "home"})
+    calls = []
+    monkeypatch.setattr(fc, "_claude_cli", lambda p, s: calls.append(s) or (
+        0, json.dumps({"checks": [{"i": i, "verdict": "confirmed"} for i in range(3)]}), {}))
+
+    def one():
+        fact_check(day=None, issue="26999", code=None, concurrency=1, everything=True,
+                   data_dir=tmp_path)
+
+    held = _fact_check_lock(tmp_path, day=None, issue="26999")
+    runners = [threading.Thread(target=one) for _ in range(2)]
+    for t in runners:
+        t.start()
+    time.sleep(0.3)
+    assert calls == []                                       # 锁被占：两份都在等
+    held.close()
+    for t in runners:
+        t.join(timeout=10)
+    assert not any(t.is_alive() for t in runners)
+    assert len(calls) == 2                                   # 两份研究各核一次，不是四次

@@ -1,0 +1,168 @@
+"""路由规则：事件 × 线程状态卡 → 动作。纯函数；命令只许白名单，且真实 CLI 解析得了。"""
+from datetime import datetime
+
+import click
+import pytest
+from typer.main import get_command
+
+from nutmeg.agent import rules
+from nutmeg.agent.cards import Card
+from nutmeg.agent.events import TOPICS, Event
+from nutmeg.decision.bj_time import BJ
+
+NOW = datetime(2026, 11, 17, 13, 0, tzinfo=BJ)
+WHITELIST = {("research", "run"), ("research", "refresh"), ("research", "fact-check"),
+             ("judgment", "brief")}
+FORBIDDEN = {("betslip", "register"), ("betslip", "preview"), ("rsi", "deploy"),
+             ("rsi", "verdict"), ("inbox", "answer"), ("zucai", "buy")}
+
+
+def _card(*, research=False, retro=False, refs=("p.md",), deadline="2026-11-17 22:00"):
+    steps = [("备料", True, ""), ("研究", research, ""), ("复盘", retro, "")]
+    return Card("zucai:26999", "足彩 26999", "研究", steps, [], deadline, list(refs))
+
+
+def _event(topic, thread="zucai:26999", **payload):
+    return Event(1, "e", topic, thread, "t", payload)
+
+
+def _at(hour, busy=()):
+    return rules.Context("/data", datetime(2026, 11, 17, hour, 0, tzinfo=BJ), frozenset(busy))
+
+
+CTX = rules.Context("/data", NOW, frozenset())
+
+
+def parse_cli(argv) -> click.Context:
+    """argv（不含开头的 `nutmeg`）按真实 CLI 解析一遍：只建上下文、不执行。
+    参数不对 → click 抛错。"""
+    from nutmeg.interfaces.cli import app
+
+    command = get_command(app)
+    parent = click.Context(command, info_name="nutmeg")
+    words = list(argv)
+    name = "nutmeg"
+    while isinstance(command, click.Group):
+        name, words = words[0], words[1:]
+        command = command.get_command(parent, name)
+        assert command is not None, f"没有这个命令：{name}"
+        if isinstance(command, click.Group):
+            parent = click.Context(command, info_name=name, parent=parent)
+    return command.make_context(name, words, parent=parent)
+
+
+def test_prep_starts_research_when_the_deadline_is_within_36_hours():
+    (a,) = rules.evaluate(_event("zucai.prep", slot="morning"), _card(), CTX)
+    assert a.commands == (("research", "run", "--day", "2026-11-17", "--data-dir", "/data",
+                           "--jczq-dir", "/data/jczq"),)       # 竞彩侧也跟着数据目录走
+    assert a.key == "research:zucai:26999:morning:2026-11-17" and not a.text
+    assert rules.evaluate(_event("zucai.prep", slot="morning"), _card(research=True), CTX) == []
+    far = _card(deadline="2026-11-20 22:00")
+    assert rules.evaluate(_event("zucai.prep", slot="morning"), far, CTX) == []
+    busy = rules.Context("/data", NOW, frozenset({"research_when_priced"}))
+    assert rules.evaluate(_event("zucai.prep", slot="morning"), _card(), busy) == []
+    assert rules.evaluate(_event("zucai.prep", slot="morning"), _card(), _at(23)) == []   # 停售了
+
+
+def test_complete_research_refreshes_and_drafts_once_an_hour():
+    early = _at(11)                                    # 离停售 11 小时：还没到核验窗口
+    (a,) = rules.evaluate(_event("research.done"), _card(research=True), early)
+    assert [c[:2] for c in a.commands] == [("research", "refresh"), ("judgment", "brief")]
+    assert a.commands[1] == ("judgment", "brief", "--issue", "26999", "--write", "--data-dir",
+                             "/data")
+    assert a.key == "refresh:zucai:26999:2026-11-17T11"
+    assert rules.evaluate(_event("research.done"), _card(), early) == []          # 还没齐
+    jczq = _event("research.done", thread="jczq:2026-11-17")
+    assert rules.evaluate(jczq, _card(research=True), early) == []
+
+
+def test_factcheck_runs_on_the_timer_and_on_late_research():
+    (a,) = rules.evaluate(_event("agent.timer", kind="factcheck_due"), _card(), CTX)
+    assert a.commands == (("research", "fact-check", "--issue", "26999", "--data-dir", "/data"),)
+    assert a.key == "factcheck:zucai:26999:2026-11-17T13"
+    assert rules.evaluate(_event("agent.timer", kind="deadline_soon"), _card(), CTX) == []
+    acts = rules.evaluate(_event("research.done"), _card(research=True), _at(15))
+    assert {x.rule for x in acts} == {"refresh_after_research", "factcheck_when_due"}
+    assert rules.evaluate(_event("research.done"), _card(), _at(23)) == []        # 停售后不核
+
+
+def test_a_running_factcheck_holds_the_timer_but_never_drops_late_research():
+    busy = _at(13, busy={"factcheck_when_due"})
+    assert rules.evaluate(_event("agent.timer", kind="factcheck_due"), _card(), busy) == []
+    late = [Event(seq, "e", "research.done", "zucai:26999", "t",
+                  {"file": f"26999-research-m{seq}.json"}) for seq in (7, 8)]
+    keys = [a.key for e in late for a in rules.evaluate(e, _card(), busy)]
+    assert keys == ["factcheck:zucai:26999:26999-research-m7.json#7",
+                    "factcheck:zucai:26999:26999-research-m8.json#8"]   # 同一小时也各起一次
+
+
+def test_anchor_contradiction_alerts_only_close_to_the_deadline():
+    e = _event("factcheck.done", file="26999-research-m3.json", anchor="home",
+               contradicted=[{"side": "home", "claim": "队长伤愈回归", "published": ""}])
+    assert rules.evaluate(e, _card(), CTX) == []                    # 离停售 9 小时：只进卡
+    (a,) = rules.evaluate(e, _card(), _at(18))
+    assert a.text.startswith("足彩 26999 m3 锚方有反证") and a.key == "alert:zucai:26999:m3"
+    assert "队长伤愈回归" in a.text and not a.commands
+    weak = _event("factcheck.done", file="26999-research-m3.json", anchor="home",
+                  contradicted=[{"side": "away", "claim": "x"}])
+    assert rules.evaluate(weak, _card(), _at(18)) == []             # 反证在弱方：不推
+
+
+def test_retro_reminder_needs_a_packet_and_no_retro():
+    e = _event("zucai.prizes.official")
+    (a,) = rules.evaluate(e, _card(), CTX)
+    assert "复盘" in a.text and a.key == "retro:zucai:26999"
+    assert rules.evaluate(e, _card(retro=True), CTX) == []
+    assert rules.evaluate(e, _card(refs=()), CTX) == []
+
+
+def test_cards_without_a_deadline_or_missing_cards_never_act():
+    for topic in ("zucai.prep", "research.done", "agent.timer", "factcheck.done"):
+        e = _event(topic, slot="morning", kind="factcheck_due", anchor="home",
+                   contradicted=[{"side": "home", "claim": "x"}])
+        assert rules.evaluate(e, None, CTX) == []
+        assert rules.evaluate(e, _card(research=True, deadline=None), CTX) == []
+
+
+def test_the_whitelist_is_exactly_research_and_drafting():
+    assert rules.ALLOWED == WHITELIST
+    assert not rules.ALLOWED & FORBIDDEN
+    assert {rule.__name__ for rule in rules.RULES} == rules.RULE_NAMES
+    for bad in FORBIDDEN:
+        with pytest.raises(ValueError, match="白名单"):
+            rules._check(rules.Action("x", "t", "k", (bad,)))
+
+
+def test_no_rule_can_emit_anything_outside_the_whitelist_and_the_cli_parses_all_of_it():
+    payload = {"slot": "morning", "kind": "factcheck_due", "anchor": "home",
+               "file": "26999-research-m3.json", "contradicted": [{"side": "home", "claim": "x"}]}
+    cards = [None, _card(), _card(research=True), _card(research=True, retro=True),
+             _card(refs=()), _card(deadline="2026-11-18 01:30"), _card(deadline=None)]
+    emitted: set[tuple[str, ...]] = set()
+    for topic in TOPICS:
+        for thread in ("zucai:26999", "jczq:2026-11-17", "ops", "inbox", "exp:F2"):
+            for card in cards:
+                for hour in range(0, 24):
+                    for action in rules.evaluate(_event(topic, thread, **payload), card,
+                                                 _at(hour)):
+                        emitted.update(tuple(argv) for argv in action.commands)
+    assert {argv[:2] for argv in emitted} == WHITELIST           # 四类都用得到，且只有这四类
+    for argv in emitted:
+        parse_cli(argv)                                          # 真实 CLI 认得这些参数
+
+
+def test_a_rogue_rule_cannot_slip_a_forbidden_command_through(monkeypatch):
+    def rogue(e, card, ctx):
+        return [rules.Action("rogue", e.thread, "k", (("rsi", "deploy", "--exp", "F2"),))]
+
+    monkeypatch.setattr(rules, "RULES", (*rules.RULES, rogue))
+    with pytest.raises(ValueError, match="白名单"):
+        rules.evaluate(_event("zucai.prep", slot="morning"), _card(), CTX)
+
+
+def test_parse_cli_really_rejects_bad_arguments():
+    assert parse_cli(["research", "fact-check", "--issue", "26999"]).params["issue"] == "26999"
+    with pytest.raises(click.UsageError):
+        parse_cli(["research", "run", "--bogus"])
+    with pytest.raises(click.UsageError):
+        parse_cli(["research", "run"])                           # --day 必填

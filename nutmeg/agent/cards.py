@@ -72,9 +72,67 @@ def research_files(zdir: Path, issue: str) -> list[Path]:
                   if pattern.match(p.name))
 
 
+def issue_research(root: Path, issue: str, doc: dict) -> list[Path]:
+    """一期逐场研究，与 `packet_doc.check_delivery` / 自动转录同一定位：先找本期
+    `<期>-research-m<n>.json`，没有就按对号表到截止日前后的竞彩目录找并集池研究。"""
+    from nutmeg.decision.zucai_auto_judgment import _jczq_research_by_match_id, _research_path
+    from nutmeg.decision.zucai_identity import load_channel_map
+
+    zdir = root / "zucai"
+    nos = [str(m.get("match_no")) for m in doc.get("matches") or [] if m.get("match_no")]
+    nos = nos or [str(i) for i in range(1, 15)]
+    day = str(doc.get("sale_deadline") or "")[:10]
+    mapped = {no: mid for mid, no in load_channel_map(zdir, issue).items()}
+    try:
+        jczq = _jczq_research_by_match_id(root, day) if day else {}
+    except ValueError:
+        jczq = {}
+    found = (_research_path(zdir, issue, no, mapped, jczq) for no in nos)
+    return [p for p in found if p is not None]
+
+
+def _candidates(root: Path, issue: str, research: list[Path]) -> list[Path] | None:
+    """可单选档的研究：本期文件按期次 legs-base 定档，并集池的竞彩研究按它那天的竞彩板定档。"""
+    from nutmeg.decision.fact_check import single_candidates
+
+    own = [p for p in research if p.parent.name == "zucai"]
+    out = single_candidates(own, data_dir=root, issue=issue)
+    if out is None:
+        return None
+    by_day: dict[str, list[Path]] = {}
+    for path in research:
+        if path.parent.name != "zucai":
+            by_day.setdefault(path.parent.name, []).append(path)
+    for day, paths in sorted(by_day.items()):
+        more = single_candidates(paths, data_dir=root, day=day)
+        out += more or []
+    return out
+
+
+def _fresh_checks(paths: list[Path]) -> int:
+    """核过、且核的就是现在这份研究（侧车的 research_captured_at 与原件一致）的场数。"""
+    from nutmeg.decision.fact_check import sidecar_path
+
+    fresh = 0
+    for path in paths:
+        side = read_json(sidecar_path(path), None)
+        research = read_json(path, {}) or {}
+        if side and side.get("research_captured_at") == research.get("captured_at"):
+            fresh += 1
+    return fresh
+
+
+def _passed(root: Path, issue: str, deadline: str) -> bool:
+    """当期登记过空仓（今天页「登记空仓」写截止日的 passes.jsonl）。"""
+    from nutmeg.decision.day_decisions import _pass_for, read_passes
+
+    return bool(deadline) and _pass_for(read_passes(root, deadline[:10]), "zucai",
+                                        str(issue)) is not None
+
+
 def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
     from nutmeg.decision.betslip import load_slips
-    from nutmeg.decision.fact_check import flags, single_candidates
+    from nutmeg.decision.fact_check import flags
     from nutmeg.decision.packet_doc import check_delivery
     from nutmeg.gym.prizes import has_prizes, load_prizes
 
@@ -87,9 +145,10 @@ def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
     deadline = parse_bj(doc.get("sale_deadline"))
     slots = [s for s in ("morning", "afternoon", "revision")
              if (zdir / f"{issue}-prep-{s}.json").exists()]
-    research = research_files(zdir, issue)
-    candidates = single_candidates(research, data_dir=root, issue=issue)
+    research = issue_research(root, issue, doc)
+    candidates = _candidates(root, issue, research)
     flagged = flags(candidates or [])
+    fresh = _fresh_checks(candidates or [])
     anchor = [r["match"] for r in flagged["rows"] if any(h["where"] == "锚方" for h in r["hits"])]
     packet_md = zdir / f"{issue}-packet.md"
     has_packet = (zdir / f"{issue}-packet.json").exists() or packet_md.exists()
@@ -101,17 +160,22 @@ def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
     retro = _retro_written(packet_md)
     if candidates is None:
         checked, check_note = False, "没有 legs-base，还定不了可单选档"
+    elif len(research) < total:
+        checked, check_note = False, f"研究未齐（{len(research)}/{total}），可单选档还没定全"
     else:
-        checked = flagged["checked"] >= len(candidates)
-        check_note = (f"可单选 {len(candidates)} 场、已核 {flagged['checked']}、"
+        checked = fresh >= len(candidates)
+        stale = flagged["checked"] - fresh
+        check_note = (f"可单选 {len(candidates)} 场、已核 {fresh}"
+                      + (f"（另 {stale} 场核的是旧版研究）" if stale > 0 else "") + "、"
                       f"反证 {len(flagged['rows'])} 场"
                       + (f"（锚方 {'、'.join(anchor)}）" if anchor else ""))
     try:
         staked = sum(s.stake_yuan for s in slips)
     except Exception:  # noqa: BLE001 —— 旧票算不出注金不挡读卡
         staked = None
+    passed = not slips and _passed(root, issue, str(doc.get("sale_deadline") or ""))
     tickets = (f"实购 {len(slips)} 张" + (f" ¥{staked:,}" if staked is not None else "")
-               if slips else "未登记实票")
+               if slips else ("空仓已登记" if passed else "未登记实票"))
     steps = [
         ("备料", bool(slots), "、".join(slots) or "未备料"),
         ("研究", len(research) >= total, f"{len(research)}/{total}"),
@@ -127,7 +191,7 @@ def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
     if not closed:
         if anchor:
             waiting.append(f"复核锚方反证：{'、'.join(anchor)}（只降不升）")
-        if ready and not slips:
+        if ready and not slips and not passed:
             waiting.append(f"Jun：出票或空仓（截止 {doc.get('sale_deadline')}）")
     elif results and has_packet and not retro:
         waiting.append("写复盘 §5")
@@ -158,28 +222,41 @@ def jczq_card(data_dir, day: str, *, now: datetime) -> Card:
     slips = [s for s in load_slips(root, channel="jczq")
              if str(s.placed_at)[:10] == day and s.purchased]
     results = (read_json(root / "jczq" / "jc-results.json", {}) or {}).get(day) or {}
+    void = set((read_json(root / "jczq" / "void-matches.json", {}) or {}).get(day) or [])
+    settled = len(set(results) | (void & set(legs)))
     steps = [
         ("板面", bool(legs), f"{len(legs)} 场" if legs else "没有板面"),
         ("研究", bool(legs) and len(research) >= len(legs), f"{len(research)}/{len(legs)}"),
         ("判决页", verdict, "已生成" if verdict else "未生成"),
         ("实票", True, f"{len(slips)} 张" if slips else "无"),
-        ("赛果", bool(legs) and len(results) >= len(legs), f"{len(results)}/{len(legs)}"),
+        ("赛果", bool(legs) and settled >= len(legs),
+         f"{settled}/{len(legs)}"
+         + (f"（含取消 {len(void & set(legs))}）" if void & set(legs) else "")),
     ]
     return Card(f"jczq:{day}", f"竞彩 {day}", _stage(steps), steps)
 
 
-def _pending_proposals(data_dir, today: str) -> list[dict]:
+def _pending_proposals(data_dir, today: str, now: datetime | None = None) -> list[dict]:
     """待签：账 + 闭环里开着的 RSI 项（与 `proposals.inbox` 同一并集，但不触发到期落账）。"""
     from nutmeg.decision.proposals import load, rsi_items
 
     rows = load(data_dir, today=today)
     known = {r["id"] for r in rows}
     rows += [r for r in rsi_items(data_dir, today=today) if r["id"] not in known]
-    return [r for r in rows if r.get("status") == "pending"]
+    return [r for r in rows if r.get("status") == "pending" and not _lapsed(r, now)]
+
+
+def _lapsed(row: dict, now: datetime | None) -> bool:
+    """带默认动作且已过到期时刻：账上下一次读收件箱就按默认落账，不再算待签。"""
+    from nutmeg.decision.proposals import DEFAULTS
+
+    due = parse_bj(row.get("deadline"))
+    return (now is not None and row.get("default") in DEFAULTS and due is not None
+            and due <= now)
 
 
 def inbox_card(data_dir, *, now: datetime) -> Card:
-    rows = _pending_proposals(data_dir, now.date().isoformat())
+    rows = _pending_proposals(data_dir, now.date().isoformat(), now)
     soon_day = (now + timedelta(days=3)).date().isoformat()
     soon = [r for r in rows if r.get("deadline") and str(r["deadline"])[:10] <= soon_day]
     oldest = max((int(r.get("age_days") or 0) for r in rows), default=0)
@@ -200,15 +277,35 @@ def ops_card(data_dir, *, now: datetime) -> Card:
 
 
 def wallet_card(data_dir, *, now: datetime) -> Card:
+    """止损余量、余额快照、两次快照的对账（S3 `nutmeg.agent.wallet`）、本月泳道。只读。"""
+    from nutmeg.agent.wallet import lane_line, stamp_label
+    from nutmeg.agent.wallet import status as wallet_status
+    from nutmeg.decision.account import lane_ledger
     from nutmeg.decision.bankroll import status_line
     from nutmeg.decision.precheck import month_brake
 
-    state = month_brake(Path(data_dir), now.date().isoformat())
+    root = Path(data_dir)
+    state = month_brake(root, now.date().isoformat())
     month = now.strftime("%Y-%m")
-    steps = [("止损余量", not state["tripped"], status_line(state))]
+    w = wallet_status(root)
+    latest, check = w["latest"], w["check"]
+    steps = [
+        ("止损余量", not state["tripped"], status_line(state)),
+        ("余额快照", latest is not None,
+         f"{stamp_label(latest['at'])} ¥{latest['balance']:,.2f}；"
+         f"此刻应有 ¥{w['now']['expected']:,.2f}"
+         if latest else "未报（nutmeg wallet snapshot --balance <元>）"),
+        ("对账", check is None or check["ok"],
+         "不足两次快照" if check is None else f"差 {check['diff']:+,.2f}"),
+        ("泳道", True, lane_line(lane_ledger(root, month))),
+    ]
     waiting = ["已触发月度止损：空仓到月底"] if state["tripped"] else []
-    return Card(f"wallet:{month}", f"钱包 {month}", "刹车" if state["tripped"] else "正常",
-                steps, waiting)
+    if check and not check["ok"]:
+        waiting.append(f"钱包对不上 {check['diff']:+,.2f} 元：核对 500 app 流水"
+                       "（nutmeg wallet status）")
+    stage = "刹车" if state["tripped"] else next(
+        (name for name, done, _ in steps if not done), "正常")
+    return Card(f"wallet:{month}", f"钱包 {month}", stage, steps, waiting)
 
 
 def card_for(data_dir, thread: str, *, now: datetime) -> Card | None:
@@ -222,8 +319,33 @@ def card_for(data_dir, thread: str, *, now: datetime) -> Card | None:
     if thread == "ops":
         return ops_card(data_dir, now=now)
     if kind == "wallet" and key:
-        return wallet_card(data_dir, now=now)
+        at = _month_end(key, now)
+        return wallet_card(data_dir, now=at) if at is not None else None
     return None
+
+
+def _month_end(month: str, now: datetime) -> datetime | None:
+    """`wallet:<YYYY-MM>` → 那个月看账的时刻：本月＝此刻，过去的月＝月末最后一刻；
+    将来的月或写错 → None。"""
+    import calendar
+
+    if not re.fullmatch(r"\d{4}-\d{2}", month):
+        return None
+    year, mon = int(month[:4]), int(month[5:])
+    if not 1 <= mon <= 12 or month > now.strftime("%Y-%m"):
+        return None
+    if month == now.strftime("%Y-%m"):
+        return now
+    last = calendar.monthrange(year, mon)[1]
+    return now.replace(year=year, month=mon, day=last, hour=23, minute=59, second=59)
+
+
+def business_day(now: datetime) -> str:
+    """竞彩板面日：凌晨 7 点前还算前一天的板（比赛跑过午夜；同 `rsi._business_day`）。"""
+    from nutmeg.decision.bj_time import BJ
+
+    local = now.astimezone(BJ)
+    return (local - timedelta(days=1) if local.hour < 7 else local).date().isoformat()
 
 
 def _safe(thread: str, title: str, build) -> Card | None:
@@ -236,7 +358,7 @@ def _safe(thread: str, title: str, build) -> Card | None:
 
 def brief(data_dir, *, now: datetime) -> list[Card]:
     """所有在跑的线程：在跑的足彩期次、今天的竞彩、待签、钱包、运维。"""
-    day = now.date().isoformat()
+    day = business_day(now)
     built = [_safe(f"zucai:{i}", f"足彩 {i}",
                    lambda i=i: zucai_card(data_dir, i, now=now))
              for i in active_issues(data_dir, now=now)]

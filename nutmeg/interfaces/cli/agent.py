@@ -14,6 +14,11 @@ _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
 _THREAD = typer.Argument(..., help="zucai:<期> / jczq:<日> / inbox / ops / wallet:<月>")
 _JSON = typer.Option(False, "--json")
 _LIMIT = typer.Option(50, "--limit")
+_ONCE = typer.Option(False, "--once", help="只跑一轮")
+_INTERVAL = typer.Option(30, "--interval", min=1, help="两轮之间隔几秒")
+_DRY_RUN = typer.Option(False, "--dry-run",
+                        help="只打印会做什么：不起作业、不推、不写账、不前移游标、不拿锁")
+_JOBS_LIMIT = typer.Option(30, "--limit")
 
 
 def _now() -> datetime:
@@ -35,9 +40,9 @@ def _sync(data_dir: Path) -> int:
 @agent_app.command("card")
 def card(thread: str = _THREAD, as_json: bool = _JSON, data_dir: Path = _DATA_DIR) -> None:
     """一条线程的状态卡。"""
-    from nutmeg.agent.cards import card_for, render
+    from nutmeg.agent.cards import _safe, card_for, render
 
-    found = card_for(data_dir, thread, now=_now())
+    found = _safe(thread, thread, lambda: card_for(data_dir, thread, now=_now()))
     if found is None:
         typer.echo(f"{thread}：没有这条线程（期次文件不存在或线程键写错）")
         raise typer.Exit(1)
@@ -73,6 +78,30 @@ def timeline(thread: str = _THREAD, limit: int = _LIMIT, data_dir: Path = _DATA_
 def sync_cmd(data_dir: Path = _DATA_DIR) -> None:
     """把内核新提交的动作桥进事件账（第一次只记下内核最新序号）。"""
     typer.echo(f"内核桥：新转入 {_sync(data_dir)} 条事件")
+
+
+@agent_app.command("run")
+def run_cmd(once: bool = _ONCE, interval: int = _INTERVAL, dry_run: bool = _DRY_RUN,
+            data_dir: Path = _DATA_DIR) -> None:
+    """常驻路由（launchd com.nutmeg.agent）：事件与业务日历 → 白名单作业或推送；--once 跑一轮。"""
+    from nutmeg.agent.router import run
+
+    raise typer.Exit(run(data_dir, interval=interval, once=once, dry_run=dry_run,
+                         echo=typer.echo))
+
+
+@agent_app.command("jobs")
+def jobs_cmd(limit: int = _JOBS_LIMIT, data_dir: Path = _DATA_DIR) -> None:
+    """路由起过的作业（新的在前）。"""
+    from nutmeg.agent.jobs import recent
+
+    rows = recent(data_dir, limit=limit)
+    if not rows:
+        typer.echo("还没有作业")
+        return
+    for j in rows:
+        typer.echo(f"#{j.job_id} {j.status:7} {j.started_at[5:16].replace('T', ' ')} {j.rule} "
+                   f"{j.key}" + (f" exit={j.exit}" if j.exit is not None else ""))
 
 
 @agent_app.command("topics")

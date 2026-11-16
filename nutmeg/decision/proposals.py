@@ -390,6 +390,44 @@ def summary(rows: list[dict]) -> dict:
             "by_status": dict(by_status), "total": len(rows)}
 
 
+DIGEST_MAX = 10
+"""周决定清单最多列几条，其余见 /inbox。"""
+
+
+def _due_label(deadline, today: str) -> str:
+    """到期时刻 → 北京时间 `MM-DD HH:MM`（与 today 不同年时带年份）。"""
+    from nutmeg.decision.bj_time import BJ, parse_bj
+
+    at = parse_bj(deadline)
+    text = (at.astimezone(BJ).isoformat(timespec="minutes") if at else str(deadline))[:16]
+    text = text.replace("T", " ")
+    return text[5:] if text[:4] == str(today)[:4] else text
+
+
+def digest(rows: list[dict], *, today: str) -> str | None:
+    """周决定清单（类 Super-agent S3，2026-11-17）：待签一条一行、最老的在前；没有待签 → None。
+
+    `rows` 取 `inbox()`（到期没答的已按默认动作落账，与 /inbox 页同一口径），年龄用行里的
+    `age_days`；`today` 只定到期时刻的写法（同年只写月-日）。待签提案不再逐条推：
+    `nutmeg inbox digest [--send]` 随时看，推送一周一次。"""
+    pending = sorted((r for r in rows if r.get("status") == "pending"),
+                     key=lambda r: (-int(r.get("age_days") or 0), _ts(r.get("at"))))
+    if not pending:
+        return None
+    lines = [f"本周待签 {len(pending)} 条（最老 {int(pending[0].get('age_days') or 0)} 天）："]
+    for r in pending[:DIGEST_MAX]:
+        due = ""
+        if r.get("default") in DEFAULTS and r.get("deadline"):
+            due = (f"（{_due_label(r['deadline'], today)} 到期，"
+                   f"不答按「{DEFAULTS[r['default']]}」）")
+        title = " ".join(str(r.get("title") or "").split())[:40]   # 一条一行：标题里的换行压平
+        lines.append(f"· {r['id']} {title}{due}")
+    if len(pending) > DIGEST_MAX:
+        lines.append(f"……其余 {len(pending) - DIGEST_MAX} 条见 /inbox")
+    lines.append("答复：/inbox 页，或 nutmeg inbox answer <id> --verdict sign|reject|modify")
+    return "\n".join(lines)
+
+
 def pending_count(data_dir: Path | str) -> int:
     """导航角标：待签数（账 + 开着的 RSI 项，只读）。"""
     return summary(inbox(data_dir))["pending"]

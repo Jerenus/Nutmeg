@@ -392,6 +392,16 @@ def _fulfill_research(fulfill: Fulfill, *, exp: str, stratum: str, day: str,
     ])
 
 
+def _overlap_threads(data_dir, day: str) -> list[str]:
+    """竞彩板上与当日截止足彩期次重叠的场：研究落竞彩目录，事件也归到这些期次线程。"""
+    try:
+        from nutmeg.decision.zucai_identity import closing_issues
+
+        return [f"zucai:{issue}" for issue, _ in closing_issues(Path(data_dir) / "zucai", day)]
+    except Exception:  # noqa: BLE001 —— 只影响事件归线程，不挡研究
+        return []
+
+
 def _acquire_day_lock(day_dir: Path):
     """同日只许一轮研究在跑（2026-10-07：15:53 手动一轮未完，16:00 sweep 又起一轮，
     6 场研究两遍、多烧 12 次预算，第二轮还覆盖了读者 B 已读过的原件）。拿不到锁返回 None。"""
@@ -657,7 +667,9 @@ def run_day(
             )
             from nutmeg.agent.emitters import research_done
 
-            research_done(data_dir, output, research, day=day)
+            research_done(data_dir, output, research, day=day,
+                          also=_overlap_threads(data_dir, day) if entry.get("zucai_overlap")
+                          else ())
             leg["judgment_tier"] = "deep_research"
             # R0 冻结只量竞彩；R1 量并集池（足彩独有场次只有 R1）
             targets = [("R1", "pooled")] if entry["zucai"] else [("R0", "jczq"), ("R1", "pooled")]

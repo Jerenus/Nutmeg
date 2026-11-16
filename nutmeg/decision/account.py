@@ -152,6 +152,54 @@ def pending_ledger(data_dir: Path, month: str) -> dict:
             "pre_ledger": old}
 
 
+LANES = {"jczq": "竞彩", "renjiu": "足彩", "shengfucai": "足彩"}
+"""泳道（钱包与月度泳道表，类 Super-agent S3 2026-11-17）。arena 全程虚拟，永远不在这里。"""
+
+
+def slip_book(data_dir: Path) -> list[dict]:
+    """实购票逐张（登记簿顺序）：{slip_id, channel, issue, placed_at, stake, payout, pending}。
+
+    口径与 `pending_ledger` 同一份：注金 `_slip_stake`（已结以记分牌为准）；pending＝记分牌还没
+    派奖（`_is_pending`）且不早于记分牌起点（`_pre_ledger`）；payout＝记分牌的派奖，没有记 None
+    （待结，或起点之前在散文账里结过——后者 pending=False）。试玩票不在这里。
+    钱包对账与泳道表只读这里。"""
+    from nutmeg.decision.betslip import load_slips
+
+    root = Path(data_dir)
+    settled = _settled_rows(root)
+    floor = _ledger_floor(_scoreboard_tickets(root))
+    out = []
+    for slip in load_slips(root):
+        if not slip.purchased:
+            continue
+        row = settled.get(slip.slip_id)
+        unpaid = _is_pending(row)
+        out.append({"slip_id": slip.slip_id, "channel": slip.channel, "issue": slip.issue or "",
+                    "placed_at": str(slip.placed_at), "stake": _slip_stake(slip, row),
+                    "payout": None if unpaid else float(row["payout"]),
+                    "pending": unpaid and not _pre_ledger(slip, floor)})
+    return out
+
+
+def lane_ledger(data_dir: Path, month: str) -> dict:
+    """本月（`placed_at` 的月份）实购按泳道：{泳道: {n, stake, payout, pending}}，两条泳道都列；
+    payout 只算记分牌已派的，pending 与 `pending_ledger` 同口径。"""
+    out = {lane: {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0}
+           for lane in dict.fromkeys(LANES.values())}
+    for row in slip_book(data_dir):
+        if row["placed_at"][:7] != month:
+            continue
+        lane = LANES.get(row["channel"], row["channel"])
+        bucket = out.setdefault(lane, {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0})
+        bucket["n"] += 1
+        bucket["stake"] = round(bucket["stake"] + row["stake"], 2)
+        if row["pending"]:
+            bucket["pending"] += 1
+        elif row["payout"] is not None:
+            bucket["payout"] = round(bucket["payout"] + row["payout"], 2)
+    return out
+
+
 def _close(bucket: dict) -> dict:
     bucket["net"] = round(bucket["payout"] - bucket["stake"], 2)
     return bucket

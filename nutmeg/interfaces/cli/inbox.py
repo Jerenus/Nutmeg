@@ -2,7 +2,8 @@
 
 账只追加（`<data_dir>/proposals.jsonl`），取值与折叠见 `nutmeg.decision.proposals`。会话起草提案用
 `propose`；又在聊天里列了一遍用 `ask`；Jun 在聊天里答了，用 `answer` 把他的原话记进账（几条一起答
-＝一批）；签了的执行完用 `done` 回挂结果。
+＝一批）；签了的执行完用 `done` 回挂结果。`digest`＝周决定清单（类 Super-agent S3，2026-11-17）：
+待签一条一行，`--send` 一周推一次。
 """
 from __future__ import annotations
 
@@ -142,6 +143,42 @@ def inbox_list(
                         f"问{r['asked_count']}/{r['age_days']}天 {r['title']}{due}{tail}")
     if not rows:
         _cli.typer.echo("（无）")
+
+
+_SEND = _cli.typer.Option(False, "--send",
+                          help="推 Telegram（走通知账：同一 ISO 周只推一次，失败下次重试）")
+
+
+def _now():
+    from datetime import datetime
+
+    from nutmeg.decision.bj_time import BJ
+
+    return datetime.now(BJ)
+
+
+@inbox_app.command("digest")
+def inbox_digest(send: bool = _SEND, data_dir: Path = _DATA_DIR) -> None:
+    """周决定清单：待签一条一行、最老的在前（与 /inbox 页同一份账，到期没答的先按默认动作落账）。"""
+    from nutmeg.decision.proposals import digest, inbox
+
+    now = _now()
+    text = digest(inbox(data_dir), today=now.date().isoformat())
+    if text is None:
+        _cli.typer.echo("没有待签")
+        return
+    _cli.typer.echo(text)
+    if not send:
+        return
+    from nutmeg.notifications.notify import notify
+
+    year, week, _ = now.isocalendar()
+    key = f"{year}-W{week:02d}"
+    result = notify("inbox.digest", key, key, text,
+                    ledger=Path(data_dir) / "notifications" / "ledger.jsonl")
+    _cli.typer.echo(f"推送：{result.status}" + (f"（{result.error}）" if result.error else ""))
+    if not result.is_success:
+        raise _cli.typer.Exit(code=1)
 
 
 @inbox_app.command("seed")

@@ -20,3 +20,21 @@ def test_topics_card_brief_timeline_sync(tmp_path):
     assert r.exit_code == 0 and "zucai.prep" in r.output
     r = CliRunner().invoke(app, ["agent", "sync", "--data-dir", str(tmp_path)])
     assert r.exit_code == 0 and "新转入 0 条" in r.output
+
+
+def test_run_once_dry_writes_nothing_and_jobs_lists_the_job_table(tmp_path):
+    from nutmeg.agent import jobs
+    from tests.agent.test_jobs import FakeProc
+
+    r = CliRunner().invoke(app, ["agent", "run", "--once", "--dry-run", "--data-dir",
+                                 str(tmp_path)])
+    assert r.exit_code == 0, r.output
+    assert "[dry]" in r.output and "只读" in r.output
+    assert list(tmp_path.iterdir()) == []                  # dry-run：不建库、不拿锁、不写心跳
+    r = CliRunner().invoke(app, ["agent", "jobs", "--data-dir", str(tmp_path)])
+    assert r.exit_code == 0 and "还没有作业" in r.output
+    jobs.start(tmp_path, rule="factcheck_when_due", thread="zucai:26999", key="factcheck:x",
+               commands=[["research", "fact-check", "--issue", "26999"]],
+               now="2026-11-17T13:00:00+08:00", spawner=lambda argv, d: FakeProc())
+    r = CliRunner().invoke(app, ["agent", "jobs", "--data-dir", str(tmp_path)])
+    assert r.exit_code == 0 and "#1 running 11-17 13:00 factcheck_when_due factcheck:x" in r.output

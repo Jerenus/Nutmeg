@@ -295,6 +295,24 @@ def _web_runs(data_dir: Path, day: str) -> list[Run]:
                 evidence=_rel(log, data_dir))]
 
 
+def _agent_runs(data_dir: Path, day: str) -> list[Run]:
+    """常驻路由的证据：`agent/heartbeat.json` 这一天写过（每 30 秒一轮，只留最后一份）。
+    心跳带着近 12 小时的错误（每条 {at, error}；旧格式是纯字符串）→ 有警告。"""
+    path = data_dir / "agent" / "heartbeat.json"
+    beat = read_json(path, None)
+    if not isinstance(beat, dict) or str(beat.get("at", ""))[:10] != day:
+        return []
+    errors = beat.get("errors") or []
+    summary = f"在线；在跑 {len(beat.get('running') or [])} 个作业"
+    if errors:
+        last = errors[-1]
+        if isinstance(last, dict):
+            last = f"{str(last.get('at', ''))[11:16]} {last.get('error', '')}"
+        summary += f"；最近错误 {str(last)[:60]}"
+    return [Run(at=_hm(str(beat["at"])), status="warn" if errors else "ok", summary=summary,
+                evidence=_rel(path, data_dir))]
+
+
 def _verdict_runs(data_dir: Path, day: str) -> list[Run]:
     log = data_dir / "jczq" / "daily" / day / "verdict-log.jsonl"
     try:
@@ -367,6 +385,9 @@ JOBS: dict[str, JobSpec] = {
     "com.nutmeg.ops.deadcode": JobSpec(
         "死代码周报", "system", "每周一列出走不到的模块、无引用和只有测试在用的定义（只报告）",
         _deadcode_runs, since=lambda _data_dir: "2026-10-12"),
+    "com.nutmeg.agent": JobSpec(
+        "智能体路由", "system", "常驻：按事件与业务日历起研究 / 核验 / 初稿作业，只推需要你动作的",
+        _agent_runs, rolling_log=True, since=lambda _data_dir: "2026-11-17"),
     "com.nutmeg.decision.web": JobSpec(
         "页面服务", "system", "常驻 decision-web（/observe /betslips /day /verdict /runs）",
         _web_runs, rolling_log=True, since=lambda _data_dir: "2026-10-13"),

@@ -1,0 +1,40 @@
+"""业务日历：定时器时刻从停售时刻算出来，到点只响一次；`due` 只读。"""
+from datetime import datetime
+
+from nutmeg.agent import calendar, events
+from nutmeg.decision.bj_time import BJ
+from tests.agent.test_cards import _issue
+
+NOW = datetime(2026, 11, 17, 13, 0, tzinfo=BJ)
+
+
+def test_timers_come_from_the_sale_deadline_and_fire_once(tmp_path):
+    _issue(tmp_path, issue="26999", deadline="2026-11-17 22:00")
+    timers = calendar.zucai_timers(tmp_path, now=NOW)
+    assert {(t.kind, t.at.strftime("%H:%M")) for t in timers} == {
+        ("factcheck_due", "12:00"), ("deadline_soon", "19:00")}
+    assert calendar.fire(tmp_path, timers, now=NOW) == 1          # 只有 12:00 那个到点
+    assert calendar.fire(tmp_path, timers, now=NOW) == 0          # 同一个定时器不响两次
+    (e,) = events.after(tmp_path, 0)
+    assert (e.topic, e.thread, e.payload["kind"]) == ("agent.timer", "zucai:26999",
+                                                      "factcheck_due")
+    assert e.payload["at"] == "2026-11-17T12:00+08:00"
+    assert e.dedupe_key == "timer:factcheck_due:26999"
+
+
+def test_closed_issues_have_no_timers(tmp_path):
+    _issue(tmp_path, issue="26999", deadline="2026-11-17 22:00")
+    later = datetime(2026, 11, 17, 23, 0, tzinfo=BJ)
+    assert calendar.zucai_timers(tmp_path, now=later) == []
+    assert calendar.zucai_timers(tmp_path / "nowhere", now=NOW) == []
+
+
+def test_due_lists_ripe_unfired_timers_and_writes_nothing(tmp_path):
+    _issue(tmp_path, issue="26999", deadline="2026-11-17 22:00")
+    timers = calendar.zucai_timers(tmp_path, now=NOW)
+    assert [t.kind for t in calendar.due(tmp_path, timers, now=NOW)] == ["factcheck_due"]
+    assert not events.db_path(tmp_path).exists()                  # 只读：不建库、不写事件
+    calendar.fire(tmp_path, timers, now=NOW)
+    assert calendar.due(tmp_path, timers, now=NOW) == []          # 响过的不再算到点
+    late = datetime(2026, 11, 17, 20, 0, tzinfo=BJ)
+    assert [t.kind for t in calendar.due(tmp_path, timers, now=late)] == ["deadline_soon"]

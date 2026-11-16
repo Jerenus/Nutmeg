@@ -1,0 +1,74 @@
+/* 线程页（类 Super-agent S3，2026-11-17）。token 与 inbox.css / lab.css 同一组，全部挂在 .agent 下；
+   类名一律 agent- 前缀；不加载网络字体。手机优先：单列卡片、最宽 920px，按钮 ≥44px，不横滚。 */
+
+.agent{
+  --ink:#15181B; --ground:#F3F4F1; --paper:#FFFFFF; --line:#DADDD7; --line-soft:#ECEEE9;
+  --muted:#565E66; --sub:#3A4148; --focus:#EEF2FD;
+  --veto:#B23A0E; --veto-bg:#FBEDE6; --ok:#17734A; --link:#2348C9; --warn:#8A5300; --warn-bg:#FBF1DE;
+  --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  display:flex; flex-direction:column; gap:16px; max-width:920px; margin:0 auto; padding:24px 24px 64px;
+  min-height:100vh; background:var(--ground); color:var(--ink);
+  font-family:var(--sans); font-size:15px; line-height:1.55;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .agent{
+  --ink:#E4E7E3; --ground:#111417; --paper:#1A1E22; --line:#2E343A; --line-soft:#24292E;
+  --muted:#9AA2AA; --sub:#B7BEC4; --focus:#1C2540;
+  --veto:#F08A63; --veto-bg:#3A1D12; --ok:#5CC793; --link:#8EA6F5; --warn:#E9B565; --warn-bg:#33260F;
+}}
+:root[data-theme="dark"] .agent{
+  --ink:#E4E7E3; --ground:#111417; --paper:#1A1E22; --line:#2E343A; --line-soft:#24292E;
+  --muted:#9AA2AA; --sub:#B7BEC4; --focus:#1C2540;
+  --veto:#F08A63; --veto-bg:#3A1D12; --ok:#5CC793; --link:#8EA6F5; --warn:#E9B565; --warn-bg:#33260F;
+}
+body:has(> .agent){background:#F3F4F1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body:has(> .agent){background:#111417}}
+:root[data-theme="dark"] body:has(> .agent){background:#111417}
+.agent *{box-sizing:border-box}
+.agent .mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
+.agent p{margin:0}
+.agent h1{margin:0; font-size:30px; font-weight:700}
+.agent h2{margin:0; font-size:18px; font-weight:700}
+.agent button:focus-visible{outline:2px solid var(--link); outline-offset:2px}
+.agent .errors{margin:0; padding:10px 14px; border:1px solid var(--veto); background:var(--veto-bg); color:var(--veto);
+  border-radius:6px; font-weight:700; overflow-wrap:anywhere; display:flex; flex-direction:column; gap:2px}
+.agent .errors[hidden]{display:none}
+.agent .agent-muted{color:var(--muted)}
+.agent .agent-error{color:var(--veto); font-weight:700}
+
+/* ---- 头部 ---- */
+.agent .agent-head{display:flex; flex-direction:column; gap:4px}
+.agent .agent-sub{font-size:14px; color:var(--sub); overflow-wrap:anywhere}
+
+/* ---- 卡片 ---- */
+.agent .agent-cards{display:grid; gap:14px}
+.agent .agent-card{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 16px;
+  display:flex; flex-direction:column; gap:8px; min-width:0; overflow-wrap:anywhere}
+.agent .agent-card-waiting{box-shadow:inset 3px 0 0 var(--warn)}
+.agent .agent-card-head{display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline}
+.agent .agent-stage{font-weight:700; color:var(--link)}
+.agent .agent-thread,.agent .agent-ref{font-size:12px; color:var(--muted)}
+.agent .agent-steps,.agent .agent-waiting,.agent .agent-events{list-style:none; margin:0; padding:0}
+.agent .agent-steps li{display:grid; grid-template-columns:18px 76px minmax(0,1fr); gap:6px; padding:3px 0;
+  border-top:1px solid var(--line-soft)}
+.agent .agent-steps li:first-child{border-top:0}
+.agent .agent-steps li.done .agent-mark{color:var(--ok)}
+.agent .agent-steps li.todo b,.agent .agent-steps li.todo .agent-mark{color:var(--warn)}
+.agent .agent-note{color:var(--sub)}
+.agent .agent-waiting li{padding:6px 10px; border-radius:6px; background:var(--warn-bg); color:var(--warn); font-weight:700}
+.agent .agent-waiting li + li{margin-top:6px}
+.agent .agent-more{align-self:flex-start; min-height:44px; padding:0 16px; border-radius:6px; border:1px solid var(--line);
+  background:var(--paper); color:var(--link); font:inherit; cursor:pointer}
+.agent .agent-more:hover{background:var(--focus)}
+.agent .agent-more:disabled{color:var(--muted); cursor:progress}
+.agent .agent-timeline[hidden]{display:none}
+.agent .agent-events li{display:grid; grid-template-columns:96px 150px minmax(0,1fr); gap:6px; font-size:13px;
+  padding:3px 0; border-top:1px solid var(--line-soft)}
+.agent .agent-topic{color:var(--sub)}
+
+@media (max-width:600px){
+  .agent{padding:16px 14px 32px}
+  .agent h1{font-size:24px}
+  .agent .agent-steps li{grid-template-columns:18px 64px minmax(0,1fr)}
+  .agent .agent-events li{grid-template-columns:1fr; gap:0}
+}

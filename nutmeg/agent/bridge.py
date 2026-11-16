@@ -15,9 +15,8 @@ from nutmeg.agent import events
 CONSUMER = "kernel-outbox"
 MAP = {"rsi_grade_experiment": "rsi.grade", "rsi_record_verdict": "rsi.verdict",
        "rsi_approve_deployment": "rsi.deployment", "commit_forecast": "read.committed",
-       "record_outcome": "match.result"}
-_KEEP = ("exp_id", "board_key", "match_id", "score_90", "decision", "mode", "stratum", "n_cum",
-         "metric_value_pp", "ci_low_pp", "ci_high_pp")
+       "draft_forecast": "read.drafted", "record_outcome": "match.result"}
+_KEEP = ("exp_id", "board_key", "match_id", "score_90", "decision", "mode", "stratum", "n_cum")
 
 
 def thread_for(request: dict) -> str:
@@ -30,8 +29,20 @@ def thread_for(request: dict) -> str:
     return "ops"
 
 
-def sync(data_dir, *, limit: int = 2000) -> int:
-    """转一批新提交的内核动作，返回转了几条。"""
+def _bj(value) -> str | None:
+    """内核 outbox 的时刻是 UTC；事件账一律北京时间（时间线按字串排、按日切）。"""
+    from nutmeg.decision.bj_time import bj_iso
+
+    try:
+        return bj_iso(value) if value else None
+    except ValueError:
+        return None
+
+
+def sync(data_dir, *, limit: int = 2000, max_batches: int = 50) -> int:
+    """把新提交的内核动作转进事件账（一批 `limit` 条，积压时连读 `max_batches` 批）。
+
+    返回这次新记了几条（去重键已在的不算）。"""
     from nutmeg.ontology.paths import OntologyPaths
     from nutmeg.ontology.repository.actions import ActionRepository
     from nutmeg.ontology.repository.connection import build_ontology_engine
@@ -43,30 +54,36 @@ def sync(data_dir, *, limit: int = 2000) -> int:
         return 0
     start = events.cursor(root, CONSUMER)
     engine = build_ontology_engine(database)
+    converted = 0
     try:
         with engine.connect() as conn:
             outbox = OutboxRepository(conn)
             if start is None:
                 events.advance(root, CONSUMER, outbox.latest_sequence())
                 return 0
-            rows = outbox.after(start, limit=limit)
             actions = ActionRepository(conn)
-            converted = 0
-            for row in rows:
-                payload = row.payload or {}
-                topic = MAP.get(str(payload.get("action_type")))
-                if (topic is None or row.topic != "action.committed"
-                        or payload.get("historical_replay")):
-                    continue
-                request = actions.request_payload(row.action_id) or {}
-                events.append(root, topic, thread_for(request),
-                              {"action_type": payload.get("action_type"),
-                               **{k: request[k] for k in _KEEP if k in request}},
-                              source="kernel", dedupe_key=f"outbox:{row.event_id}",
-                              occurred_at=row.occurred_at)
-                converted += 1
+            for _ in range(max_batches):
+                rows = outbox.after(start, limit=limit)
+                if not rows:
+                    break
+                for row in rows:
+                    payload = row.payload or {}
+                    topic = MAP.get(str(payload.get("action_type")))
+                    if (topic is None or row.topic != "action.committed"
+                            or payload.get("historical_replay")):
+                        continue
+                    request = actions.request_payload(row.action_id) or {}
+                    added = events.append(
+                        root, topic, thread_for(request),
+                        {"action_type": payload.get("action_type"),
+                         **{k: request[k] for k in _KEEP if k in request}},
+                        source="kernel", dedupe_key=f"outbox:{row.event_id}",
+                        occurred_at=_bj(row.occurred_at))
+                    converted += added is not None
+                start = rows[-1].sequence
+                events.advance(root, CONSUMER, start)
+                if len(rows) < limit:
+                    break
     finally:
         engine.dispose()
-    if rows:
-        events.advance(root, CONSUMER, rows[-1].sequence)
     return converted
