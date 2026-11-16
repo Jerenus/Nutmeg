@@ -1040,6 +1040,11 @@ def test_runner_lands_sources_coverage_and_probe_on_the_research_and_the_row(tmp
         "total_num_turns": 9, "avg_num_turns": 9.0,
         "no_search": 0, "urls": 10, "tipster_urls": 0,
         "quotes_checked": 0, "quotes_found": 0, "quotes_missing": 0}
+    from nutmeg.agent import events
+
+    # 类 Super-agent S1：研究落盘进事件账
+    assert [(e.topic, e.thread) for e in events.after(tmp_path / "d", 0)] == [
+        ("research.done", "jczq:2026-09-19")]
 
 
 def test_runner_marks_unconverged_research_without_rejecting_it(tmp_path):

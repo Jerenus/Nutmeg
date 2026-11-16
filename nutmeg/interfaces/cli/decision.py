@@ -292,6 +292,10 @@ def zucai_prep(
         if path:
             _cli.typer.echo(f"  {label} → {path}")
     if result.status == "prepared" and result.issue:
+        from nutmeg.agent.emitters import prep_done
+
+        prep_done(Path(output_dir).parent, result.issue, slot, prep_path=result.prep_path,
+                  diff_path=result.diff_path)
         # RSI 接线（2026-09-18）：备料完成 → 排当天义务 + 列待办。失败只打印，不影响备料。
         from datetime import date as _date
 

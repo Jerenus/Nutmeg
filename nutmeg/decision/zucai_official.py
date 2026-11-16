@@ -199,6 +199,9 @@ def record_official_result(draw: OfficialDraw, zucai_dir) -> Path:
     doc = json.loads(path.read_text("utf-8")) if path.exists() else {}
     doc[str(draw.issue)] = " ".join(draw.results[str(i)] for i in range(1, 15))
     path.write_text(json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True), "utf-8")
+    from nutmeg.agent.emitters import official_results
+
+    official_results(zucai_dir, draw)
     return path
 
 

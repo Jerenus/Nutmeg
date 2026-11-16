@@ -655,6 +655,9 @@ def run_day(
             output.write_text(
                 json.dumps(research, ensure_ascii=False, indent=1), encoding="utf-8"
             )
+            from nutmeg.agent.emitters import research_done
+
+            research_done(data_dir, output, research, day=day)
             leg["judgment_tier"] = "deep_research"
             # R0 冻结只量竞彩；R1 量并集池（足彩独有场次只有 R1）
             targets = [("R1", "pooled")] if entry["zucai"] else [("R0", "jczq"), ("R1", "pooled")]

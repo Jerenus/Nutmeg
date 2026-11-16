@@ -482,6 +482,9 @@ def register_slip(data_dir, slip: BetSlip, *, now: datetime | None = None) -> st
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
                     encoding="utf-8")
+    from nutmeg.agent.emitters import slip_registered
+
+    slip_registered(data_dir, slip)
     kind = {"jczq": "竞彩", "renjiu": "任九", "shengfucai": "胜负彩"}[slip.channel]
     tag = "" if slip.purchased else "（试玩·不进净值）"
     p = slip.hit_probability

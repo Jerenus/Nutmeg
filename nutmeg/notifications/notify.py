@@ -99,6 +99,9 @@ def notify(
         row["delivered"] = sorted(done)  # the next call sends only what is still owed
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    from nutmeg.agent.emitters import notify_logged
+
+    notify_logged(path, kind=kind, key=key, error=error)
     return NotifyResult("failed", error) if error else NotifyResult("sent")
 
 

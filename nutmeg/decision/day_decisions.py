@@ -94,6 +94,10 @@ def log_preview(data_dir: Path | str, *, placed_at: str, channel: str, issue: st
         row |= {"faces": dict(faces), "p": p}
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    from nutmeg.agent.emitters import slip_previewed
+
+    slip_previewed(data_dir, placed_at=placed_at, channel=channel, issue=issue, stake=stake,
+                   vetoed=vetoed)
     return path
 
 

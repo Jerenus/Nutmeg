@@ -45,6 +45,11 @@ def parse_item(item: dict) -> tuple[str, dict] | None:
     }
 
 
+def has_prizes(row: dict | None) -> bool:
+    """这一期官方奖金出了没有：开奖串先出、任九奖金后出时缓存行在但 `renjiu` 为空。"""
+    return bool((row or {}).get("renjiu"))
+
+
 def load_prizes(zucai_dir: Path) -> dict[str, dict]:
     path = Path(zucai_dir) / CACHE
     if not path.exists():
@@ -59,6 +64,7 @@ def build_prize_cache(zucai_dir: Path, *, fetcher=None, page_size: int = 130) ->
     """抓官方历史并与已有缓存合并（同期号以新抓为准），落 `<zucai_dir>/official-prizes.json`。"""
     payload = fetch_history(page_size=page_size, fetcher=fetcher, timeout=30.0)
     issues = load_prizes(zucai_dir)
+    before = {issue for issue, row in issues.items() if has_prizes(row)}
     for item in (payload.get("value") or {}).get("list") or []:
         parsed = parse_item(item)
         if parsed:
@@ -71,4 +77,7 @@ def build_prize_cache(zucai_dir: Path, *, fetcher=None, page_size: int = 130) ->
         "note": "results 含 * 作废场；renjiu/sfc_* 为每注奖金(元)与中奖注数；sale_* 为销量(元)",
         "issues": dict(sorted(issues.items())),
     }, ensure_ascii=False, indent=1), encoding="utf-8")
+    from nutmeg.agent.emitters import prizes_added
+
+    prizes_added(zucai_dir, issues, before)
     return path

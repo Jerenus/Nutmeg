@@ -118,6 +118,9 @@ def run_job(
             auth_hit = result
         with ledger.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(asdict(result), ensure_ascii=False) + "\n")
+        from nutmeg.agent.emitters import ops_segment
+
+        ops_segment(data_dir, result)
     if auth_hit is not None and on_auth_failure is not None:
         try:
             on_auth_failure(auth_hit)

@@ -87,6 +87,9 @@ def _append(data_dir: Path | str, row: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    from nutmeg.agent.emitters import proposal_event
+
+    proposal_event(data_dir, row)
 
 
 def proposal_id(source: str, title: str, at: str) -> str:

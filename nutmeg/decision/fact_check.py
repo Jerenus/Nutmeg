@@ -100,6 +100,9 @@ def check_file(research_path: Path, *, claude: Claude | None = None,
            "checked_at": now, "checks": _parse(text, asked), "telemetry": rest[0] if rest else {}}
     sidecar_path(research_path).write_text(json.dumps(doc, ensure_ascii=False, indent=1),
                                            encoding="utf-8")
+    from nutmeg.agent.emitters import factcheck_done
+
+    factcheck_done(research_path, research, doc)
     return doc
 
 
