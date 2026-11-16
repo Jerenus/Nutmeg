@@ -61,6 +61,7 @@ def after_prep(*, issue: str, day: str, data_dir: Path, invoke: Invoker = _cli_i
     深研会在截止日键下履约而对不上——R1 两天各留 14 个假缺口。
     """
     pool_day = _pool_day(issue, data_dir)
+    closing_today = pool_day == day
     if pool_day and pool_day != day:
         print(f"ℹ️rsi 义务按期次截止日 {pool_day} 排（备料日 {day}）", file=sys.stderr)
         day = pool_day
@@ -85,6 +86,10 @@ def after_prep(*, issue: str, day: str, data_dir: Path, invoke: Invoker = _cli_i
     # Polymarket 关注度（2026-10-09）：扫描要用 pm_volume_k / pm_rank，所以在 scan 之前
     invoke(["crowd", "polymarket", "--issue", issue, "--data-dir", str(data_dir)])
     invoke(["crowd", "scan", "--issue", issue, "--data-dir", str(data_dir)])
+    # 承重事实独立核验（2026-11-16）：只在截止日跑；11:00 档核全部，之后的档只核换过的研究。
+    # 约 $3.9/期（每份研究一次 sonnet 检索）。26165 的反证停售前 10 分钟才出来，所以接进备料。
+    if closing_today:
+        invoke(["research", "fact-check", "--issue", issue, "--data-dir", str(data_dir)])
 
 
 def after_am(*, day: str, data_dir: Path, invoke: Invoker = _cli_invoke) -> None:

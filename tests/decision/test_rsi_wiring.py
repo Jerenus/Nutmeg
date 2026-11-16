@@ -275,3 +275,19 @@ def test_after_prep_ends_with_crowd_fetch_then_scan(tmp_path):
     assert [c[:2] for c in calls[-3:]] == [["crowd", "fetch"], ["crowd", "polymarket"],
                                            ["crowd", "scan"]]
     assert all("26136" in c for c in calls[-3:])
+
+
+def test_after_prep_fact_checks_only_on_the_closing_day(tmp_path):
+    # 2026-11-16 试点：26165 的反证停售前 10 分钟才出来 → 截止日备料后自动核一次
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    (zdir / "26136-issue.json").write_text(
+        '{"issue_id": "26136", "sale_deadline": "2026-10-09 22:00", "matches": []}',
+        encoding="utf-8")
+    for day, expect in (("2026-10-09", True), ("2026-10-08", False)):
+        calls = []
+        after_prep(issue="26136", day=day, data_dir=tmp_path,
+                   invoke=lambda argv, c=calls: c.append(argv) or (0, ""))
+        assert (calls[-1][:2] == ["research", "fact-check"]) is expect
+        if expect:
+            assert calls[-1][2:4] == ["--issue", "26136"]

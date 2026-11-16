@@ -62,3 +62,77 @@ def test_check_file_rejects_malformed_replies(tmp_path):
     with pytest.raises(ValueError, match="verdict"):
         check_file(path, claude=lambda p, s: (0, '{"checks": [{"i": 0, "verdict": "maybe"}]}', {}))
     assert not (tmp_path / "factcheck-周日011.json").exists()
+
+
+def _write(tmp_path, name, doc):
+    path = tmp_path / name
+    path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def test_needs_check_rechecks_new_research_and_older_days(tmp_path):
+    from nutmeg.decision.fact_check import needs_check
+
+    path = _write(tmp_path, "26999-research-m3.json", RESEARCH)
+    assert needs_check(path, today="2026-11-16")                      # 没核过
+    side = {"research_captured_at": RESEARCH["captured_at"],
+            "checked_at": "2026-11-16T11:05:00+08:00", "checks": []}
+    _write(tmp_path, "26999-factcheck-m3.json", side)
+    assert not needs_check(path, today="2026-11-16")                  # 今天核过、研究没换
+    assert needs_check(path, today="2026-11-17")                      # 昨天核的 → 售日再核
+    _write(tmp_path, "26999-research-m3.json",
+           {**RESEARCH, "captured_at": "2026-11-16T13:00:00+08:00"})
+    assert needs_check(path, today="2026-11-16")                      # 售日重研了 → 重核
+
+
+def test_flags_put_each_contradiction_on_the_anchor_or_the_weak_side(tmp_path):
+    from nutmeg.decision.fact_check import flags
+
+    research = {**RESEARCH, "anchor_side": "away"}
+    path = _write(tmp_path, "26999-research-m12.json", research)
+    _write(tmp_path, "26999-factcheck-m12.json", {
+        "research_captured_at": research["captured_at"],
+        "checked_at": "2026-11-16T11:00:00+08:00",
+        "checks": [
+            {"i": 0, "side": "away", "claim": "Coach sacked this week", "verdict": "contradicted",
+             "url": "https://x.example/a", "quote": "the coach stays", "published": "2026-11-16"},
+            {"i": 1, "side": "home", "claim": "Lukaku back", "verdict": "contradicted",
+             "url": "https://x.example/b", "quote": "Lukaku out", "published": ""},
+            {"i": 2, "side": "home", "claim": "x", "verdict": "confirmed",
+             "url": "", "quote": ""}]})
+    quiet = _write(tmp_path, "26999-research-m1.json", RESEARCH)          # 没有侧车
+    out = flags([quiet, path])
+    assert out["checked"] == 1 and out["unchecked"] == ["m1"]
+    (row,) = out["rows"]
+    assert row["match"] == "m12" and row["anchor"] == "away"
+    assert [h["where"] for h in row["hits"]] == ["锚方", "弱方"]
+    assert row["hits"][0]["later"] is True and row["hits"][1]["later"] is False
+    assert row["rule"].startswith("锚方有反证")
+
+
+def test_cli_fact_check_skips_fresh_sidecars_and_runs_in_parallel(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    import nutmeg.decision.fact_check as fc
+    from nutmeg.interfaces.cli import app
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    for n in (1, 2, 3):
+        _write(zdir, f"26999-research-m{n}.json", {**RESEARCH, "anchor_side": "home"})
+    calls = []
+
+    def fake(prompt, stdin):
+        calls.append(stdin)
+        return 0, json.dumps({"checks": [{"i": i, "verdict": "confirmed"} for i in range(3)]}), {}
+
+    monkeypatch.setattr(fc, "_claude_cli", fake)
+    args = ["research", "fact-check", "--issue", "26999", "--data-dir", str(tmp_path),
+            "--concurrency", "3"]
+    r = CliRunner().invoke(app, args)
+    assert r.exit_code == 0 and len(calls) == 3 and "核验 3 份 9 条" in r.output, r.output
+    r = CliRunner().invoke(app, args)
+    assert len(calls) == 3 and "已核过" in r.output                       # 同日再跑不花钱
+    r = CliRunner().invoke(app, ["research", "fact-flags", "--issue", "26999",
+                                 "--data-dir", str(tmp_path)])
+    assert r.exit_code == 0 and "反证 0 场" in r.output, r.output

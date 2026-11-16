@@ -6,6 +6,11 @@
 让核验员自己搜一遍，逐条回 confirmed / contradicted / not_found 加它找到的 URL 与原句。
 结果写研究文件旁的 `factcheck-<场次>.json`；研究原件只读，不改判断、不进 belief、不拦截。
 试点口径：连跑约 10 期（约 420 条）后看「contradicted 占比」与「纠正会不会改变许可」，再议去留。
+
+2026-11-16 试点三期 125 条：相反 14，多是缺阵 / 回归 / 停赛说反，且多落在锚方中轴上——
+六条件④（中轴齐）与「洞在谁」正是由这类事实撑着。所以 `flags` 把每条反证按锚方 / 弱方归位：
+锚方有反证 → ④不得记 ✓、该场只许降档（与售日复核「升档难于降档」同一方向）。
+截止日备料后自动跑一次（`rsi_wiring.after_prep`），同日再跑只核换过的研究。
 """
 from __future__ import annotations
 
@@ -69,7 +74,18 @@ def sidecar_path(research_path: Path) -> Path:
     return research_path.with_name(research_path.name.replace("research-", "factcheck-", 1))
 
 
-def check_file(research_path: Path, *, claude: Claude = _claude_cli,
+def needs_check(research_path: Path, *, today: str) -> bool:
+    """没核过、研究换过（售日重研）、或者不是今天核的 → 要核；今天核过同一份研究 → 不花钱。"""
+    side = sidecar_path(research_path)
+    if not side.exists():
+        return True
+    done = json.loads(side.read_text(encoding="utf-8"))
+    research = json.loads(research_path.read_text(encoding="utf-8"))
+    return (done.get("research_captured_at") != research.get("captured_at")
+            or str(done.get("checked_at") or "")[:10] < today)
+
+
+def check_file(research_path: Path, *, claude: Claude | None = None,
                now: str | None = None) -> dict | None:
     """核一份研究 → 侧车文档；没有事件陈述 → None（不调模型）。失败抛 ValueError、不落盘。"""
     research = json.loads(research_path.read_text(encoding="utf-8"))
@@ -77,7 +93,7 @@ def check_file(research_path: Path, *, claude: Claude = _claude_cli,
     if not asked:
         return None
     stdin = json.dumps({"match": research.get("name"), "claims": asked}, ensure_ascii=False)
-    code, text, *rest = claude(PROMPT, stdin)
+    code, text, *rest = (claude or _claude_cli)(PROMPT, stdin)
     if code != 0:
         raise ValueError(f"核验员退出码 {code}")
     doc = {"research": research_path.name, "research_captured_at": research.get("captured_at"),
@@ -102,3 +118,39 @@ def summarize(docs: list[dict]) -> dict:
                                       and later_than_research(c, d)),
             "no_search": sum(1 for d in docs
                              if (d.get("telemetry") or {}).get("web_searches") == 0)}
+
+
+ANCHOR_RULE = ("锚方有反证：涉及名单 / 伤停的，六条件④不得记 ✓；其余写进反证矩阵；"
+               "该场只许降档，核实后改判走 research override")
+WEAK_RULE = "弱方有反证：「洞在谁」写待核，不改档"
+_WHERE = {True: "锚方", False: "弱方"}
+
+
+def _match_id(research_path: Path) -> str:
+    return research_path.name.split("research-", 1)[1].removesuffix(".json")
+
+
+def flags(research_paths: list[Path]) -> dict:
+    """每场的反证归位：落在研究锚方还是弱方，反证页面是不是晚于研究（多半是之后变了）。"""
+    rows, unchecked = [], []
+    for path in research_paths:
+        side = sidecar_path(path)
+        if not side.exists():
+            unchecked.append(_match_id(path))
+            continue
+        doc = json.loads(side.read_text(encoding="utf-8"))
+        research = json.loads(path.read_text(encoding="utf-8"))
+        anchor = research.get("anchor_side")
+        hits = [{"where": _WHERE[c.get("side") == anchor] if anchor in ("home", "away")
+                 else "未定锚方",
+                 "side": c.get("side"), "claim": c["claim"], "url": c.get("url") or "",
+                 "quote": c.get("quote") or "", "published": c.get("published") or "",
+                 "later": later_than_research(c, doc)}
+                for c in doc["checks"] if c["verdict"] == "contradicted"]
+        if hits:
+            rule = ANCHOR_RULE if any(h["where"] == "锚方" for h in hits) else WEAK_RULE
+            rows.append({"match": _match_id(path), "name": research.get("name") or "",
+                         "anchor": anchor, "hits": hits, "rule": rule})
+    return {"checked": len(research_paths) - len(unchecked), "unchecked": unchecked,
+            "rows": rows}
+

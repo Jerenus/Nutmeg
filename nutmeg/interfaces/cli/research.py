@@ -371,44 +371,82 @@ def override(
 def fact_check(day: str | None = typer.Option(None, "--day"),
                issue: str | None = typer.Option(None, "--issue"),
                code: str | None = typer.Option(None, "--code", help="只核这一场（文件名里的场次）"),
+               concurrency: int = typer.Option(4, "--concurrency", min=1),
                data_dir: Path = _DATA_DIR) -> None:
-    """承重事实的独立检索核验（试点，只记录）：每份研究取最重的三条事件陈述，不给原来源，
-    另起一次检索逐条核对，写 `factcheck-<场次>.json`。每份一次模型调用，要手动跑。"""
+    """承重事实的独立检索核验（只记录）：每份研究取最重的三条事件陈述，不给原来源，
+    另起一次检索逐条核对，写 `factcheck-<场次>.json`。今天核过、研究没换的跳过。
+    足彩截止日备料后自动跑（`rsi_wiring.after_prep`）；竞彩要手动。"""
+    from concurrent.futures import ThreadPoolExecutor
     from datetime import datetime
 
     from nutmeg.decision.bj_time import BJ
-    from nutmeg.decision.fact_check import check_file, sidecar_path, summarize
+    from nutmeg.decision.fact_check import check_file, needs_check, summarize
     from nutmeg.decision.rubric_reader import research_files
 
     if bool(day) == bool(issue):
         typer.echo("--day 与 --issue 给且只给一个")
         raise typer.Exit(2)
-    paths = [p for p in research_files(data_dir, day=day, issue=issue)
-             if code is None or code in p.name]
-    docs, failed = [], 0
-    for path in paths:
-        if sidecar_path(path).exists():
-            typer.echo(f"  {path.name} 已核过，跳过")
+    now = datetime.now(BJ).isoformat(timespec="seconds")
+    todo = []
+    for path in research_files(data_dir, day=day, issue=issue):
+        if code is not None and code not in path.name:
             continue
+        if needs_check(path, today=now[:10]):
+            todo.append(path)
+        else:
+            typer.echo(f"  {path.name} 今天已核过，跳过")
+
+    def one(path):
         try:
-            doc = check_file(path, now=datetime.now(BJ).isoformat(timespec="seconds"))
+            return path, check_file(path, now=now), None
         except ValueError as exc:
-            failed += 1
-            typer.echo(f"  ⚠️ {path.name}：{exc}")
-            continue
-        if doc is None:
-            typer.echo(f"  {path.name} 没有事件陈述，不核")
-            continue
-        docs.append(doc)
-        for check in doc["checks"]:
-            typer.echo(f"  {path.name} [{check['verdict']}] {check['claim'][:50]}"
-                       f" ← {check['url'][:70]}")
+            return path, None, exc
+
+    docs, failed = [], 0
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        for path, doc, exc in pool.map(one, todo):
+            if exc is not None:
+                failed += 1
+                typer.echo(f"  ⚠️ {path.name}：{exc}")
+            elif doc is None:
+                typer.echo(f"  {path.name} 没有事件陈述，不核")
+            else:
+                docs.append(doc)
+                for check in doc["checks"]:
+                    typer.echo(f"  {path.name} [{check['verdict']}] {check['claim'][:50]}"
+                               f" ← {check['url'][:70]}")
     out = summarize(docs)
     typer.echo(f"核验 {out['files']} 份 {out['claims']} 条：证实 {out['confirmed']}、"
                f"相反 {out['contradicted']}（其中反证晚于研究 {out['contradicted_later']}）、"
                f"查不到 {out['not_found']}"
                + (f"；⚠️未检索 {out['no_search']} 份" if out["no_search"] else "")
                + (f"；失败 {failed} 份" if failed else ""))
+
+
+@research_app.command("fact-flags")
+def fact_flags(day: str | None = typer.Option(None, "--day"),
+               issue: str | None = typer.Option(None, "--issue"),
+               data_dir: Path = _DATA_DIR) -> None:
+    """每场的反证归位（只读）：落在锚方 → 六条件④不得记 ✓、只许降档；落在弱方 → 洞待核。
+    分析包 §0 原样抄这一段。"""
+    from nutmeg.decision.fact_check import flags
+    from nutmeg.decision.rubric_reader import research_files
+
+    if bool(day) == bool(issue):
+        typer.echo("--day 与 --issue 给且只给一个")
+        raise typer.Exit(2)
+    out = flags(research_files(data_dir, day=day, issue=issue))
+    head = f"事实反证 {issue or day}：已核 {out['checked']} 份，反证 {len(out['rows'])} 场"
+    if out["unchecked"]:
+        head += f"；未核 {len(out['unchecked'])} 份（{'、'.join(out['unchecked'][:14])}）"
+    typer.echo(head + "（核验员也会错，只读原句、按规则降不升）")
+    for row in out["rows"]:
+        typer.echo(f"  {row['match']} {row['name'][:40]}：{row['rule']}")
+        for hit in row["hits"]:
+            when = f"，页面 {hit['published']}" + ("（晚于研究）" if hit["later"] else "") \
+                if hit["published"] else ""
+            typer.echo(f"    · {hit['where']}「{hit['claim'][:40]}」← {hit['url'][:70]}"
+                       f"「{hit['quote'][:60]}」{when}")
 
 
 @research_app.command("verdict")
