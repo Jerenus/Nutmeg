@@ -186,3 +186,27 @@ def test_win_prize_estimates_what_a_winning_renjiu_ticket_pays() -> None:
     assert win_prize(_zucai_slip(hot, "3"), model=model, market={}) is None
     assert win_prize(_zucai_slip(hot, "3"), model={"renjiu": {"median": 3774.0}},
                      market=market) is None
+
+
+def test_v1_is_after_tax_when_the_cache_has_winner_counts(tmp_path: Path) -> None:
+    """2026-11-16（P-6736c958）：单注超 1 万元扣 20%，按近 30 期奖金额加权的计税占比折算。"""
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    (zdir / "official-prizes.json").write_text(json.dumps({"issues": {
+        "26131": {"renjiu": {"stake_count": 100, "stake_amount": 5000.0},
+                  "sfc_first": {"stake_count": 2, "stake_amount": 500000.0}},
+        "26132": {"renjiu": {"stake_count": 10, "stake_amount": 50000.0},
+                  "sfc_first": {"stake_count": 300, "stake_amount": 2000.0}},
+    }}), encoding="utf-8")
+    model = prize_model(tmp_path)
+    assert model["renjiu"]["tax_factor"] == round(1 - 0.2 * 0.5, 4)          # 一半奖金额超 1 万
+    assert "tax_factor" not in model["shengfucai"]       # 胜负彩 V1 只建模一等奖，不单扣税
+    legs = [SlipLeg(key=str(i), market="had", selections=("home",),
+                    fair={"home": 0.5, "draw": 0.3, "away": 0.2}) for i in range(1, 10)]
+    slip = BetSlip(slip_id="r", channel="renjiu", placed_at="2026-10-02", legs=legs,
+                   faces={str(i): "3" for i in range(1, 10)}, issue="26135")
+    ratio = expected_return_ratio(slip, prize_model=model)
+    assert ratio == round(slip.hit_probability * model["renjiu"]["median"] / 2 * 0.9, 3)
+    out = review(slip, {"shared_naked": []}, prize_model=model)
+    assert "税后，×0.90" in out["verdicts"][0]["text"]
+

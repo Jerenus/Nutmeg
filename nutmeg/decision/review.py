@@ -71,7 +71,7 @@ def prize_model(data_dir: Path) -> dict[str, dict]:
     try:
         channels = json.loads(path.read_text(encoding="utf-8")).get("channels") or {}
     except (OSError, ValueError):
-        return out
+        return _with_tax(out, data_dir)
     for ch, row in channels.items():
         if ch not in out or not all(k in row for k in ("a", "b", "resid_sd")):
             continue
@@ -79,6 +79,22 @@ def prize_model(data_dir: Path) -> dict[str, dict]:
                         "resid_sd": float(row["resid_sd"]), "n": int(row.get("n") or 0)})
         if out[ch]["median"] is None and row.get("prize_median"):
             out[ch]["median"] = float(row["prize_median"])
+    return _with_tax(out, data_dir)
+
+
+def _with_tax(out: dict[str, dict], data_dir: Path) -> dict[str, dict]:
+    """V1 按税后口径（2026-11-16，P-6736c958，Jun 授权推进）：单注奖金超 1 万元扣 20%，
+    近 30 期按奖金额加权的计税占比 → `tax_factor`。缓存里没有注数 → 不调整。
+
+    **只用在任九**：任九只有一个奖级，模型覆盖全部派奖。胜负彩的 V1 只按一等奖建模（二等奖
+    约占销量 19% 没进公式），只扣一等奖的税不补二等奖会让 V1 比真实回报严得多——回算 272 次
+    胜负彩预审，否决会从 64 次涨到 158 次——所以胜负彩不动，二等奖缺口另记。"""
+    from nutmeg.decision.pool_ev import taxed_share
+    from nutmeg.gym.prizes import load_prizes
+
+    share = taxed_share(load_prizes(Path(data_dir) / "zucai"), "99999", "renjiu", default=None)
+    if share is not None:
+        out["renjiu"]["tax_factor"] = round(1 - PRIZE_TAX * share, 4)
     return out
 
 
@@ -113,7 +129,9 @@ def zucai_return(slip: BetSlip, *, model: dict[str, dict],
         median = coeffs.get("median")
         if p is None or median is None:
             return None
-        return {"ratio": round(p * median * slip.multiplier / stake, 3), "basis": "median"}
+        factor = float(coeffs.get("tax_factor") or 1.0)
+        return {"ratio": round(p * median * slip.multiplier / stake * factor, 3),
+                "basis": "median", "tax_factor": factor}
     a, b, sd = coeffs["a"], coeffs["b"], coeffs["resid_sd"]
     market = market or {}
     belief_term = market_term = 1.0
@@ -136,11 +154,12 @@ def zucai_return(slip: BetSlip, *, model: dict[str, dict],
         free *= sum(float(p[f]) ** (1 - b) for f in FACES)
         seen += 1
     free *= (3 ** b) ** max(0, BOARD_MATCHES - len(covered) - seen)
-    base = math.exp(a + sd * sd / 2) * free * slip.multiplier / stake
+    factor = float(coeffs.get("tax_factor") or 1.0)
+    base = math.exp(a + sd * sd / 2) * free * slip.multiplier / stake * factor
     ratio, ratio_market = base * belief_term, base * market_term
     return {"ratio": round(ratio, 3), "ratio_market": round(ratio_market, 3),
             "premium": round(ratio / ratio_market, 3) if ratio_market else None,
-            "basis": "model"}
+            "basis": "model", "tax_factor": factor}
 
 
 def win_prize(slip: BetSlip, *, model: dict[str, dict],
@@ -236,6 +255,8 @@ def expected_return_ratio(slip: BetSlip, *, prize_model: dict[str, dict],
 
 def _v1_text(ratio: float, detail: dict | None) -> str:
     text = f"期望回报率 {ratio:.2f}"
+    if detail and float(detail.get("tax_factor") or 1.0) < 1.0:
+        text += f"（税后，×{detail['tax_factor']:.2f}）"
     if detail and detail.get("basis") == "model":
         text += (f"（市场口径 {detail['ratio_market']:.2f} × 判断溢价 {detail['premium']:.2f}；"
                  "奖金模型）")

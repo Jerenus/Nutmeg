@@ -29,8 +29,10 @@ def sales_forecast(prizes: dict[str, dict], issue: str, k: int = 10) -> float | 
     return float(median(sales)) if sales else None
 
 
-def taxed_share(prizes: dict[str, dict], issue: str, level: str, k: int = 30) -> float:
-    """近 k 期该奖级的奖金里，单注超 1 万元（要扣税）的那部分占比，按奖金额加权。"""
+def taxed_share(prizes: dict[str, dict], issue: str, level: str, k: int = 30, *,
+                default: float | None = 1.0) -> float | None:
+    """近 k 期该奖级的奖金里，单注超 1 万元（要扣税）的那部分占比，按奖金额加权。
+    缓存里没有注数 / 奖金 → `default`（奖池行按全额计税估，审票 V1 传 None＝不调整）。"""
     taxed = total = 0.0
     for row in _earlier(prizes, issue)[-k:]:
         prize = row.get(level) or {}
@@ -38,7 +40,7 @@ def taxed_share(prizes: dict[str, dict], issue: str, level: str, k: int = 30) ->
         total += money
         if float(prize.get("stake_amount") or 0) > TAX_FLOOR_YUAN:
             taxed += money
-    return taxed / total if total else 1.0
+    return taxed / total if total else default
 
 
 def pool_return(rollover: float, sales: float, *, taxed_first: float,
