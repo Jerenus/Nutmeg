@@ -54,21 +54,11 @@ def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
 EMPTY_BOARD_MARK = ("Sporttery calculator empty (not a WAF block): "
                     "match list 0 Selling / 0 not yet on sale")
 """体彩列表完全为空（0 在售、0 未开售、不是 WAF）＝当天没有竞彩（假期/停赛）。"""
-NOTHING_ON_SALE = re.compile(
-    r"Sporttery calculator empty \(not a WAF block\): match list 0 Selling / \d+ not yet on sale")
-"""体彩赛程接口说一场都没开售（含完全为空）＝合法空盘：此刻没有可买的东西。"""
-
-
 def _only_empty_board(failed_steps: list[dict]) -> bool:
-    """唯一的失败是「体彩一场都没开售」→ 合法空盘，不是故障。
+    """唯一的失败是「体彩一场都没开售」→ 合法空盘。判定只有一处：`market_data`。"""
+    from nutmeg.decision.market_data import only_nothing_on_sale
 
-    2026-10-02：列表完全为空（国庆）。2026-10-05 扩到「0 在售 / N 未开售」：周一板 11:00
-    才开售、假期次日板提前挂出，这时体彩赛程接口本身就是权威答案，重试与告警换不来任何东西；
-    开售后 11:00/14:00 备料里的入库与 17:15 刷新会抓到。有场次在售而计算器为空（抖动）、
-    赛程接口也拿不到（WAF）、或有任何其它失败，仍按故障处理。"""
-    return bool(failed_steps) and all(
-        NOTHING_ON_SALE.search(str(item.get("message") or "")) for item in failed_steps
-    )
+    return only_nothing_on_sale(item.get("message") for item in failed_steps)
 
 
 def _assert_strict_success(

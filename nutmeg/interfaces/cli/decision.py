@@ -134,6 +134,16 @@ def decision_am(
     result = run_decision_am_v2(run_date, output_dir, issue=issue, zucai_dir=zucai_dir)
     _emit_result(result, format=format)
     if not getattr(result, "succeeded", True):
+        from nutmeg.decision.market_data import only_nothing_on_sale
+
+        failed = [step.message for step in result.steps if step.status == "failed"]
+        if only_nothing_on_sale(failed):
+            # 合法空盘（RUNBOOK A1）：退出 0、不建板；说明走 stderr，json 输出保持原样
+            # （status 仍是 failed，run-strict 靠它认 empty_board）。
+            _cli.typer.echo(
+                f"{run_date} 空盘：体彩此刻一场都没开售，不算失败；开售后的备料与下午刷新会入库",
+                err=True)
+            return
         raise _cli.typer.Exit(code=1)
     from nutmeg.decision.rsi_wiring import after_am
 

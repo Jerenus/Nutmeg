@@ -13,11 +13,13 @@ import re
 from nutmeg.data.prices import devig  # 唯一去水实现；本模块再导出，旧引用不断链
 
 __all__ = [
+    "NOTHING_ON_SALE",
     "OUTCOMES",
     "devig",
     "fetch_sporttery_value_with_fallback",
     "load_bold_odds_snapshot",
     "load_sporttery_snapshot",
+    "only_nothing_on_sale",
     "persist_bold_odds_provenance",
     "persist_bold_odds_snapshot",
     "persist_sporttery_snapshot",
@@ -97,6 +99,25 @@ def _diagnose_empty_calculator() -> str:
     # 按「selling==0 才算未开售」会把真正的未开售误判成缓存抖动。
     return (f"Sporttery calculator empty (not a WAF block): match list "
             f"{selling} Selling / {len(statuses) - selling} not yet on sale")
+
+
+NOTHING_ON_SALE = re.compile(
+    r"Sporttery calculator empty \(not a WAF block\): match list 0 Selling / \d+ not yet on sale")
+"""体彩赛程接口说一场都没开售（含完全为空）＝合法空盘：此刻没有可买的东西。"""
+
+
+def only_nothing_on_sale(messages) -> bool:
+    """失败的步骤全都是「体彩一场都没开售」→ 合法空盘，不是故障。唯一一处判定。
+
+    2026-10-02：列表完全为空（国庆）。2026-10-05 扩到「0 在售 / N 未开售」：周一板 11:00
+    才开售、假期次日板提前挂出，这时体彩赛程接口本身就是权威答案，重试与告警换不来任何东西；
+    开售后 11:00/14:00 备料里的入库与 16:30 / 17:15 刷新会抓到。有场次在售而计算器为空
+    （抖动）、赛程接口也拿不到（WAF）、或有任何其它失败，仍按故障处理。
+
+    2026-11-17：`decision-am` 自己也用它——10:00 深研链此前把这种上午记成失败段
+    （10-15 起 7 次），看门狗装载后会变成误报。"""
+    messages = [str(m or "") for m in messages]
+    return bool(messages) and all(NOTHING_ON_SALE.search(m) for m in messages)
 
 
 def fetch_sporttery_value_with_fallback() -> tuple[dict, str]:
