@@ -1172,6 +1172,18 @@
      "note": "已核实：11 月窗口仍由 Yeghishe Melikyan 执教",
      "evidence": "https://www.pan.am/en/627267 ｜ Armenia head coach Yeghishe Melikyan has named a 28-man squad",
      "at": "2026-11-13"
+    },
+    {
+     "key": "standings_2026_11_08",
+     "note": "4战1胜1平2负积4分排第三（10/5客场0-0黑山），黑山10分、塞浦路斯7分、拉脱维亚1分",
+     "evidence": "https://www.espn.com/soccer/match/_/gameId/401861146/cyprus-armenia ｜ Armenia: 4, 1-1-2, -1, 4 pts",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "injury_bueno_2026_11_08",
+     "note": "11/6名单仍把Julio Bueno列为伤缺",
+     "evidence": "https://www.pan.am/en/627267 ｜ Injured: …Julio Bueno",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -1302,6 +1314,12 @@
      "note": "第5轮后9分排第3（10/5客场1-4负法国，11/12客场2-1胜土耳其），末轮必须赢",
      "evidence": "https://www.sportsmole.co.uk/football/belgium/uefa-nations-league/preview/belgium-vs-italy-prediction-team-news-lineups_609039.html",
      "at": "2026-11-13"
+    },
+    {
+     "key": "nl_standing_2026_11",
+     "note": "10/5 客场1-4负法国后，4战2胜2负6分排第3（法国10、意大利7）。",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A ｜ France v Belgium 4–1 Stade de France",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -1352,6 +1370,12 @@
      "note": "研究员描述：10/5 称主场三中卫（Kolašinac 左侧）加两翼前插，靠 Tabaković 高点和定位球；9/28 研究称4-4-2低位加反击。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-05/research-周一007.json、.nutmeg-data/jczq/daily/2026-09-28/research-周一006.json（引 Sports Mole）",
      "at": "2026-10-05"
+    },
+    {
+     "key": "standing_2026_11_15",
+     "note": "4战8分；11/14客场2-3负瑞典，但已锁定小组第二，进入升A级附加赛",
+     "evidence": "https://www.klix.ba/sport/nogomet/barbarez-se-obraca-nakon-drame-u-solni-gledajte-press-konferenciju-selektora-zmajeva/261114215 ｜ BiH je osigurala drugo mjesto u grupi",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -1445,6 +1469,30 @@
      "note": "研究员描述：踢法“混乱”、破门手段少、进攻低效；缺持球突破点后破低位能力有限，可靠反击和定位球取分。",
      "evidence": "research .nutmeg-data/zucai/26135-research-m11.json；.nutmeg-data/zucai/26134-research-m8.json（引 Sports Mole）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "injury_chochev_2026_11_08",
+     "note": "Chochev（卢多戈雷茨）入选11月对冰岛、爱沙尼亚的24人名单",
+     "evidence": "https://sportal.bg/news-2026110308033921090 ｜ 名单中场：Ивайло Чочев (Лудогорец)",
+     "at": "2026-11-03"
+    },
+    {
+     "key": "standing_2026_11_08",
+     "note": "10-06 客场2-0卢森堡后4分，排第3",
+     "evidence": "https://www.bta.bg/en/news/sport/1219186-bulgaria-beat-luxembourg-2-0-for-first-nations-league-win-of-campaign ｜ Bulgaria have four points",
+     "at": "2026-10-07"
+    },
+    {
+     "key": "standing_2026_11_14",
+     "note": "第5轮后：1胜1平3负积4分列第3，进3失10（10-06客场2-0卢森堡，11-13主场0-5冰岛）；升级已无望。",
+     "evidence": "https://www.bta.bg/bg/news/sport/1246823-islandiya-razgromi-balgariya-v-plovdiv-i-ostavi-trikolyorite-bez-shansove-za-i ｜ Исландия разгроми България в Пловдив",
+     "at": "2026-11-14"
+    },
+    {
+     "key": "coach_2026_11_14",
+     "note": "Ribarski仍是临时主帅，对爱沙尼亚是他执教的最后一场；继任者未定。",
+     "evidence": "https://www.actualno.com/bgfootball/problemi-za-atanas-ribarski-ostana-bez-top-igrach-za-poslednija-si-mach-nachelo-na-nacionalnija-otbor-news_2662878.html ｜ последния си мач начело на тима",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -1586,6 +1634,18 @@
      "note": "研究员描述：主场大概率控球，但连续两场打不进球，阵地战创造力存疑；缺乏破对手中低位的手段。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二002.json、.nutmeg-data/zucai/26135-research-m1.json（研究员未注明外部来源）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "chongqing_invitational_2026_09",
+     "note": "重庆邀请赛三战全负（新西兰、巴勒斯坦、塔吉克斯坦），零进球、丢 9 球；11/14 在肇庆 2:0 胜马来西亚，止住连败",
+     "evidence": "https://k.sina.com.cn/article_7879995911_1d5af3207068033b5g.html ｜ 连续负于新西兰、巴勒斯坦、塔吉克斯坦",
+     "at": "2026-11-14"
+    },
+    {
+     "key": "fifa_rank_2026_11_14",
+     "note": "巴林 3:1 胜也门后，国足 FIFA 实时排名跌至第 97、亚足联第 16",
+     "evidence": "https://k.sina.cn/article_1638781994_61add42a040040s20.html ｜ 国足实时排名被巴林反超，跌至第97位",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -1642,6 +1702,12 @@
      "note": "5轮1胜4负积3分，A3组第三（10/6主场1-2西班牙，11/12客场1-2英格兰）；末轮11/15在奥西耶克主场对捷克",
      "evidence": "https://www.uefa.com/uefanationsleague/news/02a2-1fea7079900a-801b2c5f6c9e-1000--2026-27-uefa-nations-league-league-phase-fixtures-and-resul/",
      "at": "2026-11-13"
+    },
+    {
+     "key": "standing_2026_11_08",
+     "note": "10/6在斯普利特1-2负西班牙（佩里西奇第79分钟红牌），4战1胜3负积3分，小组第3，现实目标是保级",
+     "evidence": "https://www.svijetkladjenja.com/vijesti/engleska-hrvatska-gdje-gledati-wembley-liga-nacija/ ｜ Hrvatska je treća s tri boda",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -1698,6 +1764,12 @@
      "note": "10/5 主场2-1拉脱维亚，11/12 客场1-1亚美尼亚。5轮后积8分列第二，已锁定升级附加赛名额（与亚美尼亚相互战绩2-0、1-1占优）；黑山13分、亚美尼亚5分、拉脱维亚1分。",
      "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_C ｜ Cyprus 5 2 2 1 6 4 +2 8 (Q) Promotion play-offs",
      "at": "2026-11-13"
+    },
+    {
+     "key": "standings_2026_11_08",
+     "note": "4战2胜1平1负积7分列第二（10/5主场2-1胜拉脱维亚）",
+     "evidence": "https://www.espn.com/soccer/match/_/gameId/401861146/cyprus-armenia ｜ Cyprus: 4, 2-1-1, +2, 7 pts",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -1754,6 +1826,12 @@
      "note": "5轮全败积0分，A3组垫底（0-2英格兰两回合，0-2西班牙），只有赢克罗地亚才能升第三、避免直接降级",
      "evidence": "https://www.fotbalportal.cz/cesko/synot-liga/81782-cesko-spanelsko-letna-krejci-cervena-karta-osijek-denia/",
      "at": "2026-11-13"
+    },
+    {
+     "key": "nl_2026_27_status_2026_11_06",
+     "note": "4轮战罢0分垫底，净胜球-8（第4轮客场0-3负英格兰）。剩主场对西班牙（11/12）和客场对克罗地亚（11/15，奥西耶克），目标是避免降出A级",
+     "evidence": "https://thesportsencounter.com/2026/11/06/spain-nations-league-squad-november-2026-three-new-faces/ ｜ Czechia | 4 | 0 | -8 | 0",
+     "at": "2026-11-06"
     }
    ]
   },
@@ -1809,6 +1887,12 @@
      "note": "2胜2负积6分排第二（2-3挪威、2-0威尔士、2-4葡萄牙、1-0威尔士），第6轮11/17主场对挪威",
      "evidence": "https://www.101greatgoals.com/match-previews/portugal-v-denmark-preview-expected-line-ups-stream-where-to-watch-cristiano-ronaldo/ ｜ Denmark have no suspension problems",
      "at": "2026-11-13"
+    },
+    {
+     "key": "nl_standing_2026_11_15",
+     "note": "5 轮战绩：负挪威 2-3、胜威尔士 2-0、负葡萄牙 2-4、胜威尔士 1-0、客胜葡萄牙 4-1，积 9 分列 A4 组第二；末轮主场平挪威即锁定第二",
+     "evidence": "https://www.uefa.com/uefanationsleague/news/02a2-1fea7079900a-801b2c5f6c9e-1000--2026-27-uefa-nations-league-league-phase-fixtures-and-resul/ ｜ 14/11 Portugal vs Denmark 1-4",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -4126,6 +4210,18 @@
      "note": "Saka 股四头肌伤长期缺阵，未入 11 月名单；Guehi 伤退，由 Burn 替补；Palmer、Foden 未入选。",
      "evidence": "https://www.englandfootball.com/articles/2026/Nov/06/england-senior-mens-squad-announcement-for-croatia-spain-games-20261106",
      "at": "2026-11-06"
+    },
+    {
+     "key": "standing_2026_11_08",
+     "note": "10/6主场3-0胜捷克（单一来源），4战3胜1负积9分，小组第2，落后西班牙3分",
+     "evidence": "https://www.tntsports.co.uk/football/uefa-nations-league/2026-2027/jobe-bellingham-cole-palmer-thomas-tuchel-england-squad-croatia-spain_sto23352773/story.shtml ｜ England are second after four fixtures, three points behind Spain",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "long_injury_2026_11_08",
+     "note": "萨卡10/21对拜仁时股四头肌受伤，无复出日期，缺席11月窗期；Rashford、Alex Scott也伤缺",
+     "evidence": "https://www.beinsports.com/en-us/soccer/premier-league/articles/bad-news-for-arsenal-bukayo-saka-to-remain-sidelined-for-several-more-weeks-2026-11-06 ｜ The winger will also miss England's November international fixtures",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -6345,6 +6441,12 @@
      "note": "研究员描述：五后卫低位（5-1-3-1），Poom单后腰、Mustmaa单锋，靠反击和定位球。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二004.json（引 Sports Mole）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "standing_2026_11_14",
+     "note": "第5轮后：2胜3平积9分列第2，进3失1，已锁定第2和升B附加赛；冰岛11分。",
+     "evidence": "https://sport.err.ee/1610195209/eesti-alistas-paskotsi-varavast-luksemburgi-ka-voorsil ｜ Eesti alistas Paskotši väravast Luksemburgi ka võõrsil",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -6395,6 +6497,18 @@
      "note": "研究员描述：紧凑低位/中位防守，靠定位球与长传打第二点；首回合与对斯洛伐克均用此套路拿 1 分。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二003.json（引 local.fo）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "standing_2026_11_08",
+     "note": "4 轮全平积 4 分：1-1 哈萨克斯坦、1-1 摩尔多瓦（客）、1-1 斯洛伐克、2-2 哈萨克斯坦（客）",
+     "evidence": "https://en.wikipedia.org/wiki/Faroe_Islands_national_football_team_results_(2020%E2%80%93present)",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "unl_standing_2026_11_14",
+     "note": "5轮0胜5平0负、7进7失、5分、第3；第4轮客场2-2哈萨克斯坦，第5轮客场2-2斯洛伐克；末轮主场对摩尔多瓦必须赢才能拿第2",
+     "evidence": "https://en.wikipedia.org/wiki/2026–27_UEFA_Nations_League_C （Group 3 积分表）",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -6420,6 +6534,12 @@
      "note": "2026-27欧国联C级第1组，5轮后7分排第3，升级和附加赛都已无望",
      "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_C ｜ Updated to match(es) played on 12 November 2026.",
      "at": "2026-11-13"
+    },
+    {
+     "key": "coach_2026_11_08",
+     "note": "芬兰主帅为Jacob Friis；本窗名单11月4日公布，Kamara落选，Antman、Skyttä、Ivanov回归",
+     "evidence": "https://www.sportti.com/jalkapallo/huuhkajien-joukkue-nations-leaguen-otteluihin-nimetty-yksi-debytantti-mukana/",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -13004,6 +13124,24 @@
      "note": "研究员描述：克洛普式高位压迫加快速转换，定位球高点 Tah/Schlotterbeck；缺 Musiala 后阵地战创造力下降。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-09-27/research-周日007.json（引 Sky、ESPN）",
      "at": "2026-09-27"
+    },
+    {
+     "key": "absences_2026_11_08",
+     "note": "哈弗茨已重返11月的24人名单；穆西亚拉、格纳布里仍然伤缺",
+     "evidence": "https://www.getfootballnewsgermany.com/2026/germany-november-2026-squad/",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "nl_2026_27_record",
+     "note": "4轮1胜2平1负，5分排第三（1-1荷兰、0-1希腊、2-0塞尔维亚、0-0希腊）",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "nl_standing_2026_11_13",
+     "note": "5轮后8分（2胜2平1负，进6失3）排第3：0-1希腊、2-0塞尔维亚、0-0希腊、11/13客场3-1塞尔维亚；末轮11/16柏林主场对荷兰",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -13053,6 +13191,30 @@
      "note": "研究员描述：4-4-2紧凑低位加反击，Tsimikas左路传中（对塞尔维亚10次传中）是进球通道。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-09-27/research-周日007.json、.nutmeg-data/zucai/26133-research-m13.json（引 Greek City Times、Goal.com）",
      "at": "2026-09-27"
+    },
+    {
+     "key": "nl_2026_27_standing_2026_11_08",
+     "note": "4轮后2胜2平（客胜塞尔维亚2-1、客胜德国1-0、主平荷兰2-2、主平德国0-0），8分与荷兰并列",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A ｜ Greece 4 2 2 0 5 3 +2 8",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "nl_md1_venue_2026_11_08",
+     "note": "首轮是客场，在贝尔格莱德Rajko Mitić球场1-2胜塞尔维亚",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A ｜ Serbia v Greece 1–2 Rajko Mitić Stadium, Belgrade",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "bakasetas_status_2026_11_06",
+     "note": "11月窗口Bakasetas已被召回",
+     "evidence": "https://sportime.gr/ethniki-omada/ethniki-elladas-o-giovanovits-pire-koutsoupia-alla-to-zori-me-tin-ollandia-ine-sta-chaf ｜ 五个新面孔：Μπακασέτα, Κουτσουπιά, Ρότα…",
+     "at": "2026-11-06"
+    },
+    {
+     "key": "nations_league_2026_11_14",
+     "note": "首轮2-1胜塞尔维亚是在贝尔格莱德客场。第5轮后2胜2平1负积8分，排小组第二（净胜球-5），与德国同分，对德国相互战绩1胜1平占优；11-13客场0-7负荷兰",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A ｜ Serbia v Greece 1–2 Rajko Mitić Stadium, Belgrade",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -13102,6 +13264,18 @@
      "note": "4战2胜1平1负积7分，排第2（0-1乌克兰、0-0北爱尔兰、1-0格鲁吉亚、2-1乌克兰）；主帅仍是Marco Rossi",
      "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_B ｜ Ukraine 1–2 Hungary, Trnava (Slovakia)",
      "at": "2026-11-13"
+    },
+    {
+     "key": "nl_2026_27_standing_2026_11_15",
+     "note": "5轮后3胜1平1负10分居B2次席：0-1乌克兰、0-0北爱、1-0格鲁吉亚、2-1乌克兰、2-0格鲁吉亚；末轮主场对北爱，必须赢才能升A级",
+     "evidence": "https://www.uefa.com/uefanationsleague/news/02a2-1fea7079900a-801b2c5f6c9e-1000--2026-27-uefa-nations-league-league-phase-fixtures-and-resul/ ｜ Georgia vs Hungary 0-2",
+     "at": "2026-11-15"
+    },
+    {
+     "key": "varga_injury_2026_11_15",
+     "note": "Varga已伤愈入选11月名单，11-14对格鲁吉亚替补破门；Sallai同样回归",
+     "evidence": "https://www.origo.hu/sport/sport-futball/2026/11/magyar-valogatott-nemzetek-ligaja-marco-rossi ｜ Varga és Sallai ismét bevethető",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -13151,6 +13325,24 @@
      "note": "研究员描述：4-3-3 主动控球，边路传中找 Guðjohnsen 头球；缺 Albert 后阵地战拆低位能力下降，身高占优、定位球机会较多。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二004.json、.nutmeg-data/jczq/daily/2026-09-29/research-周二012.json（研究员未注明该描述的外部来源）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "result_vs_bulgaria_2026_10_03",
+     "note": "10-03 冰岛主场（雷克雅未克）3-0 保加利亚",
+     "evidence": "https://www.uefa.com/uefanationsleague/teams/58--iceland/matches/ ｜ 3 October 2026 Iceland vs Bulgaria",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "standing_2026_11_08",
+     "note": "10-06 客场0-0爱沙尼亚后8分居首，爱沙尼亚6、保加利亚4、卢森堡3",
+     "evidence": "https://english.news.cn/20261007/e80946168ada4df5a1c1c1d562296e05/c.html ｜ Iceland leads the group with eight points",
+     "at": "2026-10-07"
+    },
+    {
+     "key": "standing_2026_11_15",
+     "note": "5战3胜2平11分（进12失1）领跑C4；10/6客场0-0爱沙尼亚，11/13客场5-0保加利亚；10/3 3-0保加利亚是主场",
+     "evidence": "https://www.mightytips.com/football-predictions/iceland-vs-luxembourg-prediction-16-11-2026/ ｜ Iceland 5 3 2 0 12-1 11",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -16055,6 +16247,18 @@
      "note": "研究员描述：低位整体防守加定位球，缺Satpaev后破密集防守手段有限。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二003.json、.nutmeg-data/zucai/26134-research-m13.json（研究员未注明外部来源）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "coach_2026_11_08",
+     "note": "主帅确认为John van 't Schip，10/28公布27人最终名单",
+     "evidence": "https://offside.kz/football/38299-kazakhstan-obiavil-sostav-na-poslednie-matchi-ligi-natsii ｜ 27人最终名单（ван 'т Схип）",
+     "at": "2026-10-28"
+    },
+    {
+     "key": "standing_2026_11_08",
+     "note": "4轮0胜2平2负、进5失7，2分垫底；10/6主场2-2法罗群岛，连续6场不胜",
+     "evidence": "https://rus.azattyq-ruhy.kz/sport/117342-ne-smogli-pobedit-liubitelei-obzor-matcha-kazakhstan-farery ｜ матч завершился при равных составах - 2:2",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -16098,6 +16302,12 @@
      "note": "队长中卫 Rrahmani 于 09-11 与足协决裂退出国家队，Hadergjonaj 离队；中卫组合在 B 级赛首秀（26132 稿）。",
      "evidence": "research .nutmeg-data/zucai/26132-research-m7.json（未注明外部来源）",
      "at": "2026-09-24"
+    },
+    {
+     "key": "standing_2026_11_14",
+     "note": "五轮后 1 胜 3 平 1 负积 6 分，组内第二；末轮客场对爱尔兰，打平即锁定第二",
+     "evidence": "https://www.uefa.com/uefanationsleague/news/02a2-1fea18abbcbc-456e846509e7-1000--2026-27-uefa-nations-league-all-the-league-phase-fixtures-a/ ｜ Kosovo vs Israel 0-0",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -16154,6 +16364,18 @@
      "note": "已核实：11 月窗口仍由 Paolo Nicolato（拉脱维亚文拼作 Nikolato）选人",
      "evidence": "https://sportacentrs.com/futbols/latvijas_izlase/05112026-latvijas_izlases_sastavs_naciju_ligas_nos ｜ galvenais treneris Paolo Nikolato nosaucis 25 spēlētājus",
      "at": "2026-11-05"
+    },
+    {
+     "key": "group_standing_2026_11_08",
+     "note": "第4轮客场1-2负塞浦路斯（Dašķevičs进球），4战0胜1平3负，积1分垫底，已无缘晋级",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_C ｜ Latvia 4 0 1 3 2 6 −4 1 Cannot be promoted",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "absences_2026_11_05",
+     "note": "11月25人名单里Savaļnieks、Patijčuks、Černomordijs都已入选，未报伤停；Ikaunieks、Gutkovskis、Uldriķis回归，Patrikejevs是唯一可能首秀的新人",
+     "evidence": "https://sportacentrs.com/futbols/latvijas_izlase/05112026-latvijas_izlases_sastavs_naciju_ligas_nos ｜ Sastāvā atgriezušies vairāki ierastie līderi",
+     "at": "2026-11-05"
     }
    ]
   },
@@ -16203,6 +16425,18 @@
      "note": "研究员描述：靠定位球（Thill）和Barreiro后插上；缺Sinani后阵地战组织下降；预计4-1-4-1或4-2-3-1。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二005.json、.nutmeg-data/jczq/daily/2026-09-29/research-周二012.json（研究员未注明外部来源）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "barreiro_injury_2026_10_25",
+     "note": "Barreiro 左大腿受伤，预计缺阵到2027年1月（L'essentiel 转引葡萄牙 Record 报道）",
+     "evidence": "https://www.lessentiel.lu/fr/story/football-luxembourgeois-blesse-leandro-barreiro-pourrait-ne-pas-revenir-avant-2027-103656066",
+     "at": "2026-10-25"
+    },
+    {
+     "key": "standing_2026_11_15",
+     "note": "5战1胜4负3分垫底（进2失8）；10/6主场0-2保加利亚，11/13主场0-1爱沙尼亚",
+     "evidence": "https://www.vavel.com/en/data/luxembourg/results/ ｜ Fri, 13 Nov 2026 Luxembourg vs Estonia 0-1",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -16279,6 +16513,24 @@
      "note": "研究员描述：3-5-2/5-3-2低位防守，靠双前锋反击和定位球；主帅体系已成型（Weiss称其表现超出预期）。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二010.json、.nutmeg-data/zucai/26135-research-m12.json（引 denniksport.sk）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "standing_2026_11_08",
+     "note": "第4轮10/6主场0-4负斯洛伐克，4轮1胜1平2负、进3失8，4分排第3（法罗群岛4分第2），已无缘小组第一",
+     "evidence": "https://en.wikipedia.org/wiki/2026–27_UEFA_Nations_League_C ｜ 6 Oct: Moldova 0–4 Slovakia",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "injury_2026_11_07",
+     "note": "Rață（FC Argeș）在11月26人名单内；缺阵的是Caimacov（伤愈初期）和Nicolaescu，Damașcan落选",
+     "evidence": "https://meta-ratings.kz/news/glavnyi-trener-sbornoi-moldovy-rasskazal-o-kadrovykh-poteryakh-pered-matchem-so-sbornoi-kazakhstana-669058/ ｜ Каймаков еще только начинает восстанавливаться",
+     "at": "2026-11-07"
+    },
+    {
+     "key": "unl_standing_2026_11_14",
+     "note": "5轮2胜1平2负、5进9失、7分、第2；第4轮主场0-4负斯洛伐克，第5轮主场2-1胜哈萨克斯坦；末轮客场对法罗平局即锁定第2",
+     "evidence": "https://unimedia.info/ro/news/edbb6ae261f1cb87/foto-victorie-cu-emotii-pe-stadionul-zimbru-dubla-atacantului-pentru-popescu-a-rapus-kazahstanul-si-a-urcat-moldova-pe-locul-2-in-grupa.html",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -16340,6 +16592,12 @@
      "note": "11/12 对拉脱维亚哈克沙巴诺维奇首发，可见他并非伤缺；马鲁希奇和约维蒂奇都不在首发，原因未证实。中场洛纳尔因对亚美尼亚吃红牌停赛一场（已在11/12服满）。",
      "evidence": "https://www.espn.com/soccer/match/_/gameId/401861152/latvia-montenegro ｜ Sead Haksabanovic (18) ... Stefan Savic (15)",
      "at": "2026-11-13"
+    },
+    {
+     "key": "group_standing_2026_11_08",
+     "note": "第4轮主场0-0亚美尼亚（Lončar 86分钟红牌），4战3胜1平，进7球失4球，积10分领跑；塞浦路斯7分居第二",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_C ｜ Montenegro 4 3 1 0 7 4 +3 10",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -18536,6 +18794,18 @@
      "note": "研究员描述：Xavi 体系高控球加边路传中（首轮28次传中、12个角球）；中卫线空中能力强。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-09-27/research-周日005.json（引 goal.com、Sofascore、beIN）",
      "at": "2026-09-27"
+    },
+    {
+     "key": "nl_2026_27_standing_2026_11_08",
+     "note": "4轮后2胜2平（1-1德国、客胜塞尔维亚2-1、客平希腊2-2、主胜塞尔维亚2-1），8分与希腊并列",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A ｜ Netherlands 4 2 2 0 7 5 +2 8",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "nl_standing_2026_11_13",
+     "note": "5轮后11分（3胜2平，进14失5）领跑，维基标注晋级八强；11/13主场7-0希腊",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -18622,6 +18892,18 @@
      "note": "研究员描述：5后卫低位防守，靠 Elmas/Bardhi 持球反击和定位球；出球偏脆，对瑞士高位反抢缺乏有效解法。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二009.json、.nutmeg-data/zucai/26135-research-m14.json（研究员未注明该描述的外部来源）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "league_status_2026_11",
+     "note": "欧国联 2026-27 B 级 4 战 0 分，已确定下届降回 C 级（本窗官方媒体口径）",
+     "evidence": "https://ekipa.mk/sedloski-bez-miovski-a-so-gorgievski-protiv-shkotska-i-slovenija/ ｜ во следното издание ќе се вратиме во Ц-сегментот",
+     "at": "2026-11-04"
+    },
+    {
+     "key": "nl_status_2026_11_14",
+     "note": "欧国联 B1 组 5 战 0 分、进 1 失 12，已确定降入 2027-28 赛季 C 级",
+     "evidence": "https://www.rtvslo.si/sport/nogomet/liga-narodov/brez-golov-v-ljudskem-vrtu-brez-bijola-v-skopju/800029 ；https://www.sportsmole.co.uk/football/macedonia/uefa-nations-league/preview/n-macedonia-vs-slovenia-prediction-team-news-lineups_609097.html",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -18672,6 +18954,18 @@
      "note": "研究员描述：三中卫3-4-3/5-4-1低中位防守，靠定位球、长传反击和边路传中。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-05/research-周一005.json（研究员未注明外部来源）",
      "at": "2026-10-05"
+    },
+    {
+     "key": "nl_2026_27_standing_2026_11_15",
+     "note": "5战3胜2平11分领跑B2，进5球失0（10-05主场0-0格鲁吉亚，11-14主场1-0乌克兰）；末轮客场对匈牙利，打平即升A级",
+     "evidence": "https://www.irishnews.com/sport/soccer/terry-devlin-nets-first-international-goal-as-northern-ireland-edge-out-ukraine-QNLHOC223VIJRLIUNHAGGOQO5Y/ ｜ a draw is enough to earn promotion",
+     "at": "2026-11-15"
+    },
+    {
+     "key": "injuries_2026_11_window",
+     "note": "11月窗口Ballard、Toal、Ali McCann、McDonnell、Ceadach O'Neill伤缺，Conor Bradley长期伤缺（自1月起未出场）",
+     "evidence": "https://sports.yahoo.com/articles/nis-oneill-ruled-nations-league-214428770.html ｜ remains a long-term absentee",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -18733,6 +19027,12 @@
      "note": "主帅Ståle Solbakken",
      "evidence": "https://www.nrk.no/sport/solbakken-tok-ut-landslagstroppen-til-nasjonsligakampene-mot-wales-og-danmark-1.18073363",
      "at": "2026-11-13"
+    },
+    {
+     "key": "nl_standing_2026_11_15",
+     "note": "5 轮战绩：胜丹麦 3-2、负葡萄牙 1-2、负威尔士 1-2、负葡萄牙 1-2、胜威尔士 3-1，积 6 分；末轮须客胜丹麦才能凭相互战绩列第二",
+     "evidence": "https://tipsbladet.no/dansk-sjokkseier-i-portugal-na-ma-norge-vinne-i-kobenhavn/ ｜ Norge har seks og må vinne i Parken for å bli nummer to",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -18843,6 +19143,12 @@
      "note": "门将Grabara（Juventus）、Bułka（NEOM）伤缺，11月窗口不在名单；Skorupski没被征召",
      "evidence": "https://www.polsatsport.pl/wiadomosc/2026-11-13/to-on-ma-byc-bramkarzem-w-meczu-z-rumunia-urban-podjal-decyzje/",
      "at": "2026-11-13"
+    },
+    {
+     "key": "nations_league_2026_11_15",
+     "note": "第5轮后波兰积4分，排小组第三（第5轮1-2负罗马尼亚），罗马尼亚3分。末轮若罗马尼亚胜波黑而波兰不胜，波兰掉到第四。",
+     "evidence": "https://supersport.se.pl/pilka-nozna/reprezentacja/liga-narodow-dramat-przegrywamy-nawet-z-rumunia-musimy-drzec-o-pozostanie-w-dywizji-b-aa-8aa1-Rj3Q-YGtX.html ｜ Jeśli Rumuni pokonają Bośniaków, a my nie wygramy ze Szwecją, spadniemy na czwarte miejsce",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -19370,6 +19676,12 @@
      "note": "4战全胜积12分（1-0威尔士、2-1挪威、4-2丹麦、2-1挪威），已提前锁定欧国联八强",
      "evidence": "https://portugoal.net/selecao/6262-portugal-vs-denmark-uefa-nations-league-preview ｜ have already sealed a spot in the quarter-finals",
      "at": "2026-11-12"
+    },
+    {
+     "key": "nations_league_2026_11_15",
+     "note": "第5轮后12分（4胜1负）已晋级八强，11/14主场1-4负丹麦；对丹麦相互战绩落后，需1分锁定小组第一；本窗Nuno Mendes、Inácio、Leão伤缺",
+     "evidence": "https://www.dn.pt/desporto/portugal-goleado-em-braga-pela-dinamarca-no-arranque-da-era-ps-ronaldo",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -19401,6 +19713,18 @@
      "note": "缺队长中卫 Collins、后腰 Cullen、中锋 Ferguson（26132 稿）；两队均约 109 天无正式比赛。",
      "evidence": "research .nutmeg-data/zucai/26132-research-m7.json（未注明外部来源）",
      "at": "2026-09-24"
+    },
+    {
+     "key": "absences_2026_11_14",
+     "note": "Collins 小腿伤愈，11 月窗回归并以队长身份首发 11-14 对奥地利一战；主帅赛前称全队无伤；Ferguson、Cullen 状态未证实",
+     "evidence": "https://www.balls.ie/football/heimir-hallgrimsson-ireland-squad-november-window-666689 ｜ Captain Nathan Collins is also back in mix",
+     "at": "2026-11-14"
+    },
+    {
+     "key": "standing_2026_11_14",
+     "note": "五轮后 1 胜 2 平 2 负积 5 分，B 级第 3 组第三（奥地利 11、科索沃 6、以色列 3）",
+     "evidence": "https://www.uefa.com/uefanationsleague/news/02a2-1fea18abbcbc-456e846509e7-1000--2026-27-uefa-nations-league-all-the-league-phase-fixtures-a/ ｜ Austria vs Republic of Ireland 1-0",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -19457,6 +19781,12 @@
      "note": "10/5主场0-1负瑞典（Gyökeres第13分钟进球），四战全负积0分、丢13球，B4组垫底",
      "evidence": "https://jurnalul.ro/sport/fotbal-international/ne-asteapta-o-alta-umilinta-nationala-romaniei-fara-patru-nume-importante-contra-poloniei-1049268.html ; https://www.footballwebpages.co.uk/match/2026-2027/uefa-nations-league/romania/sweden/585336",
      "at": "2026-11-13"
+    },
+    {
+     "key": "standing_2026_11_15",
+     "note": "第4轮后4战0分；11/14第5轮主场2-1胜波兰，5战3分仍列第四，末轮需客胜波黑且波兰不胜才能保级",
+     "evidence": "https://golazo.ro/romania-polonia-liga-natiunilor-etapa-5-191931 ｜ Hagi a spart gheața! România, prima victorie",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -19532,6 +19862,12 @@
      "note": "研究员描述：三中卫加翼卫，靠传中、定位球（McBurnie、Bowie 高点）和 McGinn 后插上破门；面对 5-4-1 低位防守破局效率偏低。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二006.json；.nutmeg-data/zucai/26135-research-m13.json",
      "at": "2026-10-06"
+    },
+    {
+     "key": "nations_league_2026_11_14",
+     "note": "5战2胜1平2负、7分，排第3（10/6主场1:2负斯洛文尼亚，11/13主场2:1胜北马其顿）；末轮客场对瑞士",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_B ｜ Scotland 5 2 1 2 5 6 −1 7",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -19582,6 +19918,30 @@
      "note": "研究员描述：预计 4-4-2 低位加反击，靠 Kostić/Živković 边路反击；首轮对希腊已显出低位难扛持续射门。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-09-27/research-周日005.json（引 Sofascore、nova.rs、sportklub.rs）",
      "at": "2026-09-27"
+    },
+    {
+     "key": "absences_2026_11_08",
+     "note": "11-03公布的29人名单已召回米特罗维奇（217天后首次入选）、弗拉霍维奇、米伦科维奇",
+     "evidence": "https://www.danas.rs/sport/veljko-paunovic-spisak-srbija-liga-nacija-aleksandar-mitrovic/",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "nl_2026_27_record",
+     "note": "欧国联A2组前4轮全负，0分排末位，进3失8（1-2希腊、1-2荷兰、0-2德国、1-2荷兰）",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "nations_league_2026_11_14",
+     "note": "5战全负积0分，锁定小组第4；按4个第4名排名，前2进保级附加赛（2027年3月），后2直接降入B级。赛果：1-2希腊、1-2荷兰、0-2德国、1-2荷兰、1-3德国",
+     "evidence": "https://www.svijetkladjenja.com/vesti-srbija/liga-nacija-tabela-sta-treba-srbiji-protiv-grcke/ ｜ dve bolje od četiri četvrtoplasirane reprezentacije idu u baraž",
+     "at": "2026-11-14"
+    },
+    {
+     "key": "absences_2026_11_window",
+     "note": "11月窗：Vlahović因私人原因未报到，S.Stanković（国际米兰）内收肌伤离队，Pavlović、Kostić、Terzić缺阵；Mitrović、Milenković回归，对德国均出场",
+     "evidence": "https://www.novosti.rs/sport/fudbal/1669947/novi-ozbiljan-udarac-paunovica-srbija-bez-jednog-najboljih-nemacku-grcku ｜ Aleksandar Stanković zbog povrede morao je da napusti kamp",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -19632,6 +19992,18 @@
      "note": "研究员描述：4-3-3，Lobotka 控节奏，边路突破加定位球（Škriniar、Hancko 高点）；中锋终结是短板；近 8 场客场 6 负。",
      "evidence": "research .nutmeg-data/zucai/26135-research-m12.json；.nutmeg-data/jczq/daily/2026-10-06/research-周二010.json",
      "at": "2026-10-06"
+    },
+    {
+     "key": "injuries_2026_11_04",
+     "note": "Bero（Ferencváros）和 Rodák（Al-Ettifaq）都在 11-04 公布的 31 人名单；新缺 Lobotka（踝部韧带伤）、Leo Sauer（伤），Dúbravka 不在名单",
+     "evidence": "https://www.hetrik.sk/bleskovky/weiss-oznamil-nominaciu-na-zaver-ligy-narodov-do-kadra-sa-vracia-rusnak-pribudli-styria-novacikovia",
+     "at": "2026-11-04"
+    },
+    {
+     "key": "standing_2026_11_08",
+     "note": "4 轮 10 分领跑：2-1 哈萨克斯坦、1-1 法罗、2-0 摩尔多瓦、4-0 客胜摩尔多瓦",
+     "evidence": "https://www.denniksport.sk/futbal/c/liga-narodov-c-divizia-nominacia-faerske-ostrovy-kazachstan-nomin-4-november-2026",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -19682,6 +20054,12 @@
      "note": "研究员描述：预计5-4-1低位防守（Sports Mole），Oblak与Bijol坐镇，Vipotnik冲身后打反击。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二006.json（引 Sports Mole）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "nl_status_2026_11_14",
+     "note": "5 战 2 胜 2 平 1 负积 8 分（进 5 失 3），排 B1 组第二，领先苏格兰 1 分；瑞士 13 分已锁定第一",
+     "evidence": "https://www.rtvslo.si/sport/nogomet/liga-narodov/brez-golov-v-ljudskem-vrtu-brez-bijola-v-skopju/800029",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -19792,6 +20170,12 @@
      "note": "11 月名单：Joan García、Porro、Nico Williams、Ferran Torres 伤愈回归；Rodri、Olmo、Eric García、Víctor Muñoz 伤缺；Llorente 已退出国家队。",
      "evidence": "https://sports.yahoo.com/articles/spain-face-england-decider-without-094300404.html",
      "at": "2026-11-07"
+    },
+    {
+     "key": "nl_2026_27_status_2026_11_06",
+     "note": "10/6客场2-1克罗地亚后4战全胜12分，已锁定八强；英格兰9分紧随，头名未定，末轮11/15马德里对英格兰",
+     "evidence": "https://thesportsencounter.com/2026/11/06/spain-nations-league-squad-november-2026-three-new-faces/ ｜ Spain are already assured of a place in the quarterfinals",
+     "at": "2026-11-06"
     }
    ]
   },
@@ -20071,6 +20455,12 @@
      "note": "Isak Hien 大腿伤6月手术，至11月窗口仍未能回归国家队；Lucas Bergvall 膝伤，热刺11/6确认仍无法出战；Emil Holm 腘绳肌术后预计休4–6个月",
      "evidence": "https://www.tvmatchen.nu/sport/fotboll/sverige-skador-aterbud-nations-league-november-2026/ ｜ Hien 尚未能回归国家队",
      "at": "2026-11-09"
+    },
+    {
+     "key": "nations_league_2026_11_15",
+     "note": "11/14 主场3-2胜波黑，以13分锁定小组第一，升入A级。",
+     "evidence": "https://www.fotbollskanalen.se/artiklar/sverige/nations-league-sverige-bosnien-hercegovina ｜ Sverige säkrade gruppseger i Nations League",
+     "at": "2026-11-15"
     }
    ]
   },
@@ -20120,6 +20510,12 @@
      "note": "研究员描述：控球加边路推进（Ndoye、Athekame套边），配合定位球（Rodriguez任意球、Elvedi头球）；9/28研究称踢4-2-3-1。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-10-06/research-周二009.json、.nutmeg-data/zucai/26135-research-m14.json、.nutmeg-data/zucai/26134-research-m10.json（引 Sofascore）",
      "at": "2026-10-06"
+    },
+    {
+     "key": "nations_league_2026_11_14",
+     "note": "5战4胜1平、13分、进11失1；11/13客场0:0斯洛文尼亚后提前锁定小组第一，升入A级",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_B ｜ Switzerland 5 4 1 0 11 1 +10 13 Promoted to League A",
+     "at": "2026-11-14"
     }
    ]
   },
@@ -20212,6 +20608,18 @@
      "note": "研究员描述：9/28 研究称3-4-2-1翼卫推进、Güler 内切；另一份称据报改4-2-3-1；10/5 称缺核心后靠 Aktürkoğlu 等速度反击。",
      "evidence": "research .nutmeg-data/jczq/daily/2026-09-28/research-周一004.json、.nutmeg-data/zucai/26134-research-m7.json、.nutmeg-data/jczq/daily/2026-10-05/research-周一004.json（引 Goal.com、Daily Sabah、fotomac）",
      "at": "2026-10-05"
+    },
+    {
+     "key": "coach_2026_10_20",
+     "note": "Montella 10月被解雇；TFF 2026-10-20 任命 Sergen Yalçın 为主帅，签约四年，11/12 对比利时是其首秀。",
+     "evidence": "https://www.anews.com.tr/sport/2026/10/20/sergen-yalcin-named-as-turkiye-head-coach-to-replace-montella/amp ｜ appointed Sergen Yalçın as head coach on a four-year contract",
+     "at": "2026-11-08"
+    },
+    {
+     "key": "nl_2026_27_md1_venue",
+     "note": "首轮是土耳其主场（伊兹米特 Kocaeli Stadium）0-1负法国（Mbappé 54'）。",
+     "evidence": "https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Nations_League_A ｜ Türkiye v France 0–1 Kocaeli Stadium, İzmit",
+     "at": "2026-11-08"
     }
    ]
   },
@@ -20415,6 +20823,12 @@
      "note": "4轮1胜3负积3分排小组第3：0-1葡萄牙、0-2丹麦、2-1挪威、0-1丹麦",
      "evidence": "https://www.sportsmole.co.uk/football/wales/uefa-nations-league/preview/norway-vs-wales-prediction-team-news-lineups_608997.html",
      "at": "2026-11-13"
+    },
+    {
+     "key": "nations_league_2026_11_15",
+     "note": "第5轮后3分，已确定小组垫底；11/14客场1-3负挪威；对葡萄牙拿1分可保证三月保级附加赛",
+     "evidence": "https://www.skysports.com/football/news/13612155/norway-3-1-wales-craig-bellamys-side-suffer-defeat-in-oslo-with-threat-of-nations-league-relegation-now-looming",
+     "at": "2026-11-15"
     }
    ]
   }

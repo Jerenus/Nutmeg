@@ -40,3 +40,11 @@
 ## 5. 刷新触发器
 
 下一个国际比赛日窗口（2026-11）开窗前：重抓主帅、名单与伤停，更新各队 `*_2026_11` 笔记，并把本档案标为 `superseded`。欧国联每轮之后，`competition_2026_27` 的积分随新研究一起更新：走 `decision-profile --add-note`，再 `decision-entities-sync --write-seed`。
+
+## 6. 2026-11 窗口补记（2026-11-17）
+
+11 月窗口没有做整窗重抓。这个窗口的更新来自三期足彩逐场研究对前提卡的纠正（26163 36 条、26164 32 条、26165 33 条，每条带来源与原句），经 `zucai-premise-corrections --apply` 写进 store，再 `decision-entities-sync --write-seed` 回灌种子：
+
+- 新键带日期：`standing_2026_11_*`、`nations_league_2026_11_14`、`coach_2026_11`、`availability_2026_11_window`、`absences_2026_11_*` 等，共覆盖约 50 支国家队。
+- `competition_2026_27` 里「截至 10 月第 4 轮前」的积分，凡被研究纠正过的已改成第 5 轮后的数；没出现在这三期板面上的队仍是 10 月的数。
+- 欧国联小组赛 11 月已踢完末轮。`*_2026_11_window` 笔记过窗只能当历史证据用；下一次国家队出现在板面（2027-03 窗口）前要整窗重抓，届时本档案标 `superseded`。
