@@ -75,12 +75,12 @@ table.flowt{min-width:760px}table.sys{min-width:640px}td.n,th.n{text-align:right
 <article><h3 data-ss-id="gate-b-title">门 B：装载后连续稳定两周</h3><p data-ss-id="gate-b-note">机器读四条：路由心跳缺口每周不超过 1 次、时限失守 0、重复动作 0、日均推送不超过 5 条。人看两条：看门狗误报每周不超过 1 次、登录失效降级演练过一次。现在的周报全是 ✓，只说明命令能跑。</p></article>
 </div>
 
-<h3 class="group-h" data-ss-id="next-now-h">现在能做<small>不等签字，也不等门</small></h3>
+<h3 class="group-h" data-ss-id="next-now-h">现在能做<small>不等签字，也不等门 · 11-17 下午已做完三件半</small></h3>
 <div class="recs">
-<article class="rec" data-ss-id="next-now-1"><span class="kind grow">能做 1</span><h4>未开售的上午不该记成失败</h4><p><b>依据</b>　11-16 与 11-17 的 10:00 深研第一步都以失败退出，原因相同：体彩当时一场都没开售。运维卡因此挂着「有失败段」。看门狗装载后这会变成误报，而门 B 每周只容 1 次。</p><p><b>动作</b>　板面步骤把「还没开售」和「抓不到」分开，前者正常退出并留一行说明。</p></article>
-<article class="rec" data-ss-id="next-now-2"><span class="kind grow">能做 2</span><h4>门 A 之前先在沙盒里让路由空转一遍</h4><p><b>依据</b>　路由只在测试里跑过，没见过真实事件。第一天的事件账里足彩线程只有 1 条事件。</p><p><b>动作</b>　拿生产事件账的副本跑路由，逐条核对它会派什么、会不会重复派。结果写进门 A 的检查单。</p></article>
-<article class="rec" data-ss-id="next-now-3"><span class="kind grow">能做 3</span><h4>期页头部补上奖金行</h4><p><b>依据</b>　上一版「奖池与滚存监测」只做了预审那一半，对应提案早已签过。</p><p><b>动作</b>　期页头部加一行「中了大约拿多少，对比票价」，与预审同一份算法。</p></article>
-<article class="rec" data-ss-id="next-now-4"><span class="kind grow">能做 4</span><h4>26165 收尾与 26163 前提纠正</h4><p><b>依据</b>　26165 官方开奖未出；26163 已结账，前提纠正还没做。</p><p><b>动作</b>　开奖后按固定顺序结账、写复盘；前提纠正按既有流程补。</p></article>
+<article class="rec" data-ss-id="next-now-1"><span class="kind grow">能做 1</span><h4>未开售的上午不该记成失败</h4><p><b>依据</b>　11-16 与 11-17 的 10:00 深研第一步都以失败退出，原因相同：体彩当时一场都没开售。运维卡因此挂着「有失败段」。10-15 以来共 7 次。</p><p><b>动作</b>　板面步骤把「还没开售」和「抓不到」分开，前者正常退出并留一行说明。</p><p class="prog"><b>进展</b>　已做。夜间入库那条链路早有这条判定，上午这条没用上；现在两边共用一处。有场在售而抓不到，仍然报失败。回放近四周的失败段，看门狗只会推 2 次，都是真故障；未开售的上午每天只有 1 段失败，不会触发推送，只是让运维卡挂红。</p></article>
+<article class="rec" data-ss-id="next-now-2"><span class="kind grow">能做 2</span><h4>门 A 之前先在沙盒里让路由空转一遍</h4><p><b>依据</b>　路由只在测试里跑过，没见过真实事件。第一天的事件账里足彩线程只有 1 条事件。</p><p><b>动作</b>　拿生产事件账的副本跑路由，逐条核对它会派什么、会不会重复派。结果写进门 A 的检查单。</p><p class="prog"><b>进展</b>　已做，28 项检查全部符合预期。95 条生产事件重放，没有派出任何作业或推送；再把 26165 从备料到开奖后按时间线走一遍，研究、刷新、核验、反证提醒、补推、重启后的孤儿作业、停售后静默都对。作业与推送全是假的。演练查出门 B 的「重复副作用」读数会把设计内的多次运行算成重复，已改。</p></article>
+<article class="rec" data-ss-id="next-now-3"><span class="kind grow">能做 3</span><h4>期页头部补上奖金行</h4><p><b>依据</b>　上一版「奖池与滚存监测」只做了预审那一半，对应提案早已签过。</p><p><b>动作</b>　期页头部加一行「中了大约拿多少，对比票价」，与预审同一份算法。</p><p class="prog"><b>进展</b>　已做。头部多一个折叠块，默认只露初稿一行，展开是其余各形和胜负彩滚存行。句子直接取初稿落盘时的审票原句，不另算。应用端重启后生效。</p></article>
+<article class="rec" data-ss-id="next-now-4"><span class="kind grow">能做 4</span><h4>26165 收尾与 26163 前提纠正</h4><p><b>依据</b>　26165 官方开奖未出；26163 已结账，前提纠正还没做。</p><p><b>动作</b>　开奖后按固定顺序结账、写复盘；前提纠正按既有流程补。</p><p class="prog"><b>进展</b>　前提纠正已做：三期共 101 条带出处的纠正写回球队画像，约 50 支国家队的积分、主帅、伤停更新到 11 月窗口。26165 官方仍未开奖，收尾继续等。</p></article>
 </div>
 <h3 class="group-h" data-ss-id="next-sign-h">等 Jun 签字<small>16 条待签里与开发直接相关的</small></h3>
 <div class="recs">
@@ -269,7 +269,7 @@ table.flowt{min-width:760px}table.sys{min-width:640px}td.n,th.n{text-align:right
 
 <h3 class="group-h" data-ss-id="advice-grow-h">拓展<small>还有期望或还能少亏的方向</small></h3>
 <div class="recs">
-<article class="rec" data-ss-id="rec-grow-1"><span class="kind grow">拓展 1</span><h4>奖池与滚存监测</h4><p><b>依据</b>　11-07 的预筛结论：胜负彩里只有奖池滚存会改变期望，其余形状都是价格的副产品。官方奖金接口已经接好。</p><p><b>动作</b>　期页头部与预审各加一行「中了大约拿多少，对比票价」。对应提案已在待签。</p><p class="prog"><b>进展</b>　预审那一行已做。11-17 用 125 期官方奖金重拟合，现行奖金模型不换，胜负彩读数偏松。期页头部那一行仍没做，已列入「现在能做」。</p></article>
+<article class="rec" data-ss-id="rec-grow-1"><span class="kind grow">拓展 1</span><h4>奖池与滚存监测</h4><p><b>依据</b>　11-07 的预筛结论：胜负彩里只有奖池滚存会改变期望，其余形状都是价格的副产品。官方奖金接口已经接好。</p><p><b>动作</b>　期页头部与预审各加一行「中了大约拿多少，对比票价」。对应提案已在待签。</p><p class="prog"><b>进展</b>　预审那一行已做。11-17 用 125 期官方奖金重拟合，现行奖金模型不换，胜负彩读数偏松。期页头部那一行 11-17 下午补上。</p></article>
 <article class="rec" data-ss-id="rec-grow-2"><span class="kind grow">拓展 2</span><h4>把买前预审覆盖率做成头号账</h4><p><b>依据</b>　系统目标是少亏。26160 期三张实票买前没有走预审，复盘才补登。</p><p><b>动作</b>　手机上截图、预审、登记一步走完；月账首行列出覆盖率。对应提案已在待签。</p><p class="prog"><b>进展</b>　覆盖率已进月账第二行与账房页：按「开球前审过同一张」计，10 月 20 / 50，11 月 12 / 25。没匹配上的票多数审过别的版本，买的那一版没审。「买前必走预审」是 Jun 本人的承诺，对应提案仍待他签，11-27 到期。</p></article>
 <article class="rec" data-ss-id="rec-grow-3"><span class="kind grow">拓展 3</span><h4>计数账对象化</h4><p><b>依据</b>　规则手册一个表格单元里手工维护着约 20 本期计数账，靠复盘时改散文。这违反「判据必须入代码」。</p><p><b>动作</b>　改成结构化计数文件，由复盘命令写入，样本到数自动提醒读数，到期没信号的计数自动停。</p><p class="prog"><b>进展</b>　未动。已立提案 <code>P-090f8ff0</code> 等 Jun 签，累计数从 26162 起缺了四期。</p></article>
 <article class="rec" data-ss-id="rec-grow-4"><span class="kind grow">拓展 4</span><h4>外部样本做第一道门</h4><p><b>依据</b>　外部 6 至 8 万场的回测已经两次改写内部小样本的读数：平局排序与损耗格。</p><p><b>动作</b>　预筛工具默认先跑外部库，再看内部前瞻行。内部样本只用来确认，不用来发现。</p><p class="prog"><b>进展</b>　已做。11-16 起有预筛跑器 <code>rsi prescreen</code>，能回溯的因子先跑大样本，过了才登记。</p></article>

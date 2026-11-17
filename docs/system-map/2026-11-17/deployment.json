@@ -1,11 +1,13 @@
 {
   "space_id": "48e06fef-6ea6-4a51-a2fe-53fff64ec556",
   "url": "https://spacesheep.dev/@jerenus/nutmeg-system-map",
-  "version": "d730ed59e325",
-  "parent_version": "7b840778ab57",
-  "version_name": "第 3 版：代理改造进度与后续分组",
-  "deployed_at": "2026-11-17T05:39:59Z",
+  "version": "20628797f221",
+  "parent_version": "d730ed59e325",
+  "version_name": "第 3 版补记：「现在能做」四件的进展",
+  "deployed_at": "2026-11-17T07:06:43Z",
   "visibility": "private",
-  "published_files": ["index.html"],
-  "note": "在 2026-11-13 第 2 版上迭代：新增「类 Super-agent 改造」一节（五阶段、阶段门、现在能做 / 等签字 / 等门），其余各节数字按 ops-snapshot 更新；页面不放票面与资金明细。"
+  "published_files": [
+    "index.html"
+  ],
+  "note": "在 2026-11-13 第 2 版上迭代：新增「类 Super-agent 改造」一节（五阶段、阶段门、现在能做 / 等签字 / 等门），其余各节数字按 ops-snapshot 更新；页面不放票面与资金明细。 11-17 下午补记：「现在能做」四张卡各加进展一行（三件做完，26165 收尾等官方开奖）。"
 }
