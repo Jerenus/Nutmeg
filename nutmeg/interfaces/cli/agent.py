@@ -125,6 +125,18 @@ def watchdog_cmd(dry_run: bool = _WATCH_DRY, data_dir: Path = _DATA_DIR) -> None
                    + f"\n    {r['text'][:160]}")
 
 
+_WEEKS = typer.Option(2, "--weeks", min=1, max=26, help="看最近几周（含本周）")
+
+
+@agent_app.command("metrics")
+def metrics_cmd(weeks: int = _WEEKS, as_json: bool = _JSON, data_dir: Path = _DATA_DIR) -> None:
+    """门 B 周度量：心跳缺口、时限失守、重复副作用、日均推送（只读）。"""
+    from nutmeg.agent.metrics import render, weekly
+
+    rows = weekly(data_dir, now=_now(), weeks=weeks)
+    typer.echo(json.dumps(rows, ensure_ascii=False, indent=1) if as_json else render(rows))
+
+
 @agent_app.command("topics")
 def topics() -> None:
     """事件目录。"""
