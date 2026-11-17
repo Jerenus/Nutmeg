@@ -106,6 +106,37 @@ def _zucai_mode(channel: str, n: int) -> str:
     return f"{n} 场 · 任九不可购"
 
 
+_V6 = re.compile(r"^(ℹ️|⚠️)V6 (.+)$")
+
+
+def _prize_rows(draft: dict | None) -> list[dict]:
+    """初稿各任九候选「中了大约拿多少，对比票价」（Jun 签 P-f3689160 的期页那一半，2026-11-17）。
+
+    不另算：直接取 `judgment draft` 落盘时审票给出的那行 V6（`review.win_prize`），
+    与预审是同一份算法、同一句话。只展示。"""
+    rows = []
+    for cand in (draft or {}).get("candidates") or []:
+        if cand.get("channel") != "renjiu":
+            continue
+        for line in (cand.get("review") or {}).get("lines") or []:
+            hit = _V6.match(str(line))
+            if hit:
+                rows.append({"label": cand.get("label"), "stake_yuan": cand.get("stake_yuan"),
+                             "level": "warn" if hit.group(1) == "⚠️" else "info",
+                             "text": hit.group(2)})
+                break
+    return rows
+
+
+def _pool_line(data_dir: Path, issue: str) -> str | None:
+    """胜负彩滚存期望行（`pool_ev.pool_line`，只展示）；没有官方奖金缓存 → None。"""
+    from nutmeg.decision.pool_ev import pool_line
+    from nutmeg.gym.prizes import load_prizes
+
+    prizes = load_prizes(Path(data_dir) / "zucai")
+    return pool_line(prizes, issue) if prizes else None
+
+
 def issue_payload(data_dir: Path, issue: str, *, today: _date) -> dict:
     from nutmeg.decision.bankroll import issue_brake
     from nutmeg.decision.bridge import bridge_record
@@ -136,6 +167,7 @@ def issue_payload(data_dir: Path, issue: str, *, today: _date) -> dict:
             "main_shape": packet["main_shape"], "alternatives": packet["alternatives"],
             "signed_bold": packet["signed_bold"], "built_at": packet.get("built_at"),
             "draft_candidates": (draft or {}).get("candidates") or [],
+            "prize": {"renjiu": _prize_rows(draft), "pool": _pool_line(data_dir, issue)},
             "brake": {**state, "line": brake_line(data_dir, today.isoformat()),
                       "issue": issue_brake(data_dir, issue)},
             "bridge": bridge_record(data_dir, issue),

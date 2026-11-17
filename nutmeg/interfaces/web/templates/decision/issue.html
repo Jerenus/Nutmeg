@@ -6,6 +6,7 @@
 {% set nav_active = "issue" %}{% include "decision/_nav.html" %}
 <main id="issue" data-issue="{{ issue }}" class="issue">
   <header class="issue-head"><h1>{{ issue }} 决策表</h1><p id="brake" class="brake"></p></header>
+  <details id="prize" class="prize" hidden></details>
   <p id="errors" class="errors" hidden></p>
   <div class="issue-grid">
     <section class="board" aria-label="决策表"><p id="seen" class="seen" hidden></p><div id="table" role="table"></div></section>

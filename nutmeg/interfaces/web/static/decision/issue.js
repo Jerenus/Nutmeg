@@ -91,6 +91,7 @@
       return;
     }
     renderBrake();
+    renderPrize();
     showErrors(state.data.errors || []);
     renderActions();
     if (state.data.bridge) {              // 本期桥已走过：直接进 walked，表上摆 B1
@@ -147,6 +148,27 @@
     const ib = brake.issue;
     if (ib) host.append(el("span", "brake-chip veto",
       `刹车档 · ${ib.reason} · 复式 ≤¥${ib.slip_yuan} · 本期 ≤¥${ib.issue_yuan}`));
+  }
+
+  // 「中了大约拿多少，对比票价」（P-f3689160）：初稿各任九形的 V6 原句 + 胜负彩滚存行；只展示
+  function renderPrize() {
+    const host = document.getElementById("prize");
+    if (!host) return;
+    const prize = state.data.prize || {};
+    const rows = prize.renjiu || [];
+    host.replaceChildren();
+    host.hidden = !rows.length && !prize.pool;
+    if (host.hidden) return;
+    const line = (r) => `${r.label}：${r.text}`;
+    const first = rows[0];
+    const sum = el("summary", first && first.level === "warn" ? "warn" : null);
+    sum.append(el("b", null, "中了大约拿多少"), first ? ` · ${line(first)}` : " · 胜负彩奖池");
+    host.append(sum);
+    const list = el("ul");
+    for (const r of rows.slice(1)) list.append(el("li", r.level === "warn" ? "warn" : null, line(r)));
+    if (prize.pool) list.append(el("li", "muted", prize.pool));
+    list.append(el("li", "muted", "奖金模型估计，与审票 V6 同一句；只提醒，不否决"));
+    host.append(list);
   }
 
   // ---- 选面 → 审票 -----------------------------------------------------

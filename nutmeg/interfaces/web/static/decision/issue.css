@@ -45,6 +45,13 @@ body:has(> .issue){background:#F3F4F1}
 .issue .brake-line{padding:6px 10px; border:1px solid var(--line); border-radius:4px; background:var(--paper); color:var(--sub)}
 .issue .brake-line.veto,.issue .brake-chip.veto{color:var(--veto); background:var(--veto-bg); border:1px solid var(--veto); font-weight:700}
 .issue .brake-chip{padding:6px 10px; border-radius:4px}
+.issue .prize{margin:0 0 16px; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:var(--paper); font-size:13px; color:var(--sub)}
+.issue .prize[hidden]{display:none}
+.issue .prize summary{cursor:pointer; min-height:28px; line-height:1.6}
+.issue .prize summary b{color:var(--ink)}
+.issue .prize ul{margin:8px 0 2px; padding-left:18px; display:grid; gap:4px; line-height:1.6}
+.issue .prize .warn{color:var(--warn)}
+.issue .prize .muted{color:var(--muted)}
 .issue .errors{margin:0 0 16px; padding:10px 14px; border:1px solid var(--veto); background:var(--veto-bg); color:var(--veto); border-radius:6px; font-weight:700}
 .issue .errors[hidden]{display:none}
 

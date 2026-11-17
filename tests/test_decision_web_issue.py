@@ -38,6 +38,32 @@ def test_issue_api_joins_packet_market_and_brake(tmp_path):
     assert body["errors"] == [] or all(isinstance(e, str) for e in body["errors"])
 
 
+def test_issue_api_carries_prize_lines_from_the_draft(tmp_path):
+    """P-f3689160 的期页那一半：初稿任九候选的 V6 原句随 /api/issue 带出，不另算。"""
+    c = _client(tmp_path)
+    assert c.get("/api/issue/26151").json()["prize"] == {"renjiu": [], "pool": None}
+    v6 = "中了估派 ¥1,176（±1sd ¥297–5,239，奖金模型），票价 ¥512，中了也不回本的概率 28%"
+    cands = [
+        {"label": "初稿", "channel": "renjiu", "stake_yuan": 512,
+         "review": {"lines": ["ℹ️V1 期望回报率 0.85", f"ℹ️V6 {v6}", "审票结论：可出"]}},
+        {"label": "刹车档", "channel": "renjiu", "stake_yuan": 256,
+         "review": {"lines": ["⚠️V6 中了估派 ¥90：多半中了也不回本（只提醒，不否决）"]}},
+        {"label": "初稿", "channel": "shengfucai", "stake_yuan": 512,
+         "review": {"lines": ["ℹ️V1 期望回报率 0.40"]}},
+        {"label": "参考", "channel": "renjiu", "stake_yuan": 128, "review": {"lines": []}},
+    ]
+    z = tmp_path / "data" / "zucai"
+    (z / "26151-draft.json").write_text(json.dumps({"candidates": cands}, ensure_ascii=False))
+    (z / "official-prizes.json").write_text(json.dumps({"issues": {
+        "26150": {"pool_after": 0.0, "sale_amount_sfc": 20_000_000.0}}}))
+    prize = c.get("/api/issue/26151").json()["prize"]
+    assert prize["renjiu"] == [
+        {"label": "初稿", "stake_yuan": 512, "level": "info", "text": v6},
+        {"label": "刹车档", "stake_yuan": 256, "level": "warn",
+         "text": "中了估派 ¥90：多半中了也不回本（只提醒，不否决）"}]
+    assert prize["pool"].startswith("胜负彩奖池 26151：无滚入")
+
+
 def test_issue_page_shell(tmp_path):
     page = _client(tmp_path).get("/issue/26151")
     assert page.status_code == 200 and "/static/decision/issue.js" in page.text
