@@ -1,0 +1,150 @@
+{
+  "captured_at": "2026-11-17T13:38:31+08:00",
+  "working_tree": {
+    "commit": "42467172",
+    "tracked_modified": 3,
+    "untracked_paths": 4
+  },
+  "code": {
+    "nutmeg_py_files": 316,
+    "nutmeg_py_lines": 53731,
+    "test_functions": 1983,
+    "web_route_decorators": 68,
+    "cli_leaf_commands": 139
+  },
+  "kernel": {
+    "table_count": 55,
+    "empty_tables": [
+      "bet_leg_settlements",
+      "evidence_bundles",
+      "factor_definitions",
+      "factor_families",
+      "flag_instances",
+      "historical_replay_runs",
+      "observations",
+      "source_runs",
+      "ticket_settlements",
+      "venues",
+      "zucai_fixed_prize_policy_revisions"
+    ]
+  },
+  "launchd": {
+    "defined": 22,
+    "installed": 20,
+    "loaded": 20,
+    "uninstalled": [
+      {
+        "label": "com.nutmeg.agent",
+        "loaded": false
+      },
+      {
+        "label": "com.nutmeg.agent.watchdog",
+        "loaded": false
+      }
+    ],
+    "not_loaded": [
+      "com.nutmeg.agent",
+      "com.nutmeg.agent.watchdog"
+    ]
+  },
+  "runs": {
+    "since": "2026-11-11",
+    "jobs": {
+      "rsi.sweep": {
+        "ok": 146,
+        "failed": 13
+      },
+      "jczq.research": {
+        "ok": 18,
+        "failed": 3
+      },
+      "rsi.loop": {
+        "ok": 5,
+        "failed": 2
+      },
+      "jczq.research-pm": {
+        "ok": 11,
+        "failed": 1
+      },
+      "arena.freeze": {
+        "ok": 6,
+        "failed": 0
+      },
+      "arena.settle": {
+        "ok": 26,
+        "failed": 0
+      },
+      "day.brief": {
+        "ok": 38,
+        "failed": 0
+      },
+      "day.settle": {
+        "ok": 26,
+        "failed": 0
+      },
+      "day.verdict": {
+        "ok": 26,
+        "failed": 0
+      },
+      "jczq.results-backfill": {
+        "ok": 13,
+        "failed": 0
+      },
+      "schedule.fixtures": {
+        "ok": 7,
+        "failed": 0
+      },
+      "zucai.lineups": {
+        "ok": 629,
+        "failed": 0
+      },
+      "zucai.prep": {
+        "ok": 6,
+        "failed": 0
+      },
+      "zucai.prep-morning": {
+        "ok": 7,
+        "failed": 0
+      },
+      "zucai.prep-revision": {
+        "ok": 6,
+        "failed": 0
+      }
+    }
+  },
+  "rsi": {
+    "registered": 24,
+    "live": 7,
+    "settled": 17,
+    "by_label": {
+      "退役": 10,
+      "监测 0/200": 2,
+      "未证 28/30": 1,
+      "未证 6/60": 1,
+      "监测 83 +12.6[-5.1,+26.6]": 1,
+      "未证 3426/1500": 1,
+      "监测 78 -6.4[-6.4,+25.6]": 1,
+      "测不出·监测 219 -0.5[-1.1,+0.1]": 1,
+      "实证·监测 192 +11.1[+5.1,+16.6]": 1,
+      "已证伪·监测 101 -11.3[-28.0,+5.6]": 1,
+      "已证伪·监测 209 +6.9[+1.7,+12.1]": 1,
+      "实证·监测 2150 +77.9[+76.0,+79.7]": 1,
+      "已证伪（提前止损）·监测 41 +10.8[-2.6,+22.4]": 1,
+      "测不出": 1
+    }
+  },
+  "inbox": {
+    "pending": 16,
+    "overdue": 8,
+    "oldest_days": 42
+  },
+  "deadcode": {
+    "day": "2026-11-16",
+    "report": "2026-11-16.md",
+    "candidates": 9,
+    "lines": 80,
+    "unreachable_modules": 0,
+    "noref": 0,
+    "testonly": 9
+  }
+}
