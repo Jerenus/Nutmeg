@@ -35,9 +35,18 @@ def test_week_counts_and_gate_lines(tmp_path):
     for i in range(14):
         events.append(tmp_path, "notify.sent", "notify", {}, source="notify",
                       occurred_at=f"2026-11-{23 + i % 7:02d}T12:00:00+08:00")
-    _job(tmp_path, "refresh", "zucai:26170", "k1", "ok", "2026-11-24T08:00:00+08:00")
-    _job(tmp_path, "refresh", "zucai:26170", "k2", "ok", "2026-11-25T08:00:00+08:00")
-    _job(tmp_path, "factcheck", "zucai:26170", "k3", "failed", "2026-11-25T09:00:00+08:00")
+    # 同一期里每小时一次的刷新、定时核验 + 晚到研究的核验：设计内的多次，不算重复
+    _job(tmp_path, "refresh", "zucai:26170", "refresh:zucai:26170:2026-11-24T08", "ok",
+         "2026-11-24T08:00:00+08:00")
+    _job(tmp_path, "refresh", "zucai:26170", "refresh:zucai:26170:2026-11-25T08", "ok",
+         "2026-11-25T08:00:00+08:00")
+    _job(tmp_path, "factcheck", "zucai:26170", "factcheck:zucai:26170:2026-11-25T09", "failed",
+         "2026-11-25T09:00:00+08:00")
+    # 同一份研究文件被核了两次（键只差事件序号）：这才是要人看的重复
+    _job(tmp_path, "factcheck", "zucai:26170", "factcheck:zucai:26170:26170-research-m3.json#7",
+         "ok", "2026-11-25T10:00:00+08:00")
+    _job(tmp_path, "factcheck", "zucai:26170", "factcheck:zucai:26170:26170-research-m3.json#9",
+         "ok", "2026-11-25T11:00:00+08:00")
 
     last, prev = metrics.weekly(tmp_path, now=NOW, weeks=2)
     assert (last["week"], prev["week"]) == ("2026-11-23", "2026-11-16")
@@ -46,8 +55,9 @@ def test_week_counts_and_gate_lines(tmp_path):
     assert prev["sla_misses"] == ["packet_late:26166:6h"]
     assert last["pushes_per_day"] == 2.0
     assert last["alerts"] == 3                      # 周清单不算提醒
-    assert last["jobs"] == {"ok": 2, "failed": 1}
-    assert last["repeats"] == [{"rule": "refresh", "thread": "zucai:26170", "n": 2}]
+    assert last["jobs"] == {"ok": 4, "failed": 1}
+    assert last["repeats"] == [
+        {"unit": "factcheck:zucai:26170:26170-research-m3.json", "n": 2}]
     gate = {g["name"]: g["ok"] for g in last["gate"]}
     assert gate == {"心跳缺口 ≤1": False, "时限失守 0（要人看是否可避免）": False,
                     "重复副作用 0（要人看）": False, "日均推送 ≤5": True}

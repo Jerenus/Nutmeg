@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""门 A 前的路由沙盒演练（2026-11-17）：生产事件账副本重放 + 26165 全期时间机器。
+
+只在沙盒副本上跑（建法见 `.claude/skills/verify/SKILL.md` 第 2 节），作业启动器与推送器都是假的：
+绝不真起作业、绝不真推。用法：
+
+    NUTMEG_DATA_DIR="$SB" uv run python scripts/agent_router_rehearsal.py "$SB"
+
+它会把沙盒里 26165 的研究 / 核验 / 分析包文件先挪进 `$SB/_hold/` 再按时间线挪回来，
+所以每次都要用新建的沙盒。结果记在 `docs/superpowers/evidence/2026-11-17-router-rehearsal.md`。
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ISSUE, THREAD = "26165", "zucai:26165"          # 截止 2026-11-16 22:00
+
+
+class Proc:
+    """假进程：`code` 置数之前一直算在跑。"""
+    count = 0
+
+    def __init__(self) -> None:
+        Proc.count += 1
+        self.pid = 4_000_000 + Proc.count
+        self.code = None
+
+    def poll(self):
+        return self.code
+
+
+def main(sandbox: str) -> int:
+    sb = Path(sandbox).absolute()
+    production = Path(__file__).resolve().parents[1] / ".nutmeg-data"
+    env = os.environ.get("NUTMEG_DATA_DIR")
+    if sb.name != ".nutmeg-data" or sb == production or env != str(sb):
+        print("只在沙盒副本上跑：参数与 NUTMEG_DATA_DIR 都要指向沙盒的 .nutmeg-data")
+        return 2
+
+    from nutmeg.agent import events, jobs, metrics, router, rules, watchdog
+    from nutmeg.agent.cards import card_for
+    from nutmeg.decision.bj_time import BJ
+
+    zdir, hold = sb / "zucai", sb / "_hold"
+    hold.mkdir(exist_ok=True)
+    checks: list[tuple[str, bool]] = []
+    spawned: list[tuple[list[str], Proc]] = []
+    pushed: list[tuple[str, str]] = []
+    fail_next = {"n": 0}
+
+    def at(stamp: str) -> datetime:
+        return datetime.fromisoformat(stamp).replace(tzinfo=BJ)
+
+    def spawner(argv, data_dir):
+        proc = Proc()
+        spawned.append((argv, proc))
+        return proc
+
+    def notifier(action, root):
+        if fail_next["n"]:
+            fail_next["n"] -= 1
+            return "failed"
+        if any(key == action.key for key, _ in pushed):
+            return "deduplicated"
+        pushed.append((action.key, action.text))
+        return "sent"
+
+    def tick(stamp: str, label: str):
+        r = router.tick(sb, now=at(stamp), spawner=spawner, notifier=notifier)
+        print(f"\n[{stamp}] {label}\n   事件 {r.events} 定时器 {r.timers} 起 {r.started} "
+              f"推 {r.notified} 完 {r.finished} 错 {r.errors}")
+        return r
+
+    def expect(name: str, cond, detail: str = "") -> None:
+        checks.append((name, bool(cond)))
+        print(f"   {'✓' if cond else '✗'} {name} {detail}")
+
+    def move(src: Path, dst: Path, pattern: str) -> None:
+        for path in src.glob(pattern):
+            shutil.move(str(path), dst / path.name)
+
+    def finish_all(code: int = 0) -> None:
+        for _, proc in spawned:
+            if proc.code is None:
+                proc.code = code
+
+    def emit(topic: str, payload: dict, thread: str = THREAD, **kw) -> None:
+        events.emit(sb, topic, thread, payload, source="rehearsal", **kw)
+
+    # ── 一、生产事件从头重放 ──────────────────────────────────────────
+    n_prod = events.latest(sb)
+    events.advance(sb, router.CONSUMER, 0)
+    r = tick("2026-11-17T15:00:00", f"生产事件账从头重放（{n_prod} 条）")
+    expect("生产事件全部读完", events.cursor(sb, router.CONSUMER) >= n_prod)
+    expect("生产事件不触发任何作业或推送", not r.started and not r.notified)
+    expect("无错误", not r.errors, str(r.errors))
+    beat = json.loads((sb / "agent" / "heartbeat.json").read_text(encoding="utf-8"))
+    expect("心跳已写", str(beat.get("at", "")).startswith("2026-11-17T15:00"))
+
+    # ── 二、26165 时间机器 ────────────────────────────────────────────
+    for pattern in (f"{ISSUE}-research-m*.json", f"{ISSUE}-factcheck-m*.json", f"{ISSUE}-packet.*"):
+        move(zdir, hold, pattern)
+    steps = {n: (ok, note) for n, ok, note in
+             card_for(sb, THREAD, now=at("2026-11-15T09:00:00")).steps}
+    expect("沙盒里研究已回到未齐", not steps["研究"][0], str(steps["研究"]))
+
+    emit("zucai.prep", {"slot": "morning"})
+    r = tick("2026-11-15T09:00:00", "离停售 37 小时来备料")
+    expect("超过 36 小时不起研究", not r.started)
+
+    emit("zucai.prep", {"slot": "afternoon"})
+    r = tick("2026-11-15T11:00:00", "离停售 35 小时来备料")
+    expect("起研究一次", len(r.started) == 1 and r.started[0].startswith("research:"),
+           str(r.started))
+    argv = spawned[-1][0]
+    expect("命令是 ops-run 包装、数据目录是沙盒",
+           argv[3] == "ops-run" and str(sb) in " ".join(argv))
+
+    emit("zucai.prep", {"slot": "revision"})
+    emit("zucai.prep", {"slot": "afternoon"})
+    r = tick("2026-11-15T11:05:00", "研究在跑时又来两次备料")
+    expect("同类在跑不再起", not r.started)
+
+    finish_all()
+    r = tick("2026-11-15T12:30:00", "研究作业跑完")
+    expect("作业结局记 ok", len(r.finished) == 1)
+
+    emit("zucai.prep", {"slot": "afternoon"})
+    r = tick("2026-11-15T12:35:00", "同一档备料当天重复（研究仍未齐）")
+    expect("同键不重复起（作业表唯一键）", not r.started and not r.errors)
+
+    move(hold, zdir, f"{ISSUE}-research-m*.json")
+    emit("research.done", {"file": f"{ISSUE}-research-m14.json"})
+    emit("research.done", {"file": f"{ISSUE}-research-m13.json"})
+    r = tick("2026-11-15T13:00:00", "研究 14/14 落盘（两条 research.done）")
+    expect("刷新只起一次", len(r.started) == 1 and r.started[0].startswith("refresh:"),
+           str(r.started))
+    finish_all()
+    tick("2026-11-15T13:10:00", "刷新跑完")
+
+    r = tick("2026-11-16T11:59:00", "离停售 10 小时 01 分")
+    expect("定时器未到不响", r.timers == 0 and not r.started)
+    r = tick("2026-11-16T12:00:00", "离停售 10 小时整")
+    expect("核验定时器响、起核验",
+           r.timers == 1 and len(r.started) == 1 and r.started[0].startswith("factcheck:"),
+           str(r.started))
+    r = tick("2026-11-16T12:00:30", "下一轮")
+    expect("定时器只响一次", r.timers == 0 and not r.started)
+    finish_all()
+    move(hold, zdir, f"{ISSUE}-factcheck-m*.json")
+    tick("2026-11-16T12:20:00", "核验跑完")
+
+    hit = {"file": f"{ISSUE}-research-m6.json", "anchor": "home",
+           "contradicted": [{"side": "home", "claim": "演练用：主队主力已复出", "published": ""}]}
+    emit("factcheck.done", hit)
+    r = tick("2026-11-16T14:00:00", "离停售 8 小时出锚方反证")
+    expect("6 小时外不推", not r.notified)
+    emit("factcheck.done", hit)
+    fail_next["n"] = 1
+    r = tick("2026-11-16T17:00:00", "离停售 5 小时出锚方反证，推送器第一次失败")
+    expect("推送失败记错并留待推",
+           r.errors and (sb / "agent" / "pending-pushes.json").exists(), str(r.errors))
+    r = tick("2026-11-16T17:00:30", "下一轮补推")
+    expect("补推成功且只推一条", r.notified and len(pushed) == 1)
+    emit("factcheck.done", hit)
+    tick("2026-11-16T17:30:00", "同一场反证再来一次")
+    expect("同键不重复推", len(pushed) == 1)
+
+    emit("research.done", {"file": f"{ISSUE}-research-m3.json"})
+    r = tick("2026-11-16T18:00:00", "离停售 4 小时晚到一份研究")
+    expect("晚到研究起刷新 + 单独核验",
+           any(k.startswith("refresh:") for k in r.started)
+           and any(k.startswith("factcheck:") for k in r.started), str(r.started))
+    finish_all()
+    tick("2026-11-16T18:20:00", "跑完")
+
+    r = tick("2026-11-16T19:00:00", "离停售 3 小时")
+    expect("临近截止定时器响、只进状态卡不起作业",
+           r.timers == 1 and not r.started and not r.notified)
+
+    emit("research.done", {"file": f"{ISSUE}-research-m2.json"})
+    tick("2026-11-16T20:00:00", "再来一份研究（起作业后模拟路由重启）")
+    jobs._PROCS.clear()                         # 重启：手里没有进程句柄，进程号也查不到
+    r = tick("2026-11-16T20:01:00", "重启后的第一轮")
+    lost = [j.key for j in jobs.recent(sb) if j.status == "lost"]
+    expect("重启后孤儿作业记 lost", lost and r.finished, str(lost))
+
+    emit("zucai.prep", {"slot": "revision"})
+    emit("research.done", {"file": f"{ISSUE}-research-m1.json"})
+    emit("factcheck.done", hit)
+    n_jobs, n_push = len(spawned), len(pushed)
+    tick("2026-11-16T22:30:00", "停售后来备料 / 研究 / 反证")
+    expect("停售后不起作业不推", len(spawned) == n_jobs and len(pushed) == n_push)
+
+    emit("agent.dispatch.requested", {"verb": "research"})
+    emit("human.message", {"text": "演练：把 26165 重研一下"}, thread="inbox")
+    r = tick("2026-11-16T22:31:00", "派发请求与自由文本（慢路径关着）")
+    expect("慢路径关着：派发与分诊都不起", len(spawned) == n_jobs and not r.errors, str(r.errors))
+
+    move(hold, zdir, f"{ISSUE}-packet.*")
+    emit("zucai.prizes.official", {"renjiu": {"stake_count": 1, "stake_amount": 1}},
+         dedupe_key=f"prizes:{ISSUE}")
+    tick("2026-11-18T10:00:00", "官方奖金出了、复盘未写")
+    expect("推一条复盘提醒", len(pushed) == n_push + 1 and "复盘" in pushed[-1][1])
+
+    # ── 三、收尾核对 ──────────────────────────────────────────────────
+    rows = jobs.recent(sb, limit=100)
+    print("\n作业表：")
+    for job in reversed(rows):
+        print(f"   #{job.job_id} {job.status:7s} {job.started_at[5:16]} {job.key}")
+    outside = [argv for job in rows for argv in job.commands
+               if tuple(argv[:2]) not in rules.BASE_ALLOWED]
+    expect("作业表里每条命令都在白名单", not outside, str(outside))
+    expect("作业键无重复", len({job.key for job in rows}) == len(rows))
+    week = metrics.weekly(sb, now=at("2026-11-18T10:00:00"), weeks=1)
+    expect("门 B 度量不把设计内的多次运行算成重复", not week[0]["repeats"],
+           str(week[0]["repeats"]))
+    found = watchdog.run(sb, now=at("2026-11-16T15:00:00"), launchctl_text="", dry_run=True)
+    print("\n看门狗（只读）：", [(f["kind"], f["key"]) for f in found])
+    print("\n" + metrics.render(week))
+    passed = sum(1 for _, ok in checks if ok)
+    print(f"\n演练结果：{passed}/{len(checks)} 项符合预期；起作业 {len(spawned)} 个（全是假进程）、"
+          f"推 {len(pushed)} 条（全是假推送）")
+    for name, ok in checks:
+        if not ok:
+            print("   ✗", name)
+    return 0 if passed == len(checks) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1]))

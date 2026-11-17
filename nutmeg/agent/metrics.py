@@ -17,6 +17,15 @@ NOT_ALERTS = frozenset({"digest"})                 # 周清单是例行推送，
 MAX_GAPS, MAX_PUSHES = 1, 5.0
 
 
+def _unit(key: str) -> str:
+    """「同一件事」＝作业键去掉事件序号。作业键本身唯一，同键跑不了两次；键里带事件号的
+    （晚到研究的单独核验 `factcheck:<线程>:<文件>#<序号>`）才可能对同一份文件跑两次。
+
+    不按（规则, 线程）数：一期里每小时一次的刷新、定时核验加晚到研究的核验都是设计内的多次，
+    那样数装载后每周都亮红（2026-11-17 沙盒演练发现）。"""
+    return key.split("#", 1)[0]
+
+
 def _between(data_dir, topic: str, start: str, end: str) -> list[events.Event]:
     with closing(events.connect(data_dir)) as conn:
         return events._events(conn.execute(
@@ -32,9 +41,8 @@ def _week(data_dir, monday: datetime) -> dict:
     misses = sorted(str(a.get("key")) for a in alerts if a.get("kind") in SLA_KINDS)
     pushes = round(len(_between(data_dir, "notify.sent", start, end)) / 7, 1)
     rows = jobs._select(data_dir, "WHERE started_at >= ? AND started_at < ?", (start, end))
-    done = Counter((j.rule, j.thread) for j in rows if j.status == "ok")
-    repeats = [{"rule": rule, "thread": thread, "n": n}
-               for (rule, thread), n in sorted(done.items()) if n > 1]
+    done = Counter(_unit(j.key) for j in rows if j.status == "ok")
+    repeats = [{"unit": unit, "n": n} for unit, n in sorted(done.items()) if n > 1]
     return {
         "week": monday.date().isoformat(), "heartbeat_gaps": gaps, "sla_misses": misses,
         "pushes_per_day": pushes,
@@ -65,7 +73,7 @@ def render(rows: list[dict]) -> str:
         out.append(f"{r['week']} 起一周｜提醒 {r['alerts']} 条｜路由作业：{states}")
         out += [f"  {'✓' if g['ok'] else '✗'} {g['name']}" for g in r["gate"]]
         out += [f"    时限：{key}" for key in r["sla_misses"]]
-        out += [f"    重复：{x['rule']} {x['thread']} ×{x['n']}" for x in r["repeats"]]
+        out += [f"    重复：{x['unit']} ×{x['n']}" for x in r["repeats"]]
         out.append(f"    心跳缺口 {r['heartbeat_gaps']} 次 · 日均推送 {r['pushes_per_day']} 条")
     out.append("门 B 另两条机器读不出：看门狗误报 ≤1 次/周（对着提醒逐条看）、"
                "登录失效降级演练过一次")
