@@ -1,10 +1,10 @@
 {
   "space_id": "48e06fef-6ea6-4a51-a2fe-53fff64ec556",
   "url": "https://spacesheep.dev/@jerenus/nutmeg-system-map",
-  "version": "20628797f221",
-  "parent_version": "d730ed59e325",
-  "version_name": "第 3 版补记：「现在能做」四件的进展",
-  "deployed_at": "2026-11-17T07:06:43Z",
+  "version": "340f9596cc92",
+  "parent_version": "20628797f221",
+  "version_name": "第 3 版补记 2：演练扩到看门狗，期页奖金行已生效",
+  "deployed_at": "2026-11-17T07:12:16Z",
   "visibility": "private",
   "published_files": [
     "index.html"

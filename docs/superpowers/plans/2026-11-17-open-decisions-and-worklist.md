@@ -51,8 +51,8 @@
 2. **26165 收尾**：官方开奖后 `zucai-official` → `retro encode` → `gym prizes-cache` → `account month` → §5 复盘。11-17 15:00 查过，官方仍未开奖。
 3. ~~26163 前提纠正~~ 已做（11-17）：26163 / 26164 / 26165 三期 101 条回写画像并回灌种子。
 4. ~~未开售的上午不记失败~~ 已做（11-17）：`decision-am` 与 `run-strict` 共用 `market_data.only_nothing_on_sale`。
-5. ~~门 A 前路由沙盒演练~~ 已做（11-17）：28/28，证据 `evidence/2026-11-17-router-rehearsal.md`；顺带修了门 B「重复副作用」的数法。
-6. ~~期页头部奖金行~~ 已做（11-17）：decision-web 重启后生效。
+5. ~~门 A 前路由与看门狗沙盒演练~~ 已做（11-17）：42/42，证据 `evidence/2026-11-17-router-rehearsal.md`；顺带修了门 B「重复副作用」的数法。
+6. ~~期页头部奖金行~~ 已做（11-17）：decision-web 已重启，已生效。
 
 ### 等签字
 
