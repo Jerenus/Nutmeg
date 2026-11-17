@@ -103,13 +103,22 @@ def job_findings(data_dir, *, now: datetime) -> list[Finding]:
                    f"作业 {label} 今天已失败 {len(rows)} 段，最近一段：{rows[-1][:120]}", push=True)
            for label, rows in sorted(failed_segments(Path(data_dir), day=day).items())
            if len(rows) >= FAIL_REPEAT]
+    # 一条线程上同时卡住的作业合成一条：多半是同一个原因（模型停摆、数据源挂了），
+    # 逐个推只是把同一件事说三遍（2026-11-17 沙盒演练）。键取最早那个作业号——
+    # 之后又有作业卡在同一条线程上，还是同一件事，不再推。
+    stuck: dict[str, list[tuple[int, str, float]]] = {}
     for job in jobs.running(data_dir):
         started = parse_bj(job.started_at)
         if started is not None and now - started > JOB_STUCK:
             hours = (now - started).total_seconds() / 3600
-            out.append(Finding("job_stuck", job.thread, f"job_stuck:{job.job_id}",
-                               f"路由作业 #{job.job_id} {job.rule} 跑了 {hours:.1f} 小时还没完",
-                               push=True))
+            stuck.setdefault(job.thread, []).append((job.job_id, job.rule, hours))
+    for thread, rows in sorted(stuck.items()):
+        rows.sort()
+        names = "、".join(f"#{job_id} {rule}" for job_id, rule, _ in rows)
+        longest = max(hours for _, _, hours in rows)
+        text = (f"路由作业 {names} 跑了 {longest:.1f} 小时还没完" if len(rows) == 1 else
+                f"{thread} 有 {len(rows)} 个路由作业卡住（{names}），最久 {longest:.1f} 小时")
+        out.append(Finding("job_stuck", thread, f"job_stuck:{rows[0][0]}", text, push=True))
     return out
 
 

@@ -92,6 +92,8 @@ def main(sandbox: str) -> int:
     def emit(topic: str, payload: dict, thread: str = THREAD, **kw) -> None:
         events.emit(sb, topic, thread, payload, source="rehearsal", **kw)
 
+    ledger_size = (sb / "notifications" / "ledger.jsonl").stat().st_size
+
     # ── 一、生产事件从头重放 ──────────────────────────────────────────
     n_prod = events.latest(sb)
     events.advance(sb, router.CONSUMER, 0)
@@ -208,24 +210,91 @@ def main(sandbox: str) -> int:
     tick("2026-11-18T10:00:00", "官方奖金出了、复盘未写")
     expect("推一条复盘提醒", len(pushed) == n_push + 1 and "复盘" in pushed[-1][1])
 
-    # ── 三、收尾核对 ──────────────────────────────────────────────────
+    # ── 三、看门狗（门 A 一起装载；只观察、记账、推送，重试交给路由）────
+    alerts: list[tuple[str, str]] = []
+
+    def wd_notifier(finding, root):
+        if any(key == finding.key for key, _ in alerts):
+            return "deduplicated"
+        alerts.append((finding.key, finding.text))
+        return "sent"
+
+    def dog(stamp: str, label: str, launchctl_text: str = ""):
+        rows = watchdog.run(sb, now=at(stamp), launchctl_text=launchctl_text, notifier=wd_notifier)
+        shown = [(row["key"], "新" if row["new"] else "旧", row["pushed"]) for row in rows
+                 if row["kind"] != "digest"]
+        print(f"\n[{stamp}] 看门狗：{label}\n   {shown}")
+        return {row["key"]: row for row in rows}
+
+    for pattern in (f"{ISSUE}-research-m*.json", f"{ISSUE}-factcheck-m*.json", f"{ISSUE}-packet.*"):
+        move(zdir, hold, pattern)
+    found = dog("2026-11-16T11:00:00", "离停售 11 小时，研究未齐")
+    expect("10 小时外不报时限", not any(k.startswith("research_late") for k in found))
+    found = dog("2026-11-16T12:30:00", "离停售 9.5 小时，研究未齐")
+    row = found.get(f"research_late:{ISSUE}:10h")
+    expect("研究迟到只记账不推", row and row["new"] and row["pushed"] is None, str(row))
+    n_jobs = len(spawned)
+    r = tick("2026-11-16T12:30:30", "路由接看门狗的可重试提醒")
+    expect("路由起一次重试研究", len(spawned) == n_jobs + 1
+           and r.started == [f"retry:research_late:{ISSUE}:10h"], str(r.started))
+    found = dog("2026-11-16T13:00:00", "半小时后研究仍未齐")
+    expect("同一条发现不重复记", not found[f"research_late:{ISSUE}:10h"]["new"])
+    r = tick("2026-11-16T13:00:30", "路由下一轮")
+    expect("不重复起重试", len(spawned) == n_jobs + 1)
+    finish_all()
+    tick("2026-11-16T13:30:00", "重试研究跑完（研究仍未落盘）")
+    found = dog("2026-11-16T16:30:00", "离停售 5.5 小时，研究 / 核验 / 分析包都没就位")
+    pushed_keys = sorted(k for k, row in found.items() if row["pushed"] == "sent")
+    expect("6 小时线：研究与分析包各推一条，核验只记账",
+           pushed_keys == [f"packet_late:{ISSUE}:6h", f"research_late:{ISSUE}:6h"]
+           and found[f"factcheck_late:{ISSUE}:6h"]["pushed"] is None, str(pushed_keys))
+    for pattern in (f"{ISSUE}-research-m*.json", f"{ISSUE}-factcheck-m*.json", f"{ISSUE}-packet.*"):
+        move(hold, zdir, pattern)
+    found = dog("2026-11-16T19:30:00", "离停售 2.5 小时，三样都已就位")
+    expect("就位后不再报时限", not any("_late:" in k for k in found), str(list(found)))
+
+    loaded = "123\t0\tcom.nutmeg.agent\n-\t0\tcom.nutmeg.agent.watchdog\n"
+    r = tick("2026-11-16T19:31:00", "路由这时才读到三小时前的核验提醒（顺带写心跳）")
+    expect("已就位的步骤不因旧提醒重试", not r.started, str(r.started))
+    found = dog("2026-11-16T19:36:00", "路由装载着、心跳 5 分钟前", loaded)
+    expect("心跳 10 分钟内不报", not any(k.startswith("router_down") for k in found))
+    found = dog("2026-11-16T19:45:00", "路由装载着、心跳 14 分钟前", loaded)
+    expect("心跳断了推一条", any(k.startswith("router_down") and row["pushed"] == "sent"
+                               for k, row in found.items()), str(list(found)))
+    found = dog("2026-11-16T19:45:00", "路由没装载（现在的生产状态）")
+    expect("没装载不报心跳", not any(k.startswith("router_down") for k in found))
+
+    emit("research.done", {"file": f"{ISSUE}-research-m5.json"})
+    tick("2026-11-16T19:50:00", "起一个作业，之后一直不结束")
+    found = dog("2026-11-16T21:55:00", "作业跑了 2 小时 05 分")
+    stuck = [k for k, row in found.items() if k.startswith("job_stuck") and row["pushed"] == "sent"]
+    expect("同时卡住的两个作业只推一条", len(stuck) == 1, str(stuck))
+    finish_all()
+    tick("2026-11-16T21:56:00", "作业结束")
+
+    digests = [key for key, _ in alerts if key.startswith("digest:")]
+    expect("周清单一周只推一次", len(digests) == 1, str(digests))
+    print(f"\n看门狗在这条故意出事的时间线上共推 {len(alerts)} 条："
+          f"{[key for key, _ in alerts]}")
+
+    # ── 四、收尾核对 ──────────────────────────────────────────────────
     rows = jobs.recent(sb, limit=100)
     print("\n作业表：")
     for job in reversed(rows):
         print(f"   #{job.job_id} {job.status:7s} {job.started_at[5:16]} {job.key}")
     outside = [argv for job in rows for argv in job.commands
                if tuple(argv[:2]) not in rules.BASE_ALLOWED]
+    expect("没有真实推送进通知账",
+           (sb / "notifications" / "ledger.jsonl").stat().st_size == ledger_size)
     expect("作业表里每条命令都在白名单", not outside, str(outside))
     expect("作业键无重复", len({job.key for job in rows}) == len(rows))
     week = metrics.weekly(sb, now=at("2026-11-18T10:00:00"), weeks=1)
     expect("门 B 度量不把设计内的多次运行算成重复", not week[0]["repeats"],
            str(week[0]["repeats"]))
-    found = watchdog.run(sb, now=at("2026-11-16T15:00:00"), launchctl_text="", dry_run=True)
-    print("\n看门狗（只读）：", [(f["kind"], f["key"]) for f in found])
     print("\n" + metrics.render(week))
     passed = sum(1 for _, ok in checks if ok)
     print(f"\n演练结果：{passed}/{len(checks)} 项符合预期；起作业 {len(spawned)} 个（全是假进程）、"
-          f"推 {len(pushed)} 条（全是假推送）")
+          f"路由推 {len(pushed)} 条、看门狗推 {len(alerts)} 条（全是假推送）")
     for name, ok in checks:
         if not ok:
             print("   ✗", name)

@@ -184,6 +184,11 @@ def test_watchdog_retries_research_and_factcheck_once_and_only_when_idle():
     assert rules.evaluate(fc, _card(), _at(13, busy={"factcheck_when_due"})) == []
     parse_cli(a.commands[0])
     parse_cli(b.commands[0])
+    # 提醒是旧读数：路由读到时这一步已经就位就不再起
+    assert rules.evaluate(e, _card(research=True), CTX) == []
+    checked = Card("zucai:26999", "足彩 26999", "分析包",
+                   [("研究", True, ""), ("核验", True, "")], [], "2026-11-17 22:00", [])
+    assert rules.evaluate(fc, checked, CTX) == []
 
 
 def test_job_key_is_the_single_formula_for_rule_keys():

@@ -100,7 +100,7 @@ S1（现在可开工）→ 门 A → S2 / S3 并行 → 稳定两周 → 门 B �
 | S4 慢路径 | ✅ 代码合入，**默认关闭**（Task 1–13） | 7ff9ea52 |
 | S5 执行者 | ✅ P0–P2 合入，起草员默认 off；P3 待签；S5.2 暂缓 | fd3d815b |
 
-**装载前演练（2026-11-17）**：路由在生产数据沙盒副本上重放 95 条生产事件并走完 26165 全期时间线，28/28 项符合预期（假作业、假推送）；证据 `docs/superpowers/evidence/2026-11-17-router-rehearsal.md`，脚本 `scripts/agent_router_rehearsal.py`。
+**装载前演练（2026-11-17）**：路由与看门狗在生产数据沙盒副本上重放 95 条生产事件并走完 26165 全期时间线（含时限两档、心跳、卡住的作业），42/42 项符合预期（假作业、假推送）；顺带修了三处：重试前复核现状、同时卡住的作业合成一条推送、门 B「重复副作用」的数法；证据 `docs/superpowers/evidence/2026-11-17-router-rehearsal.md`，脚本 `scripts/agent_router_rehearsal.py`。
 
 **只能 Jun 做的（按顺序）**：
 1. 门 A：S1 生产跑满 3 天后（最早 11-20）、且有一期足彩从备料到停售都记在事件账里（26165 的备料早于上线，要等下一期），当次同意装载 `com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog`（plist 在 `ops/launchd/`）。

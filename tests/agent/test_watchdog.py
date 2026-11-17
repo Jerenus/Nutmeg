@@ -55,6 +55,14 @@ def test_repeated_failures_and_stuck_jobs(tmp_path):
     now = datetime(2026, 11, 17, 15, 0, tzinfo=BJ)
     assert _kinds(watchdog.job_findings(tmp_path, now=now)) == [
         ("job_failing", "job_failing:zucai.prep:2026-11-17"), ("job_stuck", "job_stuck:1")]
+    # 同一条线程上又卡住两个：还是一条、键不变（同一件事不说三遍）；别的线程另算
+    for key, thread in (("k2", "ops"), ("k3", "ops"), ("k4", "zucai:26999")):
+        jobs.start(tmp_path, rule="r2", thread=thread, key=key, commands=[["research", "run"]],
+                   now="2026-11-17T11:00:00+08:00", spawner=lambda a, d: FakeProc())
+    found = [f for f in watchdog.job_findings(tmp_path, now=now) if f.kind == "job_stuck"]
+    assert [(f.thread, f.key) for f in found] == [("ops", "job_stuck:1"),
+                                                  ("zucai:26999", "job_stuck:4")]
+    assert "3 个路由作业卡住" in found[0].text and "#1 r、#2 r2、#3 r2" in found[0].text
 
 
 def test_wallet_mismatch_is_pushed_once_per_snapshot(tmp_path):

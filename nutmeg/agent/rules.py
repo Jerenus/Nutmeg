@@ -168,18 +168,21 @@ def retro_ready(e: Event, card: Card | None, ctx: Context) -> list[Action]:
 
 
 def retry_after_watchdog(e: Event, card: Card | None, ctx: Context) -> list[Action]:
-    """看门狗说研究 / 核验没齐且可重试（S3）→ 起一次白名单作业；同类作业在跑、或已停售就不起。"""
+    """看门狗说研究 / 核验没齐且可重试（S3）→ 起一次白名单作业；同类作业在跑、或已停售就不起。
+
+    提醒是看门狗当时的读数：路由读到它时这一步已经就位（路由停过一阵、或正常流程补上了）
+    就不再起——2026-11-17 沙盒演练里，三小时前的核验提醒在核验齐了之后还起了一次重试。"""
     if (e.topic != "watchdog.alert" or not e.payload.get("retry") or card is None
             or not e.thread.startswith("zucai:") or _selling(card, ctx.now) is None):
         return []
     kind = e.payload.get("kind")
     if kind == "research_late":
-        if ctx.busy & {"research_when_priced", "retry_after_watchdog"}:
+        if _done(card, "研究") or ctx.busy & {"research_when_priced", "retry_after_watchdog"}:
             return []
         argv = ("research", "run", "--day", _pool_day(card), "--data-dir", ctx.data_dir,
                 "--jczq-dir", f"{ctx.data_dir}/jczq")
     elif kind == "factcheck_late":
-        if ctx.busy & {"factcheck_when_due", "retry_after_watchdog"}:
+        if _done(card, "核验") or ctx.busy & {"factcheck_when_due", "retry_after_watchdog"}:
             return []
         argv = ("research", "fact-check", "--issue", _issue(e.thread), "--data-dir", ctx.data_dir)
     else:
