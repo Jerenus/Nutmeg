@@ -1,0 +1,412 @@
+{
+ "n": 125,
+ "train": [
+  "26035",
+  "26113"
+ ],
+ "test": [
+  "26114",
+  "26164"
+ ],
+ "renjiu": {
+  "fit": {
+   "M0": {
+    "coef": [
+     -5.1835,
+     1.0052
+    ],
+    "smear": 1.201,
+    "resid_sd": 0.615
+   },
+   "M1": {
+    "coef": [
+     -2.9492,
+     1.0966,
+     0.63
+    ],
+    "smear": 1.158,
+    "resid_sd": 0.556
+   },
+   "M2": {
+    "coef": [
+     0.0347,
+     0.1998,
+     0.0305
+    ],
+    "smear": 1.186,
+    "resid_sd": 0.601
+   },
+   "M3": {
+    "coef": [
+     0.863,
+     0.8145,
+     -0.3524,
+     -0.1326
+    ],
+    "smear": 1.16,
+    "resid_sd": 0.561
+   }
+  },
+  "n_train": 75,
+  "shapes": {
+   "九单 ¥2": {
+    "PROD": {
+     "pred_return_mean": 0.826,
+     "real_return_mean": 4.57,
+     "real_over_pred": 5.53,
+     "ci": [
+      0.0,
+      13.996
+     ],
+     "hits": 2
+    },
+    "M0": {
+     "pred_return_mean": 0.863,
+     "real_return_mean": 4.57,
+     "real_over_pred": 5.293,
+     "ci": [
+      0.0,
+      13.394
+     ],
+     "hits": 2
+    },
+    "M1": {
+     "pred_return_mean": 0.751,
+     "real_return_mean": 4.57,
+     "real_over_pred": 6.083,
+     "ci": [
+      0.0,
+      15.474
+     ],
+     "hits": 2
+    },
+    "M2": {
+     "pred_return_mean": 1.057,
+     "real_return_mean": 4.57,
+     "real_over_pred": 4.323,
+     "ci": [
+      0.0,
+      11.111
+     ],
+     "hits": 2
+    },
+    "M3": {
+     "pred_return_mean": 0.65,
+     "real_return_mean": 4.57,
+     "real_over_pred": 7.035,
+     "ci": [
+      0.0,
+      17.997
+     ],
+     "hits": 2
+    },
+    "CAL": {
+     "pred_return_mean": 0.852,
+     "real_return_mean": 4.57,
+     "real_over_pred": 5.364,
+     "ci": [
+      0.0,
+      13.584
+     ],
+     "hits": 2,
+     "train_factor": 1.031
+    }
+   },
+   "3单6双 ¥128": {
+    "PROD": {
+     "pred_return_mean": 0.841,
+     "real_return_mean": 0.528,
+     "real_over_pred": 0.628,
+     "ci": [
+      0.26,
+      1.077
+     ],
+     "hits": 11
+    },
+    "M0": {
+     "pred_return_mean": 0.875,
+     "real_return_mean": 0.528,
+     "real_over_pred": 0.604,
+     "ci": [
+      0.232,
+      1.037
+     ],
+     "hits": 11
+    },
+    "M1": {
+     "pred_return_mean": 0.741,
+     "real_return_mean": 0.528,
+     "real_over_pred": 0.713,
+     "ci": [
+      0.296,
+      1.233
+     ],
+     "hits": 11
+    },
+    "M2": {
+     "pred_return_mean": 0.82,
+     "real_return_mean": 0.528,
+     "real_over_pred": 0.645,
+     "ci": [
+      0.256,
+      1.106
+     ],
+     "hits": 11
+    },
+    "M3": {
+     "pred_return_mean": 0.605,
+     "real_return_mean": 0.528,
+     "real_over_pred": 0.873,
+     "ci": [
+      0.351,
+      1.508
+     ],
+     "hits": 11
+    },
+    "CAL": {
+     "pred_return_mean": 0.169,
+     "real_return_mean": 0.528,
+     "real_over_pred": 3.126,
+     "ci": [
+      1.286,
+      5.419
+     ],
+     "hits": 11,
+     "train_factor": 0.201
+    }
+   },
+   "2单7双 ¥256": {
+    "PROD": {
+     "pred_return_mean": 0.845,
+     "real_return_mean": 0.435,
+     "real_over_pred": 0.515,
+     "ci": [
+      0.238,
+      0.864
+     ],
+     "hits": 14
+    },
+    "M0": {
+     "pred_return_mean": 0.878,
+     "real_return_mean": 0.435,
+     "real_over_pred": 0.496,
+     "ci": [
+      0.227,
+      0.823
+     ],
+     "hits": 14
+    },
+    "M1": {
+     "pred_return_mean": 0.789,
+     "real_return_mean": 0.435,
+     "real_over_pred": 0.551,
+     "ci": [
+      0.249,
+      0.906
+     ],
+     "hits": 14
+    },
+    "M2": {
+     "pred_return_mean": 0.827,
+     "real_return_mean": 0.435,
+     "real_over_pred": 0.526,
+     "ci": [
+      0.252,
+      0.881
+     ],
+     "hits": 14
+    },
+    "M3": {
+     "pred_return_mean": 0.574,
+     "real_return_mean": 0.435,
+     "real_over_pred": 0.757,
+     "ci": [
+      0.357,
+      1.23
+     ],
+     "hits": 14
+    },
+    "CAL": {
+     "pred_return_mean": 1.745,
+     "real_return_mean": 0.435,
+     "real_over_pred": 0.249,
+     "ci": [
+      0.114,
+      0.409
+     ],
+     "hits": 14,
+     "train_factor": 2.066
+    }
+   },
+   "九双 ¥1024": {
+    "PROD": {
+     "pred_return_mean": 0.855,
+     "real_return_mean": 0.109,
+     "real_over_pred": 0.127,
+     "ci": [
+      0.058,
+      0.209
+     ],
+     "hits": 14
+    },
+    "M0": {
+     "pred_return_mean": 0.885,
+     "real_return_mean": 0.109,
+     "real_over_pred": 0.123,
+     "ci": [
+      0.057,
+      0.201
+     ],
+     "hits": 14
+    },
+    "M1": {
+     "pred_return_mean": 0.935,
+     "real_return_mean": 0.109,
+     "real_over_pred": 0.116,
+     "ci": [
+      0.052,
+      0.19
+     ],
+     "hits": 14
+    },
+    "M2": {
+     "pred_return_mean": 1.026,
+     "real_return_mean": 0.109,
+     "real_over_pred": 0.106,
+     "ci": [
+      0.047,
+      0.177
+     ],
+     "hits": 14
+    },
+    "M3": {
+     "pred_return_mean": 0.486,
+     "real_return_mean": 0.109,
+     "real_over_pred": 0.224,
+     "ci": [
+      0.104,
+      0.367
+     ],
+     "hits": 14
+    },
+    "CAL": {
+     "pred_return_mean": 0.649,
+     "real_return_mean": 0.109,
+     "real_over_pred": 0.168,
+     "ci": [
+      0.076,
+      0.277
+     ],
+     "hits": 14,
+     "train_factor": 0.759
+    }
+   }
+  }
+ },
+ "shengfucai": {
+  "fit": {
+   "first": [
+    -1.7882,
+    1.1386,
+    1.3068
+   ],
+   "second": [
+    -6.5474,
+    1.1827,
+    1.2574
+   ],
+   "n_first": 64,
+   "n_second": 75
+  },
+  "shapes": {
+   "14单 ¥2": {
+    "F1 一等奖": {
+     "pred_return_mean": 0.387,
+     "real_return_mean": 0.0,
+     "real_over_pred": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ],
+     "hits": 0
+    },
+    "F12 一等＋二等": {
+     "pred_return_mean": 0.545,
+     "real_return_mean": 0.0,
+     "real_over_pred": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ],
+     "hits": 0
+    }
+   },
+   "8单6双 ¥128": {
+    "F1 一等奖": {
+     "pred_return_mean": 0.44,
+     "real_return_mean": 0.0,
+     "real_over_pred": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ],
+     "hits": 0
+    },
+    "F12 一等＋二等": {
+     "pred_return_mean": 0.625,
+     "real_return_mean": 0.193,
+     "real_over_pred": 0.308,
+     "ci": [
+      0.0,
+      0.773
+     ],
+     "hits": 3
+    }
+   },
+   "6单8双 ¥512": {
+    "F1 一等奖": {
+     "pred_return_mean": 0.484,
+     "real_return_mean": 0.0,
+     "real_over_pred": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ],
+     "hits": 0
+    },
+    "F12 一等＋二等": {
+     "pred_return_mean": 0.691,
+     "real_return_mean": 0.176,
+     "real_over_pred": 0.255,
+     "ci": [
+      0.005,
+      0.663
+     ],
+     "hits": 4
+    }
+   },
+   "4单10双 ¥2048": {
+    "F1 一等奖": {
+     "pred_return_mean": 0.554,
+     "real_return_mean": 0.0,
+     "real_over_pred": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ],
+     "hits": 0
+    },
+    "F12 一等＋二等": {
+     "pred_return_mean": 0.797,
+     "real_return_mean": 0.117,
+     "real_over_pred": 0.147,
+     "ci": [
+      0.033,
+      0.289
+     ],
+     "hits": 8
+    }
+   }
+  }
+ }
+}
