@@ -1,9 +1,21 @@
 """`nutmeg packet …`：开关 off 一律不真调（--manual 也一样）、档位取 min(参数, 设置)、
 --manual 真调用要 --confirm-usd、promote 不覆盖会话的包。"""
+from datetime import datetime
+
+import pytest
 from typer.testing import CliRunner
 
+from nutmeg.decision.bj_time import BJ
 from nutmeg.interfaces.cli import app
 from tests.agent.test_packet_drafter import _issue
+
+
+@pytest.fixture(autouse=True)
+def _frozen_now(monkeypatch):
+    """夹具的截止是写死的 2026-11-17 22:00；命令读真时钟，过了那天就全成「离截止太近」。"""
+    import nutmeg.interfaces.cli.packet as cli_packet
+
+    monkeypatch.setattr(cli_packet, "_now", lambda: datetime(2026, 11, 16, 12, 0, tzinfo=BJ))
 
 
 def test_draft_refuses_when_off_and_dry_run_is_free(tmp_path, monkeypatch):

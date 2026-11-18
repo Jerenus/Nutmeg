@@ -291,6 +291,7 @@ class SlipSettlement:
     payout_yuan: float | None     # 竞彩可算；足彩派彩式玩法须外部给单注奖金
     pnl_yuan: float | None
     detail: list[str]
+    second_notes: int = 0         # 胜负彩二等奖注数（恰差一场）；其余玩法恒 0
 
 
 def _leg_result(leg: SlipLeg, result: dict) -> tuple[str | None, bool | None]:
@@ -329,12 +330,16 @@ def _winning_odds(leg: SlipLeg, actual: str | None) -> float:
 
 
 def settle_slip(slip: BetSlip, results: dict[str, dict], *,
-                prize_per_note: float | None = None) -> SlipSettlement:
+                prize_per_note: float | None = None,
+                sfc_prizes: tuple[float, float] | None = None) -> SlipSettlement:
     """按 90' 三源赛果结算一张票。
 
     `results` = {腿 key: {"outcome_90":"home|draw|away","goals_h":int,"goals_a":int}}。
     竞彩：按中奖串的赔率连乘算派奖（确定性）。足彩：派彩式，须外部传 `prize_per_note`
     （官方 gameNo=90 单注奖金），否则 payout 留 None——**缺数据绝不伪造派奖**。
+    胜负彩给 `sfc_prizes`＝(一等单注, 二等单注) 时按两档算：复式全对＝一等 1 注 + 每条多选场
+    的其余面各一注二等；只错一场＝该场所选面数注二等（2026-11-18，26165-T2 14/14 是第一张
+    中的胜负彩实票，此前只有 `prize_per_note` 一个数，会把任九单注派给胜负彩）。
     """
     detail: list[str] = []
     status: dict[str, bool | None] = {}
@@ -352,7 +357,7 @@ def settle_slip(slip: BetSlip, results: dict[str, dict], *,
     settled = sum(1 for v in status.values() if v is not None)
     won = sum(1 for v in status.values() if v is True)
 
-    combos_total = combos_won = 0
+    combos_total = combos_won = second_notes = 0
     payout: float | None = None
     if slip.channel == "jczq":
         idx = list(range(len(slip.legs)))
@@ -373,6 +378,17 @@ def settle_slip(slip: BetSlip, results: dict[str, dict], *,
             payout = None
         else:
             payout = round(payout, 2)
+    elif slip.channel == "shengfucai" and sfc_prizes is not None:
+        if settled == len(slip.legs):
+            missed = [lg for lg in slip.legs if not status[lg.key]]
+            combos_total = slip.notes
+            combos_won = 0 if missed else 1
+            if not missed:
+                second_notes = sum(len(lg.selections) - 1 for lg in slip.legs)
+            elif len(missed) == 1:
+                second_notes = len(missed[0].selections)
+            payout = round((combos_won * sfc_prizes[0] + second_notes * sfc_prizes[1])
+                           * slip.multiplier, 2)
     else:
         faces_hit = all(v for v in status.values() if v is not None)
         if prize_per_note is not None and settled == len(slip.legs):
@@ -386,7 +402,7 @@ def settle_slip(slip: BetSlip, results: dict[str, dict], *,
         slip_id=slip.slip_id, settled_legs=settled,
         pending_legs=len(slip.legs) - settled, won_legs=won,
         combos_total=combos_total, combos_won=combos_won,
-        payout_yuan=payout, pnl_yuan=pnl, detail=detail)
+        payout_yuan=payout, pnl_yuan=pnl, detail=detail, second_notes=second_notes)
 
 
 # ---------------------------------------------------------------------------

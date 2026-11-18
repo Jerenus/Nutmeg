@@ -380,6 +380,7 @@ def betslip_settle(
 ) -> None:
     """结算已登记票面（竞彩按赔率连乘；足彩须给官方单注奖金）。"""
     from nutmeg.decision.betslip import load_slips, settle_slip
+    from nutmeg.decision.retro_encoder import _sfc_prizes
 
     results = json.loads(Path(results_file).read_text("utf-8"))
     slips = load_slips(data_dir, issue=issue, channel=channel)
@@ -391,7 +392,10 @@ def betslip_settle(
     total_stake = total_payout = 0.0
     pending = False
     for slip in slips:
-        s = settle_slip(slip, results, prize_per_note=prize_per_note)
+        if slip.channel == "shengfucai":      # 胜负彩只认官方缓存的一、二等单注
+            s = settle_slip(slip, results, sfc_prizes=_sfc_prizes(data_dir, str(slip.issue)))
+        else:
+            s = settle_slip(slip, results, prize_per_note=prize_per_note)
         _cli.typer.echo(f"\n== {slip.slip_id} {slip.channel} ¥{slip.stake_yuan:,}"
                         + ("" if slip.purchased else "（试玩）"))
         for line in s.detail:
@@ -400,7 +404,8 @@ def betslip_settle(
             pending = True
             _cli.typer.echo(f"   未结：{s.pending_legs} 腿赛果缺（不伪造派奖）")
             continue
-        _cli.typer.echo(f"   中 {s.combos_won}/{s.combos_total} 串 → 派奖 "
+        _cli.typer.echo(f"   中 {s.combos_won}/{s.combos_total} 串"
+                        + (f"、二等 {s.second_notes} 注" if s.second_notes else "") + " → 派奖 "
                         f"¥{s.payout_yuan:,.2f}｜净 {s.pnl_yuan:+,.2f}")
         if slip.purchased:
             total_stake += slip.stake_yuan

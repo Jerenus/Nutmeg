@@ -82,10 +82,16 @@ def board_brier(data_dir: Path, date: str, results: dict) -> dict:
 
 
 def settle_day_slips(slips: list[BetSlip], results: dict,
-                     prize_per_note: float | None = None) -> list[dict]:
+                     prize_per_note: float | None = None,
+                     sfc_prizes: tuple[float, float] | None = None) -> list[dict]:
+    """逐票结算行。`prize_per_note` 是任九单注；胜负彩只认 `sfc_prizes`（一等、二等单注），
+    没给就留待结——任九的单注不能派给胜负彩。"""
     rows = []
     for slip in slips:
-        s = settle_slip(slip, results, prize_per_note=prize_per_note)
+        if slip.channel == "shengfucai":
+            s = settle_slip(slip, results, sfc_prizes=sfc_prizes)
+        else:
+            s = settle_slip(slip, results, prize_per_note=prize_per_note)
         dead = [line.split(" ")[1] for line in s.detail if line.startswith("✗")]
         pending = [line.split(" ")[1] for line in s.detail if line.startswith("?")]
         rows.append({
@@ -94,7 +100,8 @@ def settle_day_slips(slips: list[BetSlip], results: dict,
                       + (f"，断 {'、'.join(dead)}" if dead else "")
                       + (f"，未结 {'、'.join(pending)}" if pending else "")
                       + (f"，中 {s.combos_won}/{s.combos_total} 注" if s.payout_yuan is not None
-                         else ""),
+                         else "")
+                      + (f"，二等 {s.second_notes} 注" if s.second_notes else ""),
             "dead_legs": dead, "pending_legs": pending,
         })
     return rows
@@ -138,6 +145,17 @@ def encode_jczq_day(data_dir: Path, date: str, *, scoreboard_path: Path | None =
             "final_brier": scores["final_brier"]}
 
 
+def _sfc_prizes(data_dir: Path, issue: str) -> tuple[float, float] | None:
+    """官方奖金缓存里这一期胜负彩的（一等, 二等）单注；一等没出 → None（票留待结）。"""
+    from nutmeg.gym.prizes import load_prizes
+
+    row = load_prizes(Path(data_dir) / "zucai").get(issue) or {}
+    first = (row.get("sfc_first") or {}).get("stake_amount")
+    if first is None:
+        return None
+    return float(first), float((row.get("sfc_second") or {}).get("stake_amount") or 0.0)
+
+
 def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | None = None,
                        scoreboard_path: Path | None = None, now: str | None = None) -> dict | None:
     """期 issue 的开奖串、处方命中、实票结果 → scoreboard；无官方开奖串 → None。"""
@@ -155,7 +173,8 @@ def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | No
     prescribed = [no for no in judgment if isinstance(judgment.get(no), dict)
                   and judgment[no].get("action")]
     slips = [s for s in load_slips(data_dir, issue=str(issue)) if s.purchased]
-    rows = settle_day_slips(slips, results, prize_per_note=prize_per_note)
+    rows = settle_day_slips(slips, results, prize_per_note=prize_per_note,
+                            sfc_prizes=_sfc_prizes(data_dir, str(issue)))
     settled = [r for r in rows if r["payout"] is not None]
     path = scoreboard_path or data_dir / "scoreboard.json"
     sb = read_json(path, {}) or {}

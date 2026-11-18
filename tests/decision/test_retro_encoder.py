@@ -178,3 +178,26 @@ def test_choice_ledger_is_empty_without_logged_faces(tmp_path: Path):
     encode_zucai_issue(data, "26134", now="t")
     ticket = json.loads((data / "scoreboard.json").read_text("utf-8"))["tickets"]["26134"]
     assert ticket["choices"] == {}
+
+
+def test_encode_zucai_issue_pays_shengfucai_from_the_prize_cache(tmp_path: Path):
+    """胜负彩按官方缓存的一、二等单注派；任九的 `prize_per_note` 不派给它；缓存没这一期就留待结。"""
+    data = tmp_path / "data"
+    _write(data / "zucai" / "official-results.json", {"26165": " ".join(["3"] * 14)})
+    faces = {str(i): ("31" if i <= 7 else "3") for i in range(1, 15)}
+    sel = {"3": ["home"], "31": ["home", "draw"]}
+    _write(data / "betslips.jsonl", json.dumps({
+        "slip_id": "26165-T2", "channel": "shengfucai", "placed_at": "2026-11-16",
+        "issue": "26165", "purchased": True, "faces": faces,
+        "legs": [{"key": k, "market": "had", "selections": sel[f]} for k, f in faces.items()],
+    }) + "\n")
+    encode_zucai_issue(data, "26165", prize_per_note=117.0, now="t")
+    row = json.loads((data / "scoreboard.json").read_text("utf-8"))["tickets"]["26165"]
+    assert row["slips"][0]["payout"] is None and row["payout"] is None
+    _write(data / "zucai" / "official-prizes.json", {"issues": {"26165": {
+        "sfc_first": {"stake_count": 899, "stake_amount": 8190.0},
+        "sfc_second": {"stake_count": 14540, "stake_amount": 217.0}}}})
+    encode_zucai_issue(data, "26165", prize_per_note=117.0, now="t")
+    row = json.loads((data / "scoreboard.json").read_text("utf-8"))["tickets"]["26165"]
+    assert row["slips"][0]["payout"] == 8190 + 7 * 217
+    assert "二等 7 注" in row["slips"][0]["result"]

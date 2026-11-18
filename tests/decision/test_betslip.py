@@ -324,3 +324,29 @@ def test_register_keeps_first_stamps_and_flags_reasons_written_after_kickoff(tmp
         "R9": True, "R9b": False}
     assert BetSlip(slip_id="x", channel="jczq", placed_at="", legs=[]).deviation_after_kickoff \
         is None
+
+
+def _sfc_slip(faces: dict[str, str]) -> BetSlip:
+    sel = {"3": "home", "1": "draw", "0": "away"}
+    legs = [SlipLeg(key=k, market="had", selections=tuple(sel[c] for c in f))
+            for k, f in faces.items()]
+    return BetSlip(slip_id="SFC", channel="shengfucai", placed_at="2026-11-16",
+                   legs=legs, faces=faces)
+
+
+def test_shengfucai_pays_first_and_second_tier():
+    """26165-T2：7 条双 14/14 → 一等 1 注 + 二等 7 注（每条双的另一面各差一场）。
+    任九的 `prize_per_note` 不能派给胜负彩；没给两档奖金就留待结。"""
+    faces = {str(i): ("31" if i <= 7 else "3") for i in range(1, 15)}
+    slip = _sfc_slip(faces)
+    res = {str(i): {"outcome_90": "home", "goals_h": 1, "goals_a": 0} for i in range(1, 15)}
+    paid = settle_slip(slip, res, sfc_prizes=(8190.0, 217.0))
+    assert (paid.combos_won, paid.second_notes) == (1, 7)
+    assert paid.payout_yuan == pytest.approx(8190 + 7 * 217)
+    # 只错一场（该场是双）：两注二等；错两场：0
+    res["1"] = {"outcome_90": "away", "goals_h": 0, "goals_a": 1}
+    one = settle_slip(slip, res, sfc_prizes=(8190.0, 217.0))
+    assert (one.combos_won, one.second_notes, one.payout_yuan) == (0, 2, 434.0)
+    res["9"] = {"outcome_90": "away", "goals_h": 0, "goals_a": 1}
+    two = settle_slip(slip, res, sfc_prizes=(8190.0, 217.0))
+    assert (two.second_notes, two.payout_yuan) == (0, 0.0)
