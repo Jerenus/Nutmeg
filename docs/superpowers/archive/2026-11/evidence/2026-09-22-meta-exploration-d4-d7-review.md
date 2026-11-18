@@ -2,7 +2,7 @@
 
 Date: 2026-09-22
 Reviewer: Fable (three parallel read-only audits plus direct verification), accepted by Jun in chat on 2026-09-22
-Scope: `docs/superpowers/evidence/2026-09-21-meta-exploration-d4-*.md` through `d7-*.md`, the code under `nutmeg/discovery`, `nutmeg/ontology/discovery`, the three discovery Action modules, migrations 40-44 and the discovery CLI
+Scope: `docs/superpowers/archive/2026-11/evidence/2026-09-21-meta-exploration-d4-*.md` through `d7-*.md`, the code under `nutmeg/discovery`, `nutmeg/ontology/discovery`, the three discovery Action modules, migrations 40-44 and the discovery CLI
 
 ## 1. Review verdict
 
@@ -19,7 +19,7 @@ here so later sessions do not over-read the fixture evidence.
 | Migration hygiene | Migration 40 body untouched by 41-44; every discovery table has no-update/no-delete triggers; migration checksums are hand-written fingerprints that do not cover DDL text |
 | Production store | `.nutmeg-data/ontology/ontology.db` was auto-migrated to schema 44 by the hourly `com.nutmeg.rsi.sweep` job on 2026-09-21 (09:00, 18:00, 19:00, 20:00 UTC); all 23 discovery tables hold 0 rows |
 | Pilot substrate | Every operator_v2 table a world reads (envelopes, judgments, prescriptions, candidate sets, structure templates, generation requests) holds 0 rows in production |
-| Design fit | Depth-1 trees with an exhaustive incumbent; challengers can only tie on quality and win on cost; see `docs/superpowers/specs/2026-09-22-dream-rsi-pilot-cost-pruning-restatement.md` |
+| Design fit | Depth-1 trees with an exhaustive incumbent; challengers can only tie on quality and win on cost; see `docs/superpowers/archive/2026-11/specs/2026-09-22-dream-rsi-pilot-cost-pruning-restatement.md` |
 | Process | D4-D7 were built in one night under Jun's broad "finish D3-D7" instruction; per-milestone reviews were collapsed into this document |
 
 Points where an audit opinion was rejected after checking the code:

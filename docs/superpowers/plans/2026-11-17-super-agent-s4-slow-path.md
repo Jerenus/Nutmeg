@@ -1,8 +1,10 @@
 # 类 Super-agent S4：慢路径分诊 + 白名单派发 + 预算降级 实施计划
 
+> **截至 2026-11-17**：Task 1–13 已合入（`7ff9ea52`，默认关闭）；没做的是 Task 14（沙盒真调用 + 登录失效演练）与 Task 15（启用，只能 Jun），Task 0 的门 B 读数证据（`<开工日>-s4-preflight.md`）也还没有。下文复选框没有逐个回填，状态以 `2026-11-17-super-agent-roadmap.md` 末节「实施状态」为准。
+>
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> **执行者须知**：**门 B 之前不开工**（路线图 `docs/superpowers/plans/2026-11-17-super-agent-roadmap.md`「阶段门」：S2 与 S3 连续两周达标，登录失效时退回「只走规则」的降级已实现且演练过一次）。开工前先做 Task 0 的「S2/S3 现状对账」：本计划引用的 S2/S3 接口取自两份计划文档（`…-s2-router.md`、`…-s3-watchdog-wallet.md`）；合入 main 的代码跟计划对不上时，**先停下来修改本计划，再写代码**。按任务顺序做；每个任务测试先行；代码任务提交前跑 `make verify`，并且只用显式路径 `git add`（绝不用 `-A`/`-u`）。**全部功能合入时默认关闭**；最后一个任务「启用」只能由 Jun 本人做，或者由 Jun 当次明确指示某个会话去做。
+> **执行者须知**：**门 B 之前不开工**（路线图 `docs/superpowers/plans/2026-11-17-super-agent-roadmap.md`「阶段门」：S2 与 S3 连续两周达标，登录失效时退回「只走规则」的降级已实现且演练过一次）。开工前先做 Task 0 的「S2/S3 现状对账」：本计划引用的 S2/S3 接口取自两份计划文档（`../archive/2026-11/plans/2026-11-17-super-agent-s2-router.md`、`../archive/2026-11/plans/2026-11-17-super-agent-s3-watchdog-wallet.md`）；合入 main 的代码跟计划对不上时，**先停下来修改本计划，再写代码**。按任务顺序做；每个任务测试先行；代码任务提交前跑 `make verify`，并且只用显式路径 `git add`（绝不用 `-A`/`-u`）。**全部功能合入时默认关闭**；最后一个任务「启用」只能由 Jun 本人做，或者由 Jun 当次明确指示某个会话去做。
 >
 > **门 B 的循环要先说清**：路线图门 B 最后一条「登录失效时自动退回只走规则的降级已实现并演练过一次」本身就是 S4 的交付（S2/S3 零模型，没有可降级的东西）。本计划的读法：门 B 前四条（S2+S3 连续两周的读数）在 Task 1 之前必须满足；第五条由本计划 Task 5（降级）＋ Task 14 Step 4（演练）交付，**必须在 Task 15 启用之前**过。这是对路线图的解释，Task 0 证据里写明并请 Jun 认可；他不认可就停。
 >

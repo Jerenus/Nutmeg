@@ -1,6 +1,6 @@
 # 研究覆盖缺口：R0 / R1 每个空着的义务是怎么空的（2026-10-05）
 
-> 来源：`plans/2026-10-05-research-followups.md` 第 10 条。数据：内核 `rsi_duty_instances`（R0 竞彩全板、R1 并集池，未履约的每一条）× 研究文件 / `.rejected.json` / `research-run-<日>.json`。
+> 来源：`archive/2026-11/plans/2026-10-05-research-followups.md` 第 10 条。数据：内核 `rsi_duty_instances`（R0 竞彩全板、R1 并集池，未履约的每一条）× 研究文件 / `.rejected.json` / `research-run-<日>.json`。
 > 结论：缺口有四类。一类是管道 bug（并集池同一场排两次，已修）；一类已在 09-26 修掉（模型输出解析）；一类是开球早于 10:00 研究批次（要改排程，候选）；最大的一类是**研究入库按契约整份拒收**——它同时让 F14 丢样本，是第 11 条（治理改动，待 Jun）的直接代价。
 
 ## 1. 逐日

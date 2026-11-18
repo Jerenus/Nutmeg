@@ -21,7 +21,7 @@ settlement, and reviewing. Existing CLI and Telegram workflows remain responsibl
 collection and evidence supplementation.
 
 This design refines and supersedes the transitional artifact boundary in
-`docs/superpowers/specs/2026-08-28-phase-aware-operator-workbench-design.md`. The focused
+`docs/superpowers/archive/2026-11/specs/2026-08-28-phase-aware-operator-workbench-design.md`. The focused
 interaction model, ontology authority, typed Action boundary, and safety rules from that
 design remain in force.
 

@@ -34,7 +34,7 @@
 | 价格带 | `nutmeg rsi price-band --day` | 机械上是，但只 42% 的日子有开盘价 | 补出的产物不算履行 |
 | RSI 前瞻链（register→schedule→sweep→fulfill→grade→verdict→deploy） | `uv run nutmeg rsi …` | **否** | 只有 F2/F4 有结账适配器；F1c/F3/F5/F8/F9/R0 打不出 grade |
 | 深研桥 | `nutmeg research …`、`jczq-build-reads` | **否**（已开球一律跳过） | 只能对未来板面产标签 |
-| Discovery Harness（D0–D7） | `nutmeg discovery …` | 否（要 operator_v2 真实候选流水，生产 0 行） | 见 `2026-09-22-meta-exploration-d4-d7-review.md` |
+| Discovery Harness（D0–D7） | `nutmeg discovery …` | 否（要 operator_v2 真实候选流水，生产 0 行） | 见 `archive/2026-11/evidence/2026-09-22-meta-exploration-d4-d7-review.md` |
 
 ## 3. 规则树现在怎么迭代（如实）
 

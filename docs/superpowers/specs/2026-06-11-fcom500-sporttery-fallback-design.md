@@ -128,5 +128,5 @@ had/hhad 池）`）。
 
 - spec §11.1（部分池缺失加载语义）、§27（ttg 池空警示）、§29（体彩−欧赔 gap）、
   §32（jczq-today 单一入口）
-- `docs/superpowers/specs/2026-05-17-fcom500-data-collector-design.md`（fcom500 初版）
+- `docs/superpowers/archive/2026-11/specs/2026-05-17-fcom500-data-collector-design.md`（fcom500 初版）
 - 6/11 事故记录：memory `jczq_2026_06_wc_gap_empty_board`（WAF 降级覆盖快照教训）

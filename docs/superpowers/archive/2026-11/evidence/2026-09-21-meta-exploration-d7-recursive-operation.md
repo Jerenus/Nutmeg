@@ -1,7 +1,7 @@
 # Dream-RSI D7 Recursive Operation As-Built (Code and Fixtures Only)
 
 Date: 2026-09-22
-Design: `docs/superpowers/specs/2026-09-21-dream-rsi-meta-exploration-v1-design.md`
+Design: `docs/superpowers/archive/2026-11/specs/2026-09-21-dream-rsi-meta-exploration-v1-design.md`
 Plan: `docs/superpowers/plans/2026-09-21-dream-rsi-meta-exploration-d7.md`
 
 ## Authority boundary

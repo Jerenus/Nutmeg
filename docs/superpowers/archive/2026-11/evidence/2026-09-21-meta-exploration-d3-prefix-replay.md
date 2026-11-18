@@ -1,7 +1,7 @@
 # Meta-Exploration D3 Prefix Replay As-Built
 
 Date: 2026-09-21
-Spec: `docs/superpowers/specs/2026-09-21-dream-rsi-meta-exploration-v1-design.md`
+Spec: `docs/superpowers/archive/2026-11/specs/2026-09-21-dream-rsi-meta-exploration-v1-design.md`
 Plan: `docs/superpowers/plans/2026-09-21-dream-rsi-meta-exploration-d3.md`
 
 ## Review Result

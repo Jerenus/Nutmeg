@@ -68,7 +68,7 @@
 
 ### 5.1 已裁：方案 A（2026-09-23）
 
-Jun 选 A：8788 应用连同 product 级联退役（1189f48，169 文件 ≈5.97 万行）；Discovery 输入改接决策泳道三份文件（`specs/2026-09-23-discovery-day-source-design.md`，证据 `evidence/2026-09-23-discovery-day-source.md`）。`nutmeg odds` 与 Telegram bot 的 v0 分析栈未裁，保留。
+Jun 选 A：8788 应用连同 product 级联退役（1189f48，169 文件 ≈5.97 万行）；Discovery 输入改接决策泳道三份文件（`archive/2026-11/specs/2026-09-23-discovery-day-source-design.md`，证据 `archive/2026-11/evidence/2026-09-23-discovery-day-source.md`）。`nutmeg odds` 与 Telegram bot 的 v0 分析栈未裁，保留。
 
 ### 5.2 原冲突记录
 
@@ -88,7 +88,7 @@ Jun 选 A：8788 应用连同 product 级联退役（1189f48，169 文件 ≈5.9
 
 ### 5.4 operator_v2 残余批次 2–3（2026-09-23，同日完成）
 
-- **批次 2**（6e11560）：生成器 `product/operator_candidates` → `discovery/candidates.py`（逐字）；审计器 `_audit_candidate` 等 → `discovery/audit.py`；数据库输入源整体删除（`read_structural_input{,_from_database}`、`--source-db`、录制器 `source_kind`），`--source-day` 成唯一输入；试点契约 `generator` 重冻结（hash `842c96bc…` → `d468ca51…`，shadow 库 0 封存世界，零代价；详见 `evidence/2026-09-23-discovery-day-source.md`）。全量 3032。
+- **批次 2**（6e11560）：生成器 `product/operator_candidates` → `discovery/candidates.py`（逐字）；审计器 `_audit_candidate` 等 → `discovery/audit.py`；数据库输入源整体删除（`read_structural_input{,_from_database}`、`--source-db`、录制器 `source_kind`），`--source-day` 成唯一输入；试点契约 `generator` 重冻结（hash `842c96bc…` → `d468ca51…`，shadow 库 0 封存世界，零代价；详见 `archive/2026-11/evidence/2026-09-23-discovery-day-source.md`）。全量 3032。
 - **批次 3**（fa7d24a）：`product/operator_{workers,contracts,lanes}`（≈4,400 行）与只测它们的 6 个测试文件；`repository.py` 删两个无调用方的 slate/schedule 读法。本体 operator 测试改为直接调 Action（`tests/ontology/operator/action_drivers.py`），26111 足彩谱系夹具独立成 `zucai_replay_lineage.py`，候选审计测试搬到 `tests/discovery/test_audit.py`；`nutmeg/ontology/operator` 覆盖率前后同为 91%。全量 2981。
 - `nutmeg/product/` 只剩 `repository.py`（`ProductReadRepository`，rsi/research/decision CLI 在用）与 `operator_runtime.py`（`OntologyWriterLease`）。
 - **风险实录**：launchd 从工作树跑，批次 2 编辑中途 14:26 的 `day.broadcast` 撞到半迁移的 import 退出 1；下一轮 10 分钟后自愈，当天两条截止播报（13:05/13:25）已在此前发出。教训：大迁移期间要么先 `launchctl unload` 相关 job，要么在 worktree 里做。
