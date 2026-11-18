@@ -4,6 +4,7 @@
 > 无一拦截出票（实测与定级见 `RULEBOOK.md`「〇、规则实证表」）；而本文表格仍按瘦身前写着 active / probation / ERROR，
 > 与「〇」互相矛盾，所以整段原文移到这里，**一字未改**，只作检索与复盘引用，不是现行规则。
 >
+> - **2026-10-13 更新**：审计门与 C 码检查全部删除（`decision-audit-legs`、`legs_audit.EVIDENCE_POLICY` 都已不在），`legs_audit.py` 只剩封闭词典；下面两条写的是 2026-10-08 归档当时的状态，本档只供查找。
 > - **现行级别以代码为准**：`decision-audit-legs` 仍按 §七 的码发出这些发现，级别经 `legs_audit.EVIDENCE_POLICY` 重定级
 >   （判断类码降 INFO，C19 降 WARN）；仍保留原级别的几条见 `RULEBOOK.md`「仍为满级的规则」。
 > - **审计码 → 条名映射**＝下文 §七（`legs_audit` 里「RULEBOOK §七」的注释指这里）；偏离登记 / 裁决单的 `rule_ids`

@@ -15,6 +15,7 @@ uv run ruff check .            # 必须 All checks passed
 uv run pytest -q               # 期望 0 failed；全量约 3.5 分钟
 ```
 
+三步合一可用 `make verify`（`scripts/verify.sh`：ruff + compileall + pytest）。
 快验决策层用 pre-commit 同款子集：`uv run pytest tests/decision/ -q`。
 
 有 4 个用例读相对路径 `.nutmeg-data/`（`test_balance_ledger`、`test_rsi_population` 两个、
@@ -32,7 +33,7 @@ uv run pytest -q               # 期望 0 failed；全量约 3.5 分钟
 ```bash
 SB=$(mktemp -d)/.nutmeg-data
 rsync -a --exclude archive --exclude 'ontology/ontology.db*' \
-  --exclude 'analytics/analytics.duckdb*' .nutmeg-data/ "$SB/"
+  --exclude 'ontology/analytics.duckdb*' .nutmeg-data/ "$SB/"
 mkdir -p "$SB/ontology"
 sqlite3 .nutmeg-data/ontology/ontology.db ".backup '$SB/ontology/ontology.db'"   # 一致快照
 export NUTMEG_DATA_DIR="$SB"          # 少了这行就是在写生产库

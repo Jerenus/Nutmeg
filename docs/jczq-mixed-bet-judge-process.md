@@ -16,7 +16,7 @@
 - `daily/<日>/signals.md`；初判包 `uv run nutmeg judgment brief --day <日>`（足彩 `--issue <期>`，带机器初稿）。
 
 ## 2. 逐场研究（缺的、过期的才做）
-- **默认**：`uv run nutmeg research run --day <日> --code <场次> [--concurrency N]`——无头 `claude -p`，系统提示＝分析员定义 + 研究 JSON 契约 + rubric r1 问题表；占当日 40 次预算；产 `research-<场次>.json` 并自动校验。之后 `uv run nutmeg research refresh --day <日>`：重建 Read、交本体、重写 signals。
+- **默认**：`uv run nutmeg research run --day <日> --code <场次> [--concurrency N]`——无头 `claude -p`，系统提示＝分析员定义 + 研究 JSON 契约 + rubric 问题表（现役 r3，问题表沿用 r1）；占当日研究预算（10000 场/日，2026-10-25 Jun，原 40；瓶颈只剩开球前研完）；产 `research-<场次>.json` 并自动校验。之后 `uv run nutmeg research refresh --day <日>`：重建 Read、交本体、重写 signals。
 - **补查 / 追问**（Jun 点名某腿、出了新消息）：主循环并行派 `jczq-match-analyst`（每场一个）。约束只在 agent 文件本体里，**不在派发提示里现场口传**；要改就改文件。足彩场次先 `uv run nutmeg zucai-premise-card --issue <期>`，把卡原样贴进提示（RUNBOOK B3a）。
 - **结论先落对象再谈票**：`uv run nutmeg research override --day <日> --code <场次> --note … --items-json … --reason …`（或 `--market`）；禁止手改 `research-*.json`（RUNBOOK「信号留存」/ B5a）。只活在聊天里的结论，下一轮按 belief 重算时会被静默推翻。
 

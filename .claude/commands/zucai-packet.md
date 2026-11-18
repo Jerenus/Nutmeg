@@ -122,4 +122,4 @@ Jun 的票面（截图＝真实下单；**开赛后才收到的补登，§4 写�
 
 - 已落（2026-10-18）：`crowd polymarket --flow` 存分市场量 + 逐笔方向（`flow`/`money_to`/`lopsided`，`nutmeg/data/polymarket.py::trade_flow`、`crowd_polymarket.py::money_direction/is_lopsided`），初判包「关注度」格带「钱→X」。
 - 已落（2026-10-14）：`preview-set` 输出「死法清单（按概率）」行（同死面降序、前五联合通过、≥30% 共享排除面标 ⚠️）；V2 把「所有票同时排掉 ≥30% 的面」计为共享裸单同类项（`betslip preview/preview-set/register` 同一口径，只记录不拦登记）；`complement` 搜索排除该结构；RSI **F18 单关许可证**已登记（`rsi status`）。
-- 待写：packet 落盘 + 报告页生成做成命令（现为会话脚本）。
+- 已落（2026-11-17）：packet 落盘有了命令——起草员 `nutmeg packet draft / drafts / promote / draft-stats` 与验收 `nutmeg judgment packet-check` 已合入（起草员默认关，开关 `NUTMEG_AGENT_PACKET_DRAFTER`）。待写：报告页生成仍无命令（现为会话脚本）。
