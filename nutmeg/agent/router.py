@@ -85,8 +85,13 @@ def _retry_pending(root: Path, now: datetime, notifier, report: TickReport) -> N
         return
     keep = []
     for row in pending:
-        action = rules.Action(row["rule"], row["thread"], row["key"], text=row["text"])
-        if now - datetime.fromisoformat(row["since"]) > PUSH_RETRY_FOR:
+        try:
+            action = rules.Action(row["rule"], row["thread"], row["key"], text=row["text"])
+            since = datetime.fromisoformat(row["since"])
+        except (KeyError, TypeError, ValueError) as exc:    # 一行坏了不挡其余待推
+            report.errors.append(f"待推表有一行读不出，已丢弃：{_err('pending', exc)}"[:200])
+            continue
+        if now - since > PUSH_RETRY_FOR:
             report.errors.append(f"{action.key}: 推送 {PUSH_RETRY_FOR} 没推出去，放弃"
                                  f"（最后一次：{row.get('error')}）"[:200])
             continue

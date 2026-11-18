@@ -28,32 +28,30 @@ NONDIRECTIONAL_LEXICON = frozenset({
     "two_way_instability", "dressing_room_turmoil",
     "information_asymmetry",
 })
-"""无方向旗封闭词典。命中且票面非全包 → C6（`undecidable_not_full`）。
+"""无方向旗封闭词典。词典内的旗入库留痕、只作记录；词典外的由入库桥剥离进 note。
+（2026-10-13 之前：命中且票面非全包 → 审计码 C6 `undecidable_not_full`，已随审计门删除。）
 
-`information_asymmetry` 由 Jun 于 2026-09-17 裁定入词典。它与 C6 的语义天然同构：
+`information_asymmetry` 由 Jun 于 2026-09-17 裁定入词典：
 **一侧信息充分而另一侧近乎零覆盖时，分布更宽而不是均值更低**——它不报方向，
-只报"判不动"，合法响应因此是降格全包或丢整场。出生事故：26125-26128 深研 agent
+只报"判不动"。出生事故：26125-26128 深研 agent
 连续四期照写此名（26128 场1 申花四人实名缺阵而淡滨尼伤停零覆盖、场3 史上首次交手、
 场8 托伦斯官网不发伤情且欧战注册阵容≠联赛阵容），词典不收 → **证据每期都在产生
 却每期都被丢掉**。
 
-⚠️词典的家在本模块（审计门才是执行方），`read_builder` 再导出。
-2026-09-17 之前它只住在 `read_builder` 里，而**审计对无方向旗根本不查词典**——
-任何自命名的字符串都能触发 C6、逼出全包，与「agent 自命名的旗不得堵死出票」
-这条封闭词典的立法意图正好相反。C0 现已对称覆盖两组旗。"""
-
-V2 = "【strength-v2 降为提示】"
-"""2026-09-26 Jun 批准的 strength-v2：立论已被闭环证伪的码降为 WARN，只作提示不阻断。"""
+词典的家在本模块，`read_builder` 再导出。2026-09-17 之前它只住在 `read_builder` 里，
+当时的审计对无方向旗不查词典——任何自命名的字符串都能逼出全包，与「agent 自命名的旗
+不得堵死出票」这条封闭词典的立法意图正好相反；此后两组旗都按词典过滤。"""
 
 DIRECTIONAL_LEXICON = frozenset({
     "weak_home_draw_trap", "league_draw_regime", "suspension_breaker_out",
     "self_made_tail", "anchor_shield_out",
 })
-"""封闭词典（`.claude/agents/jczq-match-analyst.md` 本体）。**只有词典内的方向性旗能阻断单选。**
+"""封闭词典（`.claude/agents/jczq-match-analyst.md` 本体）。词典内的方向性旗入库留痕；
+2026-09-27 规则瘦身起不再阻断单选（判断类规则无一拦截），词典外的由入库桥剥离进 note。
 
-⚠️为什么要封闭：agent 现场自命名一个旗（26103 出现过 `away_side_draw_utility` /
-`leader_draw_sufficient` / `chaser_creator_out` 三个）如果也能阻断出票，那任何 agent 都能
-凭空造一个名字把单选堵死——那不是纪律，是瘫痪。新因子须先过双轴检验才进词典（上限 12）。
+为什么要封闭：agent 现场自命名一个旗（26103 出现过 `away_side_draw_utility` /
+`leader_draw_sufficient` / `chaser_creator_out` 三个）如果也能生效，那任何 agent 都能
+凭空造一个名字左右票面——那不是纪律，是瘫痪。新因子须先过双轴检验才进词典（上限 12）。
 另：「领先方可接受平」这一机理，26097 判读层已裁定**是机理不是旗**，不得当旗用。"""
 
 CRASH_MARKER_LEXICON = frozenset({

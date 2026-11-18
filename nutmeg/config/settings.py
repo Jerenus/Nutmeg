@@ -23,7 +23,6 @@ class AppSettings(BaseSettings):
     production_data_dir: Path = Field(
         default_factory=lambda: (_SOURCE_ROOT / '.nutmeg-data').resolve()
     )
-    release_version: str = 'unreleased'
     # 定时 claude -p 的模型分档（2026-09-23 Jun 裁定）：
     #   逻辑层只把卡片字段说成人话、cites 逐条校验兜底 → 便宜模型；
     #   深研产出 stance/tilt/falsifier，是判断层 → 空串＝不传 --model，
@@ -74,18 +73,6 @@ class AppSettings(BaseSettings):
         if not value.is_absolute():
             raise ValueError('production_data_dir must be absolute')
         return value
-
-    @property
-    def ontology_dir(self) -> Path:
-        return self.data_dir / 'ontology'
-
-    @property
-    def ontology_db_path(self) -> Path:
-        return self.ontology_dir / 'ontology.db'
-
-    @property
-    def ontology_artifact_dir(self) -> Path:
-        return self.ontology_dir / 'artifacts'
 
 
 @lru_cache(maxsize=1)

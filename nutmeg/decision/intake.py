@@ -17,13 +17,14 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+from nutmeg.decision.betslip import ZUCAI_CHANNELS
+
 INTAKE_DIR = "intake"
 EXTS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/heic": "heic"}
 MAX_BYTES = 12 * 1024 * 1024
 DAILY_CAP = 30
 """一天最多收 30 张截图（2026-11-02 加固）：每张一次 `claude -p`，防刷费用与塞满磁盘。"""
 FACE_ORDER = "310"
-CHANNELS = ("renjiu", "shengfucai")
 TIMEOUT_S = 300
 
 SYSTEM = """你是票据抄录员。用 Read 工具打开给你的截图（500 彩票网 / 体彩 app 的足彩任九或
@@ -119,7 +120,7 @@ def normalize(doc: dict) -> dict:
         cells.append({"no": no, "faces": faces, "doubt": doubt, "options": options,
                       "why": str(c.get("why") or "")})
     cells.sort(key=lambda x: int(x["no"]))
-    channel = doc.get("channel") if doc.get("channel") in CHANNELS else None
+    channel = doc.get("channel") if doc.get("channel") in ZUCAI_CHANNELS else None
     return {"channel": channel, "issue_seen": str(doc.get("issue_seen") or ""), "cells": cells,
             "notes": _int(doc.get("notes")), "multiplier": _int(doc.get("multiplier")),
             "stake": _int(doc.get("stake")), "status_text": str(doc.get("status_text") or ""),

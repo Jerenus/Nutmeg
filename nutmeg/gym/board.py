@@ -16,13 +16,11 @@ from datetime import timedelta
 from pathlib import Path
 
 from nutmeg.data.prices import devig
+from nutmeg.decision.faces import CODE_OF, FACE_OF, FACES  # noqa: F401  (再导出)
 from nutmeg.decision.files import read_json
 from nutmeg.decision.match_results import outcome_90
 from nutmeg.gym.prizes import load_prizes
 
-FACES = ("home", "draw", "away")
-CODE_OF = {"home": "3", "draw": "1", "away": "0"}
-FACE_OF = {"3": "home", "1": "draw", "0": "away"}
 _HDA = {"h": "3", "d": "1", "a": "0"}
 
 
@@ -173,9 +171,6 @@ def _result_row(results_doc: dict, business_date: str, code: str) -> dict | None
     if row.get("ht_home") is not None and row.get("ht_away") is not None:
         out["ht_h"], out["ht_a"] = int(row["ht_home"]), int(row["ht_away"])
     return out
-
-
-_SP_FACE = {"胜": "home", "平": "draw", "负": "away"}
 
 
 def load_history_board(data_dir: Path, day: str) -> JczqBoard:

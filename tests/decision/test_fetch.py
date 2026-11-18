@@ -1,7 +1,7 @@
 """decision-fetch:体彩盘口 + 国际欧赔数据自取。
 
-落盘路径必须与 sense_day 读取路径字节兼容(sporttery_markets.json + bold_odds.json
-在 <output_dir>/daily/<run_date>/),故用 sense 用的 loader 反读做 schema 断言。
+落盘路径必须与读者的 loader 字节兼容(sporttery_markets.json + bold_odds.json
+在 <output_dir>/daily/<run_date>/),故用 market_data 的 loader 反读做 schema 断言。
 两个 fetcher 注入替身 → 不打网。
 """
 import json
@@ -172,12 +172,7 @@ def test_partial_coverage_does_not_overwrite_a_richer_snapshot(tmp_path):
     assert len(kept) == 10, "部分降级不得覆盖更完整的快照"
 
 
-# ── API-Football 备源默认关闭（2026-09-14 用户裁定「切」）──────────────────
-#
-# 实测：`decision.am` 08:00 跑时 titan007 板面尚未铺开 → 备源被唤醒 → 免费档配额
-# 早已耗尽 → 每次都是 HTTP 429（`decision.am.err.log` 自 2026-09-01 起 164 次），
-# **一场都没补上**。而当日 17:15 的 OpenClaw 行情刷新拿到的是 titan007 12/12。
-# 备源既补不上又每天刷屏，按用户裁定关掉；保留代码路径，付费档可一键开回。
+# ── 国际欧赔只有 titan007 一个源（API-Football 备源 2026-10-08 删除）──────────
 
 
 def test_euro_odds_come_from_titan007_only_and_a_miss_is_reported(monkeypatch, caplog):
@@ -185,16 +180,16 @@ def test_euro_odds_come_from_titan007_only_and_a_miss_is_reported(monkeypatch, c
     import logging
 
     import nutmeg.services.jczq_titan007_odds as t7
-    from nutmeg.decision.fetch import collect_euro_odds_live
+    from nutmeg.decision.fetch import _default_euro_fetcher
 
     monkeypatch.setattr(t7, "collect_bold_odds_titan007_live",
                         lambda value, *, run_date, books=None: {}, raising=False)
     with caplog.at_level(logging.WARNING, logger="nutmeg.decision.fetch"):
-        odds, provenance = collect_euro_odds_live(_BOARD, run_date="2026-07-08")
+        odds, provenance = _default_euro_fetcher(_BOARD, run_date="2026-07-08")
     assert odds == {} and provenance == {}
     assert "titan007 漏" in caplog.text
 
     monkeypatch.setattr(t7, "collect_bold_odds_titan007_live",
                         lambda value, *, run_date, books=None: _bold(), raising=False)
-    odds, provenance = collect_euro_odds_live(_BOARD, run_date="2026-07-08")
+    odds, provenance = _default_euro_fetcher(_BOARD, run_date="2026-07-08")
     assert provenance == {"周日092": "titan007"}

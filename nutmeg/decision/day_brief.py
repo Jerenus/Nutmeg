@@ -8,6 +8,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from nutmeg.decision.betslip import ZUCAI_CHANNEL_ZH
 from nutmeg.decision.bj_time import parse_bj
 from nutmeg.decision.board_rows import fmt_stance, jczq_rows
 from nutmeg.decision.day_paths import BRIEF, BRIEF_MD, day_dir, jczq_day_dir, zucai_dir
@@ -373,7 +374,7 @@ def render_brief_md(brief: dict) -> str:
         if not z.get("draft"):
             lines.append("- 初稿：未出（缺 legs-base，先跑 B4）" if not zb
                          else "- 初稿：未出（构建失败，手跑 `nutmeg judgment draft --issue`）")
-        lines += _slip_lines("已登记足彩票", z.get("slips") or [], indent="- ")
+        lines += _slip_lines("已登记足彩票", z.get("slips") or [])
     lines += ["", "## RSI", ""]
     if brief["rsi"]:
         lines += [f"- {a}" for a in brief["rsi"]["human_actions"] or []] or ["- 无待人决定"]
@@ -396,7 +397,7 @@ def render_brief_md(brief: dict) -> str:
 
 
 def _draft_lines(d: dict) -> list[str]:
-    ch = {"renjiu": "任九", "shengfucai": "胜负彩"}.get(d["channel"], d["channel"])
+    ch = ZUCAI_CHANNEL_ZH.get(d["channel"], d["channel"])
     head = (f"- **{d['label']}·{ch}** ¥{d['stake_yuan']:,}（{d['notes']} 注，帽 ¥{d['cap_yuan']}）"
             f"｜P(全对) {d['p_all'] * 100:.1f}%")
     if d.get("ratio") is not None:
@@ -414,15 +415,15 @@ def _draft_lines(d: dict) -> list[str]:
     return out
 
 
-def _slip_lines(title: str, slips: list[dict], *, indent: str = "- ") -> list[str]:
+def _slip_lines(title: str, slips: list[dict]) -> list[str]:
     if not slips:
         return []
-    out = ["", f"### {title}", ""] if indent == "- " and title.startswith("已登记竞彩") else []
+    out = ["", f"### {title}", ""] if title.startswith("已登记竞彩") else []
     for s in slips:
         tag = "" if s["purchased"] else "（试玩）"
         p = f"｜P {s['p_all'] * 100:.1f}%" if s.get("p_all") is not None else ""
         ratio = f"｜期望回报 {s['ratio']:.2f}" if s.get("ratio") is not None else ""
-        out.append(f"{indent}{s['slip_id']}{tag} {s['channel']} ¥{s['stake_yuan']:,}"
+        out.append(f"- {s['slip_id']}{tag} {s['channel']} ¥{s['stake_yuan']:,}"
                    f"{p}{ratio}｜审票 {'⛔否决' if s['vetoed'] else '可出'}｜`{s['text']}`")
         out += [f"  {line}" for line in s.get("lines") or [] if line.startswith(("⛔", "⚠️"))]
     return out

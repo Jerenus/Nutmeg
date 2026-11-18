@@ -370,13 +370,16 @@ def load(data_dir: Path | str, *, today: str | None = None) -> list[dict]:
     return _order(rows)
 
 
-def inbox(data_dir: Path | str, *, today: str | None = None) -> list[dict]:
+def inbox(data_dir: Path | str, *, today: str | None = None,
+          settle_due: bool = True) -> list[dict]:
     """账 + 闭环里还开着、账上还没有的 RSI 项。读之前先把到期的按默认动作落账：
-    给了 `today`（页面时钟）只落到期日早于它的，没给就按此刻。账写不进去不挡读。"""
-    try:
-        expire(data_dir, now=f"{today}T00:00:00+08:00" if today else None)
-    except OSError:
-        pass
+    给了 `today`（页面时钟）只落到期日早于它的，没给就按此刻。账写不进去不挡读。
+    `settle_due=False`＝纯只读（dry-run 用）：到期没答的仍显示为待签。"""
+    if settle_due:
+        try:
+            expire(data_dir, now=f"{today}T00:00:00+08:00" if today else None)
+        except OSError:
+            pass
     rows = load(data_dir, today=today)
     known = {r["id"] for r in rows}
     return _order(rows + [r for r in rsi_items(data_dir, today=today) if r["id"] not in known])

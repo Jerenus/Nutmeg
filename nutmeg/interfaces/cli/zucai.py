@@ -19,20 +19,6 @@ _MADE_AT_OPTION = _cli.typer.Option(..., "--made-at", help="ISO 判读时刻")
 _BUILD_OUTPUT_DIR_OPTION = _cli.typer.Option(_cli.Path(".nutmeg-data/zucai"),
                                              "--output-dir")
 _JUDGE_OPTION = _cli.typer.Option("claude", "--judge")
-_CAND_OPTIONS_FILE_OPTION = _cli.typer.Option(
-    ..., "--options-file", help='{"场次":["31","310",""]}；"" = 丢整场')
-_CAND_CHANNEL_OPTION = _cli.typer.Option("renjiu", "--channel")
-_CAND_CAP_OPTION = _cli.typer.Option(None, "--cap-yuan")
-_CAND_BASE_FILE_OPTION = _cli.typer.Option(
-    None, "--base-file", help="给定基准票面则改出单点/两点替换报告")
-_CAND_LIMIT_OPTION = _cli.typer.Option(20, "--limit")
-_CAND_LEGS_FILE_OPTION = _cli.typer.Option(
-    None, "--legs-file",
-    help="legs-base（带旗/完整度/先例）；给了才给候选贴审计码")
-_CAND_AUDIT_TOP_OPTION = _cli.typer.Option(
-    8, "--audit-top", help="对前 N 个候选跑真审计（含票级码）；0=只做便宜查表")
-_CAND_STRUCTURE_OPTION = _cli.typer.Option(
-    None, "--structure", help="只留这个形状，形如 3/3/3＝3单3双3包")
 _INTAKE_LEGS_FILE_OPTION = _cli.typer.Option(
     ..., "--legs-file", help="要回填的 legs-base.json")
 _INTAKE_RESEARCH_DIR_OPTION = _cli.typer.Option(

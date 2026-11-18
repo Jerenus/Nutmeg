@@ -424,10 +424,18 @@ def _collect(steps: list[StepResult], *, root: Path | None = None) -> Collected:
     return Collected(proposals, grades, verdicts, inbox, notes, quiet)
 
 
-def update_inbox(out_dir: Path, date: str, items: list[dict]) -> list[dict]:
+ONE_SHOT_PREFIX = "exit:"
+"""判决出口项只在判决当天产生一次（之后判决步只回「已结账」），不能按「今天没再出现」关掉。"""
+
+
+def update_inbox(out_dir: Path, date: str, items: list[dict], *,
+                 answered: frozenset[str] | set[str] = frozenset()) -> list[dict]:
     """待人决定的收件箱（2026-10-19）：同一件事一个固定 id，记起始日与积压天数；
     当天没再出现＝已处理（记 closed_at），再出现重新起算。2026-10-19 前「待人决定」按位置编号、
-    不记天数——10-06 定的修正案 13 天没人动也看不出来。"""
+    不记天数——10-06 定的修正案 13 天没人动也看不出来。
+
+    判决出口项（`exit:`）例外：每天照列，直到提案账上有人答复（`answered`＝已答的
+    `<id>@<起始日>`）才关。"""
     from datetime import date as _date
 
     path = Path(out_dir) / "inbox.json"
@@ -435,6 +443,12 @@ def update_inbox(out_dir: Path, date: str, items: list[dict]) -> list[dict]:
         state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = {}
+    fresh = {item["key"] for item in items}
+    carried = [entry["item"] for key, entry in state.items()
+               if key.startswith(ONE_SHOT_PREFIX) and key not in fresh and entry.get("item")
+               and not entry.get("closed_at")
+               and f"{entry['id']}@{entry['first_seen']}" not in answered]
+    items = [*items, *carried]
     today = {item["key"] for item in items}
     out = []
     for item in items:
@@ -443,6 +457,8 @@ def update_inbox(out_dir: Path, date: str, items: list[dict]) -> list[dict]:
             entry = {"id": "RSI-" + hashlib.sha1(item["key"].encode()).hexdigest()[:6],
                      "first_seen": date}
         entry["last_seen"] = date
+        if item["key"].startswith(ONE_SHOT_PREFIX):
+            entry["item"] = {k: item[k] for k in ("key", "text", "default", "command")}
         state[item["key"]] = entry
         age = (_date.fromisoformat(date) - _date.fromisoformat(entry["first_seen"])).days
         out.append({**item, "id": entry["id"], "first_seen": entry["first_seen"],
@@ -453,6 +469,14 @@ def update_inbox(out_dir: Path, date: str, items: list[dict]) -> list[dict]:
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True), "utf-8")
     return out
+
+
+def _answered_rsi_items(data_dir: Path) -> set[str]:
+    """提案账上已有答复的闭环项 id（`RSI-xxxxxx@<起始日>`）。"""
+    from nutmeg.decision.proposals import RSI_SOURCE, load
+
+    return {r["id"] for r in load(data_dir)
+            if r.get("source") == RSI_SOURCE and r.get("status") != "pending"}
 
 
 def render_inbox_item(item: dict) -> str:
@@ -485,7 +509,8 @@ def run_loop(ctx: LoopContext, *, force: bool = False) -> LoopReport | None:
             failed_so_far.add(name)
         steps.append(result)
     collected = _collect(steps, root=ctx.root)
-    inbox = update_inbox(ctx.out_dir, ctx.date, collected.inbox)
+    inbox = update_inbox(ctx.out_dir, ctx.date, collected.inbox,
+                         answered=_answered_rsi_items(ctx.data_dir))
     actions = [render_inbox_item(item) for item in inbox]
     failed = [s.name for s in steps if s.status == "failed"]
     if failed:

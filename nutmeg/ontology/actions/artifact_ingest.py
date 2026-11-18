@@ -1,6 +1,6 @@
-"""``IngestArtifact`` — the single production Action handler in Package 1.
+"""``IngestArtifact`` — store raw evidence bytes and record where they came from.
 
-It proves the whole write boundary end to end: permission is checked before the
+It goes through the whole write boundary: permission is checked before the
 handler runs (so a denied actor writes neither the database nor a blob),
 idempotency replays a committed retrieval instead of duplicating it, and the CAS
 blob plus its SourceArtifact and ArtifactRetrieval rows are recorded atomically.
@@ -19,7 +19,7 @@ from nutmeg.ontology.actions.models import (
     ActorRole,
     ObjectRef,
 )
-from nutmeg.ontology.actions.service import ActionBatchItem, ActionService
+from nutmeg.ontology.actions.service import ActionService
 from nutmeg.ontology.artifacts import ContentAddressedArtifactStore
 from nutmeg.ontology.repository.artifacts import ArtifactRetrievalRow
 
@@ -64,11 +64,6 @@ class ArtifactIngestService:
         self._artifact_store = artifact_store
 
     def ingest(self, request: ArtifactIngestRequest) -> ActionOutcome:
-        command, handler = self.prepare(request)
-        return self._action_service.execute(command, handler)
-
-    def prepare(self, request: ArtifactIngestRequest) -> ActionBatchItem:
-        """Build the artifact command and its handler without opening a transaction."""
         digest = hashlib.sha256(request.content).hexdigest()
         artifact_id = f'sha256:{digest}'
         byte_size = len(request.content)
@@ -123,4 +118,4 @@ class ArtifactIngestService:
                 ObjectRef('artifact_retrieval', retrieval_id),
             )
 
-        return command, handler
+        return self._action_service.execute(command, handler)

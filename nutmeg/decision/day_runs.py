@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.bj_time import hm as _hm
 from nutmeg.decision.day_paths import BROADCASTS, RETRO, TIMELINE, day_dir, jczq_day_dir
 from nutmeg.decision.files import read_json
 from nutmeg.decision.ops_status import describe_calendar, iter_plists
@@ -28,7 +30,6 @@ STATUS_TEXT = {
     "missing": "没跑", "upcoming": "未到", "unknown": "无记录", "inactive": "未上线",
 }
 _FREQUENT_MIN_SLOTS = 12
-_TIMELINE_JOB = {"day.settle": "settle", "day.brief": "brief", "day.broadcast": "broadcast"}
 
 
 @dataclass(frozen=True)
@@ -51,16 +52,10 @@ class JobSpec:
     since: Callable[[Path], str | None] | None = None  # 最早留下证据的那天 = 上线日
 
 
-def _hm(iso: str | None) -> str | None:
-    if not iso:
-        return None
-    match = re.search(r"[T ](\d{2}:\d{2})", iso)
-    return match.group(1) if match else None
-
-
 def _mtime(path: Path) -> datetime | None:
+    """文件最后修改时刻（北京时间；按日切片与 HH:MM 都不跟主机时区走）。"""
     try:
-        return datetime.fromtimestamp(path.stat().st_mtime)
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=BJ)
     except OSError:
         return None
 
@@ -253,16 +248,12 @@ _TIMELINE_SINCE = _first_day("daily/*/timeline.json")
 def _account_runs(data_dir: Path, day: str) -> list[Run]:
     """月初账房的证据：`analytics/account/<上月>.md` 在这一天写入。"""
     from datetime import date as _d
-    from datetime import datetime as _dt
 
     from nutmeg.decision.account import previous_month
 
     report = data_dir / "analytics" / "account" / f"{previous_month(_d.fromisoformat(day))}.md"
-    try:
-        at = _dt.fromtimestamp(report.stat().st_mtime)
-    except OSError:
-        return []
-    if at.date().isoformat() != day:
+    at = _mtime(report)
+    if at is None or at.date().isoformat() != day:
         return []
     head = next((ln for ln in report.read_text(encoding="utf-8").splitlines()
                  if ln.startswith("**净值")), "")
@@ -277,7 +268,7 @@ def _deadcode_runs(data_dir: Path, day: str) -> list[Run]:
         head = report.read_text(encoding="utf-8").splitlines()[2]
     except (OSError, IndexError):
         return []
-    at = datetime.fromtimestamp(report.stat().st_mtime).strftime("%H:%M")
+    at = datetime.fromtimestamp(report.stat().st_mtime, tz=BJ).strftime("%H:%M")
     return [Run(at=at, status="ok", summary=head.strip("*")[:120],
                 evidence=_rel(report, data_dir))]
 
@@ -285,11 +276,8 @@ def _deadcode_runs(data_dir: Path, day: str) -> list[Run]:
 def _web_runs(data_dir: Path, day: str) -> list[Run]:
     """常驻页面服务的证据：当天 `logs/decision.web.out.log` 有写入（uvicorn 访问/启动行）。"""
     log = data_dir / "logs" / "decision.web.out.log"
-    try:
-        at = datetime.fromtimestamp(log.stat().st_mtime)
-    except OSError:
-        return []
-    if at.date().isoformat() != day:
+    at = _mtime(log)
+    if at is None or at.date().isoformat() != day:
         return []
     return [Run(at=at.strftime("%H:%M"), status="ok", summary="在线（:8787，launchd KeepAlive）",
                 evidence=_rel(log, data_dir))]

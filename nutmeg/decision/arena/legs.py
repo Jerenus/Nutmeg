@@ -9,31 +9,25 @@ from datetime import datetime
 from nutmeg.data.prices import devig
 from nutmeg.data.sporttery_board import selling_rows
 from nutmeg.decision.bj_time import aware
-from nutmeg.decision.crowd_source import NATIONAL, TOP5
-
-_FACES = ("home", "draw", "away")
-_STANCE_FACE = {"3": "home", "1": "draw", "0": "away"}
+from nutmeg.decision.crowd_source import league_group
+from nutmeg.decision.faces import FACE_OF, FACES
 
 
 def _fair(row: dict | None) -> dict[str, float] | None:
     fair = ((row or {}).get("match_winner") or {}).get("fair_probability")
-    if not fair or any(not fair.get(k) for k in _FACES):
+    if not fair or any(not fair.get(k) for k in FACES):
         return None
-    total = sum(fair[k] for k in _FACES)
-    return {k: fair[k] / total for k in _FACES}
-
-
-def _group(league: str) -> str:
-    if league in NATIONAL:
-        return "national"
-    return "top5" if league in TOP5 else "other"
+    total = sum(fair[k] for k in FACES)
+    return {k: fair[k] / total for k in FACES}
 
 
 def _prices(pool: dict | None) -> dict[str, float] | None:
+    """体彩一个池的三面价；缺面、不可解析或有面 ≤0（没开价）→ None。"""
     try:
-        return {k: float((pool or {})[k[0]]) for k in _FACES}
+        prices = {k: float((pool or {})[k[0]]) for k in FACES}
     except (KeyError, TypeError, ValueError):
         return None
+    return prices if all(v > 0 for v in prices.values()) else None
 
 
 def _line(pool: dict | None) -> float | None:
@@ -43,9 +37,17 @@ def _line(pool: dict | None) -> float | None:
         return None
 
 
+def unpriced_codes(value: dict, day: str) -> list[str]:
+    """`day` 在售但体彩胜平负没有可用价（缺或 ≤0）的场：`build_legs` 不给它们出腿，
+    冻结把它们点名记进当日行（2026-11-18：此前 0 价让整日冻结 KeyError）。"""
+    return [str(raw.get("matchNumStr")) for raw, _ in selling_rows(value, day)
+            if raw.get("matchNumStr") and not _prices(raw.get("had"))]
+
+
 def build_legs(value: dict, odds: dict, day: str, *, ref: datetime,
                stances: dict[str, str] | None = None) -> list[dict]:
-    """`day` 在售场的候选腿。`ref` 是取价时点，用来算距开球小时数。`stances`＝{编号: 3/1/0}。"""
+    """`day` 在售场的候选腿。`ref` 是取价时点，用来算距开球小时数。`stances`＝{编号: 3/1/0}。
+    没有国际 fair 或体彩胜平负没开价的场不出腿（后者见 `unpriced_codes`）。"""
     out: list[dict] = []
     for raw, _ in selling_rows(value, day):
         code = raw.get("matchNumStr")
@@ -56,15 +58,15 @@ def build_legs(value: dict, odds: dict, day: str, *, ref: datetime,
         league = str(raw.get("leagueAbbName") or "")
         base = {
             "code": code, "name": f"{raw.get('homeTeamAbbName')}-{raw.get('awayTeamAbbName')}",
-            "league": league, "league_group": _group(league),
+            "league": league, "league_group": league_group(league),
             "weekday": datetime.fromisoformat(day).weekday(),
             "kickoff": kickoff.isoformat(),
             "hours_to_kickoff": round((kickoff - ref).total_seconds() / 3600, 3),
             "gap": devig(sp)["home"] - fair["home"],
         }
         fav, dog = max(fair, key=fair.get), min(fair, key=fair.get)
-        pick = _STANCE_FACE.get(str((stances or {}).get(code)))
-        for face in _FACES:
+        pick = FACE_OF.get(str((stances or {}).get(code)))
+        for face in FACES:
             out.append(base | {"market": "had", "face": face, "line": None, "sp": sp[face],
                                "p_fair": fair[face], "ret": sp[face] * fair[face],
                                "is_fav": face == fav, "is_dog": face == dog,

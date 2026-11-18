@@ -151,9 +151,12 @@ def _signals(data_dir, now: datetime):
 
 
 def health(data_dir, *, now: datetime) -> str | None:
-    """零模型：'auth' / 'limit' / None。坏信号之后又有好信号＝已恢复。"""
+    """零模型：'auth' / 'limit' / None。坏信号之后又有好信号、或 Jun 手动恢复过＝已恢复。"""
     bad, bad_at, ok_at = _signals(data_dir, now)
     if bad is None or (ok_at is not None and ok_at > bad_at):
+        return None
+    resumed_at = parse_bj(load(data_dir, now=now).get("resumed_at"))
+    if resumed_at is not None and resumed_at >= bad_at:
         return None
     return bad
 
@@ -258,6 +261,7 @@ def resume(data_dir, *, now: datetime) -> dict | None:
         doc = load(data_dir, now=now)
         previous = doc.get("degraded")
         doc["degraded"] = None
+        doc["resumed_at"] = now.isoformat(timespec="seconds")   # 此前的坏信号不再拦（health）
         _save(data_dir, doc)
     return previous
 

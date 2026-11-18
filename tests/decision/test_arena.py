@@ -89,6 +89,25 @@ def test_match_without_fair_is_skipped_and_gap_uses_devigged_home():
     assert home["is_fav"] and home["league_group"] == "top5" and home["weekday"] == 4
 
 
+def test_zero_or_missing_had_price_skips_the_match_and_names_it():
+    """体彩胜平负没开价（0 或缺）：这场不出腿，但要点名——此前 0 价让整日冻结 KeyError。"""
+    from nutmeg.decision.arena.legs import unpriced_codes
+
+    zero = _row("周五002", had=("0.00", "4.00", "6.00"))
+    missing = _row("周五003") | {"had": {}}
+    value = _value(_row("周五001"), zero, missing)
+    odds = {c: FAIR for c in ("周五001", "周五002", "周五003")}
+    legs = build_legs(value, odds, "2026-11-06", ref=REF)
+    assert {x["code"] for x in legs} == {"周五001"}
+    assert unpriced_codes(value, "2026-11-06") == ["周五002", "周五003"]
+
+
+def test_zero_handicap_price_drops_only_the_handicap_leg():
+    row = _row("周五001", hh=("2.60", "3.40", "0"))
+    legs = build_legs(_value(row), {"周五001": FAIR}, "2026-11-06", ref=REF)
+    assert {x["face"] for x in legs} == {"home", "draw", "away"}
+
+
 def test_stance_marks_only_the_matching_had_face():
     legs = build_legs(_value(_row("周五001")), {"周五001": FAIR}, "2026-11-06", ref=REF,
                       stances={"周五001": "1"})
@@ -257,6 +276,18 @@ def test_freeze_writes_once_and_skips_near_kickoff(tmp_path):
     assert len(read_jsonl(arena_dir(tmp_path) / "tickets.jsonl")) == 1
 
 
+def test_freeze_survives_an_unpriced_match_and_reports_it(tmp_path):
+    add_rule(tmp_path, "S1", _rule(filter={"face": ["draw"]}))
+    now = datetime(2026, 11, 6, 18, 40, tzinfo=BJ)
+    value = _value(_row("周五001"), _row("周五002"),
+                   _row("周五003", had=("0.00", "0.00", "0.00")))
+    odds = {c: FAIR for c in ("周五001", "周五002", "周五003")}
+    done = freeze_day(tmp_path, "2026-11-06", value, odds, now=now, source="test")
+    assert done["status"] == "frozen" and done["candidates"] == 2 and done["tickets"] == 1
+    assert done["unpriced"] == ["周五003"]
+    assert read_jsonl(arena_dir(tmp_path) / "days.jsonl")[0]["unpriced"] == ["周五003"]
+
+
 def test_freeze_records_empty_track(tmp_path):
     add_rule(tmp_path, "S1", _rule(tier=[50, 100], filter={"face": ["home"], "sp": [1.0, 1.1]}))
     done = _freeze(tmp_path)
@@ -293,6 +324,7 @@ def test_champion_line_is_reproducible_and_board_reports_no_champion():
              "floor_roi": 3.0, "score": -4.0, "edge": -1.0}]
     text = render_board("2026-11", rows, line, pending=3, empty_days=1)
     assert "本季无有效冠军" in text and "T-1" in text and "待结 3" in text
+    assert text.splitlines()[0] == "# 竞彩虚拟规则赛榜单 2026-11（开赛至今累计）"
 
 
 def test_build_board_from_settled_ledger(tmp_path):
@@ -354,7 +386,9 @@ def test_freeze_row_format_unchanged_when_nothing_is_gated(tmp_path):
     """S1 现役赛季：冻结行格式与出票逐字不变（返回值多一个空 gated）。"""
     add_rule(tmp_path, "S1", _rule(filter={"face": ["draw"]}))
     done = _freeze(tmp_path)
-    assert done["gated"] == [] and "gated" not in read_jsonl(arena_dir(tmp_path) / "days.jsonl")[0]
+    row = read_jsonl(arena_dir(tmp_path) / "days.jsonl")[0]
+    assert done["gated"] == [] and "gated" not in row
+    assert done["unpriced"] == [] and "unpriced" not in row
 
 
 def test_ticketable_follows_the_registry(monkeypatch):

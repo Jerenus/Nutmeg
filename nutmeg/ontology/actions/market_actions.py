@@ -1,7 +1,7 @@
 """Market Actions: de-vig quotes into a fair snapshot through the kernel.
 
 `build_snapshot` is a `deterministic_system` Action: it records each quote, then
-computes the fair distribution by reusing `nutmeg.decision.market_data.devig`
+computes the fair distribution by reusing `nutmeg.data.prices.devig`
 (the single source of the de-vig math — no re-implementation, no mental
 arithmetic), and stores one versioned snapshot linked to its quotes. It never
 chooses a betting direction.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from nutmeg.decision.market_data import devig
+from nutmeg.data.prices import devig
 from nutmeg.ontology.actions.models import ActionCommand, ActionOutcome, ObjectRef
 from nutmeg.ontology.actions.service import ActionService
 from nutmeg.ontology.market.models import SnapshotBuildRequest

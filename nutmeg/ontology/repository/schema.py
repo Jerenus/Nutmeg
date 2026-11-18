@@ -1,10 +1,12 @@
 """SQLAlchemy Core table declarations for the ontology kernel.
 
-Package 1 declares only the governance and evidence-kernel tables. Domain
-objects (Match/Team/Person/Forecast/Ticket) arrive in later packages against the
-same ``MetaData``. Tables are typed relational — no generic object/link/payload
-EAV store. Timestamps are stored as ISO-8601 UTC ``TEXT``; JSON columns carry an
-application-validated document with its own ``schema_version`` where relevant.
+This module holds the governance and evidence tables (migration ledger, policy
+versions, Actions and permissions, replay runs, source runs/artifacts/retrievals)
+and the shared ``MetaData``; the domain tables live in the sibling ``schema_*``
+modules against the same ``MetaData``. Tables are typed relational — no generic
+object/link/payload EAV store. Timestamps are stored as ISO-8601 UTC ``TEXT``; JSON
+columns carry an application-validated document with its own ``schema_version``
+where relevant.
 """
 from __future__ import annotations
 

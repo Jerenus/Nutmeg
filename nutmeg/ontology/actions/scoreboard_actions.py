@@ -1,4 +1,4 @@
-"""Governed Actions for scoreboard observations and authority changes."""
+"""Governed Action for scoreboard observations."""
 from __future__ import annotations
 
 import math
@@ -17,13 +17,6 @@ from nutmeg.ontology.scoreboard.models import (
     ScoreboardObservationRow,
 )
 
-_CLASSIFICATIONS = {
-    "matched",
-    "formal_manual",
-    "source_correction",
-    "unexplained",
-}
-
 
 def _require_aware(value: datetime, name: str) -> None:
     if value.tzinfo is None or value.utcoffset() is None:
@@ -33,11 +26,6 @@ def _require_aware(value: datetime, name: str) -> None:
 def _required(value: str, name: str) -> None:
     if not value.strip():
         raise ValueError(f"{name} is required")
-
-
-def _sha256(value: str, name: str) -> None:
-    if len(value) != 64 or any(char not in "0123456789abcdef" for char in value):
-        raise ValueError(f"{name} must be a lowercase SHA-256 digest")
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,27 +74,6 @@ class RecordScoreboardObservationRequest:
             and self.numerator > self.denominator
         ):
             raise ValueError("numerator cannot exceed denominator")
-
-
-@dataclass(frozen=True, slots=True)
-class RecordScoreboardExportRequest:
-    export_sha256: str
-    projection_version: str
-    source_high_watermark: int
-    expected_authority_version: int
-    actor_id: str
-    actor_role: ActorRole
-    idempotency_key: str
-    requested_at: datetime
-
-    def __post_init__(self) -> None:
-        _require_aware(self.requested_at, "requested_at")
-        _sha256(self.export_sha256, "export_sha256")
-        _required(self.projection_version, "projection_version")
-        if self.source_high_watermark < 0:
-            raise ValueError("source_high_watermark cannot be negative")
-        if self.expected_authority_version < 1:
-            raise ValueError("expected_authority_version must be positive")
 
 
 class ScoreboardActions:
@@ -189,41 +156,5 @@ class ScoreboardActions:
                 )
             )
             return (ObjectRef("scoreboard_observation", observation_id),)
-
-        return self._action_service.execute(command, handler)
-
-
-    def record_export(
-        self,
-        request: RecordScoreboardExportRequest,
-        *,
-        action_id: str | None = None,
-    ) -> ActionOutcome:
-        command = ActionCommand.create(
-            action_type="record_scoreboard_export",
-            actor_id=request.actor_id,
-            actor_role=request.actor_role,
-            idempotency_key=request.idempotency_key,
-            payload={
-                "export_sha256": request.export_sha256,
-                "projection_version": request.projection_version,
-                "source_high_watermark": request.source_high_watermark,
-            },
-            expected_versions={
-                "scoreboard_authority:primary": request.expected_authority_version
-            },
-            requested_at=request.requested_at,
-            action_id=action_id,
-        )
-
-        def handler(uow, action) -> tuple[ObjectRef, ...]:
-            uow.scoreboard.record_export(
-                expected_version=request.expected_authority_version,
-                export_sha256=request.export_sha256,
-                projection_version=request.projection_version,
-                source_high_watermark=request.source_high_watermark,
-                action_id=action.action_id,
-            )
-            return (ObjectRef("scoreboard_authority", "primary"),)
 
         return self._action_service.execute(command, handler)

@@ -122,7 +122,10 @@ def watchdog_cmd(dry_run: bool = _WATCH_DRY, data_dir: Path = _DATA_DIR) -> None
         mark = "dry" if dry_run else ("新" if r["new"] else "·")
         typer.echo(f"[{mark}] {r['kind']} {r['key']}"
                    + (f" 推送={r['pushed']}" if r["pushed"] else "")
+                   + (f" ⚠️{r['error']}" if r.get("error") else "")
                    + f"\n    {r['text'][:160]}")
+    if any(r.get("error") for r in rows):
+        raise typer.Exit(1)                 # 让 ops-run 把这一轮记成失败段
 
 
 _WEEKS = typer.Option(2, "--weeks", min=1, max=26, help="看最近几周（含本周）")

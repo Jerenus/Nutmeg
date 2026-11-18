@@ -1,9 +1,9 @@
-"""Outcome Actions: record / correct a match outcome, settle a ticket.
+"""Outcome Actions: record a match outcome, settle a ticket.
 
-Outcomes are versioned truth: a correction adds a new version that supersedes the
-prior one — no row is ever overwritten, so the audit keeps both. Settlement reads
-the *current* outcome; if none exists it writes nothing and returns ``settled=False``
-(a missing result is never a pending loss). All three are deterministic_system.
+Outcomes are versioned truth: recording again adds a new version — no row is ever
+overwritten, so the audit keeps both. Settlement reads the *current* outcome; if
+none exists it writes nothing and returns ``settled=False`` (a missing result is
+never a pending loss). Both are deterministic_system.
 """
 from __future__ import annotations
 
@@ -30,13 +30,12 @@ from nutmeg.ontology.repository.finance import (
 _SETTLEMENT_METHOD_VERSION = 'had-3way-v1'
 # Odds-faithful settlement: payout = stake × Π(entry_odds of WIN legs); VOID/PUSH legs
 # contribute 1.0 (a push, per sporttery parlay convention — all legs void refunds the
-# stake); any LOSS pays 0. The legacy flat ×2 multiplier survives ONLY for legs written
-# before migration 9 (entry_odds NULL) and is auditable via settlement_method_version.
+# stake); any LOSS pays 0. The legacy flat ×2 multiplier survives ONLY for legs with
+# no recorded price (entry_odds NULL) and is auditable via settlement_method_version.
 _SETTLEMENT_METHOD_ODDS = 'odds-faithful-v1'
 _PLACEHOLDER_WIN_MULTIPLIER = 2.0
-# Only the had 3-way market is graded in 3B; any other market is graded VOID (hit
-# unknown) rather than silently mis-read as a loss. hhad/ttg/crs grading is a
-# documented 3B follow-on.
+# Only the had 3-way market is graded; any other market (hhad/ttg/crs) is graded VOID
+# (hit unknown) rather than silently mis-read as a loss.
 _HAD_MARKET_ID = 'md-had'
 
 

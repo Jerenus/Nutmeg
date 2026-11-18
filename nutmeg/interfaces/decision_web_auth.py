@@ -54,8 +54,9 @@ def auth_token(password: str) -> str:
 
 
 def _safe_next(target: str) -> str:
-    """只许站内相对路径，防 /login?next=//evil 跳出去。"""
-    return target if target.startswith("/") and not target.startswith("//") else "/day"
+    """只许站内相对路径，防 /login?next=//evil 跳出去（部分浏览器把 /\\evil 也当跨站）。"""
+    ok = target.startswith("/") and not target.startswith("//") and "\\" not in target
+    return target if ok else "/day"
 
 
 def _page(next_path: str, error: str = "") -> HTMLResponse:

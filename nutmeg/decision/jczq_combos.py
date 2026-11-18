@@ -16,8 +16,8 @@ from datetime import datetime
 from pathlib import Path
 
 from nutmeg.decision.dcfit import fit_match
+from nutmeg.decision.faces import FACE_OF
 
-_FACE_KEY = {"3": "home", "1": "draw", "0": "away"}
 _HAD_ODDS = {"3": "h", "1": "d", "0": "a"}
 
 
@@ -44,10 +44,10 @@ def judgment_legs(*, day: str, jczq_dir: Path, now: str) -> list[dict]:
         belief = read["belief"]
         options = []
         for faces in ("3", "1", "0", "31", "30", "10"):
-            modal = max(faces, key=lambda f: belief[_FACE_KEY[f]])
+            modal = max(faces, key=lambda f: belief[FACE_OF[f]])
             options.append({
                 "market": "had", "faces": faces,
-                "p": sum(belief[_FACE_KEY[f]] for f in faces),
+                "p": sum(belief[FACE_OF[f]] for f in faces),
                 "odds": [float(row["had"][_HAD_ODDS[f]]) for f in faces],
                 # 双选的回报取判断概率较高那一面的赔率（不取两面里更高的赔率——那是高估）
                 "modal_odds": float(row["had"][_HAD_ODDS[modal]]),

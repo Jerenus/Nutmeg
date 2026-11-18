@@ -8,9 +8,9 @@ import json
 from sqlalchemy import insert
 
 from nutmeg.ontology.repository import schema_capital as sc
+from nutmeg.ontology.repository.capital import CapitalRepository
 from nutmeg.ontology.repository.connection import build_ontology_engine
 from nutmeg.ontology.repository.migrations import run_migrations
-from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
 
 
 def _plan(plan_id, issue="26130", *, supersedes=None, committed_at="2026-09-26T12:00:00+00:00",
@@ -38,8 +38,8 @@ def _engine(tmp_path, *plans):
 
 def test_latest_plan_decodes_json_and_floats(tmp_path):
     engine = _engine(tmp_path, _plan("zcp-1"))
-    with OntologyUnitOfWork(engine) as uow:
-        plan = uow.capital.latest_plan("26130")
+    with engine.connect() as connection:
+        plan = CapitalRepository(connection).latest_plan("26130")
     assert plan.caps == {"renjiu": 400, "shengfucai": 400, "total": 800}
     assert abs(plan.gate_cost_pp - 9.0) < 1e-9
     assert plan.chosen[0]["slip_id"] is None
@@ -53,8 +53,9 @@ def test_supersession_picks_the_leaf_and_all_latest_spans_issues(tmp_path):
               max_p_strict=None, gate_cost_pp=None),
         _plan("zcp-3", issue="26131"),
     )
-    with OntologyUnitOfWork(engine) as uow:
-        plan = uow.capital.latest_plan("26130")
+    with engine.connect() as connection:
+        capital = CapitalRepository(connection)
+        plan = capital.latest_plan("26130")
         assert plan.plan_id == "zcp-2" and plan.gate_cost_pp is None
-        assert len(uow.capital.plans("26130")) == 2
-        assert uow.capital.latest_plan("26132") is None
+        assert len(capital.plans("26130")) == 2
+        assert capital.latest_plan("26132") is None

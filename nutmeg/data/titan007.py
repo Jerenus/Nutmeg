@@ -291,7 +291,7 @@ def parse_euro_odds(text: str) -> list[Titan007BookQuote]:
     0       公司 id（稳定，按 id 筛选而非按名字）
     2       公司英文名
     3-5     **初赔** 主/平/客
-    6-8     初赔去水概率 %（站点自算；本仓不用，用自己的 ``_devig``）
+    6-8     初赔去水概率 %（站点自算；本仓不用，用自己的 ``prices.devig``）
     9       初赔返还率 %
     10-12   **即时赔** 主/平/客
     13-15   即时去水概率 %
@@ -300,8 +300,8 @@ def parse_euro_odds(text: str) -> list[Titan007BookQuote]:
     21      公司中文名
     ====== ==========================================
 
-    字段 6-8 与 ``_devig(字段 3-5)`` 的一致性已实测 152/152 通过——可作解析自检的
-    旁证，但本仓一律用自己的 ``_devig`` 保持全局口径统一。
+    字段 6-8 与 ``devig(字段 3-5)`` 的一致性已实测 152/152 通过——可作解析自检的
+    旁证，但本仓一律用自己的 ``nutmeg.data.prices.devig`` 保持全局口径统一。
 
     初赔或即时赔任一不合法的行直接跳过（不猜）。解出书目低于配置的 ``min_euro_books``
     视为降级响应 → raise（阈值见 ``config/odds_books.yaml``）。
@@ -338,7 +338,7 @@ def parse_euro_odds(text: str) -> list[Titan007BookQuote]:
 
 
 class Titan007Client:
-    """titan007 抓取器。GBK 解码 + 浏览器 UA + 各端点自己的 Referer。
+    """titan007 抓取器。UTF-8 strict 解码（见 ``_get_text``）+ 浏览器 UA + 各端点自己的 Referer。
 
     ``transport`` 注入用于测试（``httpx.MockTransport``），生产留空走真网络。
     """

@@ -30,10 +30,10 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 
 from sqlalchemy import Connection, Engine, delete, insert, inspect, select, text
 
+from nutmeg.data.team_aliases import load_club_team_aliases, load_national_team_aliases
 from nutmeg.ontology.errors import MigrationDriftError
 from nutmeg.ontology.identity.models import EntityType, TeamKind, mint_id
 from nutmeg.ontology.repository import (  # noqa: F401  (every module registers its tables)
@@ -318,16 +318,12 @@ def _seed_market(connection: Connection) -> None:
 
 def _load_team_alias_seed() -> dict[tuple[str, str], set[str]]:
     """Curated `{chinese_alias: english_canonical}` files -> {(canonical, kind): aliases}."""
-    root = Path(__file__).resolve().parents[2] / 'data'
     seed: dict[tuple[str, str], set[str]] = {}
-    for filename, kind in (
-        ('jczq_club_team_aliases.json', TeamKind.CLUB.value),
-        ('jczq_national_team_aliases.json', TeamKind.NATIONAL.value),
+    for load, kind in (
+        (load_club_team_aliases, TeamKind.CLUB.value),
+        (load_national_team_aliases, TeamKind.NATIONAL.value),
     ):
-        raw = json.loads((root / filename).read_text(encoding='utf-8'))
-        for alias, canonical in raw.items():
-            if alias == '_comment' or not isinstance(canonical, str):
-                continue
+        for alias, canonical in load().items():
             aliases = seed.setdefault((canonical, kind), set())
             aliases.add(alias.strip().casefold())
             aliases.add(canonical.strip().casefold())

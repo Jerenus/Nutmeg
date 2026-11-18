@@ -22,7 +22,9 @@ def _brief() -> dict:
         "zucai": {"issue": "26132", "sale_deadline": "2026-09-23T21:00:00+08:00",
                   "tiers": {"tiers_hash": "abc"}, "frontier": {"renjiu": {"points": []}},
                   "plan": None},
-        "rsi": {"human_actions": ["因子 C11：propose_zero"], "failed_steps": ["team_strength"]},
+        "rsi": {"human_actions": ["因子 C11：propose_zero"], "failed_steps": ["team_strength"],
+                "inbox": [{"id": "RSI-c11", "text": "因子 C11：propose_zero", "default": "不动",
+                           "first_seen": "2026-09-22", "age_days": 1}]},
     }
 
 
@@ -52,7 +54,8 @@ def test_build_decisions_lists_register_rsi_and_failures_but_no_read_approvals(t
     assert z["deadline"] == "2026-09-23T21:00:00+08:00"
     assert z["default_action"] == "未登记＝空仓（不买）"
     assert "register:jczq:2026-09-23" not in by_id                 # 没预审过 → 不提醒
-    assert by_id["rsi:0"]["subject"] == "因子 C11：propose_zero"
+    assert by_id["rsi:RSI-c11"]["subject"] == "因子 C11：propose_zero（积压 1 天，自 2026-09-22）"
+    assert "rsi:0" not in by_id                    # 收件箱之前按位置编号的旧分支已删
     assert by_id["job:settle"]["kind"] == "failed_job"
     assert by_id["loop:team_strength"]["kind"] == "failed_step"
 
@@ -86,20 +89,19 @@ def test_register_decisions_close_once_a_purchased_slip_is_registered(tmp_path: 
     assert after == {"register:zucai:26132": "done", "register:jczq:2026-09-23": "done"}
 
 
-def test_broadcast_decisions_drop_obsolete_kinds_and_add_live_ones(tmp_path: Path):
+def test_broadcast_decisions_replace_stored_register_rows_with_live_ones(tmp_path: Path):
     from nutmeg.decision.day_decisions import broadcast_decisions
 
     _zucai(tmp_path)
     out = tmp_path / "daily" / "2026-09-23"
     out.mkdir(parents=True)
     (out / "decisions.json").write_text(json.dumps([
-        {"id": "read:周三001", "kind": "approve_read", "status": "open",
-         "deadline": "2026-09-23T19:30:00+08:00"},
-        {"id": "plan:26132", "kind": "plan_choose_commit", "status": "open",
-         "deadline": "2026-09-23T21:00:00+08:00"},
+        {"id": "register:zucai:26131", "kind": "register_zucai", "status": "open",
+         "deadline": "2026-09-23T19:30:00+08:00"},                 # 报告时写下的旧登记行
         {"id": "rsi:0", "kind": "rsi", "status": "open", "deadline": None}]), encoding="utf-8")
-    ids = [d["id"] for d in broadcast_decisions(tmp_path, "2026-09-23", now=NOW)]
-    assert ids == ["rsi:0", "register:zucai:26132"]
+    rows = broadcast_decisions(tmp_path, "2026-09-23", now=NOW)
+    assert [d["id"] for d in rows] == ["rsi:0", "register:zucai:26132"]
+    assert [d["id"] for d in rows if d.get("deadline")] == ["register:zucai:26132"]
 
 
 def test_write_decisions(tmp_path: Path):

@@ -112,7 +112,7 @@ def _brief_pipeline(ctx: DayContext, with_logic: bool = False) -> str:
     decisions = build_decisions(brief, timeline, data_dir=ctx.data_dir, now=ctx.now())
     write_decisions(ctx.data_dir, ctx.date, decisions)
     write_session(ctx.data_dir, ctx.date, render_session_md(brief, decisions, timeline))
-    n_open = sum(1 for d in decisions if d["status"] == "open" and not d.get("auto_default"))
+    n_open = sum(1 for d in decisions if d["status"] == "open")
     return (f"brief {brief['jczq']['counts']['matches']} 场 · 待人 {n_open} · "
             f"缺席输入 {len(brief['errors'])}")
 
@@ -159,7 +159,7 @@ def run_job(ctx: DayContext, job: str, *, force: bool = False,
         except Exception as exc:  # noqa: BLE001 — 只留痕不抛
             summary, exit_code = f"brief 异常: {exc!r}"[:300], 1
     elif job == "results":
-        from nutmeg.decision.day_results import bridge_results
+        from nutmeg.decision.match_results import bridge_results
 
         parts: list[str] = []
         for back in range(1, RESULTS_LOOKBACK_DAYS + 1):

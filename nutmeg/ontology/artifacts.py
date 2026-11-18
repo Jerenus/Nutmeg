@@ -18,8 +18,6 @@ from tempfile import NamedTemporaryFile
 
 from nutmeg.ontology.errors import OntologyError
 
-_CHUNK_SIZE = 1024 * 1024  # 1 MiB
-
 
 @dataclass(frozen=True, slots=True)
 class ArtifactBlob:

@@ -15,8 +15,14 @@ TAX, TAX_FLOOR_YUAN = 0.20, 10_000.0
 
 
 def carried_in(prizes: dict[str, dict], issue: str) -> float | None:
-    """本期滚入＝上一期开奖后的奖池余额；上一期不在缓存或没有余额字段 → None。"""
-    return (prizes.get(str(int(issue) - 1)) or {}).get("pool_after")
+    """本期滚入＝上一期开奖后的奖池余额；上一期不在缓存或没有余额字段 → None。
+    每年第一期（期号尾 001）的上一期＝缓存里上一年最大的期号。"""
+    issue = str(issue)
+    previous = str(int(issue) - 1)
+    if issue.endswith("001"):
+        last_year = [key for key in prizes if key[:2] == f"{int(issue[:2]) - 1:02d}"]
+        previous = max(last_year, default=previous)
+    return (prizes.get(previous) or {}).get("pool_after")
 
 
 def _earlier(prizes: dict[str, dict], issue: str) -> list[dict]:

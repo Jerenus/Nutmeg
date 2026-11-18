@@ -87,15 +87,19 @@ def test_hhad_snapshot_persists_one_signed_line_on_every_quote(tmp_path: Path) -
 
     assert outcome.status is ActionStatus.COMMITTED
     with OntologyUnitOfWork(engine) as uow:
-        lines = {
-            uow.market.quote(quote_id).settlement_parameter_decimal
-            for quote_id in uow.connection.execute(
-                select(sm.market_snapshot_quotes.c.quote_id).where(
+        lines = set(
+            uow.connection.execute(
+                select(sm.market_quotes.c.settlement_parameter_decimal)
+                .join(
+                    sm.market_snapshot_quotes,
+                    sm.market_snapshot_quotes.c.quote_id == sm.market_quotes.c.quote_id,
+                )
+                .where(
                     sm.market_snapshot_quotes.c.market_snapshot_id
                     == outcome.result_refs[0].object_id
                 )
             ).scalars()
-        }
+        )
     assert lines == {"-1.000000000000"}
 
 

@@ -6,7 +6,7 @@
    的表态面集合——逐腿记「相同 / 收窄 / 处方外（含翻面）/ 无处方」。
 
 出生事故 2026-09-28：五张竞彩票共享 004 土耳其主裸单（按市场价五票同死 ≥64%），两张足彩票
-把处方双选压成裸单——全部经 `betslip register` 登记，审计门从没看见它们。
+把处方双选压成裸单——全部经 `betslip register` 登记，当时的审计门（2026-10-13 已删）从没看见它们。
 ⛔只算术、只记录：不阻断登记，不改票面，不产生判断。
 """
 
@@ -15,14 +15,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from nutmeg.decision.betslip import BetSlip, SlipLeg
+from nutmeg.decision.betslip import ZUCAI_CHANNELS, BetSlip, SlipLeg
 from nutmeg.decision.faces import CODE_OF, FACE_OF
 from nutmeg.decision.files import read_json
 from nutmeg.decision.zucai_identity import load_channel_map
 
 FACE_OF_SELECTION = {**CODE_OF, **{code: code for code in FACE_OF}}
 FACE_ORDER = "310"
-ZUCAI_CHANNELS = ("renjiu", "shengfucai")
 
 
 def _faces(leg: SlipLeg) -> str:

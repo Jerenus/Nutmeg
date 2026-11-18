@@ -11,7 +11,7 @@ from nutmeg.ontology.actions.models import (
     ActorRole,
     ObjectRef,
 )
-from nutmeg.ontology.actions.service import ActionBatchItem, ActionService
+from nutmeg.ontology.actions.service import ActionService
 from nutmeg.ontology.workflow.models import (
     AdjudicationRow,
     PredictionRow,
@@ -125,16 +125,6 @@ class WorkflowActions:
     def record_adjudication(
         self, request: RecordAdjudicationRequest
     ) -> ActionOutcome:
-        command, handler = self.prepare_record_adjudication(request)
-        return self._action_service.execute(command, handler)
-
-    def prepare_record_adjudication(
-        self,
-        request: RecordAdjudicationRequest,
-        *,
-        action_id: str | None = None,
-    ) -> ActionBatchItem:
-        """Build an adjudication operation without opening a transaction."""
         command = ActionCommand.for_request(
             'record_adjudication',
             request,
@@ -147,28 +137,17 @@ class WorkflowActions:
                 'alternative': request.alternative,
                 'supersedes_adjudication_id': request.supersedes_adjudication_id,
             },
-            action_id=action_id,
         )
 
         def handler(uow, _command) -> tuple[ObjectRef, ...]:
             adjudication_id = insert_adjudication_in_uow(uow, request)
             return (ObjectRef('adjudication', adjudication_id),)
 
-        return command, handler
+        return self._action_service.execute(command, handler)
 
     def register_prediction(
         self, request: RegisterPredictionRequest
     ) -> ActionOutcome:
-        command, handler = self.prepare_register_prediction(request)
-        return self._action_service.execute(command, handler)
-
-    def prepare_register_prediction(
-        self,
-        request: RegisterPredictionRequest,
-        *,
-        action_id: str | None = None,
-    ) -> ActionBatchItem:
-        """Build a prediction operation without opening a transaction."""
         command = ActionCommand.for_request(
             'register_prediction',
             request,
@@ -179,7 +158,6 @@ class WorkflowActions:
                 'claim': request.claim,
                 'falsifier': request.falsifier,
             },
-            action_id=action_id,
         )
 
         def handler(uow, _command) -> tuple[ObjectRef, ...]:
@@ -200,7 +178,7 @@ class WorkflowActions:
             )
             return (ObjectRef('prediction', prediction_id),)
 
-        return command, handler
+        return self._action_service.execute(command, handler)
 
     def grade_prediction(self, request: GradePredictionRequest) -> ActionOutcome:
         command = ActionCommand.for_request(

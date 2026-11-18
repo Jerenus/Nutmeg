@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 BJ = timezone(timedelta(hours=8))
@@ -33,3 +34,11 @@ def bj_iso(value) -> str:
 
     义务的 due_at 与 now 在 repository 里按字串字典序比较，空格形式会排错位。"""
     return aware(value).astimezone(BJ).isoformat(timespec="seconds")
+
+
+def hm(iso: str | None) -> str | None:
+    """时间字串里的 `HH:MM`（`T` 或空格之后那一段）；空值 / 没有时刻 → None。唯一一处取法。"""
+    if not iso:
+        return None
+    match = re.search(r"[T ](\d{2}:\d{2})", iso)
+    return match.group(1) if match else None

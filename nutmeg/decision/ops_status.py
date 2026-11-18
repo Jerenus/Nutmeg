@@ -22,8 +22,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 
-OK_MARK = "NUTMEG_OK"
-FAILED_MARK = "NUTMEG_FAILED"
+from nutmeg.decision.ops_run import FAILED_MARK, OK_MARK  # 标记由 ops-run 打，这里只认
+
 STALE_AFTER_DAYS = 2
 """日更任务超过这么久没有新日志就标记为「久未更新」。"""
 WEEKDAY_ZH = {0: "日", 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "日"}

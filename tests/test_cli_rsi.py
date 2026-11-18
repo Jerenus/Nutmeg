@@ -85,6 +85,13 @@ def test_verdict_before_n_min_exits_nonzero_with_the_shortfall(tmp_path):
     CliRunner().invoke(app, ["rsi", "register", "--by", "Jun", str(doc), "--data-dir", str(d)])
     r = CliRunner().invoke(app, ["rsi", "verdict", "--exp", "F2", "--data-dir", str(d)])
     assert r.exit_code == 1 and "prospective" in r.output
+    # 每日闭环对每个实验都会问一遍：预期内的拒绝不许在内核里落成 FAILED 审计行
+    import sqlite3
+
+    with sqlite3.connect(d / "ontology" / "ontology.db") as con:
+        rows = con.execute("select status from actions where action_type = 'rsi_record_verdict'"
+                           ).fetchall()
+    assert rows == []
 
 
 def test_register_twice_is_refused(tmp_path):

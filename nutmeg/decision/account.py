@@ -10,6 +10,7 @@ from __future__ import annotations
 import calendar
 import json
 from datetime import date as _date
+from datetime import datetime
 from pathlib import Path
 
 from nutmeg.decision.bankroll import (
@@ -19,6 +20,7 @@ from nutmeg.decision.bankroll import (
     ticket_day,
     with_pending,
 )
+from nutmeg.decision.bj_time import BJ
 
 EXP_PREFIX = "EXP:"
 EXP_BUDGET_PER_DAY = 30
@@ -77,7 +79,7 @@ def _pre_ledger(slip, floor: tuple[str | None, str | None]) -> bool:
     return zucai_from is not None and issue.isdigit() and issue < zucai_from
 
 
-def _settled_rows(data_dir: Path) -> dict[str, dict]:
+def settled_rows(data_dir: Path) -> dict[str, dict]:
     """记分牌 tickets 里结构化的逐票行（slip_id → {stake, payout}）。"""
     settled: dict[str, dict] = {}
     for ticket in _scoreboard_tickets(data_dir).values():
@@ -96,7 +98,7 @@ def _month_slips(data_dir: Path, month: str) -> list:
     return [s for s in load_slips(data_dir) if s.purchased and str(s.placed_at)[:7] == month]
 
 
-def _slip_stake(slip, row: dict | None) -> float:
+def slip_stake(slip, row: dict | None) -> float:
     if row is not None and row.get("stake") is not None:
         return float(row["stake"])            # 已结算：以记分牌的注金为准（与账房同口径）
     try:
@@ -105,7 +107,7 @@ def _slip_stake(slip, row: dict | None) -> float:
         return 0.0
 
 
-def _is_pending(row: dict | None) -> bool:
+def is_pending(row: dict | None) -> bool:
     """记分牌还没给这张票派奖＝待结。"""
     return row is None or row.get("payout") is None
 
@@ -113,8 +115,8 @@ def _is_pending(row: dict | None) -> bool:
 def _add(bucket: dict, slip, settled: dict[str, dict]) -> None:
     bucket["n"] += 1
     row = settled.get(slip.slip_id)
-    bucket["stake"] += _slip_stake(slip, row)
-    if _is_pending(row):
+    bucket["stake"] += slip_stake(slip, row)
+    if is_pending(row):
         bucket["pending"] += 1
     else:
         bucket["payout"] += float(row["payout"])
@@ -137,17 +139,17 @@ def pending_ledger(data_dir: Path, month: str) -> dict:
     账房报「余 ¥766」、实际只剩 ¥78；26150 三张 ¥768 同样在账外。余量先算待结票，不再两套数。
     早于 tickets 起点的票（`_ledger_floor`）不算待结，只在 `pre_ledger` 里计数（2026-10-29：
     9 月 21 张散文账旧票被读成永久待结，账房 9 月「实质」点虚降 ¥2,928）。"""
-    settled = _settled_rows(Path(data_dir))
+    settled = settled_rows(Path(data_dir))
     floor = _ledger_floor(_scoreboard_tickets(Path(data_dir)))
     rows, old = [], 0
     for slip in _month_slips(Path(data_dir), month):
-        if not _is_pending(settled.get(slip.slip_id)):
+        if not is_pending(settled.get(slip.slip_id)):
             continue
         if _pre_ledger(slip, floor):
             old += 1
             continue
         rows.append({"slip_id": slip.slip_id, "issue": getattr(slip, "issue", None),
-                     "stake": _slip_stake(slip, settled.get(slip.slip_id))})
+                     "stake": slip_stake(slip, settled.get(slip.slip_id))})
     return {"n": len(rows), "stake": round(sum(r["stake"] for r in rows), 2), "slips": rows,
             "pre_ledger": old}
 
@@ -159,23 +161,23 @@ LANES = {"jczq": "竞彩", "renjiu": "足彩", "shengfucai": "足彩"}
 def slip_book(data_dir: Path) -> list[dict]:
     """实购票逐张（登记簿顺序）：{slip_id, channel, issue, placed_at, stake, payout, pending}。
 
-    口径与 `pending_ledger` 同一份：注金 `_slip_stake`（已结以记分牌为准）；pending＝记分牌还没
-    派奖（`_is_pending`）且不早于记分牌起点（`_pre_ledger`）；payout＝记分牌的派奖，没有记 None
+    口径与 `pending_ledger` 同一份：注金 `slip_stake`（已结以记分牌为准）；pending＝记分牌还没
+    派奖（`is_pending`）且不早于记分牌起点（`_pre_ledger`）；payout＝记分牌的派奖，没有记 None
     （待结，或起点之前在散文账里结过——后者 pending=False）。试玩票不在这里。
     钱包对账与泳道表只读这里。"""
     from nutmeg.decision.betslip import load_slips
 
     root = Path(data_dir)
-    settled = _settled_rows(root)
+    settled = settled_rows(root)
     floor = _ledger_floor(_scoreboard_tickets(root))
     out = []
     for slip in load_slips(root):
         if not slip.purchased:
             continue
         row = settled.get(slip.slip_id)
-        unpaid = _is_pending(row)
+        unpaid = is_pending(row)
         out.append({"slip_id": slip.slip_id, "channel": slip.channel, "issue": slip.issue or "",
-                    "placed_at": str(slip.placed_at), "stake": _slip_stake(slip, row),
+                    "placed_at": str(slip.placed_at), "stake": slip_stake(slip, row),
                     "payout": None if unpaid else float(row["payout"]),
                     "pending": unpaid and not _pre_ledger(slip, floor)})
     return out
@@ -212,7 +214,7 @@ def deviation_ledger(data_dir: Path, month: str) -> dict:
     看过结果再写的理由是回看，拿它给理由类记功过会把运气记成判断。"""
     data_dir = Path(data_dir)
     slips = [s for s in _month_slips(data_dir, month) if s.deviation]
-    settled = _settled_rows(data_dir)
+    settled = settled_rows(data_dir)
     by_reason: dict[str, dict] = {}
     late = {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0, "slips": []}
     for slip in slips:
@@ -235,7 +237,7 @@ def vetoed_ledger(data_dir: Path, month: str) -> dict:
 
     否决不拦登记（登记是事实）；这一行是镜子——每月看一次「不听否决」花了多少、回来多少。"""
     data_dir = Path(data_dir)
-    settled = _settled_rows(data_dir)
+    settled = settled_rows(data_dir)
     vetoed = {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0, "codes": {}}
     unknown = 0
     for slip in _month_slips(data_dir, month):
@@ -408,10 +410,7 @@ def daily_curve(data_dir: Path, month: str, *, today: _date | None = None) -> di
              for i, (since, value) in enumerate(STOP_LOSS_HISTORY)
              if i and since[:7] == month]
     if today is None:
-        from datetime import datetime
-
-        from nutmeg.decision.bj_time import BJ
-        today = datetime.now(BJ).date()
+        today = _today_bj()
     pending = pending_ledger(data_dir, month)
     this_month, effective = today.strftime("%Y-%m"), None
     if month == this_month or (month < this_month and pending["n"]):
@@ -595,11 +594,15 @@ def render_month(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _today_bj() -> _date:
+    return datetime.now(BJ).date()
+
+
 def current_month(today: _date | None = None) -> str:
-    return (today or _date.today()).strftime("%Y-%m")
+    return (today or _today_bj()).strftime("%Y-%m")
 
 
 def previous_month(today: _date | None = None) -> str:
-    first = (today or _date.today()).replace(day=1)
+    first = (today or _today_bj()).replace(day=1)
     return (first.replace(year=first.year - 1, month=12) if first.month == 1
             else first.replace(month=first.month - 1)).strftime("%Y-%m")

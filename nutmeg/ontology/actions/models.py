@@ -139,8 +139,8 @@ class ActionCommand:
         **overrides,
     ) -> ActionCommand:
         """``create`` with actor id/role, idempotency key and request time read from a
-        typed request; keyword ``overrides`` (a defaulted key or time, expected_versions,
-        action_id) win."""
+        typed request; keyword ``overrides`` (a defaulted key or time, expected_versions)
+        win."""
         params = {
             'actor_id': request.actor_id,
             'actor_role': request.actor_role,

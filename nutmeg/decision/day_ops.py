@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from pathlib import Path
 
+from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.ops_status import (
     describe_schedule,
     iter_plists,
@@ -21,7 +22,7 @@ def _log_evidence(logs_dir: Path, label: str) -> tuple[str, datetime | None]:
         path = logs_dir / f"{short}.{suffix}.log"
         if not path.exists():
             continue
-        at = datetime.fromtimestamp(path.stat().st_mtime).astimezone()
+        at = datetime.fromtimestamp(path.stat().st_mtime, tz=BJ)
         raw = path.read_text(encoding="utf-8", errors="replace")
         lines = [ln for ln in raw.splitlines() if ln.strip()]
         tail = lines[-1][:200] if lines else ""

@@ -50,8 +50,9 @@ def _experiments(invoke) -> list[str]:
     code, output = invoke(["rsi", "status"])
     if code != 0:
         return []
-    keep = ("F9 ", "F10", "F11", "R1 ")
-    return [line.strip() for line in output.splitlines() if line.startswith(keep)]
+    keep = {"F14b", "F10", "F9"}      # 主指标、热门带、有害监测（CLAUDE.md 出票硬门一节）
+    return [line.strip() for line in output.splitlines()
+            if line.split() and line.split()[0] in keep]
 
 
 def _brake_line(data_dir: Path, now: datetime) -> str:

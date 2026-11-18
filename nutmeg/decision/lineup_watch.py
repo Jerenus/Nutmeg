@@ -28,15 +28,13 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
-from nutmeg.decision.betslip import BetSlip, load_slips
+from nutmeg.decision.betslip import ZUCAI_CHANNELS, BetSlip, load_slips
 from nutmeg.decision.bj_time import BJ, aware, parse_bj
 
-ZUCAI_CHANNELS = ("renjiu", "shengfucai")
 # 开球前多少分钟内拉名单。26150 场 14：02:35 名单未出、下限 45 分在 02:45 关窗漏掉 → 10-27 改 20
 LINEUP_WINDOW_MIN = (20, 75)
 COUNTDOWN_MIN = (30, 10)            # 停售前几分钟各推一次
 SHIFT_THRESHOLD_PP = 3.0            # 票内场位移 ≥ 这个值才推
-FULL_COVER = "310"
 
 FetchFixtures = Callable[[date], list[dict]]          # → [{fixture_id, home, away, kickoff}]
 FetchLineups = Callable[[str], list[dict]]            # → [{team, xi:[...], bench:[...]}]

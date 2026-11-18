@@ -1,4 +1,4 @@
-"""API-Football 客户端：只剩按日期查赛程（`decision-alias-propose` 用它给中文队名找英文拼写）。
+"""API-Football 客户端：按日期查赛程（`fetch_fixtures_by_date`）与按场查首发（`fetch_lineups`）。
 
 赔率部分与 `services/jczq_apifootball_odds` 备源一起于 2026-10-08 删除：免费档 8 天回放只覆盖
 63/127，开着时额度耗尽、9 月 429 共 262 次一场没补上；国际欧赔由 titan007 独供。
@@ -93,12 +93,9 @@ class ApiFootballClient:
     ) -> FixtureBatch:
         """All fixtures on a single calendar day, across every league.
 
-        Mirrors the API-Football tester's ``GET /fixtures?date=YYYY-MM-DD`` —
-        one request returns the whole day's board (clubs + national teams)
-        regardless of league. The JCZQ daily flow uses this to align the 体彩
-        国际赛/世界杯 board (national-team friendlies) against API-Football
-        without needing a per-league id alias for each tournament. A malformed
-        fixture row is skipped rather than crashing the batch.
+        ``GET /fixtures?date=YYYY-MM-DD`` — one request returns the whole day's
+        board (clubs + national teams) regardless of league. A malformed fixture
+        row is skipped rather than crashing the batch.
         """
         if not self._api_key:
             raise ApiFootballError('NUTMEG_API_FOOTBALL_KEY is not configured.')

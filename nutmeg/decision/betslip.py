@@ -1,14 +1,15 @@
 """实票登记 —— 把「没入账 = 没打」从口号做成入口。
 
 **Why.** 宪法第 4 条写着 ledger writeback 原则，但直到 2026-09-11 都没有"登记一张已经买了的票"
-的入口：`express` 只按预算桶生成**草稿**（每桶占满 cap、非串关桶均分成单关），记不了真实票面
+的入口：当时的 `express`（2026-10-08 已删）只按预算桶生成**草稿**，记不了真实票面
 的四件事——**倍数、方案号、试玩/实购、混合过关**。后果是连续三期的账是空的：
 26120 J864、26121 U1/U2、26122 四张任九 + 三张竞彩，全部靠 chat 里的截图与内联 python 入账，
 方案号至今空着。账是空的，`user_exercise_record` 就只能靠记忆复盘，刹车条款（连续两期全灭 →
 减半）也失去了可执行的输入。
 
 **这个模块只做确定性算术，不做任何判断**：注数、票价、命中率、派奖、结算。
-"该买哪面"不归它管（那是主循环判读层），"该不该买"也不归它管（那是审计门与用户行权）。
+"该买哪面"不归它管（那是主循环判读层），"该不该买"也不归它管
+（那是 `betslip preview` 审票与用户行权）。
 
 注数公式（已用 26122 实票逐张核对）：
 - 任九：从 ≥9 场里选 9 场，注数 = Σ_{9-场子集} Π(每场面数)；恰好 9 场时退化为 Π(面数)。
@@ -18,6 +19,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -29,7 +31,12 @@ from nutmeg.decision.bj_time import BJ, aware
 from nutmeg.decision.faces import FACE_OF
 from nutmeg.decision.reconcile import normalize_selection, settle_ticket_leg
 
-CHANNELS = ("jczq", "renjiu", "shengfucai")
+ZUCAI_CHANNELS = ("renjiu", "shengfucai")
+"""足彩两个渠道（唯一定义）。"""
+CHANNELS = ("jczq", *ZUCAI_CHANNELS)
+ZUCAI_CHANNEL_ZH = {"renjiu": "任九", "shengfucai": "胜负彩"}
+CHANNEL_ZH = {"jczq": "竞彩", **ZUCAI_CHANNEL_ZH}
+"""渠道中文名（唯一定义）。"""
 PRICE_PER_NOTE = 2
 RENJIU_PICK = 9
 SFC_MATCHES = 14
@@ -113,6 +120,20 @@ def zucai_note_count(faces: dict[str, str], *, channel: str) -> int:
     return sum(_product(c) for c in combinations(sizes, RENJIU_PICK))
 
 
+def winning_notes(chosen: list[int], winners: list[int], *,
+                  pick: int | None = None) -> tuple[int, int]:
+    """足彩复式票 → (全对注数, 恰差一场注数)。唯一实现：实票结算与回放（`gym.payout`）共用。
+
+    每场 `chosen`＝所选面数，`winners`＝其中算中的面数（作废场＝全部所选面，否则 0 或 1）。
+    全对＝Π winners；差一场＝Σ_j (chosen_j − winners_j) × Π_{k≠j} winners_k。
+    `pick`（任九＝9）：选的场数多于 pick 时按 pick 场子集求和，只有全对一档。"""
+    if pick is not None and len(winners) > pick:
+        return sum(_product(c) for c in combinations(winners, pick)), 0
+    second = sum((chosen[j] - winners[j]) * _product(winners[:j] + winners[j + 1:])
+                 for j in range(len(winners)))
+    return _product(winners), second
+
+
 def parlay_note_count(leg_options: list[int], combo_sizes: list[int]) -> int:
     """竞彩过关注数。`leg_options`=每腿选项数；`combo_sizes`=[2,3] 表示 2串1+3串1。"""
     n = len(leg_options)
@@ -168,7 +189,7 @@ class SlipLeg:
 
 @dataclass
 class BetSlip:
-    """一张**已经买了的**票。与 `express` 的草稿票区别：这里的字段来自现实，不来自预算。"""
+    """一张**已经买了的**票：字段来自现实票面，不来自预算。"""
     slip_id: str
     channel: str                  # jczq | renjiu | shengfucai
     placed_at: str                # ISO 日期/时刻
@@ -344,9 +365,12 @@ def settle_slip(slip: BetSlip, results: dict[str, dict], *,
     detail: list[str] = []
     status: dict[str, bool | None] = {}
     won_odds: dict[str, float] = {}
+    voided: set[str] = set()
     for lg in slip.legs:
         actual, hit = _leg_result(lg, results.get(lg.key, {}))
         status[lg.key] = hit
+        if actual == "void":
+            voided.add(lg.key)
         if hit:
             won_odds[lg.key] = _winning_odds(lg, actual)
         mark = "?" if hit is None else ("✓" if hit else "✗")
@@ -378,24 +402,22 @@ def settle_slip(slip: BetSlip, results: dict[str, dict], *,
             payout = None
         else:
             payout = round(payout, 2)
-    elif slip.channel == "shengfucai" and sfc_prizes is not None:
-        if settled == len(slip.legs):
-            missed = [lg for lg in slip.legs if not status[lg.key]]
-            combos_total = slip.notes
-            combos_won = 0 if missed else 1
-            if not missed:
-                second_notes = sum(len(lg.selections) - 1 for lg in slip.legs)
-            elif len(missed) == 1:
-                second_notes = len(missed[0].selections)
-            payout = round((combos_won * sfc_prizes[0] + second_notes * sfc_prizes[1])
+    elif settled == len(slip.legs):
+        # 足彩两渠道同一份注数算术（`winning_notes`）：复式只有与开奖串一致的注中奖
+        # （2026-09-30：R9-324 曾被算成 162 注全中）；作废场任选都算中。
+        two_tier = slip.channel == "shengfucai" and sfc_prizes is not None
+        first_prize = sfc_prizes[0] if two_tier else prize_per_note
+        if first_prize is not None:
+            chosen = [len(lg.selections) for lg in slip.legs]
+            winners = [n if lg.key in voided else int(bool(status[lg.key]))
+                       for lg, n in zip(slip.legs, chosen, strict=True)]
+            first, second = winning_notes(
+                chosen, winners, pick=RENJIU_PICK if slip.channel == "renjiu" else None)
+            combos_total, combos_won = slip.notes, first
+            second_notes = second if two_tier else 0
+            payout = round((first * first_prize
+                            + (second_notes * sfc_prizes[1] if two_tier else 0.0))
                            * slip.multiplier, 2)
-    else:
-        faces_hit = all(v for v in status.values() if v is not None)
-        if prize_per_note is not None and settled == len(slip.legs):
-            combos_total = slip.notes
-            # 复式只有与开奖串完全一致的那一注中奖（2026-09-30：R9-324 曾被算成 162 注全中）
-            combos_won = 1 if faces_hit else 0
-            payout = round(prize_per_note * combos_won * slip.multiplier, 2)
 
     pnl = None if payout is None else round(payout - slip.stake_yuan, 2)
     return SlipSettlement(
@@ -496,12 +518,19 @@ def register_slip(data_dir, slip: BetSlip, *, now: datetime | None = None) -> st
     rows = [r for r in rows if r.get("slip_id") != slip.slip_id]
     rows.append(slip.to_dict())
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
-                    encoding="utf-8")
+    # 整文件重写走「同目录临时文件 + os.replace」：写到一半失败，旧登记簿原样、不留半截文件
+    tmp = path.with_suffix(".jsonl.tmp")
+    try:
+        tmp.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
+                       encoding="utf-8")
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
     from nutmeg.agent.emitters import slip_registered
 
     slip_registered(data_dir, slip)
-    kind = {"jczq": "竞彩", "renjiu": "任九", "shengfucai": "胜负彩"}[slip.channel]
+    kind = CHANNEL_ZH[slip.channel]
     tag = "" if slip.purchased else "（试玩·不进净值）"
     p = slip.hit_probability
     return (f"登记 {slip.slip_id} {kind} {slip.notes} 注 × {slip.multiplier} 倍 = "

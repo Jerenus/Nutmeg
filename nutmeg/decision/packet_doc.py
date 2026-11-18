@@ -104,8 +104,16 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
                 "alternatives": [], "default": None, "signed_bold": [],
                 "errors": [f"缺 {name}（/zucai-packet 未出旁车）"]}
     errors = []
-    rows = sorted((r for r in doc.get("rows") or [] if isinstance(r, dict) and r.get("no")),
-                  key=lambda r: int(r["no"]))
+    rows = []
+    for r in doc.get("rows") or []:
+        if not isinstance(r, dict) or not r.get("no"):
+            continue
+        no = str(r["no"]).strip()
+        if not no.isdigit():
+            errors.append(f"场号 {no} 不是数字")
+            continue
+        rows.append({**r, "no": str(int(no))})       # 页面按字符串场号查 by_no
+    rows.sort(key=lambda r: int(r["no"]))
     for r in rows:
         need = [k for k in REQUIRED if not (r.get("tier") == "D" and k in NOT_SCORED)]
         missing = [k for k in sorted(need) if r.get(k) is None]
@@ -115,15 +123,24 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
             d = r.get(key)
             if d is not None and d != "丢" and (want := _face_error(d)) is not None:
                 errors.append(f"场 {r['no']} {what} {d} 应写 {want}")
-    alternatives = doc.get("alternatives") or []
-    for shape in [doc.get("main_shape"), *alternatives]:
-        if not isinstance(shape, dict):
+    alternatives = []
+    for i, shape in enumerate(doc.get("alternatives") or [], 1):
+        if isinstance(shape, dict):
+            alternatives.append(shape)
+        else:
+            errors.append(f"替代票第 {i} 项不是对象")
+    main_shape = doc.get("main_shape")
+    if main_shape is not None and not isinstance(main_shape, dict):
+        errors.append("字典主形不是对象")
+        main_shape = None
+    for shape in [main_shape, *alternatives]:
+        if shape is None:
             continue
         for no, face in (shape.get("faces") or {}).items():
             if (want := _face_error(face)) is not None:
                 errors.append(f"{shape.get('label')} 场 {no} 面 {face} 应写 {want}")
     return {"issue": issue, "rows": rows, "by_no": {r["no"]: r for r in rows},
-            "main_shape": doc.get("main_shape"), "alternatives": alternatives,
+            "main_shape": main_shape, "alternatives": alternatives,
             "default": doc.get("default"), "signed_bold": doc.get("signed_bold") or [],
             "built_at": doc.get("built_at"), "errors": errors}
 

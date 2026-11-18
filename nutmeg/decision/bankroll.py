@@ -177,12 +177,14 @@ def write_precommit(data_dir: Path, issue: str, *, slip_yuan: int, issue_yuan: i
     import os
     from datetime import datetime
 
+    from nutmeg.decision.bj_time import BJ
+
     path = Path(data_dir) / "scoreboard.json"
     sb = read_json(path, {}) or {}
     key = f"precommit-{issue}"
     sb.setdefault("adjudications", {})[key] = {
         "caps": {"issue": str(issue), "slip_yuan": int(slip_yuan), "issue_yuan": int(issue_yuan)},
-        "note": note, "at": now or datetime.now().astimezone().isoformat(timespec="seconds")}
+        "note": note, "at": now or datetime.now(BJ).isoformat(timespec="seconds")}
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, path)

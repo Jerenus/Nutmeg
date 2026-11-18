@@ -11,6 +11,7 @@ from nutmeg.interfaces.cli import app
 from nutmeg.interfaces.cli import ontology as ontology_cli
 from nutmeg.ontology.actions.artifact_ingest import ArtifactIngestRequest
 from nutmeg.ontology.actions.models import ActorRole
+from nutmeg.ontology.paths import OntologyPaths
 from nutmeg.ontology.repository.connection import build_ontology_engine
 from nutmeg.ontology.repository.migrations import MIGRATIONS, run_migrations
 from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
@@ -28,8 +29,9 @@ def _production_settings(tmp_path: Path) -> AppSettings:
 
 
 def _seed_pending_production(settings: AppSettings) -> None:
-    settings.ontology_dir.mkdir(parents=True, exist_ok=True)
-    engine = build_ontology_engine(settings.ontology_db_path)
+    paths = OntologyPaths.from_data_dir(settings.data_dir)
+    paths.root.mkdir(parents=True, exist_ok=True)
+    engine = build_ontology_engine(paths.database)
     # 基线链只有一步：空账本（只建 schema_migrations）= 待迁移的生产库
     run_migrations(engine, ())
     engine.dispose()

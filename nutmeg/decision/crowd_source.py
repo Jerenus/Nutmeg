@@ -17,6 +17,8 @@ from pathlib import Path
 
 from nutmeg.data.http import BROWSER_UA
 from nutmeg.data.prices import devig
+from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.files import read_json
 
 ZGZCW_URL = "https://cp.zgzcw.com/lottery/zcplayvs.action?lotteryId=13&issue={issue}"
 FACES = ("3", "1", "0")
@@ -43,24 +45,37 @@ class CrowdMatch:
 
     @property
     def league_group(self) -> str:
-        if self.league in NATIONAL:
-            return "national"
-        return "top5" if self.league in TOP5 else "other"
+        return league_group(self.league)
 
     @property
     def fav_face(self) -> str:
         return max(FACES, key=lambda f: self.p[f])
 
 
+def league_group(league: str) -> str:
+    """联赛名 → national / top5 / other（人群模型与规则赛同一口径，唯一一处）。"""
+    if league in NATIONAL:
+        return "national"
+    return "top5" if league in TOP5 else "other"
+
+
+def europe_sp(row: dict) -> tuple[float, float, float] | None:
+    """zgzcw 一行的 `europeSp`（主 平 客三个欧赔，空格分隔）；缺/坏 → None。唯一一处解析。"""
+    try:
+        h, d, a = (float(x) for x in str(row.get("europeSp") or "").split())
+    except ValueError:
+        return None
+    return h, d, a
+
+
 def parse_zgzcw(doc: dict) -> list[CrowdMatch]:
     """`matchInfo` 顺序即场号；`europeSp` 缺/坏的场跳过（场号不顺延）。"""
     out = []
     for no, m in enumerate(doc.get("matchInfo") or [], start=1):
-        try:
-            h, d, a = (float(x) for x in str(m.get("europeSp") or "").split())
-        except ValueError:
+        sp = europe_sp(m)
+        if sp is None:
             continue
-        fair = devig({"3": h, "1": d, "0": a})
+        fair = devig(dict(zip(FACES, sp, strict=True)))
         if len(fair) != 3:  # 有面赔率 ≤0：devig 会丢掉那一面，这场不可用
             continue
         # zgzcw 两字联赛名常带全角空格（「德　甲」），去掉一切空白后再归组。
@@ -91,20 +106,28 @@ def fetch_issue(zdir: Path, issue: str, *, fetcher: Fetcher | None = None,
     path = board_path(zdir, issue)
     doc = (json.loads(path.read_text("utf-8")) if path.exists()
            else {"issue": issue, "source": url, "snapshots": []})
-    at = (now or datetime.now().astimezone()).isoformat(timespec="seconds")
+    at = (now or datetime.now(BJ)).isoformat(timespec="seconds")
     doc["snapshots"].append({"fetched_at": at, "raw": raw})
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     return path
 
 
+def last_snapshot(zdir: Path, issue: str) -> dict | None:
+    """最后一张 zgzcw 快照 `{fetched_at, raw}`；无文件 / 读不了 / 无快照 → None。唯一一处取法。"""
+    snaps = (read_json(board_path(zdir, issue), {}) or {}).get("snapshots") or []
+    return snaps[-1] if snaps else None
+
+
+def last_match_info(zdir: Path, issue: str) -> list[dict]:
+    """最后一张快照的 `matchInfo` 原始行（顺序即场号）；没有 → []。"""
+    return ((last_snapshot(zdir, issue) or {}).get("raw") or {}).get("matchInfo") or []
+
+
 def load_board(zdir: Path, issue: str) -> tuple[str, list[CrowdMatch]] | None:
     """最后一张快照 → (fetched_at, 板面)；无文件/无快照 → None。"""
-    path = board_path(zdir, issue)
-    if not path.exists():
-        return None
-    snaps = json.loads(path.read_text("utf-8")).get("snapshots") or []
-    if not snaps:
+    snap = last_snapshot(zdir, issue)
+    if snap is None:
         return None
     from dataclasses import replace
 
@@ -112,8 +135,8 @@ def load_board(zdir: Path, issue: str) -> tuple[str, list[CrowdMatch]] | None:
 
     attention = attention_for_issue(zdir, issue)
     board = [replace(m, pm_volume_k=attention[m.no][0], pm_rank=attention[m.no][1])
-             if m.no in attention else m for m in parse_zgzcw(snaps[-1]["raw"])]
-    return snaps[-1]["fetched_at"], board
+             if m.no in attention else m for m in parse_zgzcw(snap["raw"])]
+    return snap["fetched_at"], board
 
 
 def backfill(zdir: Path, issues: Iterable[str], *, fetcher: Fetcher | None = None,

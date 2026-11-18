@@ -1,7 +1,7 @@
 """选择账（2026-10-26 迭代设计 Tier 4 #16）：每期三列同钱账——Jun 实票 / 机器默认 / 退役形。
 
 人性博弈定案（2026-10-06）写的「偏离付代价」至今只在复盘散文里；这里把 26136 起每期按**同钱口径**
-摆成三列，攒到 20 期（≈2026-11-10）再读，不据单期学面。只读：登记簿、记分牌 `tickets`、
+摆成三列，攒够 20 期再读，不据单期学面。只读：登记簿、记分牌 `tickets`、
 `<期>-draft.json`、`<期>-packet.md`、官方奖金缓存；不写任何落盘、不估任何数。
 
 - Jun 实票：`betslip` purchased 的任九/胜负彩票；派奖取记分牌 `tickets[期].slips`（`retro encode`
@@ -17,11 +17,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from nutmeg.decision.account import _is_pending, _settled_rows, _slip_stake
-from nutmeg.decision.betslip import BetSlip, load_slips
+from nutmeg.decision.account import is_pending, settled_rows, slip_stake
+from nutmeg.decision.bankroll import ZUCAI_SLIP_CAP_YUAN
+from nutmeg.decision.betslip import ZUCAI_CHANNELS, BetSlip, load_slips
 from nutmeg.decision.files import read_json
 
-ZUCAI_CHANNELS = ("renjiu", "shengfucai")
 FLAT_MARKERS = ("机器默认空仓", "默认空仓")
 DRAFT_LABEL = "初稿"
 
@@ -42,21 +42,21 @@ def same_money_multiplier(jun_stake: float, form_stake: float) -> int:
 
 
 def jun_column(data_dir: Path, issue: str) -> dict:
-    settled = _settled_rows(Path(data_dir))
+    settled = settled_rows(Path(data_dir))
     slips = [s for s in load_slips(data_dir, issue=issue)
              if s.purchased and s.channel in ZUCAI_CHANNELS]
     col = {"n": len(slips), "stake": 0.0, "payout": 0.0, "pending": 0, "hits": 0,
            "p_sum": 0.0, "p_missing": 0, "ids": []}
     for s in slips:
         row = settled.get(s.slip_id)
-        col["stake"] += _slip_stake(s, row)
+        col["stake"] += slip_stake(s, row)
         col["ids"].append(s.slip_id)
         p = s.hit_probability
         if p is None:
             col["p_missing"] += 1
         else:
             col["p_sum"] += p
-        if _is_pending(row):
+        if is_pending(row):
             col["pending"] += 1
         else:
             col["payout"] += float(row["payout"])
@@ -89,7 +89,8 @@ def machine_form(data_dir: Path, issue: str) -> dict | None:
     return None
 
 
-def drop_c_form(data_dir: Path, issue: str, *, cap_yuan: int = 800) -> dict | None:
+def drop_c_form(data_dir: Path, issue: str, *,
+                cap_yuan: int = ZUCAI_SLIP_CAP_YUAN) -> dict | None:
     """丢光 C 档形：优先 draft.json 的 drop_c 候选（落盘）；否则从 legs-base 重建（标 重建）。"""
     for c in _draft_candidates(data_dir, issue):
         if c.get("rule") == "drop_c" and c.get("channel") == "renjiu":

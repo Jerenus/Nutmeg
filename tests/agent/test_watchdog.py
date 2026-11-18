@@ -97,6 +97,39 @@ def test_dry_run_writes_nothing(tmp_path):
     assert not (tmp_path / "agent").exists()
 
 
+def test_dry_run_on_monday_does_not_book_expired_proposals(tmp_path):
+    """周一的 dry-run 也要读待签清单，但不许顺手把到期提案按默认动作落账。"""
+    from nutmeg.decision.proposals import load, propose
+
+    pid = propose(tmp_path, title="早就到期", at="2020-01-01T10:00:00+08:00", default="stale",
+                  deadline="2020-01-10T21:00:00+08:00")
+    before = (tmp_path / "proposals.jsonl").read_text(encoding="utf-8")
+    watchdog.run(tmp_path, now=datetime(2026, 11, 16, 9, 30, tzinfo=BJ), launchctl_text="",
+                 notifier=lambda f, d: 1 / 0, dry_run=True)
+    assert (tmp_path / "proposals.jsonl").read_text(encoding="utf-8") == before
+    assert next(r for r in load(tmp_path) if r["id"] == pid)["status"] == "pending"
+
+
+def test_a_failed_ledger_write_does_not_drop_the_remaining_alerts(tmp_path, monkeypatch):
+    _issue(tmp_path, issue="26999", deadline="2026-11-17 22:00")
+    (tmp_path / "zucai" / "26999-research-m14.json").unlink()
+    calls = []
+
+    def flaky(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("disk full")
+        return {"seq": len(calls)}
+
+    monkeypatch.setattr(events, "append", flaky)
+    pushed = []
+    rows = watchdog.run(tmp_path, now=datetime(2026, 11, 17, 17, 0, tzinfo=BJ), launchctl_text="",
+                        notifier=lambda f, d: pushed.append(f.key) or "sent")
+    assert len(calls) == len(rows) >= 2                     # 第一条记账失败，后面的照记照推
+    assert rows[0]["new"] is False and "OSError" in rows[0]["error"]
+    assert pushed
+
+
 def test_weekly_digest_only_on_monday_morning(tmp_path):
     from nutmeg.decision.proposals import propose
 

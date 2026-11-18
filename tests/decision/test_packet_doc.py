@@ -183,3 +183,21 @@ def test_cli_packet_check_draft_reads_the_overlay(tmp_path):
     r = CliRunner().invoke(app, ["judgment", "packet-check", "--issue", "26999", "--draft",
                                  str(overlay), "--data-dir", str(tmp_path)])
     assert r.exit_code == 1 and "（草稿目录）" in r.output
+
+
+def test_hand_written_oddities_become_errors_not_exceptions(tmp_path):
+    """旁车是手写的：场号写成整数、写成非数字、替代票里混进非对象，都只进 errors，不抛、不静默。"""
+    from nutmeg.decision.packet_doc import check_delivery
+
+    _write(tmp_path, {"issue": "26151", "rows": [
+        {"no": 13, "tier": "D", "default": "丢", "sfc_default": None},
+        {"no": "第2场", "tier": "D", "default": "丢", "sfc_default": None}],
+        "main_shape": "W4 4单5双",
+        "alternatives": ["W1 1单8双", {"label": "W2", "role": "替代", "faces": {"13": "3"}}]})
+    out = load_packet(tmp_path, "26151")
+    assert [r["no"] for r in out["rows"]] == ["13"] and out["by_no"]["13"]["tier"] == "D"
+    assert "场号 第2场 不是数字" in out["errors"]
+    assert "替代票第 1 项不是对象" in out["errors"]
+    assert [s["label"] for s in out["alternatives"]] == ["W2"]
+    assert out["main_shape"] is None and "字典主形不是对象" in out["errors"]
+    assert check_delivery(tmp_path, "26151")["errors"]          # 不抛

@@ -263,3 +263,28 @@ def test_ip_check_alerts_once_per_new_ip(monkeypatch):
     assert "A 记录 nutmeg 改成 10.209.9.9" in text
     monkeypatch.setattr(settings, "resolve", lambda d: "10.209.9.9")
     assert "一致" in CliRunner().invoke(app, ["decision-web-ip-check"]).output and len(sent) == 1
+
+
+def test_write_routes_reject_dates_that_are_not_dates(tmp_path):
+    """`date` 进路径拼接：不是 YYYY-MM-DD 的一律拒绝，不许建目录、不许写到数据根之外。"""
+    data = tmp_path / "data"
+    data.mkdir()
+    client, _, _ = _app(data)
+    bad = "../../escape"
+    assert client.get("/verdict/not-a-date").status_code == 404
+    assert client.get("/verdict/2026-07-08").status_code == 404        # 当天没有板面，不现场建目录
+    for url, body in (("/action/day-note", {"date": bad, "text": "x"}),
+                      ("/action/note", {"date": bad, "text": "x"}),
+                      ("/thread", {"date": bad, "obj_id": "day", "text": "x"}),
+                      ("/action/candidate", {"date": bad, "version": "v1"})):
+        assert client.post(url, json=body).status_code == 404, url
+    assert not (tmp_path / "escape").exists() and not (data / "jczq").exists()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["data"]
+
+
+def test_login_next_only_follows_site_relative_paths():
+    from nutmeg.interfaces.decision_web_auth import _safe_next
+
+    assert _safe_next("/issue/26166") == "/issue/26166"
+    for target in ("//evil.com", "/\\evil.com", "https://evil.com"):
+        assert _safe_next(target) == "/day"

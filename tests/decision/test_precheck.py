@@ -65,3 +65,15 @@ def test_precheck_reminds_white_doubles_without_vetoing(tmp_path):
     out = precheck(slip, tmp_path, log=False)
     assert out["reminders"][0].startswith("ℹ️白防线 0.80：场 2 双 31（一赔条件 0.82）")
     assert not any("白防" in x for x in out["discipline"])
+
+
+def test_month_brake_reads_the_month_of_a_timestamped_placed_at(tmp_path, monkeypatch):
+    """补登跨月的票：`placed_at` 带时刻也要判在它自己的月份，不许静默退回今天。"""
+    from nutmeg.decision import account, precheck
+
+    seen = []
+    monkeypatch.setattr(account, "pending_ledger",
+                        lambda data_dir, month: seen.append(month) or {"n": 0, "stake": 0})
+    precheck.month_brake(tmp_path, "2026-10-15T10:00:00+08:00")
+    precheck.month_brake(tmp_path, "2026-09-03")
+    assert seen == ["2026-10", "2026-09"]

@@ -1,9 +1,8 @@
 """market_data — 决策系统的确定性盘口数据层(唯一外部数据形状适配点)。
 
-2026-07-07 A.1 基元物理迁入,spec 附录 A 兑现:去水/解析基元(OUTCOMES/_devig_map/
-_fair_from_odds/_f/_signed_float/_had_from_pool/_ttg_from_pool/_crs_from_pool)与
-盘口快照 I/O(fetch_sporttery_value_with_fallback/persist_*/load_*)从已删的
-jczq_market_kernel 原样搬入本文件(函数体一字不动)。**结构性禁止**引入 A.3 信号打分符号。
+两块:体彩池解析基元(_f/_signed_float/_had_from_pool)与盘口快照 I/O
+(fetch_sporttery_value_with_fallback/persist_*/load_*)——2026-07-07 从已删的
+jczq_market_kernel 迁入。本模块只做抓取、解析、落盘与回读,不打分。
 去水 2026-10-08 起只有 `nutmeg.data.prices.devig` 一份，本模块再导出。
 """
 from __future__ import annotations
@@ -14,7 +13,6 @@ from nutmeg.data.prices import devig  # 唯一去水实现；本模块再导出�
 
 __all__ = [
     "NOTHING_ON_SALE",
-    "OUTCOMES",
     "devig",
     "fetch_sporttery_value_with_fallback",
     "load_bold_odds_snapshot",
@@ -24,11 +22,6 @@ __all__ = [
     "persist_bold_odds_snapshot",
     "persist_sporttery_snapshot",
 ]
-
-OUTCOMES: tuple[str, str, str] = ("home", "draw", "away")
-
-
-_RE_CRS_KEY = re.compile(r"^s\d{2}s\d{2}$|^s1s[hda]$")
 
 
 def _f(value: object) -> float | None:
@@ -64,8 +57,8 @@ def _had_from_pool(pool: dict) -> dict[str, float]:
 
 
 # ---------------------------------------------------------------------------
-# 盘口快照 I/O(2026-07-07 从 jczq_market_kernel 原样迁入 — 决策本体
-# decision-am/close 的抓取与回放底座)。
+# 盘口快照 I/O(2026-07-07 从 jczq_market_kernel 迁入 — decision-am 入库与
+# 各处回读的底座)。
 # ---------------------------------------------------------------------------
 
 _EMPTY_RETRIES = 3
@@ -169,7 +162,7 @@ def fetch_sporttery_value_with_fallback() -> tuple[dict, str]:
 
 def persist_sporttery_snapshot(run_date: str, output_dir, value: dict) -> None:
     """Write the Sporttery response to ``<output_dir>/daily/<run_date>/
-    sporttery_markets.json`` so ``--replay`` is reproducible.
+    sporttery_markets.json``(``load_sporttery_snapshot`` 的读者按此回读)。
 
     守卫（spec 2026-06-11）：新 ``value`` 无非空 ``matchInfoList`` 且磁盘已有
     含非空 ``matchInfoList`` 的快照 → 拒绝覆盖。修 2026-06-11 数据丢失 bug——
@@ -197,15 +190,11 @@ def persist_sporttery_snapshot(run_date: str, output_dir, value: dict) -> None:
 
 
 def persist_bold_odds_snapshot(run_date: str, output_dir, bold_odds: dict) -> None:
-    """Write the ``collect_bold_odds`` result to ``<output_dir>/daily/<run_date>/
-    bold_odds.json`` so ``--replay`` reproduces the 国际-odds-enriched engine
-    (spec §14).
+    """把国际欧赔落到 ``<output_dir>/daily/<run_date>/bold_odds.json``。
 
-    Without this, ``--replay`` never re-fetches 国际 odds and degrades to
-    体彩-only — the conflict / drift / dispersion signals collapse to 0 and the
-    day chaos value falsely reads 0. ``bold_odds`` maps 竞彩号 →
-    ``{market_name: MarketOdds}``; each ``MarketOdds`` is a plain fcom500
-    dataclass (no predictive model) serialized via ``dataclasses.asdict``.
+    ``bold_odds`` 是 ``{竞彩号: {market_name: MarketOdds}}``;``MarketOdds`` 是 fcom500 的
+    纯数据类,经 ``dataclasses.asdict`` 序列化。读者:入库(ontology_adapter)、
+    ``price_band``、``jczq_board``、arena 回测。
     """
     import dataclasses
     import json
@@ -227,7 +216,7 @@ def persist_bold_odds_provenance(run_date: str, output_dir, provenance: dict) ->
 
     独立一个文件而不是塞进 bold_odds.json——后者的形状是
     ``dataclasses.asdict(MarketOdds)``,``load_bold_odds_snapshot`` 按此形状回读,
-    混进非 MarketOdds 的键会破坏 replay 的字节兼容。
+    混进非 MarketOdds 的键会让回读失败。
     """
     import json
     from pathlib import Path
@@ -249,13 +238,9 @@ def load_sporttery_snapshot(run_date: str, output_dir) -> dict | None:
 
 
 def load_bold_odds_snapshot(run_date: str, output_dir) -> dict:
-    """Read a persisted 国际-odds snapshot back into the ``bold_odds`` shape
-    ``bold_matches_from_sporttery`` expects — ``{竞彩号: {market: MarketOdds}}``.
+    """回读国际欧赔快照 → ``{竞彩号: {market: MarketOdds}}``。
 
-    Absent snapshot → ``{}`` — pre-§14 dates (and any day the live 国际 fetch
-    failed) degrade to 体彩-only exactly as before, never a crash. Rebuilds real
-    ``MarketOdds`` objects (a plain fcom500 dataclass — imports NO predictive
-    model).
+    无快照 → ``{}``(当天国际欧赔没抓到,调用方按体彩-only 处理,不崩)。
     """
     import json
     from pathlib import Path

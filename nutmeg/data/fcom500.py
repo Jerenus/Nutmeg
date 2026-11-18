@@ -1,21 +1,15 @@
-"""500.com market-odds collector.
+"""500.com 竞彩列表页：体彩盘面的备源，外加国际欧赔的值类型。
 
-A quota-free market-odds source for the JCZQ conflict engine. Fetches and
-parses 500.com pages (static HTML, gb2312-encoded) into per-JCZQ-match
-``Fixture`` + ``OddsSnapshot`` objects, keyed by the 竞彩 number (周日NNN).
+现在只做两件事：
 
-Recon contract: ``docs/superpowers/notes/fcom500-page-structure.md``. The
-conflict engine focuses on 胜平负 only — the ``OddsSnapshot`` it consumes
-carries ONLY ``match_winner`` (欧赔, a clean 体彩-independent signal). The
-``total_goals`` (进球指数) and ``handicap`` (亚盘) parsers remain in the module
-(tested, harmless) but are deliberately NOT fed to the conflict engine:
-``total_goals`` is 体彩-derived (circular vs the 体彩 line the engine compares
-against) and ``handicap`` is a 2-way 亚盘 that does not key-match the model's
-3-way buckets. ``correct_score`` is JS-rendered and not collected. See the
-structure note §4 verdict.
+1. ``Fcom500Client`` + ``parse_jczq_list`` + ``sporttery_value_from_jczq_board``：sporttery
+   主源被 WAF 拦截或返回空壳时，``decision.market_data.fetch_sporttery_value_with_fallback``
+   抓 ``trade.500.com/jczq/``（静态 HTML，gb2312）合成同形 value，只有 had / hhad 两池。
+2. ``MarketOdds``：国际欧赔快照的值类型，``services.jczq_titan007_odds`` 产出、
+   ``decision.market_data`` 落盘与回读。
 
-**Graceful degradation is the contract.** Any page fetch/parse failure
-degrades that match/market — it never crashes the daily flow.
+欧赔 / 亚盘 / 进球数子页的解析器已删除。页面结构笔记：
+``docs/superpowers/notes/fcom500-page-structure.md``。
 """
 
 from __future__ import annotations
@@ -41,15 +35,15 @@ __all__ = [
 
 
 # ---------------------------------------------------------------------------
-# Task A2 — fetch + decode client
+# fetch + decode client
 # ---------------------------------------------------------------------------
 
 
 class Fcom500Client:
     """HTTP client for 500.com pages: UA, timeout, gb2312→UTF-8 decode.
 
-    Results are cached in-memory per URL (a daily run hits each page once,
-    mirroring ``MatchAligner``'s fixture cache). The ``transport`` argument is
+    Results are cached in-memory per URL (a daily run hits each page once).
+    The ``transport`` argument is
     injectable so tests drive the parsers from recorded fixtures with no live
     network.
     """
@@ -91,7 +85,7 @@ class Fcom500Client:
 
 
 # ---------------------------------------------------------------------------
-# Task A3 — the 竞彩 match list
+# the 竞彩 match list
 # ---------------------------------------------------------------------------
 
 
@@ -99,9 +93,7 @@ class Fcom500Client:
 class Fcom500JczqMatch:
     """One match from ``trade.500.com/jczq/``.
 
-    ``match_no`` is the 竞彩 number (周日NNN) — the join key the conflict engine
-    aligns on. ``fid`` is 500.com's internal id, the key for the 欧赔/亚盘/进球
-    analysis sub-pages.
+    ``match_no`` is the 竞彩 number (周日NNN). ``fid`` is 500.com's internal id.
     """
 
     match_no: str
@@ -254,7 +246,7 @@ def sporttery_value_from_jczq_board(
 
 
 # ---------------------------------------------------------------------------
-# Shared market value type + de-vig helper
+# Shared market value type
 # ---------------------------------------------------------------------------
 
 
@@ -275,71 +267,3 @@ class MarketOdds:
     bookmaker_count: int = 0
     opening_odds: dict[str, float] = field(default_factory=dict)
     per_book_odds: dict[str, list[float]] = field(default_factory=dict)
-
-
-# ---------------------------------------------------------------------------
-# Task A4 — 欧赔 (international 1X2)
-# ---------------------------------------------------------------------------
-
-# A bookmaker row in the ouzhi/yazhi/daxiao datatb table.
-_RE_DATATB = re.compile(r'id="datatb"')
-# A bookmaker row opens with <tr class="tr1|tr2" ... id="N" ...>; its body runs
-# to the next such opener (rows carry nested <table> so a naive </table> bound
-# truncates them). The ``id`` attribute order varies across pages (欧赔 puts it
-# right after class, 亚盘/大小 put it after xls="row") — the pattern tolerates
-# intervening attributes. The split keeps each opener with its following body.
-_RE_BOOK_ROW_SPLIT = re.compile(r'(?=<tr class="tr[12]"[^>]*\bid="\d+")')
-_RE_BOOK_ROW_ID = re.compile(r'^<tr class="tr[12]"[^>]*\bid="(\d+)"')
-_RE_PL_TABLE = re.compile(r'<table[^>]*class="pl_table_data".*?</table>', re.S)
-_RE_ODDS_CELL = re.compile(r"<td[^>]*>\s*([\d.]+)\s*</td>")
-# A <td> with its full attribute string + inner content. Used for the
-# 亚盘/大小 tables whose odds cells carry trailing ↑↓ arrows and whose middle
-# cell is the line (identified by a ``ref`` attribute).
-_RE_TD = re.compile(r"<td([^>]*)>(.*?)</td>", re.S)
-_RE_LEADING_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
-_RE_TAG = re.compile(r"<[^>]+>")
-# 竞彩官方 row is id=1 — the 体彩 feed, excluded from independent signals.
-_SPORTTERY_ROW_ID = "1"
-
-
-# ---------------------------------------------------------------------------
-# Task A5 — 让球 / 亚盘 (Asian handicap)
-# ---------------------------------------------------------------------------
-
-_RE_REF_ATTR = re.compile(r'\bref="(-?[\d.]+)"')
-
-
-# ---------------------------------------------------------------------------
-# Task A6 — 总进球 (进球指数) + 比分
-# ---------------------------------------------------------------------------
-
-# jqs page: <table class="pub_table"> with 0球..7+ columns; rows are tr1/tr2.
-_RE_PUB_TABLE = re.compile(r'<table[^>]*class="pub_table".*?</table>', re.S)
-_RE_JQS_ROW = re.compile(r'<tr class="tr[12]">(.*?)</tr>', re.S)
-_RE_JQS_CELL = re.compile(r"<td>([\d.]+)</td>")
-# Model total-goals buckets: total_0..total_6, total_7_plus (8 columns).
-_TOTAL_GOALS_KEYS = (
-    "total_0",
-    "total_1",
-    "total_2",
-    "total_3",
-    "total_4",
-    "total_5",
-    "total_6",
-    "total_7_plus",
-)
-
-
-# ---------------------------------------------------------------------------
-# Task A7 — Fcom500OddsProvider
-# ---------------------------------------------------------------------------
-
-
-_JCZQ_LIST_URL = "https://trade.500.com/jczq/"
-
-
-# ---------------------------------------------------------------------------
-# Task A8 — conflict-engine wiring
-# ---------------------------------------------------------------------------
-
-

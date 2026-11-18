@@ -3,8 +3,8 @@ import json
 from nutmeg.decision.observe_views import (
     balance_for_issue,
     candidate_dag,
-    day_view,
     experiment_card,
+    observe_day_view,
 )
 
 
@@ -110,8 +110,8 @@ def test_candidate_dag_builds_nodes_and_edges_and_drops_orphans():
     assert chosen["verdict"] == "chosen"
 
 
-def test_day_view_degrades_gracefully_without_plan_or_tree():
-    view = day_view(
+def test_observe_day_view_degrades_gracefully_without_plan_or_tree():
+    view = observe_day_view(
         events=[
             {
                 "kind": "slip",

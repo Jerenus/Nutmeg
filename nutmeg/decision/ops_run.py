@@ -19,6 +19,8 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 
+from nutmeg.decision.bj_time import BJ
+
 RUNS_LEDGER = "runs.jsonl"
 """`<data-dir>/logs/runs.jsonl`：每段一行 {ts, label, step, n, cmd, exit, secs, tail}。"""
 OK_MARK = "NUTMEG_OK"
@@ -90,7 +92,7 @@ def run_job(
 
     `on_auth_failure`：第一段死在 claude 登录上的失败段交给它（推一次通知）；它自己炸了
     只打一行，不改作业结局。"""
-    now = now or (lambda: datetime.now().astimezone())
+    now = now or (lambda: datetime.now(BJ))
     runner = runner or _default_runner(cwd)
     echo_err = echo_err or (lambda text: print(text, file=sys.stderr))
     ledger = Path(data_dir) / "logs" / RUNS_LEDGER

@@ -65,3 +65,14 @@ def test_verdict_page_shows_the_zucai_draft_for_the_issue_on_sale(tmp_path):
     assert "足彩初稿 · 26132" in html and "初稿" in html and "刹车档" in html
     assert "已登记的票与审票" in html and "J1" in html and "⛔否决" in html
     assert "账房：本月净" in html
+
+
+def test_judgment_ledger_lists_the_current_primary_experiments():
+    """判断力账本列现役主指标：F14b（表态 vs 市场）、F10（热门带）、F9（有害监测）。"""
+    from nutmeg.decision.verdict_page import _experiments
+
+    status = "\n".join(["F9     inconclusive  n= 219/60", "F10    survived  n= 193/150",
+                        "F11    falsified     n= 101/80", "F14b   registered    n=  85/120",
+                        "F14    falsified     n= 77/77", "R1     registered"])
+    lines = _experiments(lambda args: (0, status))
+    assert [line.split()[0] for line in lines] == ["F9", "F10", "F14b"]
