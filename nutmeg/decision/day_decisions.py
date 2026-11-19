@@ -23,11 +23,7 @@ from pathlib import Path
 from nutmeg.decision.bj_time import BJ, parse_bj
 from nutmeg.decision.day_paths import DECISIONS, day_dir, jczq_day_dir
 
-DEFAULT_EMPTY = "空仓"
-
-
 REGISTER_KINDS = ("register_zucai", "register_jczq")
-OBSOLETE_KINDS = ("approve_read", "plan_choose_commit")
 REGISTER_DEFAULT = "未登记＝空仓（不买）"
 PASSES = "passes.jsonl"
 _HREF_OF = {"register_zucai": "/issue/{}", "register_jczq": "/jczq/{}"}
@@ -195,13 +191,14 @@ def live_register_decisions(data_dir: Path | str, date: str, *, now: datetime) -
 
 
 def broadcast_decisions(data_dir: Path | str, date: str, *, now: datetime) -> list[dict]:
-    """播报的输入：报告时写下的 decisions.json（去掉过时种类与旧的登记类）+ 现算的登记截止。"""
+    """播报与今天页的输入：报告时写下的 decisions.json（去掉旧的登记类；剩下的 rsi / 失败行
+    都没有截止，播报跳过、今天页照列）+ 现算的登记截止。"""
     path = day_dir(data_dir, date) / DECISIONS
     try:
         stored = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
     except ValueError:
         stored = []
-    kept = [d for d in stored if d.get("kind") not in (*REGISTER_KINDS, *OBSOLETE_KINDS)]
+    kept = [d for d in stored if d.get("kind") not in REGISTER_KINDS]
     return kept + live_register_decisions(data_dir, date, now=now)
 
 
@@ -226,20 +223,13 @@ def build_decisions(
 ) -> list[dict]:
     rows: list[dict] = live_register_decisions(Path(data_dir), brief["date"], now=now)
     rsi = brief.get("rsi") or {}
-    if rsi.get("inbox") is not None:
-        # 2026-10-19 起闭环出收件箱：固定 id、积压天数、真实的默认动作
-        # （不再按位置编号、一律「不动」）
-        for item in rsi["inbox"]:
-            rows.append({"id": f"rsi:{item['id']}", "kind": "rsi",
-                         "subject": f"{item['text']}（积压 {item['age_days']} 天，自 "
-                                    f"{item['first_seen']}）",
-                         "deadline": None, "default_action": item["default"],
-                         "status": "open", "source": "rsi-loop"})
-    else:
-        for i, action in enumerate(rsi.get("human_actions") or []):
-            rows.append({"id": f"rsi:{i}", "kind": "rsi", "subject": action, "deadline": None,
-                         "default_action": "不动（hold）", "status": "open",
-                         "source": "rsi-loop"})
+    # 2026-10-19 起闭环出收件箱：固定 id、积压天数、真实的默认动作
+    for item in rsi.get("inbox") or []:
+        rows.append({"id": f"rsi:{item['id']}", "kind": "rsi",
+                     "subject": f"{item['text']}（积压 {item['age_days']} 天，自 "
+                                f"{item['first_seen']}）",
+                     "deadline": None, "default_action": item["default"],
+                     "status": "open", "source": "rsi-loop"})
     for step in rsi.get("failed_steps") or []:
         rows.append({
             "id": f"loop:{step}", "kind": "failed_step",

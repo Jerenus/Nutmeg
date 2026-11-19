@@ -1,17 +1,14 @@
-"""fetch — 决策本体数据自取(M2 阶段一,运营自立第一件)。
-
-新 sense 是回放已存快照;抓取现埋在退役中的 jczq-today。这里抽一条薄命令,只复用
-**保留模块**的两个 fetch 基元,把当日盘口/欧赔落到 sense_day 读取的同一路径:
+"""fetch — 竞彩当日盘口与国际欧赔的抓取落盘(`decision-am` 入库的第一步)。
 
   - 体彩盘口 ``fetch_sporttery_value_with_fallback``(decision.market_data)
     → ``<output_dir>/daily/<run_date>/sporttery_markets.json``
-  - 国际欧赔 titan007(``collect_euro_odds_live``)
-    → ``<output_dir>/daily/<run_date>/bold_odds.json``
+  - 国际欧赔 titan007(``_default_euro_fetcher``)
+    → ``<output_dir>/daily/<run_date>/bold_odds.json``(血统另落 ``bold_odds_source.json``)
 
-落盘一律走保留模块的 ``persist_*_snapshot`` helper,确保与 ``sense_day``
-(读 ``load_sporttery_snapshot`` / ``load_bold_odds_snapshot``)字节兼容。
-两个 fetcher 可注入替身以便测试/replay 无网络;默认用保留模块真 fetcher。
-国际欧赔失败按 jczq-today 惯例优雅降级为体彩-only,从不崩。
+落盘一律走 market_data 的 ``persist_*`` helper,读者用同模块的
+``load_sporttery_snapshot`` / ``load_bold_odds_snapshot`` 回读。
+两个 fetcher 可注入替身以便测试无网络;默认用真 fetcher。
+国际欧赔失败降级为体彩-only,从不崩。
 """
 from __future__ import annotations
 
@@ -67,14 +64,10 @@ def _default_euro_fetcher(value: dict, run_date: str) -> tuple[dict, dict]:
     return odds, {match_no: "titan007" for match_no in odds}
 
 
-collect_euro_odds_live = _default_euro_fetcher
-"""公开别名：生产的国际欧赔采集入口（titan007）。"""
-
-
 def unpack_euro_result(result) -> tuple[dict, dict]:
     """把 euro fetcher 的返回统一成 ``(bold_odds, 血统)``。
 
-    生产 fetcher 回元组;测试/replay 注入的替身回纯 dict——两种都收,免得为了血统
+    生产 fetcher 回元组;测试注入的替身回纯 dict——两种都收,免得为了血统
     去改每一处既有替身。纯 dict 时血统为空,调用方回落到默认源名。
     """
     if isinstance(result, tuple):
@@ -103,11 +96,11 @@ def fetch_day(
     sporttery_fetcher=None,
     euro_fetcher=None,
 ) -> str:
-    """抓当日体彩盘口 + 国际欧赔,落到 sense_day 读取的同一目录。返回一行摘要。
+    """抓当日体彩盘口 + 国际欧赔,落到 ``<output_dir>/daily/<run_date>/``。返回一行摘要。
 
     ``sporttery_fetcher()`` → ``(value, source)``;``euro_fetcher(value, run_date)``
     → ``{竞彩号: {market: MarketOdds}}`` 或 ``(同前, {竞彩号: 源名})``。二者默认用
-    保留模块真 fetcher,测试/replay 注入替身。国际欧赔抓取异常仅降级(不写
+    真 fetcher,测试注入替身。国际欧赔抓取异常仅降级(不写
     bold_odds),体彩快照照落。
     """
     from nutmeg.decision.market_data import (

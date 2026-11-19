@@ -37,14 +37,14 @@ def build_ontology_kernel(settings: AppSettings) -> OntologyKernel:
     from nutmeg.product.operator_runtime import OntologyWriterLease
 
     paths = OntologyPaths.from_data_dir(settings.data_dir)
-    engine = build_ontology_engine(settings.ontology_db_path)
+    engine = build_ontology_engine(paths.database)
     register_writer_lease_factory(
         engine,
         lambda: OntologyWriterLease.shared(settings.data_dir),
     )
     unit_of_work_factory = lambda: OntologyUnitOfWork(engine)  # noqa: E731
     action_service = ActionService(unit_of_work_factory)
-    artifact_store = ContentAddressedArtifactStore(settings.ontology_artifact_dir)
+    artifact_store = ContentAddressedArtifactStore(paths.artifacts)
     artifact_ingest = ArtifactIngestService(
         action_service=action_service,
         artifact_store=artifact_store,

@@ -1,0 +1,324 @@
+[
+ {
+  "read_id": "R-claude-zucai-26129-01-had",
+  "match_id": "match-473cb3db186f4b9a9559078de59f8f8c",
+  "snapshot_id": "snapshot-2abf77d3c9b045c69d1d6741f29f2c82",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.3451,
+   "draw": 0.2508,
+   "away": 0.4041
+  },
+  "belief": {
+   "home": 0.3451,
+   "draw": 0.2508,
+   "away": 0.4041
+  },
+  "factors": [],
+  "falsifier": "场1:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 2,
+  "shadow": false,
+  "note": "[26129场1|布伦特-切尔西|四问:1/4|旗:anchor_shield_out/weak_home_draw_trap/information_asymmetry|完整度:symmetric_damage|三证:] 锚方=切尔西（客，国际盘去水 41.6%，与 500.com 的 40.4% 仅差 1.2pp）。锚方完整度判 symmetric_damage：中轴四格里门将格（Emi Martínez 夏窗新入取代 Sánchez，对赫尔被点名定位球与接球失误）与双后腰格（Enzo 9/1 以 £125m 永久卖给曼城 + Caicedo 小腿三周仅 14 分钟且赛前 24 小时未定，对赫尔实际用右后卫 Reece James 客串搭 Lavia）双双有洞，后果已量化为 Alonso 上任 5 场半失 12 球；对手布伦特福德同样有洞——首选中卫对 Collins（队长，小腿）+ van den Berg"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-02-had",
+  "match_id": "match-7707a22934464311bb594f228d234205",
+  "snapshot_id": "snapshot-686d2622170d42038677fa83020c8754",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.5006,
+   "draw": 0.2601,
+   "away": 0.2393
+  },
+  "belief": {
+   "home": 0.5006,
+   "draw": 0.2601,
+   "away": 0.2393
+  },
+  "factors": [],
+  "falsifier": "场2:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 3,
+  "shadow": false,
+  "note": "[26129场2|布里斯-沃特福|四问:2/4|旗:无/无|完整度:pass|三证:] 三面全活，无一判死。8家国际盘中位去水 主50.3/平26.2/客23.6，与500.com差<1pp，主胜仅勉强过半。锚方布城中轴四格齐整（Tickle｜Dickie+Eissat｜Knight+Williams｜Tolaj/Twine/Cardines），唯一缺阵McNally非首发→pass。q1/q2成立（Cardines边路通道对沃方三边后卫全缺），③b成立封牌照：沃方七月前同场2:1赢过、本季两度1:1；锚方在Ashton Gate三度被密集防守零封（对林肯68%控球18射0球）。三面死亡三证各只满足(c)。零旗。最脆=主胜：定价50%却要靠7天内第3场、主场4战2球的队打穿。平局"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-03-had",
+  "match_id": "match-1b7d198a3b354433b666b2bccfee6600",
+  "snapshot_id": "snapshot-6c64101a6ef84156b8ddab48c27469c9",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.8982,
+   "draw": 0.065,
+   "away": 0.0368
+  },
+  "belief": {
+   "home": 0.8982,
+   "draw": 0.065,
+   "away": 0.0368
+  },
+  "factors": [],
+  "falsifier": "场3:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 4,
+  "shadow": false,
+  "note": "[26129场3|拜仁-柏林联|四问:4/4|旗:无/无|完整度:pass|三证:] 锚方拜仁完整度 PASS：门将/中卫对/双后腰/破门点四格全齐（Neuer、Tah+Upamecano、Kimmich+Pavlovic、Kane-Olise-Musiala），9/17 官方伤停列缺阵为零；且为三周国际比赛日长休前最后一场，无轮换动机。柏林联后防四位置缺四主力，仅剩 Querfeld 与 8/27 才加盟的 Uduokhai；上季两名主射手同缺。客胜面三证 2/3 最接近死亡，(b) 不成立——德甲从未胜拜仁属查无先例 none。最脆是平面（1/3，活）：拜仁 9/5 客场 0-0 沙尔克载体全在，但机制不可移植（沙尔克丢 4 柏林联丢 10、零零封、新帅不摆铁桶）。H2H "
+ },
+ {
+  "read_id": "R-claude-zucai-26129-04-had",
+  "match_id": "match-adf3916f56c44cf8afb5028b1c183953",
+  "snapshot_id": "snapshot-0b88ff7e971d4f7abe570c202f1d1076",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.3337,
+   "draw": 0.2489,
+   "away": 0.4174
+  },
+  "belief": {
+   "home": 0.3337,
+   "draw": 0.2489,
+   "away": 0.4174
+  },
+  "factors": [],
+  "falsifier": "场4:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 2,
+  "shadow": false,
+  "note": "[26129场4|菲尔特-马格德|四问:3/4|旗:无/无|完整度:pass|三证:] 没有任何一面死。三面的死亡三证都只到 1/3（唯一成立的是 (c) 锚方完整度 PASS），主胜面与平局面的 (b) 都是『查无可核验先例』= 证据缺席，按规则不算积极证据；客胜面反而有载体在阵的同场地先例（2026-02-06 Ronhof 客场 5:4、Żukowski 帽子戏法，本季仍首发）。我独立去水六家博彩公司得 32.97/25.08/41.95，与调用方 500.com 单源偏差 ≤0.43pp，top1 只有 41.95%——方向确实是抛硬币带，本场的正确产出就是『三面都活、方向判不动』，不做偏移。锚方（马格德堡）中轴四格齐整（Reimann / Müller 停赛期满复出 +"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-05-had",
+  "match_id": "match-1a85d28553b94ab89e9206dead48a36e",
+  "snapshot_id": "snapshot-649df0f2fd28469ba2b9511ec3b74fab",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.5926,
+   "draw": 0.2144,
+   "away": 0.193
+  },
+  "belief": {
+   "home": 0.5926,
+   "draw": 0.2144,
+   "away": 0.193
+  },
+  "factors": [],
+  "falsifier": "场5:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 3,
+  "shadow": false,
+  "note": "[26129场5|沃尔夫-达姆施|四问:2/4|旗:anchor_shield_out/无|完整度:symmetric_damage|三证:] 两队画像 store 全空，已独立取证。锚方＝主队沃尔夫斯堡（首个德乙赛季的降级队，主帅 Strobl 首次执教前两级），国际盘去水 59.6/22.0/18.4，与调用方 500.com 偏差 <1pp，锚方身份成立。三面全部活着：死亡三证中的 (c) 正路完整度不是 PASS——锚方门将、中卫对两格是 8 个月内新装（Grabara 租尤文、Koulierakis €16.5m 卖罗马），Rexhbeçaj 缺阵、队长 Arnold 只打替补短时间；而客队同样破在进攻端（上季三前锋全卖，四名中场伤缺），故判 symmetric_damage 而非单边 fail，三面 0/3，一面都不能判死"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-06-had",
+  "match_id": "match-2c825f65023244878cc4a3966b7bc772",
+  "snapshot_id": "snapshot-dae1fc507d4f49cf943e730082850623",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.3292,
+   "draw": 0.2738,
+   "away": 0.397
+  },
+  "belief": {
+   "home": 0.3292,
+   "draw": 0.2738,
+   "away": 0.397
+  },
+  "factors": [],
+  "falsifier": "场6:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 2,
+  "shadow": false,
+  "note": "[26129场6|蒙扎-萨索洛|四问:2/4|旗:anchor_shield_out/无|完整度:symmetric_damage|三证:] 锚方=萨索洛（客，去水约 39.7-40%），但锚方完整度判 symmetric_damage：萨索洛两名首选中卫 Idzes（官方股四头肌中度撕裂，缺阵1月）与 Walukiewicz 双缺，替代中卫对 Ćaleta-Car（9/01 自由身加盟、9/13 冷替补首秀被连追2球）+ Leysen 为正赛首次搭档首发，后腰屏障 Koné 腿骨折长期缺；同一套指标量蒙扎则 4/4 格全破（门将 Törnqvist 今晚首秀、全新三中卫、队长 Pessina 报销、锋线换血），破损更重。牌照四问仅②通过，③b 成立（蒙扎主场、xG 联赛第4、场场进球，取分机制在）→ 牌照封死。死亡三证：c_anc"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-07-had",
+  "match_id": "match-72dab30825d04ae4a277c590ac7cf9ce",
+  "snapshot_id": "snapshot-7da6b65d80cf4654a0fed0f358d8643c",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.517152,
+   "draw": 0.264326,
+   "away": 0.218522
+  },
+  "belief": {
+   "home": 0.517152,
+   "draw": 0.264326,
+   "away": 0.218522
+  },
+  "factors": [],
+  "falsifier": "场7:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 3,
+  "shadow": false,
+  "note": "[26129场7|西班人-埃尔切|四问:2/4|旗:无/information_asymmetry/two_way_instability|完整度:pass|三证:] 三面全活，没有一面机制已死。锚方西班牙人中轴四格（Dmitrović / Cabrera-Riedel / Urko / Roberto Fernández）齐整，完整度 PASS，破门通道对着埃尔切被卖空的后防明确存在（q2 成立）。但牌照被 ③b 封死：埃尔切本季客场已在拉科与毕尔巴鄂各取 1-1、上一次交手 2-2 逼平、对皇马 0-2 追成 2-2，且安塞尔米自述具备低位区域防守模式，取分机制可指名。客胜面 2/3（先例载体已死于 2022-01），但 (a) 是硬否——埃尔切 5/6 场有进球、客场 3/3 有进球，且其五后卫的翼卫正对西班牙人被红牌+伤病同时打空的右后卫位。最脆的是"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-08-had",
+  "match_id": "match-8b08fe62f9d64cc79023d284800ec65b",
+  "snapshot_id": "snapshot-0a973b735a06472aa678bfc3ab83bf97",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.4644,
+   "draw": 0.2534,
+   "away": 0.2822
+  },
+  "belief": {
+   "home": 0.4644,
+   "draw": 0.2534,
+   "away": 0.2822
+  },
+  "factors": [],
+  "falsifier": "场8:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 2,
+  "shadow": false,
+  "note": "[26129场8|摩纳哥-朗斯|四问:1/4|旗:无/dressing_room_turmoil|完整度:symmetric_damage|三证:] 【锚方与完整度】锚方=主队摩纳哥（国际盘去水 46.68%，与体彩 46.4% 一致）。完整度判 **symmetric_damage**：摩纳哥四格中双后腰（Zakaria+Camara）与中卫对（Dier+Salisu）齐整，但门将 Hrádecký 是本季新组合，破门/组织格有真洞——组织核 Akliouche 8/6 以 €50m 官宣转会 PSG，边路 Fati、Idumbo（腰大肌约 3 周）、Soubeir 同时伤缺，Minamino 刚从十字韧带伤复出，Balogun 仅『可能』复出，主帅 09-16 亲口说可能被迫改双前锋。对手朗斯的洞只多不少：夏窗中卫 Nawrocki 十"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-09-had",
+  "match_id": "match-66c6d8de1af34be4bb419657af2d462a",
+  "snapshot_id": "snapshot-db6a3348c4124de08e6067191a450883",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.4376,
+   "draw": 0.2765,
+   "away": 0.2859
+  },
+  "belief": {
+   "home": 0.4376,
+   "draw": 0.2765,
+   "away": 0.2859
+  },
+  "factors": [],
+  "falsifier": "场9:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 2,
+  "shadow": false,
+  "note": "[26129场9|阿纳西-第戎|四问:3/4|旗:league_draw_regime/无|完整度:pass|三证:] 三面全活，本场的正确产出是「判不动」，不是挑一个方向。锚方=主队阿纳西，完整度 PASS：门将 Escales、中卫 Kouadio+Do Marcolino（Drouhin 备）、中场轴 Kashi+Venot+Billemaz、破门点 Rambaud+Larose 四格无一格空；缺的 Redmond 是前三中的第三点，且被上季 7 球 5 助的 Larose 同位覆盖。牌照不成立，卡在 ③b：第戎三名伤员全在边路/锋线轮换位（Meynadier 右后卫半月板、顶左后卫的 Aka 膝伤、Barka 内收肌），中央脊柱 Delecroix–中卫对–Marié/Ndezi 零缺损，双前锋 Don"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-10-had",
+  "match_id": "match-89604ca24365460a9d54070263a60c5d",
+  "snapshot_id": "snapshot-f9006e4e2b8d4d3e9324c680623d9872",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.4193,
+   "draw": 0.2753,
+   "away": 0.3054
+  },
+  "belief": {
+   "home": 0.4193,
+   "draw": 0.2753,
+   "away": 0.3054
+  },
+  "factors": [],
+  "falsifier": "场10:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 2,
+  "shadow": false,
+  "note": "[26129场10|波城FC-敦刻尔克|四问:0/4|旗:self_made_tail/league_draw_regime/information_asymmetry/two_way_instability|完整度:symmetric_damage|三证:] 三面全活，没有任何一面的机制被证死。锚方是主队波城，但锚方完整度 = symmetric_damage：门将是夏窗新签、三中卫 6 轮换 4 种组合且 MD1-4 首发中卫 Bamba 连续两轮消失于大名单、上季 48 球的产出点无一人留队而本季 4 球里 3 球来自新援 Leye 一人。死亡三证的 (c)「正路完整度 PASS」因此为 false，一票否决了任何一面被判死的可能——主胜与平局的 (b) 虽成立(2022 主胜先例与两次 1-1 的载体已清空)，但三证只到 1/3。客胜是唯一 (b) 也不成立的一面：2025-10-24 同场地 0-3 的先例里 Sánchez 与首发中卫 S"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-11-had",
+  "match_id": "match-1287ed1c559a42759d51aaaa8a5b7c11",
+  "snapshot_id": "snapshot-e81b6d5359b9485fbc42280aab4531da",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.5066,
+   "draw": 0.2605,
+   "away": 0.2329
+  },
+  "belief": {
+   "home": 0.5066,
+   "draw": 0.2605,
+   "away": 0.2329
+  },
+  "factors": [],
+  "falsifier": "场11:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 3,
+  "shadow": false,
+  "note": "[26129场11|兰斯-蒙彼利|四问:2/4|旗:league_draw_regime/information_asymmetry|完整度:pass|三证:] 没有一面是死的，三面都活（各 1/3 证）。锚方兰斯完整度 pass：门将/中卫对/双中场/破门点四格本季 6/6 同人，本场官方大名单全员在册；6 名伤员全是替补厚度（板凳锋线只剩 17-19 岁三人），9 月 2 日卖给里昂的 Nakamura 本季零首发零球——『卖掉核心』是叙事，不是本场机制缺口。牌照被 ③b 封死：蒙彼利埃客场用同一套门将+中卫对打出过两次 1-0，6 轮 11 分是队史 2000-01 以来法乙同阶段最佳，主队单选不具备牌照条件。\n最脆的是主胜面（3）。理由是机制不是 form：兰斯三个主场全部丢球、场均丢 2.0，只赢了 1 场；而兰斯的破门点是中场 Fofana"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-12-had",
+  "match_id": "match-b3158d2d4a3c438f8ccbcf5929cae63c",
+  "snapshot_id": "snapshot-24c02eca6b4f42e6bd470efd0f599406",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.4068,
+   "draw": 0.2748,
+   "away": 0.3184
+  },
+  "belief": {
+   "home": 0.4068,
+   "draw": 0.2748,
+   "away": 0.3184
+  },
+  "factors": [],
+  "falsifier": "场12:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 2,
+  "shadow": false,
+  "note": "[26129场12|罗德兹-南锡|四问:0/4|旗:无/information_asymmetry/two_way_instability|完整度:symmetric_damage|三证:] **三面全活，没有任何一面在机制上死掉。** 死亡三证在三面上都是 0/3，因为 (c) 正路完整度不是 PASS：锚方罗德兹的中轴四格破了两格 —— 45% 进球来源 Ibrahima Baldé（11 球中 5 球）在 9 月 1 日关窗后外租洛里昂、连续两场不在大名单；1 号门将 Braat 自第 2 轮起连续 5 场未首发，跟队媒体称 2 号 Margueron 的代班『逻辑上很棘手』，且赛前 28 小时仍报道 Santini 可能改 6 名首发含门将。但对手南锡同型受损：头号射手 Bokangu（4 球中 2 球）连续两场不在大名单，主力中卫 Mendy 对南特直红、已服一场停赛且解"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-13-had",
+  "match_id": "match-23fa548144ef489f9e6650b3cf58d37c",
+  "snapshot_id": "snapshot-a1b1ff40879f44a1834ea1ceb9ec8e1f",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.5843,
+   "draw": 0.2189,
+   "away": 0.1968
+  },
+  "belief": {
+   "home": 0.5843,
+   "draw": 0.2189,
+   "away": 0.1968
+  },
+  "factors": [],
+  "falsifier": "场13:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 3,
+  "shadow": false,
+  "note": "[26129场13|格罗宁-兹沃勒|四问:1/4|旗:无/two_way_instability|完整度:symmetric_damage|三证:] 锚方=主队格罗宁根（国际盘去水 57.5-59.2%，与 500.com 一致，无盘源分歧）。本场没有任何一面机制已死：三面死亡三证均为 0/3，根因是第三证『正路完整度 PASS』不成立——锚方后防线四人实名伤缺（Prins/Brandis/Mercera/van der Laan），Lukkien 赛前 24 小时公开拒答左后卫由 Rente 还是 Csinger 顶，后卫板凳深度为零，唯一补强是无合练无节奏的 32 岁自由身 Hateboer；同时对手也缺 2 后卫(Floranus/Bürger)+2 中场(Thomas/Krastev 跟腱长期)+1 前场(Namli)，故判 sym"
+ },
+ {
+  "read_id": "R-claude-zucai-26129-14-had",
+  "match_id": "match-fb1978133a634ce288e77418700c8c46",
+  "snapshot_id": "snapshot-08b535a6466a4048af8cf420f00ee25e",
+  "made_at": "2026-09-18T15:00:00+08:00",
+  "judge": "claude",
+  "market": "had",
+  "prior": {
+   "home": 0.5821,
+   "draw": 0.2263,
+   "away": 0.1916
+  },
+  "belief": {
+   "home": 0.5821,
+   "draw": 0.2263,
+   "away": 0.1916
+  },
+  "factors": [],
+  "falsifier": "场14:被排面/尾面开出→旗与四问评分记入 scoreboard;正路兑现→保守成本入账。14:00 备料复核后冻结;18:30 只加面",
+  "confidence": 3,
+  "shadow": false,
+  "note": "[26129场14|萨堡-奥斯KF|四问:3/4|旗:无/无|完整度:pass|三证:] 锚方＝主队萨堡（国际盘去水 58.5/22.8/18.7，与卡一致）。中轴四格逐格核后判 pass：门将 Øy 正选、中卫 Utvik+Lode（Rosted 备）、中场 Nibe/Sher/Skarsem 齐整、破门点 Karlsbakk（6 球）在阵；缺口在替补锋线（Opoku、Carstensen 伤，Berget 9/2 解约），属深度不属主格。对手 KFUM 洞在防线与中场：客场 9 战失 21，本场中卫 Schneider 停赛至 10/12、翼卫 Aleesami 与中场 Sørås 伤缺、Rasch/Grødem 存疑。三面各 1/3 证，无一面机制已死——尤其客胜面不能判死："
+ }
+]

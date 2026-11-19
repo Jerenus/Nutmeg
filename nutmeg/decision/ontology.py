@@ -3,8 +3,8 @@
 设计: docs/superpowers/specs/2026-07-06-decision-ontology-design.md §2。
 2026-10-08 第二轮瘦身:Match/MarketSnapshot/Read/Factor/Settlement/FactorVerdict 随停写的
 v1 JSONL 读侧(工作台批准/校准台/账本)退役;判读与结算的事实源在内核。
-只留 Team/League(实体画像 `decision-profile`、别名审计、竞赛入库在用;Ticket 随 `express.py`
-2026-10-08 删除)。每对象有 .id(主键,供 DecisionStore 幂等 upsert)。
+只留 Team/League(实体画像 `decision-profile`、别名审计、竞赛入库在用)。
+每对象有 .id(主键,供 DecisionStore 幂等 upsert)。
 """
 from __future__ import annotations
 

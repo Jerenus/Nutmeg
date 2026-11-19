@@ -1,10 +1,13 @@
 """Kernel initialization and read-only integrity status.
 
 ``initialize`` creates the owned directories and applies migrations; it is
-idempotent. ``status`` is strictly read-only: it never applies a migration and
-never creates the database — it reports ``initialized=False`` when the database
+idempotent. ``status`` writes no rows: it never applies a migration and never
+creates the kernel database — it reports ``initialized=False`` when the database
 file is absent, and only when it exists does it run ``PRAGMA integrity_check``,
-read the migration high-water mark, and count Actions/artifacts/retrievals.
+read the migration high-water mark, and count Actions/artifacts/retrievals. It is
+not read-only at the file level, though: the projection counts open
+``analytics.duckdb`` (when present) through ``connect_analytics_db``, which takes
+the exclusive ``.lock`` file and a read-write DuckDB connection.
 """
 
 from __future__ import annotations

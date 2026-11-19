@@ -136,12 +136,9 @@ def run_propose(run_date: str, output_dir, *, apply: bool = False,
              if r.get("homeTeamAbbName") in missing or r.get("awayTeamAbbName") in missing]
 
     aliases = {k: v for k, v in load_team_aliases().items() if not str(k).startswith("_")}
-    resolved = {}
     norm_missing = {norm_team(m) for m in missing}
-    for cn, en in aliases.items():
-        resolved[cn] = en
     # audit 用 norm 匹配;这里以"名字不在缺口列表"为已解析近似(板面缩写与表键一致时成立)
-    resolved = {cn: en for cn, en in resolved.items() if norm_team(cn) not in norm_missing}
+    resolved = {cn: en for cn, en in aliases.items() if norm_team(cn) not in norm_missing}
 
     if fixtures is None:
         fixtures = _fetch_day_fixtures(run_date)
@@ -248,6 +245,7 @@ def apply_entity_aliases(proposals: list[dict], path: Path | None = None) -> lis
 
 def run_propose_zucai(issue: str, zucai_dir, *, apply: bool = False) -> str:
     """CLI 胶水：期次文件 + 最后一张 zgzcw 快照 → 提案（可选写入种子）。"""
+    from nutmeg.decision.crowd_source import last_match_info
     from nutmeg.decision.entities import (
         _ENTITIES_RESOURCE,
         _load_resource,
@@ -258,11 +256,7 @@ def run_propose_zucai(issue: str, zucai_dir, *, apply: bool = False) -> str:
 
     zdir = Path(zucai_dir)
     matches = json.loads((zdir / f"{issue}-issue.json").read_text("utf-8")).get("matches") or []
-    zg_path = zdir / f"{issue}-zgzcw.json"
-    snaps = []
-    if zg_path.exists():
-        snaps = json.loads(zg_path.read_text("utf-8")).get("snapshots") or []
-    rows = ((snaps[-1].get("raw") or {}).get("matchInfo") or []) if snaps else []
+    rows = last_match_info(zdir, issue)
     league_table = load_league_alias_table()
     got = propose_zucai_aliases(
         matches, rows, _load_resource(_ENTITIES_RESOURCE).get("teams") or [],

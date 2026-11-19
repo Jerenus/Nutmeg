@@ -97,8 +97,8 @@ bet_legs = Table(
            ForeignKey('market_quotes.quote_id', ondelete='RESTRICT'), nullable=True),
     Column('line', Text, nullable=True),
     Column('stake_share', Float, nullable=True),
-    # Decimal odds at booking time — the settlement price. Nullable only for legs
-    # written before migration 9; approve_ticket requires it going forward.
+    # Decimal odds at booking time — the settlement price. NULL on legs booked without
+    # a recorded price; settle_ticket falls back to the flat-multiplier method for those.
     Column('entry_odds', Float, nullable=True),
 )
 

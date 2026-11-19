@@ -11,7 +11,7 @@ def test_status_does_not_create_an_uninitialized_database(tmp_path: Path) -> Non
     status = kernel.status()
     assert status.initialized is False
     assert status.schema_version == 0
-    assert not settings.ontology_db_path.exists()
+    assert not kernel.paths.database.exists()
 
 
 def test_initialize_is_idempotent_and_status_is_healthy(tmp_path: Path) -> None:
@@ -29,6 +29,6 @@ def test_initialize_is_idempotent_and_status_is_healthy(tmp_path: Path) -> None:
     assert status.action_counts == {}
     assert status.artifact_count == 0
     assert status.retrieval_count == 0
-    assert settings.ontology_artifact_dir.is_dir()
+    assert kernel.paths.artifacts.is_dir()
 
 

@@ -119,8 +119,10 @@ def build_index(data_dir: Path, resolve: Resolve | None = None) -> LoadIndex:
     # 2026-10-24（26148 复盘结论 2）：全联赛日程补覆盖——没上板的场次也算出场。
     for path in sorted(glob.glob(str(data_dir / SCHEDULE_DIR / "*.json"))):
         for fx in (read_json(path, []) or []):
+            if not isinstance(fx, dict):
+                continue
             when = _date_of(fx.get("date"))
-            if when is None or not isinstance(fx, dict):
+            if when is None:
                 continue
             for side in ("home", "away"):
                 if fx.get(side):

@@ -10,10 +10,9 @@ from pathlib import Path
 
 from nutmeg.decision.crowd_source import load_board
 from nutmeg.decision.crowd_trigger import fires
+from nutmeg.decision.faces import CODE_OF, RESULT_ZH
 
 ROLE = {"under": "cover", "over": "fade"}
-_CODE = {"home": "3", "draw": "1", "away": "0"}
-_FACE_CN = {"3": "主胜", "1": "平", "0": "客胜"}
 
 
 def clues_path(zdir: Path, issue: str) -> Path:
@@ -92,7 +91,7 @@ def ticket_faces(betslips: Path, issue: str) -> list[dict[int, set[str]]]:
             if (str(slip.get("slip_id", "")).startswith(f"{issue}-")
                     and slip.get("channel") != "jczq"):
                 slips[slip["slip_id"]] = slip
-    return [{int(leg["key"]): {_CODE[s] for s in leg.get("selections") or [] if s in _CODE}
+    return [{int(leg["key"]): {CODE_OF[s] for s in leg.get("selections") or [] if s in CODE_OF}
              for leg in slip.get("legs") or []}
             for slip in slips.values() if slip.get("purchased")]
 
@@ -144,7 +143,7 @@ def render_map(issue: str, rows: list[dict], readings: dict[str, str], *, has_bo
         for c in clues:
             cost = (f"让掉此面：P −{c['p_face']:.1f}pp" if c["role"] == "fade"
                     else "盖上此面：该场多一个选项")
-            lines.append(f"| {c['match_no']} | {c['home']}-{c['away']} | {_FACE_CN[c['face']]} | "
+            lines.append(f"| {c['match_no']} | {c['home']}-{c['away']} | {RESULT_ZH[c['face']]} | "
                          f"{c['p_face']:.1f}% | {c['exp_id']} {c['label_cn']} | {c['role']} | "
                          f"{'⚑' if c['advisory'] else '●'} | {cost} |")
     if readings:

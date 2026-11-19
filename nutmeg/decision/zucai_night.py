@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from nutmeg.decision.betslip import load_slips
 from nutmeg.decision.files import read_json
 from nutmeg.decision.match_results import board_outcomes
 from nutmeg.decision.zucai_identity import load_channel_map
@@ -112,9 +113,10 @@ def run_night_calibrate(issue: str, date: str, zucai_dir, *, data_dir=None) -> s
     board = board_results(data_dir, date)
     results, skipped = night_results(issue_doc["matches"], channel_map, board)
 
-    tickets_path = zucai_dir / f"{issue}-final-tickets.json"
-    tickets = (json.loads(tickets_path.read_text("utf-8"))["tickets"]
-               if tickets_path.exists() else [])
+    # 票面读登记簿：`<期>-final-tickets.json` 2026-09-26（26133）后已无写入方，
+    # 之后每期夜账的票面段都是空的（2026-11-19）
+    tickets = [{"id": slip.slip_id + ("" if slip.purchased else "（试玩）"), "faces": slip.faces}
+               for slip in load_slips(data_dir, issue=issue) if slip.faces]
 
     snap_path = zucai_dir / f"{issue}-night-{date}-jc.json"
     snap_path.write_text(json.dumps({

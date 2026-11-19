@@ -1,6 +1,6 @@
 # 前沿调研后的改造：读数与结论（2026-11-16）
 
-来源：`reports/足球预测前沿与 Nutmeg 借鉴.md` 的处置清单；计划 `docs/superpowers/plans/2026-11-16-frontier-survey-retrofit.md`。
+来源：`docs/superpowers/notes/2026-11-16-frontier-survey/report.md`（分题笔记同目录） 的处置清单；计划 `docs/superpowers/plans/2026-11-16-frontier-survey-retrofit.md`。
 本轮只做不改规则、不改 belief、不改门槛的事。四个实验都是一次性预筛（非前瞻、未登记），结论只够生成假说或改读法，不够改规则。
 
 ## 一、去水指数标定（实验 1）

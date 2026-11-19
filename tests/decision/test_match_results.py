@@ -1,7 +1,13 @@
 import json
 from pathlib import Path
 
-from nutmeg.decision.match_results import board_outcomes, day_rows, outcome_90, outcomes
+from nutmeg.decision.match_results import (
+    board_outcomes,
+    bridge_results,
+    day_rows,
+    outcome_90,
+    outcomes,
+)
 
 
 def _jc(data: Path, doc) -> None:
@@ -36,3 +42,28 @@ def test_unsealed_missing_or_corrupt_source_is_empty_not_an_error(tmp_path: Path
     assert board_outcomes(tmp_path, "2026-10-06") == {}           # 当日未封存
     assert outcomes({"周一001": {"ft_home": "3", "ft_away": "1"}}) == {
         "周一001": {"outcome_90": "3", "goals_h": 3, "goals_a": 1}}
+
+
+def test_bridge_results_writes_results_90_for_yesterday(tmp_path: Path):
+    data = tmp_path / "data"
+    (data / "jczq").mkdir(parents=True)
+    (data / "jczq" / "jc-results.json").write_text(json.dumps({
+        "2026-09-22": {"周二001": {"match_id": "1", "ft_home": 2, "ft_away": 0},
+                       "周二002": {"match_id": "2", "ft_home": None, "ft_away": None}},
+    }), encoding="utf-8")
+    report = bridge_results(data_dir=data, date="2026-09-23")
+    results_path = data / "daily" / "2026-09-23" / "results-90.json"
+    doc = json.loads(results_path.read_text(encoding="utf-8"))
+    assert doc == {"周二001": {"outcome_90": "3", "goals_h": 2, "goals_a": 0}}
+    assert report == {"source_day": "2026-09-22", "written": 1, "missing": ["周二002"],
+                      "unsealed": False}
+
+
+def test_bridge_results_without_source_day_writes_nothing(tmp_path: Path):
+    data = tmp_path / "data"
+    (data / "jczq").mkdir(parents=True)
+    (data / "jczq" / "jc-results.json").write_text("{}", encoding="utf-8")
+    report = bridge_results(data_dir=data, date="2026-09-23")
+    assert report == {"source_day": "2026-09-22", "written": 0, "missing": [],
+                      "unsealed": False}
+    assert not (data / "daily" / "2026-09-23" / "results-90.json").exists()

@@ -64,7 +64,7 @@ def render_board(month: str, rows: list[dict], line: float | None, *, pending: i
                  empty_days: int) -> str:
     winners = [r for r in rows if line is not None and (r["score"] or -9e9) > line]
     head = (f"有效冠军：{winners[0]['track']}" if winners else "本季无有效冠军")
-    text = [f"# 竞彩虚拟规则赛榜单 {month}", "",
+    text = [f"# 竞彩虚拟规则赛榜单 {month}（开赛至今累计）", "",
             "虚拟单，不进净值和止损账。榜单只作展示，不影响实票。", "",
             f"**{head}**。冠军线 {_pct(line)}，待结 {pending} 张，"
             f"无合规组合累计 {empty_days} 条次。",
@@ -80,7 +80,8 @@ def render_board(month: str, rows: list[dict], line: float | None, *, pending: i
 
 
 def build_board(data_dir, month: str) -> Path:
-    """读账本重算当月榜单，累计到当前，重复运行结果相同。"""
+    """读账本重算榜单，重复运行结果相同。文件按月命名（`board-<月>.md`），统计的是账本里
+    全部已结票（开赛至今累计），不按月切。"""
     root = arena_dir(data_dir)
     tickets = {t["ticket_id"]: t for t in read_jsonl(root / "tickets.jsonl")}
     settled = [s for s in read_jsonl(root / "settled.jsonl") if s["status"] != "rejected"]

@@ -3,8 +3,8 @@
 作业表与事件账同库（`<data>/agent/events.db` 的 jobs 表）。每个作业是一条
 `nutmeg ops-run agent.<规则> '<段>' …`：逐段跑、逐段进 runs.jsonl（运维页与看门狗照常看得到），
 退出码回到这里。进程没起来（uv 不在等）→ 当场记 failed，不留 starting；
-路由重启后查不到进程、或孤儿作业跑过 LOST_AFTER（PID 多半被复用了）→ 记 lost，
-结局以 runs.jsonl 为准。
+路由重启后查不到进程、或孤儿作业跑过 LOST_AFTER（PID 多半被复用了）→ 按 runs.jsonl
+里这条作业各段的行找回 ok / failed（2026-11-19），段没跑全才记 lost。
 读（`running` / `recent` / `exists`）只读：没有账、没有作业表都当没有作业，不建库、不建表。
 """
 from __future__ import annotations
@@ -103,11 +103,14 @@ def recent(data_dir, *, limit: int = 30) -> list[Job]:
     return _select(data_dir, "ORDER BY job_id DESC LIMIT ?", (int(limit),))
 
 
+def _segments(commands: list[list[str]]) -> list[str]:
+    return [" ".join(shlex.quote(str(x)) for x in [UV, "run", "nutmeg", *argv])
+            for argv in commands]
+
+
 def command_line(rule: str, commands: list[list[str]], data_dir) -> list[str]:
     """一个作业＝一条 `ops-run agent.<规则>`，每条命令一段（ops-run 用 `zsh -lc` 跑段）。"""
-    segments = [" ".join(shlex.quote(str(x)) for x in [UV, "run", "nutmeg", *argv])
-                for argv in commands]
-    return [UV, "run", "nutmeg", "ops-run", f"agent.{rule}", *segments,
+    return [UV, "run", "nutmeg", "ops-run", f"agent.{rule}", *_segments(commands),
             "--data-dir", str(data_dir)]
 
 
@@ -174,25 +177,57 @@ def _orphan_too_old(job: Job, now: str) -> bool:
     return started is not None and current is not None and current - started > LOST_AFTER
 
 
+def _ledger_exit(data_dir, job: Job) -> int | None:
+    """孤儿作业的退出码从 runs.jsonl 找回（2026-11-19）：这条作业的每一段——标签、段号、
+    命令逐字相同，时刻不早于起作业——都有一行 → 全 0 回 0、否则回 1（ops-run 的口径）；
+    有一段没有行（ops-run 中途没了）、或读不出 → None，照旧记 lost。"""
+    started = parse_bj(job.started_at)
+    segments = _segments(job.commands)
+    if started is None or not segments:
+        return None
+    exits: dict[int, int] = {}
+    try:
+        lines = (Path(data_dir) / "logs" / "runs.jsonl").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        try:
+            row = json.loads(line)
+            step, at = int(row["step"]), parse_bj(row["ts"])
+            mine = (row["label"] == f"agent.{job.rule}" and int(row["n"]) == len(segments)
+                    and 1 <= step <= len(segments) and row["cmd"] == segments[step - 1])
+            if mine and at is not None and at >= started:
+                exits.setdefault(step, int(row["exit"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if len(exits) < len(segments):
+        return None
+    return 1 if any(exits.values()) else 0
+
+
 def poll(data_dir, *, now: str) -> list[Job]:
     """收作业结局：跑完的记 ok / failed；
-    不在本进程手里、进程又没了（或跑过 LOST_AFTER）的记 lost。"""
+    不在本进程手里、进程又没了（或跑过 LOST_AFTER）的先按 runs.jsonl 找回结局
+    （事件带 recovered），找不回才记 lost。"""
     finished = []
     for job in running(data_dir):
         proc = _PROCS.get(job.job_id)
+        extra: dict = {}
         if proc is None:
             if _alive(job.pid) and not _orphan_too_old(job, now):
                 continue
-            code, status, topic = None, "lost", "agent.job.lost"
+            code = _ledger_exit(data_dir, job)
+            extra = {} if code is None else {"recovered": True}
         else:
             code = proc.poll()
             if code is None:
                 continue
             _PROCS.pop(job.job_id, None)
-            status, topic = ("ok", "agent.job.ok") if code == 0 else ("failed", "agent.job.failed")
+        status = "lost" if code is None else ("ok" if code == 0 else "failed")
         _finish(data_dir, job.job_id, status, code, now)
-        events.emit(data_dir, topic, job.thread,
-                    {"rule": job.rule, "key": job.key, "job_id": job.job_id, "exit": code},
+        events.emit(data_dir, f"agent.job.{status}", job.thread,
+                    {"rule": job.rule, "key": job.key, "job_id": job.job_id, "exit": code,
+                     **extra},
                     source="router")
         finished.append(get(data_dir, job.job_id))
     return finished

@@ -1,0 +1,72 @@
+{
+ "1": {
+  "match_id": "match-055380a18d7a4ee2927a87ff7bbd525d",
+  "match_no": 1,
+  "canonical_id": "M-2026-09-19-埃弗顿-伊普斯"
+ },
+ "2": {
+  "match_id": "match-b074fd7f7eae447d941a10bb9a4da2bb",
+  "match_no": 2,
+  "canonical_id": "M-2026-09-19-纽卡斯-赫尔城"
+ },
+ "3": {
+  "match_id": "match-517f9e900b844d199376df8c378fbfff",
+  "match_no": 3,
+  "canonical_id": "M-2026-09-20-诺丁汉-考文垂"
+ },
+ "4": {
+  "match_id": "match-7da6e42f0608465b9dd414b261fbaed2",
+  "match_no": 4,
+  "canonical_id": "M-2026-09-19-法兰克福-弗赖堡"
+ },
+ "5": {
+  "match_id": "match-6b7c48bc53044c8a884e0ca15221ba21",
+  "match_no": 5,
+  "canonical_id": "M-2026-09-19-汉堡-科隆"
+ },
+ "6": {
+  "match_id": "match-7947247471444d95b66b2f5ca4a902c1",
+  "match_no": 6,
+  "canonical_id": "M-2026-09-19-门兴-美因茨"
+ },
+ "7": {
+  "match_id": "match-d6c6222e88574e05900efba493e0f58d",
+  "match_no": 7,
+  "canonical_id": "M-2026-09-19-不来梅-奥格斯"
+ },
+ "8": {
+  "match_id": "match-7a19fe015b504c81a1e692f9c6ba704b",
+  "match_no": 8,
+  "canonical_id": "M-2026-09-20-斯图加-多特"
+ },
+ "9": {
+  "match_id": "match-a9a98801f17e43e39bcf3b7b500eab65",
+  "match_no": 9,
+  "canonical_id": "M-2026-09-20-罗马-国米"
+ },
+ "10": {
+  "match_id": "match-b88f50712b3141fc90c8ef55c2f82fc7",
+  "match_no": 10,
+  "canonical_id": "M-2026-09-20-威尼斯-拉齐奥"
+ },
+ "11": {
+  "match_id": "match-13d58685c5aa4531a27be7ba11b3ddab",
+  "match_no": 11,
+  "canonical_id": "M-2026-09-19-毕尔巴-阿拉维"
+ },
+ "12": {
+  "match_id": "match-6e28cb1fcb9943c78218204a6c96eb51",
+  "match_no": 12,
+  "canonical_id": "M-2026-09-20-塞尔塔-桑坦德"
+ },
+ "13": {
+  "match_id": "match-e761894db8844fda8d13f804bce7ad52",
+  "match_no": 13,
+  "canonical_id": "M-2026-09-20-塞维利-巴萨"
+ },
+ "14": {
+  "match_id": "match-a777f5b0afdb4e3589a30009961e6094",
+  "match_no": 14,
+  "canonical_id": "M-2026-09-20-里昂-雷恩"
+ }
+}

@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -156,6 +157,7 @@ def test_register_cli_requires_by_and_rejects_forbidden_value(tmp_path: Path):
     )
 
     assert missing.exit_code == 2
-    assert "--by" in missing.output
+    # CI（GITHUB_ACTIONS）下 typer 强制上色，选项名会被转义序列切开
+    assert "--by" in re.sub(r"\x1b\[[0-9;]*m", "", missing.output)
     assert forbidden.exit_code == 1
     assert ERROR in forbidden.output

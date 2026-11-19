@@ -96,3 +96,12 @@ def test_month_cost_counts_extra_yuan_and_white_doubles():
     out = month_cost([slip], {"26161": "3 1 3 3 3 3 3 3 3 3 3 3 3 3".split()})
     assert out == {"slips": 1, "doubles": 1, "extra_yuan": 4.0, "settled": 1, "white": 1}
     assert month_cost([slip], {})["settled"] == 0
+
+
+def test_month_cost_leaves_void_matches_out_of_the_settled_count():
+    """作废场（开奖串里的 `*`）不是赛果：那条双既不算白防，也不进已结分母。"""
+    legs = [("1", ("home", "draw"), HOT), ("2", ("home", "draw"), HOT),
+            *[(str(n), ("home",), COIN) for n in range(3, 10)]]
+    slip = _slip("T1", "26072", legs)
+    out = month_cost([slip], {"26072": "* 3 3 3 3 3 3 3 3 3 3 3 3 3".split()})
+    assert (out["doubles"], out["settled"], out["white"]) == (2, 1, 1)

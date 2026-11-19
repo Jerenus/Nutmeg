@@ -19,7 +19,7 @@ from nutmeg.decision.claude_models import (
     research_model,
     run_claude_json,
 )
-from nutmeg.decision.research_ledger import ResearchRunLedger
+from nutmeg.decision.research_ledger import ResearchRunLedger, _atomic_json_write
 from nutmeg.decision.research_prompt import render_brief, system_prompt
 from nutmeg.decision.research_sources import Pages, Probe, attach_sources, research_coverage
 from nutmeg.decision.rsi_wiring import _cli_invoke
@@ -525,6 +525,8 @@ def run_day(
 
     rows_by_code: dict[str, dict] = {}
     pending: list[tuple[str, dict, str, int, dict]] = []
+    # 本轮研究落盘的竞彩板编号 → match_id；收尾只把这些腿标成 deep_research
+    researched: dict[str, str] = {}
     for entry in entries:
         board_code, leg, output = entry["key"], entry["leg"], entry["output"]
         if output.exists():
@@ -536,7 +538,7 @@ def run_day(
             research["reused_from"] = str(reuse)
             output.write_text(json.dumps(research, ensure_ascii=False, indent=1),
                               encoding="utf-8")
-            leg["judgment_tier"] = "deep_research"
+            researched[board_code] = leg["match_id"]
             # 只补 R0：R1 并集池里这场已由足彩研究计过一次，再记就是重复计数
             _fulfill_research(fulfill, exp="R0", stratum="jczq", day=day,
                               match_id=leg["match_id"], artifact=output,
@@ -674,7 +676,8 @@ def run_day(
             research_done(data_dir, output, research, day=day,
                           also=_overlap_threads(data_dir, day) if entry.get("zucai_overlap")
                           else ())
-            leg["judgment_tier"] = "deep_research"
+            if not entry["zucai"]:
+                researched[board_code] = leg["match_id"]
             # R0 冻结只量竞彩；R1 量并集池（足彩独有场次只有 R1）
             targets = [("R1", "pooled")] if entry["zucai"] else [("R0", "jczq"), ("R1", "pooled")]
             for exp, stratum in targets:
@@ -739,10 +742,18 @@ def run_day(
             **(result.get("sources_row") or {}),
         }
 
-    if board is not None:
-        board_path.write_text(
-            json.dumps(board, ensure_ascii=False, indent=1), encoding="utf-8"
-        )
+    if researched and board_path.exists():
+        # 重读现文件再补 tier：一轮研究几十分钟，其间的刷板（改价、加场）与入板
+        # （stance / faces）不能被开跑时读进来的旧板盖掉（2026-11-19）
+        fresh = json.loads(board_path.read_text(encoding="utf-8"))
+        marked = False
+        for board_code, match_id in researched.items():
+            fresh_leg = (fresh.get("legs") or {}).get(board_code)
+            if fresh_leg is not None and fresh_leg.get("match_id") == match_id:
+                fresh_leg["judgment_tier"] = "deep_research"
+                marked = True
+        if marked:
+            _atomic_json_write(board_path, fresh)
     report = {
         "run_id": resolved_run_id,
         "idempotency_key": f"research-run:{day}:{resolved_run_id}",

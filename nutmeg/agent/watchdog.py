@@ -135,27 +135,28 @@ def wallet_findings(data_dir, *, now: datetime) -> list[Finding]:
                     "这样；明细 nutmeg wallet status", push=True)]
 
 
-def digest_findings(data_dir, *, now: datetime) -> list[Finding]:
+def digest_findings(data_dir, *, now: datetime, dry_run: bool = False) -> list[Finding]:
     if now.weekday() != DIGEST_WEEKDAY or now.hour < DIGEST_HOUR:
         return []
     from nutmeg.decision.proposals import digest, inbox
 
     today = now.date().isoformat()
-    text = digest(inbox(data_dir), today=today)
+    text = digest(inbox(data_dir, settle_due=not dry_run), today=today)
     if not text:
         return []
     year, week, _ = now.isocalendar()
     return [Finding("digest", "inbox", f"digest:{year}-W{week:02d}", text, push=True)]
 
 
-def check(data_dir, *, now: datetime, launchctl_text: str) -> list[Finding]:
+def check(data_dir, *, now: datetime, launchctl_text: str,
+          dry_run: bool = False) -> list[Finding]:
     out: list[Finding] = []
     checks = (("issues", lambda: issue_findings(data_dir, now=now)),
               ("router", lambda: router_findings(data_dir, now=now,
                                                  launchctl_text=launchctl_text)),
               ("jobs", lambda: job_findings(data_dir, now=now)),
               ("wallet", lambda: wallet_findings(data_dir, now=now)),
-              ("digest", lambda: digest_findings(data_dir, now=now)))
+              ("digest", lambda: digest_findings(data_dir, now=now, dry_run=dry_run)))
     for name, run_check in checks:
         try:
             out += run_check()
@@ -167,28 +168,33 @@ def check(data_dir, *, now: datetime, launchctl_text: str) -> list[Finding]:
 
 
 def push(finding: Finding, data_dir) -> str:
-    from nutmeg.notifications.notify import notify
+    """数据根不是生产根 → 不发，回 "sandbox"（`outbound.is_production`）。"""
+    from nutmeg.agent import outbound
 
-    return notify(f"watchdog.{finding.kind}", finding.key, finding.key, finding.text,
-                  ledger=Path(data_dir) / "notifications" / "ledger.jsonl").status
+    return outbound.push(f"watchdog.{finding.kind}", finding.key, finding.text, data_dir)
 
 
 def run(data_dir, *, now: datetime, launchctl_text: str, notifier=push,
         dry_run: bool = False) -> list[dict]:
     """一轮：每条发现记一条事件（只记一次），要推的交给通知账。dry-run 只列，什么都不写。"""
     out = []
-    for finding in check(data_dir, now=now, launchctl_text=launchctl_text):
-        new = pushed = None
+    for finding in check(data_dir, now=now, launchctl_text=launchctl_text, dry_run=dry_run):
+        new = pushed = error = None
         if not dry_run:
-            new = events.append(data_dir, "watchdog.alert", finding.thread,
-                                {"kind": finding.kind, "key": finding.key, "text": finding.text,
-                                 "push": finding.push, "retry": finding.retry},
-                                source="watchdog", dedupe_key=f"watchdog:{finding.key}")
+            try:
+                new = events.append(data_dir, "watchdog.alert", finding.thread,
+                                    {"kind": finding.kind, "key": finding.key,
+                                     "text": finding.text, "push": finding.push,
+                                     "retry": finding.retry},
+                                    source="watchdog", dedupe_key=f"watchdog:{finding.key}")
+            except Exception as exc:  # noqa: BLE001 —— 一条记不进账不挡后面的发现与推送
+                error = f"记账失败：{type(exc).__name__}: {exc}"[:200]
             if finding.push:
                 try:
                     pushed = notifier(finding, data_dir)
                 except Exception as exc:  # noqa: BLE001 —— 推不出去下一轮通知账会重试
                     pushed = f"failed: {type(exc).__name__}"
         out.append({"kind": finding.kind, "key": finding.key, "new": new is not None,
-                    "pushed": pushed, "text": finding.text})
+                    "pushed": pushed, "text": finding.text,
+                    **({"error": error} if error else {})})
     return out

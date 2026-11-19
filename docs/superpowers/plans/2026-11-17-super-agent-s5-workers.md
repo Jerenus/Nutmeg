@@ -1,5 +1,7 @@
 # 类 Super-agent S5：三个执行者（分析包起草员 · 混合投注探索员 · 预筛批量提名）实施计划
 
+> **截至 2026-11-17**：P0–P2（Task 1–24）已合入（`fd3d815b`，起草员默认 off）；没做的是 Task 21 的沙盒真调用校准（要 Jun 当次同意）与 P3 的 Task 26–30（Task 25 的提案 P-a6e20cec 已起草待签，签了才开工）；S5.2 暂缓。下文复选框没有逐个回填，状态以 `2026-11-17-super-agent-roadmap.md` 末节「实施状态」为准。
+>
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 按路线图 S5 落下三个执行者，三处评审要求的改动全部吸收。分析包起草员可以起草，但不可见、不越权、有预算硬上界。混合投注探索员整体暂缓，只先修它暴露出来的两个现存漏洞。预筛批量提名的族口径不放松、留出段不泄露、预算打不穿。三者全部默认关闭，开启只由 Jun 本人做。

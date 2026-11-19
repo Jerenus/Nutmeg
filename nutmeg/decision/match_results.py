@@ -4,15 +4,20 @@
 从 jc.titan007.com 的竞彩赛果页回填，整板踢完（或板面日已过 3 天）才封存一天。
 结构 = {竞彩板面日: {竞彩编号: {ft_home, ft_away, ht_home, ht_away, match_id, line}}}，
 90' 口径（加时 / 点球不计）。设计系列 ⑥（2026-10-01）起夜账走它；本轮起内核结算
-（`ontology_adapter._results_v2`）、昨日赛果桥（`day_results`）、复盘编码（`retro_encoder`）、
-判决页信号（`signals`）、过程回放（`observe_history`）、夜账校准（`zucai_night`）都只经本模块
+（`ontology_adapter._results_v2`）、昨日赛果桥（本模块 `bridge_results`）、复盘编码
+（`retro_encoder`）、判决页信号（`signals`）、过程回放（`observe_history`）、夜账校准
+（`zucai_night`）都只经本模块
 读它。此前六处各算一遍，内核另走 okooo + 当日体彩快照：快照会丢已完场的场次，内核因此
 整板缺赛果（2026-09-01 起与 jc-results 比分 390/390 一致，但内核少 27 场）。
 """
 from __future__ import annotations
 
 import json
+from datetime import date as _date
+from datetime import timedelta
 from pathlib import Path
+
+from nutmeg.decision.day_paths import RESULTS_90, day_dir
 
 JC_RESULTS = Path("jczq") / "jc-results.json"
 
@@ -53,3 +58,20 @@ def outcomes(rows: dict[str, dict]) -> dict[str, dict]:
 def board_outcomes(data_dir, day: str) -> dict[str, dict]:
     """板面日 day 的 90' 赛果 {竞彩编号: {"outcome_90", "goals_h", "goals_a"}}；未封存 → {}。"""
     return outcomes(day_rows(data_dir, day))
+
+
+def bridge_results(*, data_dir: Path, date: str) -> dict:
+    """昨日赛果桥：板面日（date 的前一天）的赛果 → `daily/<date>/results-90.json`
+    （`betslip settle` 的输入）。只转格式；缺终场比分的场进 `missing`，不猜。源头过期时
+    （回填脚本退出 2）这里自然写不出东西。"""
+    source_day = (_date.fromisoformat(date) - timedelta(days=1)).isoformat()
+    table = day_rows(data_dir, source_day)
+    out = outcomes(table)
+    missing = [code for code in sorted(table) if code not in out]
+    if out:
+        target = day_dir(data_dir, date) / RESULTS_90
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    board = Path(data_dir) / "jczq" / "daily" / source_day / "sporttery_markets.json"
+    return {"source_day": source_day, "written": len(out), "missing": missing,
+            "unsealed": board.exists() and not table}

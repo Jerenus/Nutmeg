@@ -201,3 +201,86 @@ def test_encode_zucai_issue_pays_shengfucai_from_the_prize_cache(tmp_path: Path)
     row = json.loads((data / "scoreboard.json").read_text("utf-8"))["tickets"]["26165"]
     assert row["slips"][0]["payout"] == 8190 + 7 * 217
     assert "二等 7 注" in row["slips"][0]["result"]
+
+
+def _zucai_slip(slip_id: str, channel: str, issue: str, faces: dict[str, str]) -> str:
+    sel = {"3": ["home"], "1": ["draw"], "0": ["away"], "31": ["home", "draw"],
+           "30": ["home", "away"], "10": ["draw", "away"]}
+    return json.dumps({
+        "slip_id": slip_id, "channel": channel, "placed_at": "2026-07-01", "issue": issue,
+        "purchased": True, "faces": faces,
+        "legs": [{"key": k, "market": "had", "selections": sel[f]} for k, f in faces.items()]})
+
+
+def _official_item(issue: str, draw: str) -> dict:
+    return {"lotteryDrawNum": issue, "lotteryDrawTime": "2026-07-02", "lotteryDrawResult": draw}
+
+
+def test_void_match_renjiu_settles_end_to_end_from_the_official_string(tmp_path: Path):
+    """26072 真实开奖串（场 14 作废），任九单注 ¥5,362：官方条目 → `parse_draw` →
+    `official-results.json` → `encode_zucai_issue` → `settle_slip`。
+
+    票 9 场、场 3 与场 14 各双选＝4 注 ¥8。场 3 开 3（双里中 1 面），场 14 作废（两面都算中）
+    → 中 1×2＝2 注，派 2×5,362＝10,724，净 10,716。"""
+    from nutmeg.decision.zucai_official import parse_draw, record_official_result
+
+    data = tmp_path / "data"
+    (data / "zucai").mkdir(parents=True)
+    draw = parse_draw(_official_item("26072", "3 1 3 3 0 3 3 0 3 1 1 1 3 *"))
+    record_official_result(draw, data / "zucai")
+    faces = {"1": "3", "2": "1", "3": "31", "4": "3", "5": "0", "6": "3", "7": "3", "8": "0",
+             "14": "31"}
+    _write(data / "betslips.jsonl", _zucai_slip("26072-T1", "renjiu", "26072", faces) + "\n")
+    _write(data / "zucai" / "26072-issue.json", {"matches": [
+        {"match_no": 1, "kickoff_bj": "2026-07-01 20:00"}]})
+    _write(data / "daily" / "2026-06-30" / "previews.jsonl", json.dumps({
+        "at": "2026-06-30T12:00:00+08:00", "channel": "renjiu", "issue": "26072",
+        "keys": list(faces), "stake": 8, "vetoed": False, "faces": faces, "p": 0.01}) + "\n")
+    # 处方账：场 14 作废，不算命中也不进分母；场 1 处方 3 开 3 ✓、场 2 处方 3 开 1 ✗
+    _write(data / "zucai" / "26072-judgment-v1.json",
+           {"1": {"action": "3"}, "2": {"action": "3"}, "14": {"action": "3"}})
+
+    summary = encode_zucai_issue(data, "26072", prize_per_note=5362.0, now="t")
+
+    ticket = json.loads((data / "scoreboard.json").read_text("utf-8"))["tickets"]["26072"]
+    row = ticket["slips"][0]
+    assert ticket["draw"] == "3 1 3 3 0 3 3 0 3 1 1 1 3 *"
+    assert (row["stake"], row["payout"]) == (8, 10724.0) and ticket["net"] == 10716.0
+    assert "中 2/4 注" in row["result"] and row["dead_legs"] == [] and row["pending_legs"] == []
+    assert summary["prescription"] == "1/2"
+    assert ticket["choices"]["renjiu"]["would_hit"] == 1          # 作废场任选都算中
+    assert ticket["choices"]["renjiu"]["bought"][0]["hit"] is True
+
+
+def test_void_match_shengfucai_settles_both_tiers_end_to_end(tmp_path: Path):
+    """26092 真实开奖串（场 12 作废），一等 ¥2,105,873、二等 ¥7,458。
+
+    T1：场 1 双选 30（开 0）、场 12 双选 31（作废），其余单选全对＝4 注 ¥8。
+        一等＝1×2＝2 注；二等＝场 1 的另一面 1×2＝2 注 → 2×2,105,873＋2×7,458＝4,226,662。
+    T2：同 T1 但场 2 选 3（开 0，错）→ 一等 0；二等＝1×（场 1 的 1 × 场 12 的 2）＝2 注
+        → 2×7,458＝14,916，净 14,908。"""
+    from nutmeg.decision.zucai_official import parse_draw, record_official_result
+
+    data = tmp_path / "data"
+    (data / "zucai").mkdir(parents=True)
+    text = "0 0 1 0 0 0 3 3 3 3 1 * 3 0"
+    record_official_result(parse_draw(_official_item("26092", text)), data / "zucai")
+    right = {str(i + 1): c for i, c in enumerate(text.split())}
+    t1 = {**right, "1": "30", "12": "31"}
+    t2 = {**t1, "2": "3"}
+    _write(data / "betslips.jsonl",
+           _zucai_slip("26092-T1", "shengfucai", "26092", t1) + "\n"
+           + _zucai_slip("26092-T2", "shengfucai", "26092", t2) + "\n")
+    _write(data / "zucai" / "official-prizes.json", {"issues": {"26092": {
+        "sfc_first": {"stake_count": 3, "stake_amount": 2105873.0},
+        "sfc_second": {"stake_count": 363, "stake_amount": 7458.0}}}})
+
+    encode_zucai_issue(data, "26092", now="t")
+
+    rows = {r["id"]: r for r in json.loads(
+        (data / "scoreboard.json").read_text("utf-8"))["tickets"]["26092"]["slips"]}
+    assert rows["26092-T1"]["stake"] == rows["26092-T2"]["stake"] == 8
+    assert rows["26092-T1"]["payout"] == 2 * 2105873 + 2 * 7458 == 4226662
+    assert "中 2/4 注" in rows["26092-T1"]["result"] and "二等 2 注" in rows["26092-T1"]["result"]
+    assert rows["26092-T2"]["payout"] == 14916.0
+    assert rows["26092-T2"]["dead_legs"] == ["2"] and "二等 2 注" in rows["26092-T2"]["result"]

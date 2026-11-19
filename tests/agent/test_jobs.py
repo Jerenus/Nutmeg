@@ -132,3 +132,61 @@ def test_the_real_spawner_logs_under_the_data_dir_in_its_own_session(tmp_path):
 def test_uv_is_an_absolute_path_that_exists():
     assert Path(jobs.UV).is_absolute() and Path(jobs.UV).exists()   # launchd 没有 PATH
     assert (jobs.REPO / "pyproject.toml").exists()
+
+
+def _segment_rows(tmp_path, job, exits, *, ts="2026-11-17T08:05:00+08:00", label=None):
+    """按 ops-run 的格式往 runs.jsonl 写这条作业各段的结局。"""
+    import json
+
+    argv = jobs.command_line(job.rule, job.commands, tmp_path)
+    segments = argv[5:-2]
+    ledger = tmp_path / "logs" / "runs.jsonl"
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    with ledger.open("a", encoding="utf-8") as fh:
+        for step, code in enumerate(exits, 1):
+            fh.write(json.dumps({"ts": ts, "label": label or argv[4], "step": step,
+                                 "n": len(segments), "cmd": segments[step - 1], "exit": code,
+                                 "secs": 1.0, "tail": ""}, ensure_ascii=False) + "\n")
+
+
+def _orphan(tmp_path, monkeypatch, commands):
+    job = jobs.start(tmp_path, rule="factcheck_when_due", thread="zucai:26999", key="k9",
+                     commands=commands, now="2026-11-17T08:00:00+08:00",
+                     spawner=lambda argv, d: FakeProc())
+    jobs._PROCS.clear()                                       # 路由重启：拿不到退出码了
+    monkeypatch.setattr(jobs, "_alive", lambda pid: False)
+    return job
+
+
+def test_an_orphan_that_finished_while_the_router_was_down_is_settled_from_the_run_ledger(
+        tmp_path, monkeypatch):
+    """路由重启后 Popen 没了，但 ops-run 把每段结局写进了 runs.jsonl：按它结成 ok，
+    依赖 agent.job.ok 的规则（核验完起草稿）不断链。"""
+    job = _orphan(tmp_path, monkeypatch, [["research", "fact-check", "--issue", "26999"],
+                                          ["research", "refresh", "--day", "2026-11-17"]])
+    _segment_rows(tmp_path, job, [0, 0])
+    (done,) = jobs.poll(tmp_path, now="2026-11-17T08:10:00+08:00")
+    assert done.status == "ok" and done.exit == 0
+    last = events.after(tmp_path, 0)[-1]
+    assert last.topic == "agent.job.ok" and last.payload["rule"] == "factcheck_when_due"
+    assert last.payload["recovered"] is True
+
+
+def test_an_orphan_with_a_failed_segment_is_settled_as_failed(tmp_path, monkeypatch):
+    job = _orphan(tmp_path, monkeypatch, [["research", "fact-check", "--issue", "26999"],
+                                          ["research", "refresh", "--day", "2026-11-17"]])
+    _segment_rows(tmp_path, job, [2, 0])
+    (done,) = jobs.poll(tmp_path, now="2026-11-17T08:10:00+08:00")
+    assert done.status == "failed" and done.exit == 1         # ops-run 有段失败退 1
+    assert events.after(tmp_path, 0)[-1].topic == "agent.job.failed"
+
+
+def test_an_orphan_is_still_lost_when_the_ledger_cannot_vouch_for_it(tmp_path, monkeypatch):
+    job = _orphan(tmp_path, monkeypatch, [["research", "fact-check", "--issue", "26999"],
+                                          ["research", "refresh", "--day", "2026-11-17"]])
+    _segment_rows(tmp_path, job, [0])                                   # 只跑完第一段就没了
+    _segment_rows(tmp_path, job, [0, 0], ts="2026-11-17T07:00:00+08:00")  # 起作业之前的旧行
+    _segment_rows(tmp_path, job, [0, 0], label="agent.other_rule")      # 别的规则的行
+    (lost,) = jobs.poll(tmp_path, now="2026-11-17T08:10:00+08:00")
+    assert lost.status == "lost" and lost.exit is None
+    assert events.after(tmp_path, 0)[-1].topic == "agent.job.lost"

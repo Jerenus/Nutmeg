@@ -11,6 +11,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.zucai_identity import load_channel_map
 
 REPORT = "judgment-projection.json"
@@ -147,7 +148,7 @@ def run_projection(data_dir: Path, *, day: str | None = None, issue: str | None 
     except (OSError, ValueError):
         file_reads = []
     result = compare(projected, file_reads, skip_match_ids=skip)
-    stamp = at or datetime.now().astimezone().isoformat(timespec="seconds")
+    stamp = at or datetime.now(BJ).isoformat(timespec="seconds")
     report = (write_report(directory, projected=projected, result=result, board_key=board_key,
                            at=stamp, prefix=prefix) if write else None)
     materialized = False

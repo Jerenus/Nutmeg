@@ -105,3 +105,17 @@ def test_concurrent_reserves_are_serialised(tmp_path, monkeypatch):
     for t in threads:
         t.join()
     assert len([g for g in got if g]) == 10 and budget.load(tmp_path, now=NOW)["used"] == 10
+
+
+def test_manual_resume_also_clears_todays_bad_run_signal_until_a_new_one(tmp_path):
+    """`agent slow resume` 之后闸门不许还读着恢复之前的失败段；之后再坏一次才重新拦。"""
+    bad = "Invalid API key · Please run /login"
+    _run_row(tmp_path, NOW - timedelta(hours=1), exit_=1, tail=bad)
+    assert budget.model_down(tmp_path, now=NOW) == "auth"
+    budget.resume(tmp_path, now=NOW)
+    assert budget.health(tmp_path, now=NOW) is None
+    assert budget.model_down(tmp_path, now=NOW) is None
+    assert budget.gate(tmp_path, now=NOW, check_mode=False).ok
+    later = NOW + timedelta(hours=2)
+    _run_row(tmp_path, NOW + timedelta(hours=1), exit_=1, tail=bad)
+    assert budget.model_down(tmp_path, now=later) == "auth"

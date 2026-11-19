@@ -1,7 +1,7 @@
-# Nutmeg 定时数据流与断流后果（2026-09-20 立，2026-10-02 更新）
+# Nutmeg 定时数据流与断流后果（2026-09-20 立）
 
 > 运行权威是 `~/Library/LaunchAgents/com.nutmeg.*.plist` 与 `launchctl list`；plist 单一来源 `ops/launchd/`。
-> 2026-10-08：launchd **14 个**（新增每周一的 `ops.deadcode` 死代码周报；2026-10-04 退役 `day.dream`，Dream 规则 v3 改由 `gym run --policy jczq_rule_v3 --belief read` 回放；2026-10-02 新增 `account.month`、退役 `zucai.f2-observe`），OpenClaw 仍在用 **3 个**确定性任务。
+> 2026-11-18：仓里 **22 份**作业定义，**20 个**已装载，2 个（`com.nutmeg.agent`、`com.nutmeg.agent.watchdog`）合入未装载；OpenClaw 仍在用 **3 个**确定性任务。沿革：2026-10-02 新增 `account.month`、退役 `zucai.f2-observe`；10-04 退役 `day.dream`（Dream 规则 v3 改由 `gym run --policy jczq_rule_v3 --belief read` 回放）；10-08 新增 `ops.deadcode`；10-13 `decision.web` 进 launchd；10-26 新增 `jczq.research-pm`、`schedule.fixtures`、`zucai.lineups`；11-07 新增 `arena.freeze`、`arena.settle`；11-13 删除从未装载的 `decision.lanip` 定义；11-17 合入 `agent`、`agent.watchdog`。
 > 结构总图与每日时序图见 `docs/ARCHITECTURE.md` §2。新增或退役定时器必须同一提交更新本页、`docs/ARCHITECTURE.md` §2 与运行记录页登记表 `nutmeg/decision/day_runs.py:JOBS`。
 
 ## launchd
@@ -11,7 +11,9 @@
 | `com.nutmeg.decision.am` | 08:00（失败 30 分后重试一次） | `scripts/openclaw/nutmeg_scheduler_ops.py run-strict --stage am` → `decision-am`：板面、赔率快照入内核；成功后自动 `research board` + `rsi schedule` + 并集池刷新 | 判断层、RSI 义务排程 | 当日没有板面；体彩**一场都没开售**（含完全为空）记为合法空盘（`NUTMEG_OK … empty_board`，2026-10-02 / 10-05） |
 | `com.nutmeg.jczq.results-backfill` | 09:30 / 15:30 | `scripts/jczq_result_backfill.py` → `jczq/jc-results.json` | 结算、语料、夜账 | 结算与语料停在旧日期；stdout 首行 `⚠️RESULTS_STALE` 时退出 2，不得把旧结果当完整结算源 |
 | `com.nutmeg.day.settle` | 09:45 / 15:45 | `day run --job results` + `--job settle`：昨日 90' 赛果桥 → 实票结算 → 记分牌复盘编码 → 处方预测记账（赛果 15:45 才到时结算段在 15:45 重跑） | 记分牌、账房、gym 回放的实际票面 | 昨日票未结；账房缺数 |
-| `com.nutmeg.jczq.research` | 10:00 | `decision-am` → `research run`（并集池 ≤40 场，带 rubric r1）→ `research refresh`（入库 + 建 Read + 交本体 + 投影，一次；2026-10-08 前是 intake / build-reads 两步、入库一轮跑 3 次）；并集池刷新同时自动建足彩 legs-base | 研究文件、Read、内核 revision、机器初稿输入、R0/R1 | 判断层零产出；空盘日入库与建 Read 自动跳过 |
+| `com.nutmeg.jczq.research` | 10:00 | `decision-am` → `research run`（并集池，预算 10000 场/日，带 rubric 问题表）→ `research refresh`（入库 + 建 Read + 交本体 + 投影，一次；2026-10-08 前是 intake / build-reads 两步、入库一轮跑 3 次）；并集池刷新同时自动建足彩 legs-base | 研究文件、Read、内核 revision、机器初稿输入、R0/R1 | 判断层零产出；空盘日入库与建 Read 自动跳过 |
+| `com.nutmeg.schedule.fixtures` | 10:05 | `load fetch-schedule --back 1 --ahead 1` → `schedule/apifootball/<日>.json`（API-Football 全联赛日程，昨天到明天） | 损耗台账的休息天数、六条件④机械判 | 台账覆盖变窄，休息天数缺或标「?」 |
+| `com.nutmeg.jczq.research-pm` | 16:30 | `research run` → `research refresh`：补研上午没赶上的场（午后开售、加场），再刷新判读 | 研究文件、Read、晚版判决页 | 这些场停在 `price_only`，晚版判决页没有它们的研究 |
 | `com.nutmeg.arena.settle` | 09:50 / 15:50 | `arena settle` + `arena board`：结算虚拟票，重算当月榜单 | `jczq/arena/settled.jsonl`、`board-<月>.md` | 不进净值 |
 | `com.nutmeg.arena.freeze` | 18:40 | `arena freeze`：抓实时体彩价和国际盘，冻结当日虚拟票和随机地板；失败不补票 | `jczq/arena/{tickets,days}.jsonl`、`floor/`、`legs/` | 不进净值 |
 | `com.nutmeg.rsi.loop` | 10:45 | `rsi loop` 9 步：终盘补采 → 两读 → 语料 → 前瞻结账 → 到期判决 → 因子提案 → 实力指数 → 记分牌解析 → 自动提交实验文件 → `analytics/rsi-loop/latest.md` | 实验层、当日报告的「待人决定」 | 判决与提案停在前一天；`--force` 可当天重跑 |
@@ -21,9 +23,11 @@
 | `com.nutmeg.day.brief` | 12:00 / 14:20 / 18:35 | `day run --job brief`（12:00 带模型解释）+ `day publish --out site`：当日报告、会话入口、待人决定、足彩初稿自动重建 | `/today`、站点、Jun | 读到旧报告 |
 | `com.nutmeg.day.verdict` | 12:30 / 18:45 | `research refresh` + `research verdict`：刷新判断后生成判决参考页 | Jun 的人工裁决 | 看旧页 |
 | `com.nutmeg.day.broadcast` | 每 10 分 | `day run --job broadcast`：截止前 30 / 10 分钟 Telegram。**2026-10-02 起只提醒两类**：足彩在售期停售前仍无登记实票；竞彩预审过方案却未登记（截止＝预审腿最早开球）。每次现算 | Jun | 截止无人提醒（26130 复发） |
+| `com.nutmeg.zucai.lineups` | 每 15 分 | `zucai-lineup-watch`：票内场开球前拉首发，与研究记的相反才推；有分析包无实票时停售前 30 / 10 分各推一次；18:30 票内场位移 ≥3pp 推一条汇总；状态 `zucai/<期>-lineup-watch.json` | Jun（Telegram，只推要动作的） | 首发复核与停售倒计时没人推（26150 复发） |
 | `com.nutmeg.rsi.sweep` | 每小时 :00 | `rsi sweep`：兑现到期的观察义务（只认 active 义务） | F5 / F9 / R0 / R1 | 加场日义务过期成缺口，不能回补 |
 | `com.nutmeg.account.month` | 每月 1 日 16:10 | `account month --previous --write` → `analytics/account/<上月>.md` | Jun（月报） | 月报缺席（可手跑） |
 | `com.nutmeg.ops.deadcode` | 每周一 09:20 | `python scripts/deadcode_report.py` → `analytics/deadcode/<日>.md` + `latest.json` | 工程（`ops-status` 待办行；不推送） | 死代码重新堆积到上千行才被发现（可手跑） |
+| `com.nutmeg.decision.web` | 常驻（KeepAlive，2026-10-13 起） | `decision-web --host 0.0.0.0 --port 8787`：`/day` `/issue/<期>` `/jczq/<日>` `/ledger/<月>` `/inbox` `/corrections` `/agent` `/runs/<日>` `/verdict/<日>` `/betslips` `/observe` 等页面；非本机访问先过密码页 | Jun（本机与手机） | 页面不可达：页上走桥、截图登记、待签、行内追问都停 |
 | `com.nutmeg.agent`（未装载） | 常驻（KeepAlive，每 30 秒一轮） | `nutmeg agent run`：内核桥、业务日历定时器、规则路由、作业表（`ops-run agent.<规则>`）、心跳 `agent/heartbeat.json` | 研究 / 刷新与初稿 / 核验提前到事件发生时；Jun（只推要动作的） | 退回固定钟点；cron 照跑（动作幂等） |
 | `com.nutmeg.agent`（同上，S5.1 起草员开关不为 off 时） | 事件驱动：核验完 / 停售前 9 小时定时器 | 规则 `draft_packet_when_ready` → `ops-run agent.draft_packet_when_ready` → `nutmeg packet draft --issue <期> --data-dir <根>`：只写 `zucai/drafts/<期>/` | Jun（live 档在状态卡看草稿；shadow 停售前不可见） | 没有草稿，会话照常手出包；开关默认 off，规则与定时器不注册 |
 | `com.nutmeg.agent.watchdog`（未装载） | 每 30 分 | `ops-run agent.watchdog` → `nutmeg agent watchdog`：时限分档、路由心跳、连续失败、作业卡住、钱包对账、周一待签清单；只记 `agent/events.db` 的 `watchdog.alert` 与推送 | Jun（Telegram）、路由的重试规则 | 时限失守与路由断线没人提醒；不影响任何数据 |

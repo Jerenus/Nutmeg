@@ -69,9 +69,6 @@ _DRY_RUN_REG = typer.Option(False, "--dry-run", help="只打印改写后的原�
 _FROM_TRIAL = typer.Option(None, "--from-trial",
                            help="能回溯的因子：从预筛试验账取 external_prescreen（试验 hash）")
 _TRIAL_LEDGER = typer.Option(Path("experiments/prescreen/trials.jsonl"), "--ledger")
-_REGISTER_WINNER = typer.Option(
-    False, "--register-winner", help="write a candidate registry draft for the winner"
-)
 _HUMAN = dict(actor_id="operator:rsi", actor_role=ActorRole.JUDGE_OPERATOR)
 _SYSTEM = dict(actor_id="system:rsi", actor_role=ActorRole.DETERMINISTIC_SYSTEM)
 
@@ -1361,6 +1358,13 @@ def verdict(exp: str = _EXP, data_dir: Path = _DATA_DIR,
         _fail(f"{exp} role={role}：{why}")
     k = _kernel(data_dir)
     now = _now()
+    from nutmeg.ontology.actions.rsi_actions import decide_verdict
+
+    with OntologyUnitOfWork(k.engine) as uow:      # 只读预检：未到期 / 已结账不落 FAILED 审计行
+        try:
+            decide_verdict(uow, exp, now)
+        except ValueError as exc:
+            _fail(str(exc))
     _run(k.rsi_actions.record_verdict, RecordVerdictRequest(
         exp_id=exp, idempotency_key=f"rsi-verdict-v2:{exp}:{now.isoformat()}",
         requested_at=now, **_SYSTEM))

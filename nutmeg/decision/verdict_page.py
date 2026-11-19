@@ -10,7 +10,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from nutmeg.decision.overrides import LEDGER
+from nutmeg.decision.files import read_json
+from nutmeg.decision.overrides import LEDGER, load_overrides
 from nutmeg.decision.signals import build_signals
 
 TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "interfaces" / "web" / "templates" / "decision"
@@ -22,7 +23,16 @@ def _edition(now: datetime) -> str:
 
 def _ledger_totals(data_dir: Path) -> dict:
     """全部日期的改判账：已开赛场次的改判得失（研究原判 Brier − 终判 Brier，×100）。"""
-    days = sorted(p.parent.name for p in (Path(data_dir) / "jczq" / "daily").glob(f"*/{LEDGER}"))
+    data_dir = Path(data_dir)
+    day_set = {p.parent.name for p in (data_dir / "jczq" / "daily").glob(f"*/{LEDGER}")}
+    # 足彩独有场的改判记在 zucai/overrides.jsonl，按期的截止日进面板；那天竞彩没人改判
+    # 就没有竞彩账本，日子要从足彩这边补（2026-11-19：此前 26136 两行、26164 一行不进总计）
+    zucai_dir = data_dir / "zucai"
+    for issue in {str(r["research"]).split("-")[0] for r in load_overrides(zucai_dir)}:
+        deadline = (read_json(zucai_dir / f"{issue}-issue.json", {}) or {}).get("sale_deadline")
+        if deadline:
+            day_set.add(str(deadline)[:10])
+    days = sorted(day_set)
     scored, gain, pending, worst = 0, 0.0, 0, None
     by_reason: dict[str, dict] = {}
     for day in days:
@@ -50,8 +60,9 @@ def _experiments(invoke) -> list[str]:
     code, output = invoke(["rsi", "status"])
     if code != 0:
         return []
-    keep = ("F9 ", "F10", "F11", "R1 ")
-    return [line.strip() for line in output.splitlines() if line.startswith(keep)]
+    keep = {"F14b", "F10", "F9"}      # 主指标、热门带、有害监测（CLAUDE.md 出票硬门一节）
+    return [line.strip() for line in output.splitlines()
+            if line.split() and line.split()[0] in keep]
 
 
 def _brake_line(data_dir: Path, now: datetime) -> str:

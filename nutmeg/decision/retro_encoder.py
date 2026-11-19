@@ -21,6 +21,7 @@ from nutmeg.decision.faces import CODE_OF, FACE_OF
 from nutmeg.decision.files import read_json
 from nutmeg.decision.match_results import board_outcomes
 from nutmeg.decision.scoring import brier
+from nutmeg.decision.zucai_official import VOID, settle_results
 
 HUMAN_FIELDS = ("key", "board", "note", "judgment", "rx")
 
@@ -164,14 +165,14 @@ def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | No
     if not draw:
         return None
     outcomes = str(draw).split()
-    results = {str(i + 1): {"outcome_90": o, "goals_h": None, "goals_a": None}
-               for i, o in enumerate(outcomes)}
+    results = settle_results(str(draw))
     judgment = read_json(data_dir / "zucai" / f"{issue}-judgment-v1.json", {}) or {}
-    hits = [str(judgment[no]["action"]) for no in sorted(judgment, key=int)
-            if isinstance(judgment.get(no), dict) and judgment[no].get("action")
-            and outcomes[int(no) - 1] in str(judgment[no]["action"])]
-    prescribed = [no for no in judgment if isinstance(judgment.get(no), dict)
-                  and judgment[no].get("action")]
+    # 作废场不是赛果：处方账里既不算命中也不进分母
+    prescribed = [no for no in sorted(judgment, key=int)
+                  if isinstance(judgment.get(no), dict) and judgment[no].get("action")
+                  and outcomes[int(no) - 1] != VOID]
+    hits = [str(judgment[no]["action"]) for no in prescribed
+            if outcomes[int(no) - 1] in str(judgment[no]["action"])]
     slips = [s for s in load_slips(data_dir, issue=str(issue)) if s.purchased]
     rows = settle_day_slips(slips, results, prize_per_note=prize_per_note,
                             sfc_prizes=_sfc_prizes(data_dir, str(issue)))
@@ -218,7 +219,9 @@ def choice_ledger(data_dir: Path, issue: str, outcomes: list[str],
             seen.setdefault(row["channel"], {})[key] = row.get("p")
 
     def hit(faces) -> bool:
-        return all(outcomes[int(no) - 1] in str(f) for no, f in faces)
+        # 「这张票中不中」：作废场任选都算中（与 `settle_slip` 同口径）
+        return all(outcomes[int(no) - 1] == VOID or outcomes[int(no) - 1] in str(f)
+                   for no, f in faces)
 
     out = {}
     for channel, versions in seen.items():

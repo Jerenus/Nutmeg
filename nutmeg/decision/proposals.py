@@ -370,13 +370,16 @@ def load(data_dir: Path | str, *, today: str | None = None) -> list[dict]:
     return _order(rows)
 
 
-def inbox(data_dir: Path | str, *, today: str | None = None) -> list[dict]:
+def inbox(data_dir: Path | str, *, today: str | None = None,
+          settle_due: bool = True) -> list[dict]:
     """账 + 闭环里还开着、账上还没有的 RSI 项。读之前先把到期的按默认动作落账：
-    给了 `today`（页面时钟）只落到期日早于它的，没给就按此刻。账写不进去不挡读。"""
-    try:
-        expire(data_dir, now=f"{today}T00:00:00+08:00" if today else None)
-    except OSError:
-        pass
+    给了 `today`（页面时钟）只落到期日早于它的，没给就按此刻。账写不进去不挡读。
+    `settle_due=False`＝纯只读（dry-run 用）：到期没答的仍显示为待签。"""
+    if settle_due:
+        try:
+            expire(data_dir, now=f"{today}T00:00:00+08:00" if today else None)
+        except OSError:
+            pass
     rows = load(data_dir, today=today)
     known = {r["id"] for r in rows}
     return _order(rows + [r for r in rsi_items(data_dir, today=today) if r["id"] not in known])
@@ -428,9 +431,21 @@ def digest(rows: list[dict], *, today: str) -> str | None:
     return "\n".join(lines)
 
 
+def lapsed(row: dict, now: datetime) -> bool:
+    """待签、带默认动作且已过到期时刻：下一次真读收件箱就按默认落账，不再算待签。"""
+    from nutmeg.decision.bj_time import parse_bj
+
+    due = parse_bj(row.get("deadline"))
+    return (row.get("status") == "pending" and row.get("default") in DEFAULTS
+            and due is not None and due <= now)
+
+
 def pending_count(data_dir: Path | str) -> int:
-    """导航角标：待签数（账 + 开着的 RSI 项，只读）。"""
-    return summary(inbox(data_dir))["pending"]
+    """导航角标：待签数（账 + 开着的 RSI 项）。真只读——每个页面都算一次，不替人落账；
+    到期没答的不算待签，与 /inbox、`inbox list` 落账之后的数相同（2026-11-19）。"""
+    now = _now()
+    return sum(r.get("status") == "pending" and not lapsed(r, now)
+               for r in inbox(data_dir, settle_due=False))
 
 
 # ---- 回填 ----------------------------------------------------------------

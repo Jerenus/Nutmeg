@@ -133,7 +133,7 @@ def render_jczq(brief: dict) -> str:
                      f"| {r.get('attention', '')} | {r['note']} |")
     lines += ["",
               "> 读法：判断=跟市场 ＝ 研究没给出可用拨动（F9：belief≈市场）；"
-              "表态面是研究的结构判断（F14 在量化）；"
+              "表态面是研究的结构判断（F14b 在量化）；"
               "大热 ≥0.70 比终盘多中约 +5pp（样本外）但体彩价上无钱边；"
               "帽内 max-P 形状 403 天回放 −20%。" + LOAD_READING + ATTENTION_READING +
               "**本包不含票面**——方案由人出，机器审票（`betslip preview`）。"]

@@ -1,7 +1,7 @@
 # Nutmeg 类 Super-agent 改造：总规划（2026-11-17）
 
 > 设计：`docs/superpowers/specs/2026-11-16-nutmeg-super-agent-design.md`。本文件是总规划：阶段、依赖、阶段门、度量、风险。
-> 逐步实施计划：S1 `2026-11-17-super-agent-s1-events-cards.md`、S2 `2026-11-17-super-agent-s2-router.md`、S3 `2026-11-17-super-agent-s3-watchdog-wallet.md`。S4、S5 依赖前三阶段跑出来的数据，本文写到任务与验收，到阶段门再按 writing-plans 细化。
+> 逐步实施计划：S1 `../archive/2026-11/plans/2026-11-17-super-agent-s1-events-cards.md`、S2 `../archive/2026-11/plans/2026-11-17-super-agent-s2-router.md`、S3 `../archive/2026-11/plans/2026-11-17-super-agent-s3-watchdog-wallet.md`。S4、S5 依赖前三阶段跑出来的数据，本文写到任务与验收，到阶段门再按 writing-plans 细化。
 > 按仓库惯例，各计划文件只留未完成项；完成的写进证据与 ARCHITECTURE 版本记录。
 
 ## 目标与边界

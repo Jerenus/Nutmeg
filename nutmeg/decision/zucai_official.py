@@ -20,55 +20,25 @@ from pathlib import Path
 API_URL = ("https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry"
            "?gameNo=90&provinceId=0&pageSize={page_size}&isVerify=1&pageNo=1")
 VALID_CODES = {"3", "1", "0"}
-RENJIU_RETURN_RATE = 0.64
+VOID = "*"
+"""作废场（延期 / 腰斩）在官方串里的写法。开奖串层只有这一种表示——`official-results.json`、
+`official-prizes.json`、`OfficialDraw.results` 都原样留 `*`；它不是赛果，读赛果的地方一律跳过。
+结算时由 `settle_results` 换成 `{"void": True}`（任选都算中）。"""
 
 
 @dataclass(frozen=True)
 class OfficialDraw:
-    """一期的官方开奖事实。results 键为场次号 1-14（str），值为 90' 口径 3/1/0。"""
+    """一期的官方开奖事实。results 键为场次号 1-14（str），值为 90' 口径 3/1/0，
+    作废场为 `VOID`（`*`）。"""
 
     issue: str
     draw_date: str
-    results: dict            # {"1": "3", ...}
+    results: dict            # {"1": "3", ..., "14": "*"}
     renjiu: dict | None      # {"stake_count": int, "stake_amount": float}
     sfc_first: dict | None   # 胜负彩一等奖 同构
     sfc_second: dict | None
     sale_amount_rj: float | None
     scores: dict | None = None   # {"1": (2,1), ...} 90 分钟比分(czScore),缺则 None
-
-
-@dataclass(frozen=True)
-class OfficialRenjiuHistory:
-    """Bonus-only official history; independent from the 14-result settlement string."""
-
-    issue: str
-    draw_date: str
-    stake_count: int
-    stake_amount: float
-    sale_amount: float
-
-    @property
-    def pool_implied_bonus(self) -> float:
-        return self.sale_amount * RENJIU_RETURN_RATE / self.stake_count
-
-    @property
-    def observed_return_rate(self) -> float:
-        return self.stake_amount * self.stake_count / self.sale_amount
-
-    def payout_consistent_with_return_rate(self) -> bool:
-        """64% 常数校验，允许官方单注奖金向下取整到元的损耗。
-
-        每注取整损失 <¥1，故实付总额与 销量×64% 的差必须落在
-        [0, stake_count) 区间（26111 实测：43,365 注把观察返奖率压到
-        63.78%，旧的 ±0.2pp 平坦容差在高中奖注数下必然误报）。
-        """
-        expected_total = self.sale_amount * RENJIU_RETURN_RATE
-        paid_total = self.stake_amount * self.stake_count
-        shortfall = expected_total - paid_total
-        epsilon = 1e-9 * max(abs(expected_total), 1.0)
-        # 只允许「非负且严格小于 注数×¥1」的取整损耗:
-        # 多付(shortfall<0)与少付≥1元/注 都是真实漂移,必须拒绝。
-        return -epsilon <= shortfall < self.stake_count
 
 
 def _num(raw) -> float | None:
@@ -81,9 +51,12 @@ def _num(raw) -> float | None:
 
 
 def parse_draw(item: dict) -> OfficialDraw:
-    """官方 list 条目 → OfficialDraw。赛果串不是 14 个合法码即抛错（宁死不猜）。"""
+    """官方 list 条目 → OfficialDraw。赛果串不是 14 个合法码即抛错（宁死不猜）。
+
+    作废场 `*` 是合法码（2026-11-19）：此前一律抛错，带作废场的期整期结不了账
+    （官方历史 142 期里 5 期有）。"""
     codes = str(item.get("lotteryDrawResult") or "").split()
-    if len(codes) != 14 or any(c not in VALID_CODES for c in codes):
+    if len(codes) != 14 or any(c not in VALID_CODES and c != VOID for c in codes):
         raise ValueError(
             f"官方赛果串异常({item.get('lotteryDrawNum')}): {item.get('lotteryDrawResult')!r}")
     results = {str(i + 1): c for i, c in enumerate(codes)}
@@ -118,54 +91,18 @@ def parse_draw(item: dict) -> OfficialDraw:
     )
 
 
-def parse_renjiu_history_item(item: dict) -> OfficialRenjiuHistory:
-    """Parse only official Renjiu bonus facts; cancelled result faces stay irrelevant."""
-    issue = str(item.get("lotteryDrawNum") or "").strip()
-    prize = None
-    for row in item.get("prizeLevelListRj") or []:
-        count = _num(row.get("stakeCount"))
-        amount = _num(row.get("stakeAmount"))
-        if count is not None and amount is not None:
-            prize = (count, amount)
-            break
-    sale = _num(item.get("totalSaleAmountRj"))
-    if (
-        not issue
-        or prize is None
-        or prize[0] <= 0
-        or prize[1] <= 0
-        or sale is None
-        or sale <= 0
-    ):
-        raise ValueError(f"任九历史奖金事实缺失或非正数({issue or 'unknown'})")
-    history = OfficialRenjiuHistory(
-        issue=issue,
-        draw_date=str(item.get("lotteryDrawTime") or ""),
-        stake_count=int(prize[0]),
-        stake_amount=float(prize[1]),
-        sale_amount=float(sale),
-    )
-    if not history.payout_consistent_with_return_rate():
-        raise ValueError(
-            f"任九历史返奖率异常({issue}): {history.observed_return_rate:.4f}"
-        )
-    return history
-
-
-def parse_renjiu_history_payload(payload: dict) -> list[OfficialRenjiuHistory]:
-    """Parse the official history response without depending on result faces."""
-    if not isinstance(payload, dict):
-        raise ValueError("official history payload must be an object")
-    items = (payload.get("value") or {}).get("list") or []
-    if not isinstance(items, list) or not items:
-        raise ValueError("official history contains no rows")
-    return [parse_renjiu_history_item(item) for item in items]
+def settle_results(draw: str) -> dict[str, dict]:
+    """开奖串 → `settle_slip` 吃的逐场赛果（键＝场次号）。作废场 → `{"void": True}`：
+    本腿任选都算中，注数由 `betslip.winning_notes` 算。开奖串进结算只走这里。"""
+    return {str(i + 1): ({"void": True} if code == VOID
+                         else {"outcome_90": code, "goals_h": None, "goals_a": None})
+            for i, code in enumerate(str(draw).split())}
 
 
 def fetch_history(*, page_size: int, fetcher=None, timeout: float = 20.0) -> dict:
     """官方 gameNo=90 历史页的原始响应（胜负彩 + 任九奖金 + 赛果串）。
 
-    唯一的抓取处（2026-10-08 B5）：任九奖金历史、单期开奖、gym 奖金缓存此前各写一个 fetcher。
+    唯一的抓取处（2026-10-08 B5）：单期开奖与 gym 奖金缓存共用。
     `fetcher(url) -> dict` 供测试 / 离线文件注入。"""
     url = API_URL.format(page_size=page_size)
     if fetcher is not None:
@@ -173,11 +110,6 @@ def fetch_history(*, page_size: int, fetcher=None, timeout: float = 20.0) -> dic
     from nutmeg.data.http import SPORTTERY_REFERER, get_json
 
     return get_json(url, referer=SPORTTERY_REFERER, timeout=timeout)
-
-
-def fetch_renjiu_history(*, fetcher=None, page_size: int = 60) -> list[OfficialRenjiuHistory]:
-    """Fetch bonus-only gameNo=90 history in provider order."""
-    return parse_renjiu_history_payload(fetch_history(page_size=page_size, fetcher=fetcher))
 
 
 def fetch_official(issue: str, *, fetcher=None, page_size: int = 15) -> OfficialDraw | None:

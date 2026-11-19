@@ -1212,7 +1212,7 @@ def topics() -> None:
   - `uv run nutmeg agent sync`（第一次只记下内核最新序号，应输出「新转入 0 条」）
   - `uv run nutmeg agent brief` —— 核对：26165 卡的研究 14/14、核验、分析包、停售、赛果等与实际一致
   - `uv run nutmeg agent card zucai:26165 --json`
-- [ ] **Step 5：提交**：`git add docs/ARCHITECTURE.md CLAUDE.md AGENTS.md docs/superpowers/plans/2026-11-17-super-agent-s1-events-cards.md && git commit -m "docs(agent): 事件层与线程状态卡写进架构文档与指针层"`
+- [ ] **Step 5：提交**：`git add docs/ARCHITECTURE.md CLAUDE.md AGENTS.md docs/superpowers/archive/2026-11/plans/2026-11-17-super-agent-s1-events-cards.md && git commit -m "docs(agent): 事件层与线程状态卡写进架构文档与指针层"`
 - [ ] **Step 6（次日）**：`uv run nutmeg agent timeline ops`、`uv run nutmeg agent timeline zucai:<当期>`，确认定时作业、备料、研究、核验、推送都写进了事件账；把结果记进证据 `docs/superpowers/evidence/<日>-super-agent-s1.md`。这是 S2 的阶段门 A 的第一条。
 
 ---

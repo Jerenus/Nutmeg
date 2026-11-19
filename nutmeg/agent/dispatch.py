@@ -120,8 +120,12 @@ def request(data_dir, verb: str, thread: str, *, origin: str, now: datetime,
             return action                              # 同键已请求过：不重记、不占当日名额
         if requested_today(data_dir, now) >= DISPATCH_PER_DAY:
             raise DispatchError(f"今天已派 {DISPATCH_PER_DAY} 条，明天再派（或让 Jun 直接跑命令）")
-        events.emit(data_dir, "agent.dispatch.requested", thread,
-                    {"verb": verb, "origin": origin, "key": action.key,
-                     "at": now.isoformat(timespec="seconds")},
-                    source="dispatch", dedupe_key=f"dispatch:{action.key}")
+        try:                     # 不走旁路 emit：没记上就不能回「请求已记」（2026-11-19）
+            events.append(data_dir, "agent.dispatch.requested", thread,
+                          {"verb": verb, "origin": origin, "key": action.key,
+                           "at": now.isoformat(timespec="seconds")},
+                          source="dispatch", dedupe_key=f"dispatch:{action.key}")
+        except Exception as exc:  # noqa: BLE001 —— 账写不进：路由看不到这条请求，照实报
+            raise DispatchError(f"请求没记上（{type(exc).__name__}: {exc}），"
+                                "路由不会开工；稍后重派或让 Jun 直接跑命令") from exc
     return action

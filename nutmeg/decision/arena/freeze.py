@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 from nutmeg.decision.arena.floor import floor_tickets
 from nutmeg.decision.arena.ledger import append_jsonl, arena_dir, load_rules, read_jsonl
-from nutmeg.decision.arena.legs import build_legs
+from nutmeg.decision.arena.legs import build_legs, unpriced_codes
 from nutmeg.decision.arena.rules import TIERS, make_ticket, pick_legs, tier_label
 from nutmeg.decision.bj_time import aware
 
@@ -20,6 +20,7 @@ def freeze_day(data_dir, day: str, value: dict, odds: dict, *, now: datetime, so
         return {"status": "already", "day": day}
     legs = [x for x in build_legs(value, odds, day, ref=now, stances=stances)
             if aware(x["kickoff"]) > now + _LEAD]
+    unpriced = unpriced_codes(value, day)     # 体彩胜平负没开价：不出腿，点名记账
     frozen_at = now.isoformat(timespec="seconds")
     from nutmeg.decision.arena.seasons import ticketable
 
@@ -42,6 +43,7 @@ def freeze_day(data_dir, day: str, value: dict, odds: dict, *, now: datetime, so
         append_jsonl(root / "tickets.jsonl", ticket)
     summary = {"day": day, "frozen_at": frozen_at, "source": source,
                "candidates": len({x["code"] for x in legs}), "tickets": len(tickets),
-               "empty": empty} | ({"gated": gated} if gated else {})
+               "empty": empty} | ({"gated": gated} if gated else {}) | (
+                   {"unpriced": unpriced} if unpriced else {})
     append_jsonl(root / "days.jsonl", summary)
-    return summary | {"status": "frozen", "gated": gated}
+    return summary | {"status": "frozen", "gated": gated, "unpriced": unpriced}

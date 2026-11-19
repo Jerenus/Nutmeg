@@ -137,8 +137,9 @@ def _consensus_market(
 ) -> MarketOdds | None:
     """入选书目 → ``MarketOdds``（即时赔为主盘、初赔入 ``opening_odds``）。
 
-    三路任一缺失、或入选不足配置的 ``min_consensus_books`` 家 → ``None``（该场无
-    信号）——宁可缺席，不可用单家冒充共识。
+    入选不足配置的 ``min_consensus_books`` 家（配置校验保证 ≥1）→ ``None``（该场无
+    信号）——宁可缺席，不可用单家冒充共识。三路不全的报价在解析时已被丢掉
+    （``titan007._odds_triplet``），到这里每家都是三路齐全。
     """
     chosen = [q for q in quotes if selection.accepts(q)]
     if len(chosen) < _config().min_consensus_books:
@@ -150,9 +151,6 @@ def _consensus_market(
         for key in _OUTCOME_KEYS:
             per_book[key].append(quote.current[key])
             opening_book[key].append(quote.opening[key])
-
-    if not all(per_book[k] for k in _OUTCOME_KEYS):
-        return None
 
     odds = {key: _avg(values) for key, values in per_book.items()}
     opening = {key: _avg(values) for key, values in opening_book.items()}

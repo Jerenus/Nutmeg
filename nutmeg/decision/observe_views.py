@@ -5,18 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-_COLORS = {
-    "registered": "registered",
-    "observing": "observing",
-    "graded": "graded",
-    "falsified": "falsified",
-    "survived": "survived",
-    "inconclusive": "inconclusive",
-    "deployed": "deployed",
-    "held": "held",
-    "retired": "retired",
-    "extended": "extended",
-}
+_COLORED_STATUSES = frozenset({
+    "registered", "observing", "graded", "falsified", "survived", "inconclusive", "deployed",
+    "held", "retired", "extended",
+})
+"""有自己颜色的实验状态（颜色名＝状态名）；其余按 registered 上色。"""
 
 
 def experiment_card(row: dict, falsifier: dict) -> dict:
@@ -27,7 +20,7 @@ def experiment_card(row: dict, falsifier: dict) -> dict:
         "exp_id": row["exp_id"],
         "claim": row.get("claim", ""),
         "status": row["status"],
-        "color": _COLORS.get(row["status"], "registered"),
+        "color": row["status"] if row["status"] in _COLORED_STATUSES else "registered",
         "tier": row.get("tier"),
         "layer": row.get("layer"),
         "population": row.get("population"),
@@ -87,7 +80,8 @@ def candidate_dag(events: list[dict]) -> dict:
     }
 
 
-def day_view(*, events: list[dict], plan: dict | None) -> dict:
+def observe_day_view(*, events: list[dict], plan: dict | None) -> dict:
+    """RSI 观察台的一天（候选树 / 方案 / 票 / 判断）；当日页的合成在 `day_view.day_view`。"""
     slips = [dict(event["payload"]) for event in events if event.get("kind") == "slip"]
     judgments = [
         {

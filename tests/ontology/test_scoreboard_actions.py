@@ -5,12 +5,8 @@ from pathlib import Path
 import pytest
 
 from nutmeg.config.settings import AppSettings
-from nutmeg.ontology.actions.artifact_ingest import ArtifactIngestRequest
 from nutmeg.ontology.actions.models import ActionStatus, ActorRole, ObjectRef
-from nutmeg.ontology.actions.scoreboard_actions import (
-    RecordScoreboardExportRequest,
-    RecordScoreboardObservationRequest,
-)
+from nutmeg.ontology.actions.scoreboard_actions import RecordScoreboardObservationRequest
 from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
 from nutmeg.ontology.wiring import build_ontology_kernel
 
@@ -21,26 +17,6 @@ def _kernel(tmp_path: Path):
     kernel = build_ontology_kernel(AppSettings(data_dir=tmp_path / "data"))
     kernel.initialize()
     return kernel
-
-
-def _legacy_artifact(kernel) -> str:
-    outcome = kernel.artifact_ingest.ingest(
-        ArtifactIngestRequest(
-            content=b'{"chains":{"main":{"tally":"1/1"}}}',
-            content_type="application/json",
-            source_name="legacy-scoreboard",
-            source_type="fixture",
-            actor_id="source:m5-test",
-            actor_role=ActorRole.CONNECTOR,
-            idempotency_key="m5:legacy-scoreboard",
-            retrieved_at=NOW,
-        )
-    )
-    return next(
-        ref.object_id
-        for ref in outcome.result_refs
-        if ref.object_type == "source_artifact"
-    )
 
 
 def _observation(
@@ -144,21 +120,3 @@ def test_observation_revision_must_extend_current_chain_and_respects_recorded_as
             ].scoreboard_observation_id
             == revised_id
         )
-
-
-def test_export_is_system_only(tmp_path: Path) -> None:
-    """record_export 只接系统身份（影子评审 / cutover 动作 2026-10-13 随记分牌权威 CLI 删除）。"""
-    kernel = _kernel(tmp_path)
-    _legacy_artifact(kernel)
-    export = RecordScoreboardExportRequest(
-        export_sha256="b" * 64,
-        projection_version="sb-v1",
-        source_high_watermark=42,
-        expected_authority_version=1,
-        actor_id="system:scoreboard",
-        actor_role=ActorRole.JUDGE_OPERATOR,
-        idempotency_key="m5:export:denied",
-        requested_at=NOW,
-    )
-    denied = kernel.scoreboard_actions.record_export(export)
-    assert denied.status is ActionStatus.REJECTED

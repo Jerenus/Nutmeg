@@ -224,6 +224,31 @@ def test_register_is_idempotent_by_slip_id(tmp_path):
     assert load_slips(tmp_path)[0].note == "改过备注"
 
 
+def test_register_replaces_the_registry_atomically(tmp_path, monkeypatch):
+    """登记簿整文件重写：写到一半失败不许毁掉旧登记簿，也不留半截临时文件。"""
+    from pathlib import Path
+
+    from nutmeg.decision.betslip import registry_path
+
+    register_slip(tmp_path, _jczq_slip())
+    before = registry_path(tmp_path).read_bytes()
+    real_write = Path.write_text
+
+    def torn(self, data, *args, **kwargs):
+        real_write(self, data[: len(data) // 2], *args, **kwargs)
+        raise OSError("磁盘满")
+
+    monkeypatch.setattr(Path, "write_text", torn)
+    with pytest.raises(OSError):
+        register_slip(tmp_path, _jczq_slip(slip_id="J-2"))
+    monkeypatch.undo()
+    assert registry_path(tmp_path).read_bytes() == before
+    assert sorted(p.name for p in tmp_path.iterdir() if p.is_file()) == ["betslips.jsonl"]
+    assert [s.slip_id for s in load_slips(tmp_path)] == ["J-test"]
+    register_slip(tmp_path, _jczq_slip(slip_id="J-2"))
+    assert [s.slip_id for s in load_slips(tmp_path)] == ["J-test", "J-2"]
+
+
 def test_register_warns_when_scheme_number_missing(tmp_path):
     """方案号缺失要在摘要里喊出来——26120/26121/26122 的账就是这么空着的。"""
     assert "方案号待补" in register_slip(tmp_path, _jczq_slip())
@@ -350,3 +375,49 @@ def test_shengfucai_pays_first_and_second_tier():
     res["9"] = {"outcome_90": "away", "goals_h": 0, "goals_a": 1}
     two = settle_slip(slip, res, sfc_prizes=(8190.0, 217.0))
     assert (two.second_notes, two.payout_yuan) == (0, 0.0)
+
+
+_SEL = {"3": "home", "1": "draw", "0": "away"}
+
+
+def _zucai_slip(channel, faces):
+    legs = [SlipLeg(key=no, market="had", selections=tuple(_SEL[c] for c in face))
+            for no, face in faces.items()]
+    return BetSlip(slip_id="Z", channel=channel, placed_at="2026-11-18", legs=legs, faces=faces)
+
+
+def _home(*nos, void=()):
+    res = {str(no): {"outcome_90": "home", "goals_h": 1, "goals_a": 0} for no in nos}
+    return res | {str(no): {"void": True} for no in void}
+
+
+def test_renjiu_void_match_makes_every_selected_face_a_winner():
+    """官方作废场任选都算中：作废场上的双选＝2 注中奖，不是断腿、也不是 1 注。"""
+    faces = {str(i): "3" for i in range(1, 9)} | {"9": "31"}
+    slip = _zucai_slip("renjiu", faces)
+    paid = settle_slip(slip, _home(*range(1, 9), void=(9,)), prize_per_note=100.0)
+    assert (paid.combos_won, paid.payout_yuan) == (2, 200.0)
+
+
+def test_renjiu_with_more_than_nine_matches_settles_every_nine_subset():
+    """任九选 10 场＝10 个 9 场子集：全中 10 注；错 1 场还剩 1 注。"""
+    faces = {str(i): "3" for i in range(1, 11)}
+    slip = _zucai_slip("renjiu", faces)
+    assert slip.notes == 10
+    assert settle_slip(slip, _home(*range(1, 11)), prize_per_note=50.0).payout_yuan == 500.0
+    one_wrong = _home(*range(1, 10)) | {"10": {"outcome_90": "away", "goals_h": 0, "goals_a": 1}}
+    paid = settle_slip(slip, one_wrong, prize_per_note=50.0)
+    assert (paid.combos_won, paid.payout_yuan) == (1, 50.0)
+
+
+def test_shengfucai_void_double_counts_two_first_prizes_like_the_replay():
+    """与回放（gym.payout）同一份算术：全对且作废场双选＝一等 2 注，二等 0 注。"""
+    from nutmeg.gym.payout import zucai_winning_notes
+
+    faces = {str(i): "3" for i in range(1, 14)} | {"14": "31"}
+    slip = _zucai_slip("shengfucai", faces)
+    paid = settle_slip(slip, _home(*range(1, 14), void=(14,)), sfc_prizes=(1000.0, 10.0))
+    replay = zucai_winning_notes(faces, {str(i): "3" for i in range(1, 14)} | {"14": "*"},
+                                 void={14})
+    assert (paid.combos_won, paid.second_notes) == replay == (2, 0)
+    assert paid.payout_yuan == 2000.0

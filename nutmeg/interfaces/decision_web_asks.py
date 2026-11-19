@@ -17,6 +17,8 @@ from typing import Any
 from fastapi import Body, FastAPI
 from fastapi.responses import JSONResponse
 
+from nutmeg.interfaces.decision_web_shell import app_now
+
 
 def _dump(value) -> str:
     return json.dumps(value, ensure_ascii=False, default=str)
@@ -122,7 +124,7 @@ def register_ask_routes(app: FastAPI) -> None:
             obj = asks.check_obj(obj)
         except ValueError as error:
             return JSONResponse({"ok": False, "error": str(error)}, status_code=400)
-        today = app.state.now().date().isoformat()
+        today = app_now(app).date().isoformat()
         rows = asks.thread(app.state.data_dir, obj, today=today)
         # 重启丢了后台线程、问还挂着 → 有人来看就接着答（只答最近两天的）
         if not worker.running and any(r["answer"] is None for r in rows) and \
@@ -152,7 +154,7 @@ def register_ask_routes(app: FastAPI) -> None:
         from nutmeg.decision import asks
 
         try:
-            at = app.state.now()
+            at = app_now(app)
             got = asks.ask(app.state.data_dir, obj=str(payload.get("obj") or ""),
                            text=str(payload.get("text") or ""),
                            at=at if at.tzinfo else None)

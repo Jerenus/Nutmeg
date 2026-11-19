@@ -264,6 +264,7 @@ def test_push_goes_through_notify_with_the_data_dir_ledger(tmp_path, monkeypatch
     calls = []
     monkeypatch.setattr(notify_module, "notify", lambda *a, **k: calls.append((a, k))
                         or notify_module.NotifyResult("sent"))
+    monkeypatch.setenv("NUTMEG_PRODUCTION_DATA_DIR", str(tmp_path))     # 只有生产根才真推
     action = rules.Action("retro_ready", "zucai:26999", "retro:zucai:26999", text="写复盘")
     assert router.push(action, tmp_path) == "sent"
     ((args, kwargs),) = calls
@@ -331,3 +332,19 @@ def test_run_dry_run_takes_no_lock_and_writes_nothing(tmp_path):
                       clock=lambda: NOW, **kw)
     assert code == 0 and _tree(tmp_path) == before and spawned == [] and pushed == []
     assert f"[dry] factcheck_when_due {FACTCHECK}" in lines and "只读" in lines[-1]
+
+
+def test_one_unreadable_pending_push_row_does_not_block_the_rest(tmp_path):
+    """待推表里一行缺键或时刻坏了：丢掉这行并记错，其余照样补推。"""
+    import json
+
+    now = datetime(2026, 11, 17, 12, 0, tzinfo=BJ)
+    path = tmp_path / "agent" / router.PENDING
+    path.parent.mkdir(parents=True, exist_ok=True)
+    good = {"rule": "r", "thread": "ops", "key": "k1", "text": "t", "since": now.isoformat()}
+    path.write_text(json.dumps([{"rule": "r", "key": "bad"}, {**good, "since": "昨天"}, good]),
+                    encoding="utf-8")
+    report = router.TickReport()
+    router._retry_pending(tmp_path, now, lambda action, root: "sent", report)
+    assert report.notified == ["k1"] and len(report.errors) == 2
+    assert json.loads(path.read_text(encoding="utf-8")) == []

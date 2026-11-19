@@ -28,29 +28,30 @@ class OkoooJczqResultProvider:
     }
 
     def __init__(self, *, timeout: float = 20.0) -> None:
-        self._client = httpx.Client(timeout=timeout, follow_redirects=True)
+        self._timeout = timeout
 
     def fetch_results(self, run_date: str) -> dict[str, dict[str, str]]:
         prefix = _weekday_prefix(run_date)
         results: dict[str, dict[str, str]] = {}
         headers = {"User-Agent": MOBILE_UA}
-        for pool, lottery_type in self._POOL_TYPES.items():
-            url = f"{self.source_page}?LotteryNo={run_date}&LotteryType={lottery_type}"
-            response = self._client.get(url, headers=headers)
-            response.raise_for_status()
-            text = decode(response.content, ("gb18030",), errors="replace")
-            for cells in _parse_result_rows(text):
-                match_no = f"{prefix}{cells[0]}"
-                row = results.setdefault(match_no, {})
-                score, half_score = _parse_score_cell(cells[4] if len(cells) > 4 else "")
-                if score:
-                    row["score"] = score
-                if half_score:
-                    row["half_score"] = half_score
-                actual, odds = _parse_pool_result_and_odds(pool, cells[-1])
-                row[pool] = actual
-                if odds is not None:
-                    row[f"{pool}_odds"] = f"{odds:.2f}"
+        with httpx.Client(timeout=self._timeout, follow_redirects=True) as client:
+            for pool, lottery_type in self._POOL_TYPES.items():
+                url = f"{self.source_page}?LotteryNo={run_date}&LotteryType={lottery_type}"
+                response = client.get(url, headers=headers)
+                response.raise_for_status()
+                text = decode(response.content, ("gb18030",), errors="replace")
+                for cells in _parse_result_rows(text):
+                    match_no = f"{prefix}{cells[0]}"
+                    row = results.setdefault(match_no, {})
+                    score, half_score = _parse_score_cell(cells[4] if len(cells) > 4 else "")
+                    if score:
+                        row["score"] = score
+                    if half_score:
+                        row["half_score"] = half_score
+                    actual, odds = _parse_pool_result_and_odds(pool, cells[-1])
+                    row[pool] = actual
+                    if odds is not None:
+                        row[f"{pool}_odds"] = f"{odds:.2f}"
         return results
 
 

@@ -36,7 +36,7 @@ def test_kernel_reopens_with_same_schema_action_and_artifact(tmp_path: Path) -> 
     assert status.artifact_count == 1
     assert status.retrieval_count == 1
     digest = outcome.result_refs[0].object_id.removeprefix("sha256:")
-    assert (settings.ontology_artifact_dir / "sha256" / digest[:2] / digest).read_bytes() == (
+    assert (reopened.paths.artifacts / "sha256" / digest[:2] / digest).read_bytes() == (
         b"restart-safe-evidence"
     )
 

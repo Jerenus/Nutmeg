@@ -151,7 +151,7 @@ def month_brake(data_dir: Path, placed_at: str) -> dict:
     from nutmeg.decision.bankroll import brake_state
 
     try:
-        when = _date.fromisoformat(placed_at)
+        when = _date.fromisoformat(str(placed_at)[:10])   # 登记簿里有带时刻的 placed_at
     except ValueError:
         when = _date.today()
     try:   # 登记簿读不出就退回已结账口径

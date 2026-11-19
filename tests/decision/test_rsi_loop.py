@@ -245,6 +245,26 @@ def test_inbox_ids_are_stable_and_ages_accumulate_until_the_item_goes_away(tmp_p
     assert again[0]["first_seen"] == "2026-11-01" and again[0]["id"] == first[0]["id"]
 
 
+def test_a_verdict_exit_stays_open_until_a_human_answers(tmp_path):
+    """判决出口只在判决当天产生一次：之后每天照列、天数累计，人答复了才关。"""
+    from nutmeg.decision.rsi_loop import update_inbox
+
+    item = {"key": "exit:CR2:survived", "text": "CR2 判 survived → 登记出口 `rule:CR2`",
+            "default": "按出口执行", "command": ""}
+    first = update_inbox(tmp_path, "2026-11-21", [item])
+    later = update_inbox(tmp_path, "2026-11-25", [])              # 判决步当天只回「已结账」
+    assert [i["key"] for i in later] == ["exit:CR2:survived"]
+    assert later[0]["id"] == first[0]["id"] and later[0]["age_days"] == 4
+    assert later[0]["text"] == item["text"]
+    state = json.loads((tmp_path / "inbox.json").read_text(encoding="utf-8"))
+    assert "closed_at" not in state["exit:CR2:survived"]
+    assert state["exit:CR2:survived"]["last_seen"] == "2026-11-25"
+    answered = {f"{first[0]['id']}@2026-11-21"}
+    assert update_inbox(tmp_path, "2026-11-26", [], answered=answered) == []
+    state = json.loads((tmp_path / "inbox.json").read_text(encoding="utf-8"))
+    assert state["exit:CR2:survived"]["closed_at"] == "2026-11-26"
+
+
 def test_a_failed_corpus_build_skips_the_steps_that_would_read_a_stale_corpus(tmp_path):
     """2026-10-19：语料重建失败后照样拿旧语料结账、判决。依赖它的步改记 skipped；
     当天报告有失败步骤时，再触发会重跑（不再被「同日已有报告」挡住）。"""

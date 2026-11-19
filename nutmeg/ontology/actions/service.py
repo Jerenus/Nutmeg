@@ -38,7 +38,6 @@ from nutmeg.ontology.repository.actions import ActionRepository
 from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
 
 ActionHandler = Callable[[OntologyUnitOfWork, ActionCommand], tuple[ObjectRef, ...]]
-ActionBatchItem = tuple[ActionCommand, ActionHandler]
 
 UnitOfWorkFactory = Callable[[], OntologyUnitOfWork]
 

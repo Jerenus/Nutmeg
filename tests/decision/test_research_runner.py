@@ -1075,3 +1075,43 @@ def test_runner_marks_unconverged_research_without_rejecting_it(tmp_path):
     research = json.loads((root / "daily" / "2026-09-19" / "research-周五001.json").read_text())
     assert research["coverage"]["facts_answered"] == "0/7"
     assert "probe" not in research["evidence_sources"]
+
+
+def test_board_refresh_during_the_run_survives_the_final_write(tmp_path):
+    """研究一轮几十分钟，其间 17:15 刷板会改价、加新场；收尾只许补本轮自己的
+    `judgment_tier`，不许拿开跑时读进来的旧板整份盖回去（2026-11-19）。"""
+    root = _board(tmp_path, n=2)
+    board_path = root / "daily" / "2026-09-19" / "jczq-legs-base.json"
+
+    def claude(system, brief):
+        board = json.loads(board_path.read_text(encoding="utf-8"))
+        board["legs"]["周五001"]["fair"] = {"home": 0.6, "draw": 0.25, "away": 0.15}
+        board["legs"]["周五009"] = {**board["legs"]["周五002"], "match_id": "m-9"}
+        board_path.write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+        return 0, GOOD
+
+    run_day(day="2026-09-19", jczq_dir=root, data_dir=tmp_path, claude=claude,
+            fulfill=lambda argv: (0, ""), profile=lambda match_id: {}, concurrency=1)
+
+    legs = json.loads(board_path.read_text(encoding="utf-8"))["legs"]
+    assert legs["周五001"]["fair"]["home"] == 0.6
+    assert legs["周五001"]["judgment_tier"] == "deep_research"
+    assert legs["周五002"]["judgment_tier"] == "deep_research"
+    assert legs["周五009"]["judgment_tier"] == "price_only"
+
+
+def test_a_code_renumbered_during_the_run_is_not_marked_researched(tmp_path):
+    root = _board(tmp_path, n=1)
+    board_path = root / "daily" / "2026-09-19" / "jczq-legs-base.json"
+
+    def claude(system, brief):
+        board = json.loads(board_path.read_text(encoding="utf-8"))
+        board["legs"]["周五001"]["match_id"] = "m-other"
+        board_path.write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+        return 0, GOOD
+
+    run_day(day="2026-09-19", jczq_dir=root, data_dir=tmp_path, claude=claude,
+            fulfill=lambda argv: (0, ""), profile=lambda match_id: {}, concurrency=1)
+
+    legs = json.loads(board_path.read_text(encoding="utf-8"))["legs"]
+    assert legs["周五001"]["judgment_tier"] == "price_only"

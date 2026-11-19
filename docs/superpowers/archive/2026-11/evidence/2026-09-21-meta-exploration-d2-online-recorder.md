@@ -1,7 +1,7 @@
 # Meta-Exploration D2 Online Recorder As-Built
 
 Date: 2026-09-21 (final verification before 13:06:54 UTC)
-Spec: `docs/superpowers/specs/2026-09-21-dream-rsi-meta-exploration-v1-design.md`
+Spec: `docs/superpowers/archive/2026-11/specs/2026-09-21-dream-rsi-meta-exploration-v1-design.md`
 Plan: `docs/superpowers/plans/2026-09-21-dream-rsi-meta-exploration-d2.md`
 
 ## Result For Review

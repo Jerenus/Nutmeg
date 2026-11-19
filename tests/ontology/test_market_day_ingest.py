@@ -1,12 +1,12 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
 
 from nutmeg.config.settings import AppSettings
 from nutmeg.ontology.actions.models import ActorRole
 from nutmeg.ontology.ingest.market_day import MarketDayIngestRequest
-from nutmeg.ontology.repository import schema, schema_market
+from nutmeg.ontology.repository import schema, schema_decision, schema_market
 from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
 from nutmeg.ontology.wiring import build_ontology_kernel
 from nutmeg.product.repository import ProductReadRepository
@@ -174,3 +174,39 @@ def test_board_matches_windows_by_instant_not_by_offset_string(tmp_path: Path) -
     next_day = repo.board_matches(*_day_window_utc("2026-07-20"), as_of)
     assert len(on_day) == 1          # 23:30 北京 = 15:30Z，属于 07-19
     assert next_day == []
+
+
+def test_kernel_reads_cut_off_by_instant_not_by_offset_string(tmp_path: Path) -> None:
+    """内核 recorded_at / made_at 存 UTC，工作台的 as_of 可以是 +08:00：字典序比较会把
+    as_of 之后 8 小时内才入库的修订与判断提前放出来。"""
+    from nutmeg.interfaces.decision_web_kernel import _day_window_utc
+
+    settings = AppSettings(data_dir=tmp_path / "data")
+    kernel = build_ontology_kernel(settings)
+    kernel.initialize()
+    kernel.market_day_ingest.ingest(MarketDayIngestRequest(
+        business_date="2026-07-19", sporttery_value=SPORTTERY,
+        actor_id="source:sporttery", actor_role=ActorRole.CONNECTOR,
+        requested_at=datetime(2026, 7, 19, 8, tzinfo=UTC),        # 入库 08:00Z
+    ))
+    with OntologyUnitOfWork(kernel.engine) as uow:
+        [match_id] = uow.identity.all_match_ids()
+        assert uow.identity.current_match_revision(match_id).recorded_at.endswith("+00:00")
+        uow.connection.execute(insert(schema_decision.forecast_series).values(
+            forecast_series_id="fs-1", match_id=match_id, market_definition_id="md-had"))
+        uow.connection.execute(insert(schema_decision.forecast_revisions).values(
+            forecast_revision_id="fr-1", forecast_series_id="fs-1", revision_no=1,
+            status="committed", made_at="2026-07-19T08:00:00+00:00",
+            prior_distribution_json="{}", belief_distribution_json="{}",
+            actor_id="op:test", policy_version="p", commitment_tier="observation"))
+    repo = ProductReadRepository(kernel.engine)
+    window = _day_window_utc("2026-07-19")
+
+    before = "2026-07-19T15:00:00+08:00"    # ＝ 07:00Z，早于入库；字符串序 "…T08…" <= "…T15…"
+    after = "2026-07-19T16:30:00+08:00"     # ＝ 08:30Z
+    assert repo.board_matches(*window, before) == []
+    assert repo.forecasts_for_match(match_id, before) == []
+    assert len(repo.board_matches(*window, after)) == 1
+    assert [f["forecast_revision_id"] for f in repo.forecasts_for_match(match_id, after)] == [
+        "fr-1"
+    ]

@@ -1,6 +1,6 @@
 # Dream 夜间录制 · 实施证据（2026-09-28 / 29）
 
-设计：`docs/superpowers/specs/2026-09-28-dream-nightly-recording-design.md`（ea0c4c9，本分支修订评估器 v2 与「对照料在录制时算」两处）
+设计：`docs/superpowers/archive/2026-11/specs/2026-09-28-dream-nightly-recording-design.md`（ea0c4c9，本分支修订评估器 v2 与「对照料在录制时算」两处）
 计划：`docs/superpowers/plans/2026-09-28-dream-nightly-recording.md`（81535cf）
 分支：`feat/dream-nightly`（worktree `../Nutmeg-dream-nightly`，避免 launchd 在迁移中途导入半成品代码）
 

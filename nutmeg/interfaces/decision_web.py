@@ -48,14 +48,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
     app.mount("/static", StaticFiles(directory=web_root / "static"), name="static")
     # 静态资源带 mtime 版本号：2026-09-18 加 renderSlip 后浏览器仍跑旧 app.js，右栏空着——
     # 硬刷新才出来。没有版本号的 <script src> 等于让用户替我们清缓存。
-    _assets = [
-        web_root / "static" / "decision" / name
-        for name in ("app.js", "observe.js", "observe.css", "day.js", "runs.js", "runs.css",
-                     "issue.js", "issue.css", "jczq.js", "jczq.css", "shell.css",
-                     "ledger.js", "ledger.css", "lab.js", "lab.css", "corrections.js",
-                     "corrections.css", "inbox.js", "inbox.css", "pwa.js", "ask.js",
-                     "ask.css", "agent.js", "agent.css")
-    ]
+    _assets = sorted((web_root / "static" / "decision").glob("*.*s"))    # 全部 .js / .css
     _mtimes = [asset.stat().st_mtime for asset in _assets if asset.exists()]
     templates.env.globals["asset_v"] = str(int(max(_mtimes))) if _mtimes else "0"
     # 手机访问（2026-10-29 Task 9.3）：Tailscale serve 把本机 :8787 发布到自己的 tailnet，页面
@@ -144,7 +137,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
     def thread_post(payload: dict = Body(...)) -> Any:  # noqa: B008
         """§3.5:浏览器追问 → user_message 事件(obj_id 锚定)。终端 agent 监视
         文件后回应(写 agent_reply),浏览器经 /events 拉回。"""
-        date = payload.get("date", _today())
+        date = _check_date(str(payload.get("date") or _today()))
         append_user_message(output_dir, date, obj_id=payload["obj_id"],
                             text=payload["text"], at=payload.get("at", ""))
         return {"ok": True}
@@ -156,7 +149,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
     def note_post(payload: dict = Body(...)) -> Any:  # noqa: B008
         from nutmeg.decision.workbench import append_note
 
-        seq = append_note(output_dir, str(payload["date"]),
+        seq = append_note(output_dir, _check_date(str(payload["date"])),
                           obj_id=str(payload.get("obj_id") or "day"),
                           text=str(payload.get("text") or ""))
         return {"ok": True, "seq": seq}
@@ -165,7 +158,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
     def candidate_post(payload: dict = Body(...)) -> Any:  # noqa: B008
         from nutmeg.decision.workbench import append_candidate
 
-        seq = append_candidate(output_dir, str(payload["date"]),
+        seq = append_candidate(output_dir, _check_date(str(payload["date"])),
                                obj_id=str(payload.get("obj_id") or "ticket"),
                                version=str(payload.get("version") or ""),
                                faces=dict(payload.get("faces") or {}),
@@ -189,9 +182,9 @@ def create_decision_app(*, output_dir, kernel_state=None,
     # ── RSI 观察台：只读 API，每块数据各自降级 ─────────────────────────
     from nutmeg.decision.observe_views import (
         balance_for_issue,
-        day_view,
         experiment_card,
     )
+    from nutmeg.decision.observe_views import observe_day_view as day_view
 
     def _safe(fn, default, errors: list[str]):
         try:
@@ -361,7 +354,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
         text = str(payload.get("text") or "").strip()
         if not text:
             return JSONResponse({"ok": False, "error": "text 为空"}, status_code=400)
-        date = str(payload.get("date") or _today())
+        date = _check_date(str(payload.get("date") or _today()))
         append_discussion(app.state.data_dir, date, who=str(payload.get("who") or "jun"),
                           text=text, obj=str(payload.get("obj") or ""),
                           at=datetime.now().astimezone().isoformat(timespec="seconds"))
@@ -378,6 +371,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
     _PREVIEW_SUFFIXES = {".md", ".json", ".txt", ".log", ".jsonl"}
 
     def _check_date(date: str) -> str:
+        """日期进路径拼接前的守门：读页面与写手记都过这里。"""
         if not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
             raise HTTPException(status_code=404, detail="日期格式应为 YYYY-MM-DD")
         return date
@@ -395,13 +389,15 @@ def create_decision_app(*, output_dir, kernel_state=None,
 
     @app.get("/verdict/{date}")
     def verdict_page(date: str):
-        """当日判决参考页：优先给定时生成的静态页；没有就现场生成一版。"""
+        """当日判决参考页：优先给定时生成的静态页；没有就现场生成一版（当天有板面目录才生成）。"""
         from fastapi.responses import HTMLResponse
 
         from nutmeg.decision.verdict_page import write_verdict
 
-        path = Path(app.state.data_dir) / "jczq" / "daily" / date / "verdict.html"
+        path = Path(app.state.data_dir) / "jczq" / "daily" / _check_date(date) / "verdict.html"
         if not path.exists():
+            if not path.parent.is_dir():
+                raise HTTPException(status_code=404, detail=f"{date} 没有板面")
             path = write_verdict(day=date, data_dir=Path(app.state.data_dir))
         return HTMLResponse(path.read_text(encoding="utf-8"))
 

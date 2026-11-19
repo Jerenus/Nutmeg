@@ -82,3 +82,33 @@ def test_zucai_only_override_enters_the_panel_and_the_ledger(tmp_path):
     china = next(r for r in rows if r["key"] == "足彩26133-01")
     assert china["override"]["note"] == "同组交叉"
     assert "同组交叉" in render_signals(rows, day=DAY)
+
+
+def test_zucai_only_rows_carry_kickoff_and_skip_void_matches(tmp_path):
+    """足彩独有场 kickoff 恒空 → 判决页永远把它算成「未开球」；开奖串里的作废场 `*` 不是赛果，
+    不记 outcome、不算 Brier。"""
+    root = _setup(tmp_path)
+    zdir = root / "zucai"
+    _write(zdir / "26133-issue.json", {
+        "issue_id": "26133", "sale_deadline": f"{DAY} 20:30",
+        "matches": [{"match_no": 1, "kickoff_bj": "2026-09-27 19:35"},
+                    {"match_no": 2, "kickoff_bj": ""}]})
+    store = json.loads((zdir / "26133-store-ids.json").read_text("utf-8"))
+    store["2"] = {"match_no": 2, "match_id": "z-2", "name": "延期-场",
+                  "fair": {"home": 0.5, "draw": 0.3, "away": 0.2}}
+    _write(zdir / "26133-store-ids.json", store)
+    belief = {"home": 0.36, "draw": 0.28, "away": 0.36}
+    _write(zdir / "26133-reads.json", [{"match_id": "z-1", "belief": belief},
+                                       {"match_id": "z-2", "belief": belief}])
+    for no in ("1", "2"):
+        _write(zdir / f"26133-research-m{no}.json", {
+            "name": "x", "confidence": 2, "stance": {"face": "0", "structure": "double"}})
+    _write(zdir / "official-results.json", {"26133": "0 * 3 1 3 3 3 3 3 3 3 3 3 3"})
+
+    rows = {r["key"]: r for r in build_signals(day=DAY, data_dir=root)}
+
+    china, void = rows["足彩26133-01"], rows["足彩26133-02"]
+    assert china["kickoff"] == "2026-09-27T19:35:00+08:00"       # 与竞彩行同一种写法，可比大小
+    assert china["outcome"] == "0" and "brier_market" in china
+    assert void["kickoff"] is None                                # 期次文件没写 → 不猜
+    assert void["outcome"] is None and "brier_market" not in void

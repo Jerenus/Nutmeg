@@ -417,70 +417,10 @@ class RsiActions:
             {"exp_id": request.exp_id})
 
         def handler(uow, _cmd) -> tuple[ObjectRef, ...]:
-            exp = uow.rsi.experiment(request.exp_id)
-            if exp is None:
-                raise ValueError(f"{request.exp_id} 未登记")
-            f = Falsifier.from_dict(exp.falsifier)
-            # 协议 v2：单次结账。已有 v2 判决 → 拒绝（冻结原文写了第二次结账的除外）
-            settled = [v for v in uow.rsi.verdicts(request.exp_id)
-                       if v.criterion_snapshot.get("protocol") == VERDICT_PROTOCOL]
-            look_n = f.n_min
-            if settled:
-                second = SECOND_LOOK_N.get(request.exp_id)
-                last = settled[-1]
-                if (second is None or len(settled) >= 2
-                        or last.verdict != Verdict.INCONCLUSIVE.value):
-                    raise ValueError(
-                        f"已结账（{VERDICT_PROTOCOL}）：{request.exp_id} → {last.verdict} "
-                        f"@ {last.decided_at[:10]}；判决只判一次")
-                look_n = second
-            looks = 1 if settled else int((exp.falsifier or {}).get("looks") or SEQ_LOOKS)
-            early = _interim_look(uow, request.exp_id, f, looks) if looks > 1 else None
-            primary = uow.rsi.settlement_grade(request.exp_id, mode="prospective",
-                                               stratum=f.stratum, n_min=look_n)
-            expired = False
-            implied_to = None
-            if early is not None:
-                primary = early["grade"]
-            elif primary is None:
-                latest = uow.rsi.latest_grade(request.exp_id, mode="prospective",
-                                              stratum=f.stratum)
-                if latest is None:
-                    raise ValueError("没有 prospective 档的 grade——重放结果进不了判决")
-                date_to = (exp.window or {}).get("date_to")
-                if not date_to:
-                    implied_to = (date.fromisoformat(str(exp.registered_at)[:10])
-                                  + timedelta(days=EXPIRY_DAYS)).isoformat()
-                    date_to = implied_to
-                if _iso(request.requested_at)[:10] <= str(date_to):
-                    raise ValueError(
-                        f"未到期：n_cum={latest.n_cum}，距 n_min 还差 {look_n - latest.n_cum}")
-                # 窗口截止仍未够数＝到期（2026-10-19）：按登记的 on_expired 出口处理，判一次
-                primary, expired = latest, True
-            if early is not None:
-                verdict = early["verdict"]
-            else:
-                verdict = (Verdict.INCONCLUSIVE if expired else
-                           f.evaluate(n_cum=primary.n_cum, ci_low=primary.ci_low_pp,
-                                      ci_high=primary.ci_high_pp))
-                final_z = (exp.falsifier or {}).get("final_z")
-                z = _claim_z(f, primary)
-                if verdict is Verdict.SURVIVED and final_z is not None and (
-                        z is None or z < float(final_z)):
-                    verdict = Verdict.INCONCLUSIVE     # 决策道第二证据：成立但不够终看门槛
-            sequential = ({k: v for k, v in early.items() if k not in ("grade", "verdict")}
-                          if early is not None else {"look": looks, "looks": looks})
-            # 分层优先：population=both 时两层符号相反且 CI 不重叠 → 合并层 inconclusive
-            if exp.population == Population.BOTH.value and verdict is Verdict.SURVIVED:
-                z = uow.rsi.latest_grade(request.exp_id, mode="prospective", stratum="zucai",
-                                         at_or_before=primary.graded_at)
-                j = uow.rsi.latest_grade(request.exp_id, mode="prospective", stratum="jczq",
-                                         at_or_before=primary.graded_at)
-                if z is not None and j is not None:
-                    opposite = (z.metric_value_pp > 0) != (j.metric_value_pp > 0)
-                    disjoint = z.ci_low_pp > j.ci_high_pp or j.ci_low_pp > z.ci_high_pp
-                    if opposite and disjoint:
-                        verdict = Verdict.INCONCLUSIVE
+            d = decide_verdict(uow, request.exp_id, request.requested_at)
+            exp, verdict, primary = d["exp"], d["verdict"], d["primary"]
+            look_n, sequential = d["look_n"], d["sequential"]
+            expired, implied_to = d["expired"], d["implied_to"]
             vid = _new_id("rsiv")
             uow.rsi.insert_verdict(VerdictRow(
                 verdict_id=vid, exp_id=request.exp_id, verdict=verdict.value,
@@ -538,6 +478,78 @@ class RsiActions:
             return (ObjectRef("rsi_deployment", did),)
 
         return self._svc.execute(command, handler)
+
+
+def decide_verdict(uow, exp_id: str, requested_at) -> dict:
+    """`record_verdict` 的判定部分，只读：此刻判会得到什么。未登记 / 已结账 / 未到期 / 没有
+    prospective grade → ValueError（与写入时同一句话）。CLI 先在只读事务里问一遍——
+    每日闭环对每个实验都会调一次，预期内的拒绝不该落成 FAILED 审计行。"""
+    exp = uow.rsi.experiment(exp_id)
+    if exp is None:
+        raise ValueError(f"{exp_id} 未登记")
+    f = Falsifier.from_dict(exp.falsifier)
+    # 协议 v2：单次结账。已有 v2 判决 → 拒绝（冻结原文写了第二次结账的除外）
+    settled = [v for v in uow.rsi.verdicts(exp_id)
+               if v.criterion_snapshot.get("protocol") == VERDICT_PROTOCOL]
+    look_n = f.n_min
+    if settled:
+        second = SECOND_LOOK_N.get(exp_id)
+        last = settled[-1]
+        if (second is None or len(settled) >= 2
+                or last.verdict != Verdict.INCONCLUSIVE.value):
+            raise ValueError(
+                f"已结账（{VERDICT_PROTOCOL}）：{exp_id} → {last.verdict} "
+                f"@ {last.decided_at[:10]}；判决只判一次")
+        look_n = second
+    looks = 1 if settled else int((exp.falsifier or {}).get("looks") or SEQ_LOOKS)
+    early = _interim_look(uow, exp_id, f, looks) if looks > 1 else None
+    primary = uow.rsi.settlement_grade(exp_id, mode="prospective",
+                                       stratum=f.stratum, n_min=look_n)
+    expired = False
+    implied_to = None
+    if early is not None:
+        primary = early["grade"]
+    elif primary is None:
+        latest = uow.rsi.latest_grade(exp_id, mode="prospective",
+                                      stratum=f.stratum)
+        if latest is None:
+            raise ValueError("没有 prospective 档的 grade——重放结果进不了判决")
+        date_to = (exp.window or {}).get("date_to")
+        if not date_to:
+            implied_to = (date.fromisoformat(str(exp.registered_at)[:10])
+                          + timedelta(days=EXPIRY_DAYS)).isoformat()
+            date_to = implied_to
+        if _iso(requested_at)[:10] <= str(date_to):
+            raise ValueError(
+                f"未到期：n_cum={latest.n_cum}，距 n_min 还差 {look_n - latest.n_cum}")
+        # 窗口截止仍未够数＝到期（2026-10-19）：按登记的 on_expired 出口处理，判一次
+        primary, expired = latest, True
+    if early is not None:
+        verdict = early["verdict"]
+    else:
+        verdict = (Verdict.INCONCLUSIVE if expired else
+                   f.evaluate(n_cum=primary.n_cum, ci_low=primary.ci_low_pp,
+                              ci_high=primary.ci_high_pp))
+        final_z = (exp.falsifier or {}).get("final_z")
+        z = _claim_z(f, primary)
+        if verdict is Verdict.SURVIVED and final_z is not None and (
+                z is None or z < float(final_z)):
+            verdict = Verdict.INCONCLUSIVE     # 决策道第二证据：成立但不够终看门槛
+    sequential = ({k: v for k, v in early.items() if k not in ("grade", "verdict")}
+                  if early is not None else {"look": looks, "looks": looks})
+    # 分层优先：population=both 时两层符号相反且 CI 不重叠 → 合并层 inconclusive
+    if exp.population == Population.BOTH.value and verdict is Verdict.SURVIVED:
+        z = uow.rsi.latest_grade(exp_id, mode="prospective", stratum="zucai",
+                                 at_or_before=primary.graded_at)
+        j = uow.rsi.latest_grade(exp_id, mode="prospective", stratum="jczq",
+                                 at_or_before=primary.graded_at)
+        if z is not None and j is not None:
+            opposite = (z.metric_value_pp > 0) != (j.metric_value_pp > 0)
+            disjoint = z.ci_low_pp > j.ci_high_pp or j.ci_low_pp > z.ci_high_pp
+            if opposite and disjoint:
+                verdict = Verdict.INCONCLUSIVE
+    return {"exp": exp, "verdict": verdict, "primary": primary, "look_n": look_n,
+            "sequential": sequential, "expired": expired, "implied_to": implied_to}
 
 
 SEQ_LOOKS = 3

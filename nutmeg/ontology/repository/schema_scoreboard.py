@@ -1,4 +1,4 @@
-"""Governed scoreboard tables introduced by migration 13."""
+"""Governed scoreboard tables: observations, shadow reviews (no writer left), authority row."""
 from __future__ import annotations
 
 from sqlalchemy import CheckConstraint, Column, Float, ForeignKey, Integer, Table, Text

@@ -3,7 +3,7 @@
 """
 from __future__ import annotations
 
-from nutmeg.decision.betslip import BetSlip, SlipSettlement, settle_slip
+from nutmeg.decision.betslip import BetSlip, SlipSettlement, settle_slip, winning_notes
 from nutmeg.gym.board import JczqBoard, ZucaiIssue
 
 
@@ -102,25 +102,10 @@ def zucai_winning_notes(faces: dict[str, str], results: dict[str, str], *,
     每场：中面数 w＝作废场为全部所选面数，否则 actual∈所选 ? 1 : 0；错面数 l＝所选面数−w。
     全对注数＝Π w；差一场注数＝Σ_j l_j × Π_{k≠j} w_k。
     """
-    winners: list[int] = []
-    losers: list[int] = []
-    for no, chosen in faces.items():
-        chosen = str(chosen)
-        k = len(chosen)
-        w = k if int(no) in void else (1 if results.get(str(no)) in chosen else 0)
-        winners.append(w)
-        losers.append(k - w)
-    first = 1
-    for w in winners:
-        first *= w
-    second = 0
-    for j, lose in enumerate(losers):
-        rest = 1
-        for i, w in enumerate(winners):
-            if i != j:
-                rest *= w
-        second += lose * rest
-    return first, second
+    chosen = [len(str(face)) for face in faces.values()]
+    winners = [k if int(no) in void else (1 if results.get(str(no)) in str(face) else 0)
+               for (no, face), k in zip(faces.items(), chosen, strict=True)]
+    return winning_notes(chosen, winners)
 
 
 def settle_zucai(slip: BetSlip, issue: ZucaiIssue) -> dict:

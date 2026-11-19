@@ -43,3 +43,12 @@ def test_pool_line_reports_rollover_and_break_even():
     assert "税前 109%" in line and "过税前保本线" in line
     assert "无滚入" in pool_line(PRIZES, "26003")
     assert "上一期奖池余额未知" in pool_line(PRIZES, "26001")
+
+
+def test_carried_in_crosses_the_year_boundary():
+    """每年第一期的上一期是上一年的最后一期（期号不连续）。"""
+    prizes = {"26190": {"pool_after": 1.0}, "26191": {"pool_after": 5_000_000.0},
+              "27001": {"pool_after": 0.0}}
+    assert carried_in(prizes, "27001") == 5_000_000.0
+    assert carried_in(prizes, "27002") == 0.0
+    assert carried_in({"27001": {"pool_after": 0.0}}, "27001") is None      # 上一年不在缓存

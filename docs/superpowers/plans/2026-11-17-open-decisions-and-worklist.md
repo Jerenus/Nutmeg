@@ -1,6 +1,6 @@
 # 待签提案一页清 + 后续工作计划（2026-11-17）
 
-> 提案账以 `nutmeg inbox list` 为准；本页是 11-17 的快照加建议。签字只能 Jun 本人记：`uv run nutmeg inbox answer <id…> --answer sign|reject|amend`（或 /inbox 页）。
+> 提案账以 `nutmeg inbox list` 为准；本页是 11-17 的快照加建议。签字只能 Jun 本人记：`uv run nutmeg inbox answer <id…> --verdict sign|modify|reject|stale [--words "<原话>"]`（`modify` 必带 `--words`；或 /inbox 页）。
 > 按仓库惯例只留未完成项；做完的删行、写进证据。
 
 ## 一、16 条待签，按「你要花的力气」分组
@@ -47,23 +47,18 @@
 
 ### 现在就做（不需要签字）
 
-1. ~~门 B 周度量报表~~ 已做：`nutmeg agent metrics`。
-2. **26165 收尾**：官方开奖后 `zucai-official` → `retro encode` → `gym prizes-cache` → `account month` → §5 复盘。11-17 15:00 查过，官方仍未开奖。
-3. ~~26163 前提纠正~~ 已做（11-17）：26163 / 26164 / 26165 三期 101 条回写画像并回灌种子。
-4. ~~未开售的上午不记失败~~ 已做（11-17）：`decision-am` 与 `run-strict` 共用 `market_data.only_nothing_on_sale`。
-5. ~~门 A 前路由与看门狗沙盒演练~~ 已做（11-17）：42/42，证据 `evidence/2026-11-17-router-rehearsal.md`；顺带修了门 B「重复副作用」的数法。
-6. ~~期页头部奖金行~~ 已做（11-17）：decision-web 已重启，已生效。
+（无）
 
 ### 等签字
 
-4. P-090f8ff0（b）结构化期计数账——最好赶在 26165 复盘前。
-5. P-b3047174、P-8471ea0f 两条预审规则。
-6. P-c17c262e 同形实现回报并列。
-7. P-a6e20cec → S5 P3。
+1. P-090f8ff0（b）结构化期计数账——最好赶在 26165 复盘前。
+2. P-b3047174、P-8471ea0f 两条预审规则。
+3. P-c17c262e 同形实现回报并列。
+4. P-a6e20cec → S5 P3。
 
 ### 等时间与阶段门
 
-8. 11-20 起：门 A 检查（一期足彩时间线完整）→ Jun 当次同意 → 装载路由与看门狗。
-9. 装载后两周：每周跑一次第 1 项的报表，对照门 B 五条。
-10. 门 B 后：S4 沙盒真调用与登录失效演练 → Jun 启用；S5 起草员校准 → shadow → 连续 5 期达标再议 live。
-11. 样本到 200 期后：按事前规则重验「热九面」奖金方向（`evidence/2026-11-17-prize-model-refit.md`）。
+5. 11-20 起：门 A 检查（一期足彩时间线完整）→ Jun 当次同意 → 装载路由与看门狗。
+6. 装载后两周：每周跑一次门 B 周度量报表（`nutmeg agent metrics`），对照门 B 五条。
+7. 门 B 后：S4 沙盒真调用与登录失效演练 → Jun 启用；S5 起草员校准 → shadow → 连续 5 期达标再议 live。
+8. 样本到 200 期后：按事前规则重验「热九面」奖金方向（`evidence/2026-11-17-prize-model-refit.md`）。

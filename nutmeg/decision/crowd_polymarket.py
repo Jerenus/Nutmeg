@@ -18,10 +18,11 @@ from pathlib import Path
 
 from nutmeg.data.prices import devig
 from nutmeg.decision.bj_time import bj_iso, parse_bj
+from nutmeg.decision.crowd_source import europe_sp, last_match_info
+from nutmeg.decision.faces import FACES, SHORT_ZH
 from nutmeg.decision.files import read_json
 
 SHOW_MIN_VOLUME = 20_000.0         # 展示与走势只对「有量」的场（Jun 2026-10-09）
-FACES = ("home", "draw", "away")
 _STOP = frozenset({
     "fc", "cf", "sc", "sv", "bv", "ac", "as", "afc", "cd", "ca", "rc", "club", "de", "del",
     "la", "le", "the", "and", "sk", "fk", "bk", "ik", "vfb", "vfl", "tsg", "ssc", "us", "ss",
@@ -236,13 +237,12 @@ def brief_cell(row: dict | None) -> str:
     diff = row.get("vs_market_pp") or {}
     if diff:
         face = max(FACES, key=lambda f: abs(diff.get(f) or 0.0))
-        text += f" {dict(home='主', draw='平', away='客')[face]}{diff[face]:+.1f}"
+        text += f" {SHORT_ZH[face]}{diff[face]:+.1f}"
     money = row.get("money_to") or {}
-    cn = dict(home='主', draw='平', away='客')
     if money.get("face"):
-        text += f" 钱→{cn[money['face']]}${money['usd'] / 1000:.1f}k"
+        text += f" 钱→{SHORT_ZH[money['face']]}${money['usd'] / 1000:.1f}k"
     elif money.get("against"):
-        text += f" 钱反{cn[money['against']]}"
+        text += f" 钱反{SHORT_ZH[money['against']]}"
     if row.get("lopsided"):
         text += " ⚑单向价不动"
     return text
@@ -328,24 +328,17 @@ def _window(kickoffs: list[str]) -> tuple[str, str] | None:
 
 
 def _zgzcw_full_names(zdir: Path, issue: str) -> dict[int, tuple[str, str]]:
-    snaps = (read_json(zdir / f"{issue}-zgzcw.json", {}) or {}).get("snapshots") or []
-    rows = ((snaps[-1].get("raw") or {}).get("matchInfo") or []) if snaps else []
     return {no: (str(r.get("hostNameFull") or r.get("hostName") or ""),
                  str(r.get("guestNameFull") or r.get("guestName") or ""))
-            for no, r in enumerate(rows, start=1)}
+            for no, r in enumerate(last_match_info(zdir, issue), start=1)}
 
 
 def _zgzcw_board_matches(zdir: Path, issue: str) -> list[dict]:
     """期次文件缺失（26070 之前）时用 zgzcw 快照：简称 + 全称、开球时间、去水市场概率。"""
-    snaps = (read_json(zdir / f"{issue}-zgzcw.json", {}) or {}).get("snapshots") or []
-    rows = ((snaps[-1].get("raw") or {}).get("matchInfo") or []) if snaps else []
     out = []
-    for no, r in enumerate(rows, start=1):
-        try:
-            h, d, a = (float(x) for x in str(r.get("europeSp") or "").split())
-            fair = devig({"home": h, "draw": d, "away": a})
-        except ValueError:
-            fair = {}
+    for no, r in enumerate(last_match_info(zdir, issue), start=1):
+        sp = europe_sp(r)
+        fair = devig(dict(zip(FACES, sp, strict=True))) if sp else {}
         out.append({"key": str(no),
                     "home": [str(r.get("hostName") or ""), str(r.get("hostNameFull") or "")],
                     "away": [str(r.get("guestName") or ""), str(r.get("guestNameFull") or "")],

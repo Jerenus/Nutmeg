@@ -53,14 +53,16 @@ TOPICS: dict[str, str] = {
     "agent.timer": "业务日历定时器到点（payload.kind＝factcheck_due / deadline_soon；"
                    "起草员开着时还有 packet_draft_due）",
     "agent.job.started": "路由起了一个作业",
-    "agent.job.ok": "路由起的作业跑完（退出码 0）",
+    "agent.job.ok": "路由起的作业跑完（退出码 0；payload.recovered＝路由重启后按 runs.jsonl 找回）",
     "agent.job.failed": "路由起的作业失败（含进程没起来：payload.exit 为空、带 error）",
-    "agent.job.lost": "路由重启后发现作业进程已不在（结局看 runs.jsonl）",
+    "agent.job.lost": "路由重启后作业进程已不在、runs.jsonl 里各段的行也不全（结局不明）",
     "human.message": "Jun 的自由文本（前台转交 `agent say`；payload.text / channel / who / obj；"
                      "不是签字）",
     "triage.done": "慢路径分诊一条事件的结局"
                    "（payload.seq / kind / verb / reply / reason / applied）",
     "agent.dispatch.requested": "白名单派发请求（前台或分诊；路由复核后才起作业）",
+    "agent.dispatch.rejected": "派发请求在路由侧复核没过"
+                               "（payload.verb / reason / seq＝请求的事件号）",
     "slow.degraded": "慢路径降级（payload.reason＝auth / limit）",
     # 类 Super-agent S5（2026-11-17）
     "packet.draft.started": "分析包起草员开跑（payload：run_id、mode、input_hash）",

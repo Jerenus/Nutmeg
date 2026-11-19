@@ -15,12 +15,12 @@ uv run ruff check .            # 必须 All checks passed
 uv run pytest -q               # 期望 0 failed；全量约 3.5 分钟
 ```
 
+三步合一可用 `make verify`（`scripts/verify.sh`：ruff + compileall + pytest）。
 快验决策层用 pre-commit 同款子集：`uv run pytest tests/decision/ -q`。
 
-有 4 个用例读相对路径 `.nutmeg-data/`（`test_balance_ledger`、`test_rsi_population` 两个、
-`tests/decision/test_rsi_prereg.py` 的注册表用例——F13/F14 的 `source_doc` 指向 `.nutmeg-data/scoreboard.json`）。在 git worktree 里开发时，先建好第 2 节的沙盒，再
-`ln -s "$SB" .nutmeg-data`（目录已存在就先删掉它——那是命令自动建的空库）：测试和本地命令
-都只碰沙盒，绝不链到生产目录。
+测试不读生产数据目录（2026-11-19 起，原先读它的 4 个用例改用 `tests/fixtures/` 里的夹具）：在
+git worktree 里直接跑全量即可，不用挂沙盒。要在工作区里跑本地命令时才建第 2 节的沙盒，绝不链到
+生产目录。
 
 ## 2. 沙盒：生产数据的隔离副本
 
@@ -32,7 +32,7 @@ uv run pytest -q               # 期望 0 failed；全量约 3.5 分钟
 ```bash
 SB=$(mktemp -d)/.nutmeg-data
 rsync -a --exclude archive --exclude 'ontology/ontology.db*' \
-  --exclude 'analytics/analytics.duckdb*' .nutmeg-data/ "$SB/"
+  --exclude 'ontology/analytics.duckdb*' .nutmeg-data/ "$SB/"
 mkdir -p "$SB/ontology"
 sqlite3 .nutmeg-data/ontology/ontology.db ".backup '$SB/ontology/ontology.db'"   # 一致快照
 export NUTMEG_DATA_DIR="$SB"          # 少了这行就是在写生产库
@@ -114,6 +114,8 @@ PY
 
 - 验证一律在沙盒里做；任何 `--dispatch-telegram --no-dry-run` 推送都是对外动作，必须用户明确
   要求才加。
+- 路由与看门狗对非生产数据根不推送（`nutmeg/agent/outbound.py`，2026-11-19）；其他推送入口
+  （备料、首发巡检、`asks`、`inbox digest`）没有这道判据，在沙盒里跑它们仍要避开会推送的参数。
 - 不在沙盒里跑 `research run`（每场一次 opus `claude -p`）与 `day run --with-logic`，除非改的
   就是它们。
 - `.nutmeg-data` 是生产数据：验证时只读，不手改（修数据要留 note 字段）。

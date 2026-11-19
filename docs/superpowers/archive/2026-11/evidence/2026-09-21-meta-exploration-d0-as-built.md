@@ -1,7 +1,7 @@
 # Meta-Exploration D0 As-Built And Gap Matrix
 
 Date: 2026-09-21
-Spec: `docs/superpowers/specs/2026-09-21-dream-rsi-meta-exploration-v1-design.md`
+Spec: `docs/superpowers/archive/2026-11/specs/2026-09-21-dream-rsi-meta-exploration-v1-design.md`
 
 ## Retained foundations
 

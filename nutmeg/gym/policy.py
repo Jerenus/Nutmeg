@@ -14,7 +14,8 @@ from nutmeg.gym.board import JczqBoard, ZucaiIssue
 @dataclass(frozen=True)
 class Ctx:
     cap_jczq_day: int = 400          # 宪法 §4：竞彩日 ≤¥400
-    cap_zucai_slip: int = 400        # 足彩复式 ≤¥400
+    # 回放口径沿用 400；现行单票帽在 `bankroll.ZUCAI_SLIP_CAP_YUAN`
+    cap_zucai_slip: int = 400
     belief_source: str = "market"    # market | closing | read
     seed: int = 7
     extra: dict = field(default_factory=dict)

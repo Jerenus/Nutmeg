@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from nutmeg.decision.bj_time import parse_bj
+from nutmeg.decision.fact_check import issue_research
 from nutmeg.decision.files import read_json
 
 ACTIVE_BEFORE = timedelta(days=4)
@@ -72,43 +73,6 @@ def research_files(zdir: Path, issue: str) -> list[Path]:
                   if pattern.match(p.name))
 
 
-def issue_research(root: Path, issue: str, doc: dict) -> list[Path]:
-    """一期逐场研究，与 `packet_doc.check_delivery` / 自动转录同一定位：先找本期
-    `<期>-research-m<n>.json`，没有就按对号表到截止日前后的竞彩目录找并集池研究。"""
-    from nutmeg.decision.zucai_auto_judgment import _jczq_research_by_match_id, _research_path
-    from nutmeg.decision.zucai_identity import load_channel_map
-
-    zdir = root / "zucai"
-    nos = [str(m.get("match_no")) for m in doc.get("matches") or [] if m.get("match_no")]
-    nos = nos or [str(i) for i in range(1, 15)]
-    day = str(doc.get("sale_deadline") or "")[:10]
-    mapped = {no: mid for mid, no in load_channel_map(zdir, issue).items()}
-    try:
-        jczq = _jczq_research_by_match_id(root, day) if day else {}
-    except ValueError:
-        jczq = {}
-    found = (_research_path(zdir, issue, no, mapped, jczq) for no in nos)
-    return [p for p in found if p is not None]
-
-
-def _candidates(root: Path, issue: str, research: list[Path]) -> list[Path] | None:
-    """可单选档的研究：本期文件按期次 legs-base 定档，并集池的竞彩研究按它那天的竞彩板定档。"""
-    from nutmeg.decision.fact_check import single_candidates
-
-    own = [p for p in research if p.parent.name == "zucai"]
-    out = single_candidates(own, data_dir=root, issue=issue)
-    if out is None:
-        return None
-    by_day: dict[str, list[Path]] = {}
-    for path in research:
-        if path.parent.name != "zucai":
-            by_day.setdefault(path.parent.name, []).append(path)
-    for day, paths in sorted(by_day.items()):
-        more = single_candidates(paths, data_dir=root, day=day)
-        out += more or []
-    return out
-
-
 def _fresh_checks(paths: list[Path]) -> int:
     """核过、且核的就是现在这份研究（侧车的 research_captured_at 与原件一致）的场数。"""
     from nutmeg.decision.fact_check import sidecar_path
@@ -132,7 +96,7 @@ def _passed(root: Path, issue: str, deadline: str) -> bool:
 
 def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
     from nutmeg.decision.betslip import load_slips
-    from nutmeg.decision.fact_check import flags
+    from nutmeg.decision.fact_check import flags, issue_candidates
     from nutmeg.decision.packet_doc import check_delivery
     from nutmeg.gym.prizes import has_prizes, load_prizes
 
@@ -146,7 +110,7 @@ def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
     slots = [s for s in ("morning", "afternoon", "revision")
              if (zdir / f"{issue}-prep-{s}.json").exists()]
     research = issue_research(root, issue, doc)
-    candidates = _candidates(root, issue, research)
+    candidates = issue_candidates(root, issue, research)
     flagged = flags(candidates or [])
     fresh = _fresh_checks(candidates or [])
     anchor = [r["match"] for r in flagged["rows"] if any(h["where"] == "锚方" for h in r["hits"])]
@@ -248,21 +212,14 @@ def jczq_card(data_dir, day: str, *, now: datetime) -> Card:
 
 def _pending_proposals(data_dir, today: str, now: datetime | None = None) -> list[dict]:
     """待签：账 + 闭环里开着的 RSI 项（与 `proposals.inbox` 同一并集，但不触发到期落账）。"""
-    from nutmeg.decision.proposals import load, rsi_items
+    from nutmeg.decision.proposals import lapsed, load, rsi_items
 
     rows = load(data_dir, today=today)
     known = {r["id"] for r in rows}
     rows += [r for r in rsi_items(data_dir, today=today) if r["id"] not in known]
-    return [r for r in rows if r.get("status") == "pending" and not _lapsed(r, now)]
-
-
-def _lapsed(row: dict, now: datetime | None) -> bool:
-    """带默认动作且已过到期时刻：账上下一次读收件箱就按默认落账，不再算待签。"""
-    from nutmeg.decision.proposals import DEFAULTS
-
-    due = parse_bj(row.get("deadline"))
-    return (now is not None and row.get("default") in DEFAULTS and due is not None
-            and due <= now)
+    # 到期没答、带默认动作的：下一次真读收件箱就落账，不再算待签（判据在 proposals.lapsed）
+    return [r for r in rows
+            if r.get("status") == "pending" and not (now is not None and lapsed(r, now))]
 
 
 def inbox_card(data_dir, *, now: datetime) -> Card:

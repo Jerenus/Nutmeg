@@ -416,13 +416,22 @@ def _fact_check_locked(*, day: str | None, issue: str | None, code: str | None,
     from datetime import datetime
 
     from nutmeg.decision.bj_time import BJ
-    from nutmeg.decision.fact_check import check_file, needs_check, single_candidates, summarize
+    from nutmeg.decision.fact_check import (
+        check_file,
+        issue_candidates,
+        issue_research,
+        needs_check,
+        single_candidates,
+        summarize,
+    )
     from nutmeg.decision.rubric_reader import research_files
 
     now = datetime.now(BJ).isoformat(timespec="seconds")
-    paths = research_files(data_dir, day=day, issue=issue)
+    # 按期：与状态卡同一定位（含落在竞彩目录的并集池研究）；按日：当天竞彩目录
+    paths = issue_research(data_dir, issue) if issue else research_files(data_dir, day=day)
     if not everything:
-        chosen = single_candidates(paths, data_dir=data_dir, issue=issue, day=day)
+        chosen = (issue_candidates(data_dir, issue, paths) if issue
+                  else single_candidates(paths, data_dir=data_dir, day=day))
         if chosen is None:
             typer.echo("没有 legs-base（先跑 research refresh），不核；要全核加 --all")
             return
@@ -439,8 +448,10 @@ def _fact_check_locked(*, day: str | None, issue: str | None, code: str | None,
             typer.echo(f"  {path.name} 今天已核过，跳过")
 
     def one(path):
+        # 并集池研究的事件默认只归竞彩日线程；按期核时期次线程也要收到（反证推送按期次看）
+        also = (f"zucai:{issue}",) if issue and path.parent.name != "zucai" else ()
         try:
-            return path, check_file(path, now=now), None
+            return path, check_file(path, now=now, also=also), None
         except ValueError as exc:
             return path, None, exc
 
@@ -474,13 +485,14 @@ def fact_flags(day: str | None = typer.Option(None, "--day"),
                data_dir: Path = _DATA_DIR) -> None:
     """每场的反证归位（只读）：落在锚方 → 六条件④不得记 ✓、只许降档；落在弱方 → 洞待核。
     分析包 §0 原样抄这一段。"""
-    from nutmeg.decision.fact_check import flags
+    from nutmeg.decision.fact_check import flags, issue_research
     from nutmeg.decision.rubric_reader import research_files
 
     if bool(day) == bool(issue):
         typer.echo("--day 与 --issue 给且只给一个")
         raise typer.Exit(2)
-    out = flags(research_files(data_dir, day=day, issue=issue))
+    out = flags(issue_research(data_dir, issue) if issue
+                else research_files(data_dir, day=day))
     head = f"事实反证 {issue or day}：已核 {out['checked']} 份，反证 {len(out['rows'])} 场"
     if out["unchecked"]:
         head += f"；未核 {len(out['unchecked'])} 份（{'、'.join(out['unchecked'][:14])}）"

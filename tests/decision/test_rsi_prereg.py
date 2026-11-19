@@ -140,7 +140,12 @@ def test_all_registry_docs_load_and_keep_their_original_registration_dates():
     # 每份都指回旧文件
     for d in docs.values():
         # 原件冻结不改；source_doc 允许「文件 + 空格 + 片段」（F13/F14 指向 scoreboard 的键）
-        assert (_ROOT / d["source_doc"].split(" ")[0]).exists(), d["source_doc"]
+        # 指向运行数据的（F13/F14 → 记分牌）不核文件在不在：数据目录不入库，CI 与新工作区
+        # 没有它，命令还会自动建一个空的（2026-11-19）
+        source = d["source_doc"].split(" ")[0]
+        if source.startswith(".nutmeg-data/"):
+            continue
+        assert (_ROOT / source).exists(), d["source_doc"]
     # F1c/F2 各带一条按日义务；结构专项接线后 F4 由资金方案 commit 产观察。
     assert [x["name"] for x in docs["F2"]["duties"]] == ["f2-observation"]
     assert [x["name"] for x in docs["F1c"]["duties"]] == ["dispersion-observation"]

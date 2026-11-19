@@ -33,6 +33,11 @@ HOMES = {
     "sporttery_board": ("nutmeg/data/sporttery_board.py", "flatten / selling_rows"),
     # 2026-10-30 Task 10.1：止损「实质余量」在预审、账房、当日报告各算一份，报错 ≥6 次
     "effective_room": ("nutmeg/decision/bankroll.py", "with_pending / precheck.month_brake"),
+    # 2026-11-18 整理：实票结算与回放各算一份足彩中奖注数，作废场与任九超 9 场两种情形已分叉
+    "winning_notes": ("nutmeg/decision/betslip.py", "winning_notes"),
+    "league_group": ("nutmeg/decision/crowd_source.py", "league_group"),
+    # 2026-11-19：足彩开奖串进结算只走一处，作废场 `*` → {"void": True} 的换算不许第二份
+    "settle_results": ("nutmeg/decision/zucai_official.py", "settle_results"),
 }
 
 # 函数名规则：在唯一实现之外定义这些名字＝又写了一份
@@ -47,6 +52,9 @@ FUNCTION_NAMES = {
     "sporttery_board": {"selling_rows", "_selling_rows", "flatten_board", "_flatten_board",
                         "_flatten_sporttery", "flatten_sporttery"},
     "effective_room": {"with_pending", "_with_pending", "effective_room", "_effective_room"},
+    "winning_notes": {"winning_notes", "_winning_notes"},
+    "league_group": {"league_group", "_league_group", "_group"},
+    "settle_results": {"settle_results", "_settle_results", "draw_results", "_draw_results"},
 }
 
 # 确有不同契约的例外：(规则, 文件) → 理由

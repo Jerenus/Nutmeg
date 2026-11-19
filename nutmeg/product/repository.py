@@ -88,6 +88,12 @@ class ProductReadRepository:
 
     def experiment_timeline(self, exp_id: str, *, as_of: str) -> list[dict]:
         """一条实验的全部只追加记录，按时间排成时间线。"""
+        from datetime import datetime
+
+        from nutmeg.decision.bj_time import BJ
+
+        # 与 experiments 同口径：按时刻比，不按字符串比（库里 +08:00，as_of 可以是 UTC）
+        cutoff = datetime.fromisoformat(as_of).astimezone(BJ)
         with self._engine.connect() as connection:
             rows: list[dict] = []
             e = (
@@ -99,7 +105,7 @@ class ProductReadRepository:
                 .mappings()
                 .first()
             )
-            if e is None or e["created_at"] > as_of:
+            if e is None or datetime.fromisoformat(e["created_at"]).astimezone(BJ) > cutoff:
                 return []
             rows.append(
                 {
@@ -119,7 +125,10 @@ class ProductReadRepository:
             ):
                 for r in (
                     connection.execute(
-                        select(t).where(t.c.exp_id == exp_id, t.c[at] <= as_of)
+                        select(t).where(
+                            t.c.exp_id == exp_id,
+                            func.julianday(t.c[at]) <= func.julianday(as_of),
+                        )
                     )
                     .mappings()
                     .all()
@@ -143,7 +152,7 @@ class ProductReadRepository:
                     .where(
                         t.c.day == day,
                         t.c.fulfilled_at.is_(None),
-                        t.c.due_at > now,
+                        func.julianday(t.c.due_at) > func.julianday(now),
                     )
                     .order_by(t.c.due_at, t.c.duty_id)
                 )
@@ -175,7 +184,7 @@ class ProductReadRepository:
             select(si.match_revisions.c.match_revision_id)
             .where(
                 si.match_revisions.c.match_id == si.matches.c.match_id,
-                si.match_revisions.c.recorded_at <= as_of,
+                func.julianday(si.match_revisions.c.recorded_at) <= func.julianday(as_of),
             )
             .order_by(
                 si.match_revisions.c.recorded_at.desc(),
@@ -283,7 +292,8 @@ class ProductReadRepository:
                     )
                     .where(
                         sd.forecast_series.c.match_id == match_id,
-                        sd.forecast_revisions.c.made_at <= as_of,
+                        func.julianday(sd.forecast_revisions.c.made_at)
+                        <= func.julianday(as_of),
                     )
                     .order_by(
                         sd.forecast_revisions.c.made_at,
