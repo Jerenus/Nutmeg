@@ -39,7 +39,7 @@ TOPICS: dict[str, str] = {
     "proposal.terms": "提案改默认动作 / 到期时刻",
     "proposal.done": "提案执行完",
     "zucai.results.official": "足彩官方赛果入库",
-    "zucai.prizes.official": "足彩官方奖金入库（新的一期）",
+    "zucai.prizes.official": "足彩官方奖金入库（新的一期）；路由据此结账（钱数读缓存，不读载荷）",
     "notify.sent": "Telegram 推送发出",
     "notify.failed": "Telegram 推送失败",
     "watchdog.alert": "看门狗发现（payload.kind / key / push / retry）",
@@ -48,7 +48,8 @@ TOPICS: dict[str, str] = {
     "rsi.verdict": "实验判决（内核桥）",
     "rsi.deployment": "实验部署 / 退役（内核桥）",
     "read.committed": "判读写入内核（内核桥）",
-    "read.drafted": "判读草稿写入内核（内核桥；竞彩 09-30 起只走草稿）",
+    "read.drafted": "判读草稿写入内核（内核桥；竞彩 09-30 起只走草稿）。板面入库与每次刷新都会有，"
+                    "路由据此起竞彩研究 / 出判决页",
     "match.result": "赛果写入内核（内核桥）",
     "agent.timer": "业务日历定时器到点（payload.kind＝factcheck_due / deadline_soon；"
                    "起草员开着时还有 packet_draft_due）",
@@ -159,6 +160,24 @@ def emit(data_dir, topic: str, thread: str, payload: dict | None = None, *, sour
     except Exception as exc:  # noqa: BLE001 —— 旁路：主任务不能因记账失败而失败
         print(f"⚠️事件账没记上（不影响主任务）：{topic} {thread} {type(exc).__name__}: {exc}",
               file=sys.stderr)
+
+
+SAY_CHANNELS = ("telegram", "claude", "codex", "web")
+SAY_MAX_CHARS = 2000
+
+
+def say(data_dir, text: str, *, channel: str, obj: str = "",
+        occurred_at: str | None = None) -> Event:
+    """记一条 Jun 的自由文本（`human.message`，线程 chat）。CLI `agent say` 与网页总台共用这一处：
+    载荷四个键、来源 `say:<渠道>`。这不是签字，也不调模型；写不进就抛。"""
+    if channel not in SAY_CHANNELS:
+        raise ValueError(f"channel 须为 {' / '.join(SAY_CHANNELS)}")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("text 不能为空")
+    return append(data_dir, "human.message", "chat",
+                  {"text": text.strip()[:SAY_MAX_CHARS], "channel": channel,
+                   "who": f"jun@{channel}", "obj": obj},
+                  source=f"say:{channel}", occurred_at=occurred_at)
 
 
 def _events(cur) -> list[Event]:

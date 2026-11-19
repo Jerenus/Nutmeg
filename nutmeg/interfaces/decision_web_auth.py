@@ -56,7 +56,7 @@ def auth_token(password: str) -> str:
 def _safe_next(target: str) -> str:
     """只许站内相对路径，防 /login?next=//evil 跳出去（部分浏览器把 /\\evil 也当跨站）。"""
     ok = target.startswith("/") and not target.startswith("//") and "\\" not in target
-    return target if ok else "/day"
+    return target if ok else "/"
 
 
 def _page(next_path: str, error: str = "") -> HTMLResponse:
@@ -109,7 +109,7 @@ def register_password_gate(app: FastAPI, password: str) -> None:
         return JSONResponse({"detail": "需要登录"}, status_code=401)
 
     @app.get("/login")
-    def login_page(next: str = "/day") -> Response:  # noqa: A002
+    def login_page(next: str = "/") -> Response:  # noqa: A002
         return _page(_safe_next(next))
 
     @app.post("/login")
@@ -119,7 +119,7 @@ def register_password_gate(app: FastAPI, password: str) -> None:
         recent = [t for t in fails.get(client, []) if now - t < LOCK_S]
         everyone = [t for ts in fails.values() for t in ts if now - t < GLOBAL_WINDOW_S]
         fields = parse_qs((await request.body()).decode("utf-8", "replace"))
-        target = _safe_next((fields.get("next") or ["/day"])[0])
+        target = _safe_next((fields.get("next") or ["/"])[0])
         if len(recent) >= MAX_FAILS:
             return _page(target, "输错太多次，15 分钟后再试。")
         if len(everyone) >= GLOBAL_FAILS:

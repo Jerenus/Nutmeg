@@ -4,25 +4,45 @@
 动作只有两种：起作业（每条命令的前两段必须在 ALLOWED 里；登记在 ARG_SCHEMA 里的前缀整条 argv
 精确匹配）、推一条消息（只推需要 Jun 动作的）。
 下单、登记、签字、部署、改规则、装载定时器都不在白名单——路由永远做不了这些事
-（`_check` 拦、测试守）。停售之后不起任何作业；卡读不出（None）或没有截止时刻的卡什么都不做。
+（`_check` 拦、测试守）。足彩线程：停售之后不起研究类作业；卡读不出（None）或没有截止时刻的卡
+什么都不做。
+
+全泳道（2026-11-19，规则表在 `docs/superpowers/plans/2026-11-19-super-agent-completion.md`
+第三节）：竞彩线程按「当前业务日」判活（卡上有截止＝当日最后一场开球时再看它）——板面入库起研究、
+研究作业跑完刷新并出判决页；足彩官方奖金入库后结账（官方赛果入库 + 复盘编码，任九单注读官方
+奖金缓存，不读事件载荷）。固定钟点作业全部保留为兜底，新规则与它们并存时重复执行无害。
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 
-from nutmeg.agent.cards import Card
+from nutmeg.agent.cards import Card, business_day
 from nutmeg.agent.events import Event
-from nutmeg.decision.bj_time import parse_bj
+from nutmeg.decision.bj_time import BJ, parse_bj
 
 BASE_ALLOWED = frozenset({("research", "run"), ("research", "refresh"),
-                          ("research", "fact-check"), ("judgment", "brief")})
+                          ("research", "fact-check"), ("judgment", "brief"),
+                          # 全泳道（2026-11-19）：判决页、足彩官方赛果入库、复盘编码
+                          ("research", "verdict"), ("zucai-official", "--issue"),
+                          ("retro", "encode")})
 # 前缀 → 整条 argv 的精确格式（逐段正则）；登记了的前缀不许多一个参数（S5，2026-11-17）：
-# `packet draft` 进白名单后 `--manual`、`--mode live` 都不许带——档位只由 CLI 现读设置决定
+# `packet draft` 进白名单后 `--manual`、`--mode live` 都不许带——档位只由 CLI 现读设置决定。
+# 2026-11-19 新进白名单的三条都登记：`retro encode` 只许按期、必须带单注（`--date` 的竞彩编码
+# 不在内）；`zucai-official` 的目录必须显式给绝对路径（默认是相对路径，会写进生产目录）
 _ISSUE_RE = r"\d{5}"
+_DAY_RE = r"\d{4}-\d{2}-\d{2}"
+_PRIZE_RE = r"\d+(\.\d+)?"
 ARG_SCHEMA: dict[tuple[str, str], tuple[str, ...]] = {
     ("packet", "draft"): ("packet", "draft", "--issue", _ISSUE_RE, "--data-dir", r"/.+"),
+    ("research", "verdict"): ("research", "verdict", "--day", _DAY_RE, "--data-dir", r"/.+"),
+    ("zucai-official", "--issue"): ("zucai-official", "--issue", _ISSUE_RE, "--zucai-dir",
+                                    r"/.+"),
+    ("retro", "encode"): ("retro", "encode", "--issue", _ISSUE_RE, "--prize-per-note",
+                          _PRIZE_RE, "--data-dir", r"/.+"),
 }
 PACKET_DRAFT_HORIZON = timedelta(hours=3)
 RESEARCH_HORIZON = timedelta(hours=36)
@@ -41,6 +61,12 @@ def job_key(rule: str, thread: str, now: datetime, *, slot: str = "") -> str:
         return f"refresh:{thread}:{now:%Y-%m-%dT%H}"
     if rule == "factcheck_when_due":
         return f"factcheck:{thread}:{now:%Y-%m-%dT%H}"
+    if rule == "jczq_research_when_board":
+        return f"research:{thread}:{now:%Y-%m-%dT%H}"
+    if rule == "jczq_verdict_when_ready":
+        return f"verdict:{thread}:{now:%Y-%m-%dT%H}"
+    if rule == "settle_when_prized":
+        return f"settle:{thread}"
     raise KeyError(rule)
 
 
@@ -190,6 +216,92 @@ def retry_after_watchdog(e: Event, card: Card | None, ctx: Context) -> list[Acti
     return [Action("retry_after_watchdog", e.thread, f"retry:{e.payload.get('key')}", (argv,))]
 
 
+def _jczq_day(thread: str, card: Card | None, now: datetime) -> str | None:
+    """竞彩线程还活着 → 板面日；否则 None。活着＝是当前业务日（凌晨 7 点前仍算前一天的板）
+    或今天的日历日，且卡上有截止（当日最后一场开球）时还没过。"""
+    kind, _, day = thread.partition(":")
+    if kind != "jczq" or card is None or not re.fullmatch(_DAY_RE, day):
+        return None
+    if day not in (business_day(now), now.astimezone(BJ).date().isoformat()):
+        return None
+    left = _left(card, now)
+    return None if left is not None and left <= timedelta(0) else day
+
+
+def jczq_research_when_board(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """竞彩板面入库（内核桥的判读草稿事件）、研究没齐 → 起研究，每小时最多一次。
+
+    板面随时会加场（17:15 临场刷板）：固定的 10:00 / 16:30 研究覆盖不到的，此前靠每小时巡检的
+    研究义务，入板到整点之间开球的场来不及。`research run` 自己跳过已有研究与已开球的场；
+    与足彩研究撞在同一天时由当日锁挡住（后到的空跑、退出 0）。"""
+    day = _jczq_day(e.thread, card, ctx.now)
+    if (e.topic != "read.drafted" or day is None or not _done(card, "板面")
+            or _done(card, "研究") or "jczq_research_when_board" in ctx.busy):
+        return []
+    return [Action("jczq_research_when_board", e.thread,
+                   job_key("jczq_research_when_board", e.thread, ctx.now),
+                   (("research", "run", "--day", day, "--data-dir", ctx.data_dir,
+                     "--jczq-dir", f"{ctx.data_dir}/jczq"),))]
+
+
+def jczq_verdict_when_ready(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """路由起的竞彩研究跑完 → 刷新判读并出判决页；别处刷新过、研究齐了还没有判决页 → 只出页。
+    一小时最多一次。
+
+    第一支接自己那条研究作业的结局（不管研究齐没齐：没齐的场下一轮板面事件再补），比研究落盘
+    事件晚一轮——有足彩期同日截止时，足彩那条 `refresh_after_research` 先在研究落盘那一轮刷新，
+    这里晚 30 秒再刷，不会两个刷新同时写；它还在跑就让开，等它带出的判读草稿事件走第二支。"""
+    day = _jczq_day(e.thread, card, ctx.now)
+    if day is None or not _done(card, "板面") or "jczq_verdict_when_ready" in ctx.busy:
+        return []
+    verdict = ("research", "verdict", "--day", day, "--data-dir", ctx.data_dir)
+    if e.topic == "agent.job.ok" and e.payload.get("rule") == "jczq_research_when_board":
+        if "refresh_after_research" in ctx.busy:
+            return []
+        commands = (("research", "refresh", "--day", day, "--data-dir", ctx.data_dir), verdict)
+    elif e.topic == "read.drafted" and _done(card, "研究") and not _done(card, "判决页"):
+        commands = (verdict,)
+    else:
+        return []
+    return [Action("jczq_verdict_when_ready", e.thread,
+                   job_key("jczq_verdict_when_ready", e.thread, ctx.now), commands)]
+
+
+def _renjiu_prize(data_dir: str, issue: str) -> str | None:
+    """官方奖金缓存里这一期的任九单注（元）；读不出、不是正数 → None。
+    结账的钱数只认这份缓存（与状态卡「官方奖金」同源），不认事件载荷。"""
+    from nutmeg.gym.prizes import load_prizes
+
+    row = load_prizes(Path(data_dir) / "zucai").get(str(issue)) or {}
+    try:
+        amount = float((row.get("renjiu") or {}).get("stake_amount"))
+    except (TypeError, ValueError):
+        return None
+    text = repr(round(amount, 2)) if math.isfinite(amount) and amount > 0 else ""
+    return text if re.fullmatch(_PRIZE_RE, text) else None
+
+
+def settle_when_prized(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """足彩官方奖金入库、已停售 → 结账：官方赛果入库，再把实票结果编码进记分牌（每期一次）。
+
+    两条命令都幂等（开奖串按官方原样写、记分牌按期覆盖事实字段并保留人写的字段），会话里
+    再手工跑一遍无害。结了账，下一期的止损余量与刹车档才不用按待结票估。"""
+    if (e.topic != "zucai.prizes.official" or card is None or not e.thread.startswith("zucai:")
+            or not _done(card, "官方奖金") or "settle_when_prized" in ctx.busy):
+        return []
+    left = _left(card, ctx.now)
+    if left is None or left > timedelta(0):
+        return []
+    issue = _issue(e.thread)
+    prize = _renjiu_prize(ctx.data_dir, issue)
+    if prize is None:
+        return []
+    return [Action("settle_when_prized", e.thread, job_key("settle_when_prized", e.thread, ctx.now),
+                   (("zucai-official", "--issue", issue, "--zucai-dir", f"{ctx.data_dir}/zucai"),
+                    ("retro", "encode", "--issue", issue, "--prize-per-note", prize,
+                     "--data-dir", ctx.data_dir)))]
+
+
 def triage_when_queued(e: Event, card: Card | None, ctx: Context) -> list[Action]:
     """慢路径（S4）：三类事件、分类开着、合格 → 起一次性分诊作业（键＝事件序号）。
     闸门（预算 / 降级）在分诊进程里判：闸门不过就按卡兜底，不调模型。"""
@@ -260,7 +372,8 @@ def draft_packet_when_ready(e: Event, card: Card | None, ctx: Context) -> list[A
 
 
 BASE_RULES = (research_when_priced, refresh_after_research, factcheck_when_due,
-              alert_anchor_contradiction, retro_ready, retry_after_watchdog, triage_when_queued,
+              alert_anchor_contradiction, settle_when_prized, retro_ready, retry_after_watchdog,
+              jczq_research_when_board, jczq_verdict_when_ready, triage_when_queued,
               dispatch_requested)
 
 

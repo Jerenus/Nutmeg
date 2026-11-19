@@ -67,3 +67,13 @@ def test_agent_watchdog_runs_every_half_hour_through_ops_run():
     assert ("nutmeg ops-run agent.watchdog '/opt/homebrew/bin/uv run nutmeg agent watchdog'"
             in program)
     assert "--dry-run" not in program
+
+
+def test_kernel_snapshot_runs_weekly_through_ops_run():
+    """com.nutmeg.ontology.snapshot（2026-11-19）：内核库每周快照，经 ops-run 进运行账；
+    定义入库，装载要 Jun 当次同意。"""
+    doc = plistlib.loads((PLISTS / "com.nutmeg.ontology.snapshot.plist").read_bytes())
+    assert doc["StartCalendarInterval"] == {"Weekday": 1, "Hour": 4, "Minute": 30}
+    assert ("nutmeg ops-run ontology.snapshot '/opt/homebrew/bin/uv run nutmeg ontology snapshot'"
+            in doc["ProgramArguments"][-1])
+

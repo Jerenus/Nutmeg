@@ -127,11 +127,35 @@ def test_dry_run_neither_sends_nor_writes(tmp_path: Path) -> None:
     assert client.messages == [] and not ledger.exists()
 
 
-def test_unconfigured_telegram_is_a_recorded_failure(tmp_path: Path) -> None:
+def test_unconfigured_telegram_is_a_recorded_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NUTMEG_PRODUCTION_DATA_DIR", str(tmp_path))   # 真机器人只对生产根发
     ledger = tmp_path / "ledger.jsonl"
     result = notify("k", "b:s", "f", "hi", ledger=ledger)
     assert result.status == "failed" and "not configured" in result.error
     assert _rows(ledger)[0]["status"] == "failed"
+
+
+def test_the_real_bot_is_never_used_for_a_non_production_data_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    """生产数据的沙盒副本上跑备料、巡检、应答员、待签清单，此前都会真发给 Jun（2026-11-19）。
+    不传 client＝要用真机器人：数据根不是生产根就不发、不碰通知账，回 sandbox 并在 stderr 留痕。"""
+    built = []
+    monkeypatch.setattr(notify_module, "TelegramBotClient", lambda **kw: built.append(kw))
+    sandbox = tmp_path / "copy" / ".nutmeg-data"
+    ledger = sandbox / "notifications" / "ledger.jsonl"
+
+    result = notify("zucai.prep", "26166:morning", "f", "备料回执", ledger=ledger)
+
+    assert result.status == "sandbox" and result.is_success
+    assert built == [] and not ledger.exists()
+    assert str(sandbox) in capsys.readouterr().err
+    # 显式给了 client（测试、演练用的假机器人）不拦
+    fake = FakeClient()
+    assert notify("zucai.prep", "26166:morning", "f", "备料回执", ledger=ledger,
+                  client=fake, chat_ids=[7]).status == "sent"
 
 
 def test_default_ledger_lives_under_the_data_dir(tmp_path: Path) -> None:
@@ -167,6 +191,7 @@ def test_scheduler_failure_then_recovery_sends_one_alert_each(
     monkeypatch.setenv("NUTMEG_TELEGRAM_ALLOWED_CHAT_IDS", "7")
     get_settings.cache_clear()
     monkeypatch.setattr(notify_module, "TelegramBotClient", lambda **_kw: sent)
+    monkeypatch.setenv("NUTMEG_PRODUCTION_DATA_DIR", str(get_settings().data_dir.resolve()))
     ops = _scheduler_ops()
     state = tmp_path / "ops-state.json"
 

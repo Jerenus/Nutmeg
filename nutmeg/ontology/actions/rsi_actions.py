@@ -568,9 +568,14 @@ def _claim_z(f: Falsifier, grade) -> float | None:
     return sign * (grade.metric_value_pp - f.threshold_pp) / (width / 3.92)
 
 
+def look_points(n_min: int, looks: int = SEQ_LOOKS) -> list[int]:
+    """序贯看点的样本数：n_min 的 1/looks、2/looks … 全量（末项＝n_min）。判决与状态卡共用。"""
+    return [max(1, round(n_min * k / looks)) for k in range(1, looks)] + [n_min]
+
+
 def _interim_look(uow, exp_id: str, f: Falsifier, looks: int) -> dict | None:
     """中间看点有没有提前结账：返回 {grade, verdict, look, looks, z, boundary, early} 或 None。"""
-    points = [max(1, round(f.n_min * k / looks)) for k in range(1, looks)]
+    points = look_points(f.n_min, looks)[:-1]
     for k, n_k in enumerate(points):
         grade = uow.rsi.settlement_grade(exp_id, mode="prospective", stratum=f.stratum,
                                          n_min=n_k)

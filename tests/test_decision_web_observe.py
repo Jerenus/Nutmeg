@@ -177,7 +177,7 @@ def test_pages_render_read_only_with_pinned_echarts_and_nav_link(tmp_path):
     assert "typeof echarts" in script
     assert "图表引擎暂不可用" in script
 
-    assert 'href="/observe"' in client.get("/?date=2026-09-19").text
+    assert 'href="/observe"' in client.get("/runs/2026-09-19").text   # 入口在作业进度页
     assert "今日未定级" not in client.get("/observe").text  # 风向块随 -tiers.json 写入方退役
     assert "本期天平" in client.get("/observe").text
 

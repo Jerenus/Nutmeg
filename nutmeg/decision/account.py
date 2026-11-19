@@ -158,8 +158,20 @@ LANES = {"jczq": "竞彩", "renjiu": "足彩", "shengfucai": "足彩"}
 """泳道（钱包与月度泳道表，类 Super-agent S3 2026-11-17）。arena 全程虚拟，永远不在这里。"""
 
 
+def _settled_stamps(data_dir: Path) -> dict[str, str]:
+    """slip_id → 所在记分牌条目的 `encoded_at`（这张票是哪一刻结的账）。"""
+    out: dict[str, str] = {}
+    for ticket in _scoreboard_tickets(data_dir).values():
+        if isinstance(ticket, dict) and ticket.get("encoded_at"):
+            for row in ticket.get("slips") or []:
+                if isinstance(row, dict) and row.get("id"):
+                    out[str(row["id"])] = str(ticket["encoded_at"])
+    return out
+
+
 def slip_book(data_dir: Path) -> list[dict]:
-    """实购票逐张（登记簿顺序）：{slip_id, channel, issue, placed_at, stake, payout, pending}。
+    """实购票逐张（登记簿顺序）：{slip_id, channel, issue, placed_at, stake, payout, pending,
+    settled_at}。settled_at＝记分牌给它派奖那一刻（待结、或记分牌没记时刻 → None）。
 
     口径与 `pending_ledger` 同一份：注金 `slip_stake`（已结以记分牌为准）；pending＝记分牌还没
     派奖（`is_pending`）且不早于记分牌起点（`_pre_ledger`）；payout＝记分牌的派奖，没有记 None
@@ -169,6 +181,7 @@ def slip_book(data_dir: Path) -> list[dict]:
 
     root = Path(data_dir)
     settled = settled_rows(root)
+    stamps = _settled_stamps(root)
     floor = _ledger_floor(_scoreboard_tickets(root))
     out = []
     for slip in load_slips(root):
@@ -179,7 +192,8 @@ def slip_book(data_dir: Path) -> list[dict]:
         out.append({"slip_id": slip.slip_id, "channel": slip.channel, "issue": slip.issue or "",
                     "placed_at": str(slip.placed_at), "stake": slip_stake(slip, row),
                     "payout": None if unpaid else float(row["payout"]),
-                    "pending": unpaid and not _pre_ledger(slip, floor)})
+                    "pending": unpaid and not _pre_ledger(slip, floor),
+                    "settled_at": None if unpaid else stamps.get(slip.slip_id)})
     return out
 
 

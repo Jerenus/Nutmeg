@@ -12,7 +12,9 @@ from nutmeg.decision.bj_time import BJ
 
 NOW = datetime(2026, 11, 17, 13, 0, tzinfo=BJ)
 WHITELIST = {("research", "run"), ("research", "refresh"), ("research", "fact-check"),
-             ("judgment", "brief")}
+             ("judgment", "brief"),
+             # 2026-11-19 全泳道：判决页、足彩官方赛果入库、复盘编码（整条 argv 精确匹配）
+             ("research", "verdict"), ("zucai-official", "--issue"), ("retro", "encode")}
 FORBIDDEN = {("betslip", "register"), ("betslip", "preview"), ("rsi", "deploy"),
              ("rsi", "verdict"), ("inbox", "answer"), ("zucai", "buy")}
 
@@ -133,20 +135,25 @@ def test_the_whitelist_is_exactly_research_and_drafting():
             rules._check(rules.Action("x", "t", "k", (bad,)))
 
 
-def test_no_rule_can_emit_anything_outside_the_whitelist_and_the_cli_parses_all_of_it():
+def test_no_rule_can_emit_anything_outside_the_whitelist_and_the_cli_parses_all_of_it(tmp_path):
+    root = _prized(tmp_path)
     payload = {"slot": "morning", "kind": "factcheck_due", "anchor": "home",
+               "rule": "jczq_research_when_board",
                "file": "26999-research-m3.json", "contradicted": [{"side": "home", "claim": "x"}]}
     cards = [None, _card(), _card(research=True), _card(research=True, retro=True),
-             _card(refs=()), _card(deadline="2026-11-18 01:30"), _card(deadline=None)]
+             _card(refs=()), _card(deadline="2026-11-18 01:30"), _card(deadline=None),
+             _settled_card(), _jczq(), _jczq(research=True), _jczq(research=True, verdict=True),
+             _jczq(board=False), _jczq(deadline="2026-11-17 12:00")]
     emitted: set[tuple[str, ...]] = set()
     for topic in TOPICS:
         for thread in ("zucai:26999", "jczq:2026-11-17", "ops", "inbox", "exp:F2"):
             for card in cards:
                 for hour in range(0, 24):
-                    for action in rules.evaluate(_event(topic, thread, **payload), card,
-                                                 _at(hour)):
+                    ctx = rules.Context(root, datetime(2026, 11, 17, hour, 0, tzinfo=BJ),
+                                        frozenset())
+                    for action in rules.evaluate(_event(topic, thread, **payload), card, ctx):
                         emitted.update(tuple(argv) for argv in action.commands)
-    assert {argv[:2] for argv in emitted} == WHITELIST           # 四类都用得到，且只有这四类
+    assert {argv[:2] for argv in emitted} == WHITELIST           # 每一类都用得到，且只有这几类
     for argv in emitted:
         parse_cli(argv)                                          # 真实 CLI 认得这些参数
 
@@ -286,3 +293,174 @@ def test_packet_draft_is_never_allowed_while_off():
     with pytest.raises(ValueError, match="白名单"):
         rules._check(rules.Action("x", "t", "k", (("packet", "draft", "--issue", "26999",
                                                    "--data-dir", "/data"),)))
+
+
+
+# —— 全泳道（2026-11-19）：竞彩研究 / 判决页、足彩结账 ————————————————————————————
+JCZQ = "jczq:2026-11-17"
+
+
+def _jczq(*, board=True, research=False, verdict=False, deadline=None, thread=JCZQ):
+    steps = [("板面", board, ""), ("研究", research, ""), ("判决页", verdict, ""),
+             ("实票", True, ""), ("赛果", False, "")]
+    return Card(thread, f"竞彩 {thread[5:]}", "研究", steps, [], deadline, [])
+
+
+def _settled_card(*, prizes=True, deadline="2026-11-16 22:00", retro=False):
+    steps = [("研究", True, ""), ("停售", True, ""), ("赛果", True, ""),
+             ("官方奖金", prizes, ""), ("复盘", retro, "")]
+    return Card("zucai:26999", "足彩 26999", "复盘", steps, [], deadline, ["p.md"])
+
+
+def _prized(tmp_path, *, renjiu=None) -> str:
+    """数据根里放一份官方奖金缓存：26999 任九单注 117 元。"""
+    zdir = tmp_path / "zucai"
+    zdir.mkdir(parents=True, exist_ok=True)
+    row = {"results": "3 1 0 3 1 0 3 1 0 3 1 0 3 1",
+           "renjiu": {"stake_count": 5, "stake_amount": 117.0} if renjiu is None else renjiu}
+    (zdir / "official-prizes.json").write_text(
+        __import__("json").dumps({"issues": {"26999": row}}), encoding="utf-8")
+    return str(tmp_path)
+
+
+def _only(actions, rule):
+    return [a for a in actions if a.rule == rule]
+
+
+def test_a_board_landing_starts_jczq_research_at_most_once_an_hour():
+    e = _event("read.drafted", JCZQ, match_id="m1")
+    (a,) = rules.evaluate(e, _jczq(), CTX)
+    assert a.rule == "jczq_research_when_board" and not a.text
+    assert a.commands == (("research", "run", "--day", "2026-11-17", "--data-dir", "/data",
+                           "--jczq-dir", "/data/jczq"),)
+    assert a.key == "research:jczq:2026-11-17:2026-11-17T13"
+    parse_cli(a.commands[0])
+    assert _only(rules.evaluate(e, _jczq(research=True, verdict=True), CTX),
+                 "jczq_research_when_board") == []             # 研究齐了
+    assert rules.evaluate(e, _jczq(board=False), CTX) == []    # 没有板面
+    assert rules.evaluate(e, None, CTX) == []
+    assert rules.evaluate(e, _jczq(), _at(13, busy={"jczq_research_when_board"})) == []
+    # 足彩那边的研究可能在跑别的日子：不互挡；撞在同一天由 `research run` 的当日锁挡（空跑）
+    for running in ("research_when_priced", "retry_after_watchdog"):
+        assert len(rules.evaluate(e, _jczq(), _at(13, busy={running}))) == 1
+    # 足彩线程上的同名事件不归它管
+    assert _only(rules.evaluate(_event("read.drafted"), _jczq(thread="zucai:26999"), CTX),
+                 "jczq_research_when_board") == []
+
+
+def test_jczq_rules_only_act_on_the_current_business_day():
+    old = _event("read.drafted", "jczq:2026-11-15")
+    assert rules.evaluate(old, _jczq(thread="jczq:2026-11-15"), CTX) == []
+    night = rules.Context("/data", datetime(2026, 11, 18, 2, 0, tzinfo=BJ), frozenset())
+    (a,) = rules.evaluate(_event("read.drafted", JCZQ), _jczq(), night)   # 凌晨仍算 11-17 的板
+    assert a.key == "research:jczq:2026-11-17:2026-11-18T02"
+    tomorrow = "jczq:2026-11-18"                         # 日历日已是 11-18：新板也收
+    (b,) = rules.evaluate(_event("read.drafted", tomorrow), _jczq(thread=tomorrow), night)
+    assert b.commands[0][3] == "2026-11-18"
+    # 卡上有截止（当日最后一场开球）且已过 → 不起；还没过 → 起
+    assert rules.evaluate(_event("read.drafted", JCZQ), _jczq(deadline="2026-11-17 12:00"),
+                          CTX) == []
+    assert len(rules.evaluate(_event("read.drafted", JCZQ), _jczq(deadline="2026-11-17 22:00"),
+                              CTX)) == 1
+    assert rules.evaluate(_event("read.drafted", "jczq:not-a-day"),
+                          _jczq(thread="jczq:not-a-day"), CTX) == []
+
+
+def test_a_finished_jczq_research_job_refreshes_then_writes_the_verdict_page():
+    done = _event("agent.job.ok", JCZQ, rule="jczq_research_when_board", key="k", exit=0)
+    (a,) = rules.evaluate(done, _jczq(research=True), CTX)
+    assert a.rule == "jczq_verdict_when_ready"
+    assert a.commands == (("research", "refresh", "--day", "2026-11-17", "--data-dir", "/data"),
+                          ("research", "verdict", "--day", "2026-11-17", "--data-dir", "/data"))
+    assert a.key == "verdict:jczq:2026-11-17:2026-11-17T13"
+    for argv in a.commands:
+        parse_cli(argv)
+    assert len(rules.evaluate(done, _jczq(), CTX)) == 1         # 研究没齐也刷新出页（有几场算几场）
+    assert rules.evaluate(done, _jczq(board=False), CTX) == []
+    assert rules.evaluate(done, _jczq(research=True),
+                          _at(13, busy={"jczq_verdict_when_ready"})) == []
+    # 足彩那条刷新还在跑（同日截止的期）：让开，不同时写；等它带出的判读草稿事件再出页
+    assert rules.evaluate(done, _jczq(research=True),
+                          _at(13, busy={"refresh_after_research"})) == []
+    other = _event("agent.job.ok", JCZQ, rule="refresh_after_research", key="k", exit=0)
+    assert rules.evaluate(other, _jczq(research=True, verdict=True), CTX) == []   # 别的作业不算
+    failed = _event("agent.job.failed", JCZQ, rule="jczq_research_when_board", key="k", exit=1)
+    assert rules.evaluate(failed, _jczq(research=True, verdict=True), CTX) == []
+    # 研究落盘事件本身不触发（固定作业与巡检起的研究各自带刷新）
+    assert rules.evaluate(_event("research.done", JCZQ), _jczq(research=True, verdict=True),
+                          CTX) == []
+
+
+def test_a_refresh_without_a_verdict_page_writes_one_and_stays_quiet_afterwards():
+    drafted = _event("read.drafted", JCZQ, match_id="m1")
+    (a,) = rules.evaluate(drafted, _jczq(research=True), CTX)
+    assert a.rule == "jczq_verdict_when_ready"
+    assert a.commands == (("research", "verdict", "--day", "2026-11-17", "--data-dir", "/data"),)
+    assert a.key == "verdict:jczq:2026-11-17:2026-11-17T13"      # 与上一条同键：一小时一页
+    assert rules.evaluate(drafted, _jczq(research=True, verdict=True), CTX) == []
+    busy = _at(13, busy={"refresh_after_research"})              # 只出页：足彩刷新在跑也不碍事
+    assert len(rules.evaluate(drafted, _jczq(research=True), busy)) == 1
+
+
+def test_official_prizes_settle_the_issue_once_with_the_cached_prize(tmp_path):
+    ctx = rules.Context(_prized(tmp_path), NOW, frozenset())
+    e = _event("zucai.prizes.official", renjiu={"stake_amount": 999999.0})   # 载荷里的数不作数
+    (a,) = _only(rules.evaluate(e, _settled_card(), ctx), "settle_when_prized")
+    assert a.commands == (
+        ("zucai-official", "--issue", "26999", "--zucai-dir", f"{tmp_path}/zucai"),
+        ("retro", "encode", "--issue", "26999", "--prize-per-note", "117.0", "--data-dir",
+         str(tmp_path)))
+    assert a.key == "settle:zucai:26999" and not a.text
+    for argv in a.commands:
+        parse_cli(argv)
+    # 复盘提醒照旧同时出
+    assert [x.key for x in _only(rules.evaluate(e, _settled_card(), ctx), "retro_ready")] == [
+        "retro:zucai:26999"]
+    assert _only(rules.evaluate(e, _settled_card(prizes=False), ctx), "settle_when_prized") == []
+    selling = _settled_card(deadline="2026-11-17 22:00")           # 还没停售：不结
+    assert _only(rules.evaluate(e, selling, ctx), "settle_when_prized") == []
+    assert _only(rules.evaluate(e, _settled_card(deadline=None), ctx), "settle_when_prized") == []
+    assert _only(rules.evaluate(e, _settled_card(), _at(13, busy={"settle_when_prized"})),
+                 "settle_when_prized") == []
+    assert _only(rules.evaluate(_event("zucai.results.official"), _settled_card(), ctx),
+                 "settle_when_prized") == []
+
+
+def test_settlement_needs_a_readable_prize_in_the_official_cache(tmp_path):
+    e = _event("zucai.prizes.official")
+    assert _only(rules.evaluate(e, _settled_card(), CTX), "settle_when_prized") == []   # 没缓存
+    for bad in ({}, {"stake_amount": None}, {"stake_amount": "abc"}, {"stake_amount": -3},
+                {"stake_amount": 0}):
+        ctx = rules.Context(_prized(tmp_path, renjiu=bad), NOW, frozenset())
+        assert _only(rules.evaluate(e, _settled_card(), ctx), "settle_when_prized") == []
+    (tmp_path / "zucai" / "official-prizes.json").write_text("{not json", encoding="utf-8")
+    ctx = rules.Context(str(tmp_path), NOW, frozenset())
+    assert _only(rules.evaluate(e, _settled_card(), ctx), "settle_when_prized") == []
+
+
+def test_the_new_commands_take_exactly_one_shape():
+    ok = [("research", "verdict", "--day", "2026-11-17", "--data-dir", "/d"),
+          ("zucai-official", "--issue", "26999", "--zucai-dir", "/d/zucai"),
+          ("retro", "encode", "--issue", "26999", "--prize-per-note", "117.0", "--data-dir", "/d")]
+    for argv in ok:
+        assert rules._check(rules.Action("x", "t", "k", (argv,)))
+    bad = [("research", "verdict", "--day", "2026-11-17"),                    # 少数据根
+           ("zucai-official", "--issue", "26999"),                            # 少 --zucai-dir
+           ("zucai-official", "--issue", "26999", "--zucai-dir", "zucai"),    # 相对路径
+           ("retro", "encode", "--date", "2026-11-17", "--data-dir", "/d"),   # 竞彩编码不在内
+           ("retro", "encode", "--issue", "26999", "--data-dir", "/d"),       # 不带单注
+           ("retro", "encode", "--issue", "26999", "--prize-per-note", "1e9", "--data-dir", "/d"),
+           ("retro", "encode", "--issue", "26999", "--prize-per-note", "117.0", "--data-dir",
+            "/d", "--extra")]
+    for argv in bad:
+        with pytest.raises(ValueError, match="白名单"):
+            rules._check(rules.Action("x", "t", "k", (argv,)))
+
+
+def test_job_keys_of_the_new_rules():
+    assert rules.job_key("jczq_research_when_board", JCZQ, NOW) == \
+        "research:jczq:2026-11-17:2026-11-17T13"
+    assert rules.job_key("jczq_verdict_when_ready", JCZQ, NOW) == \
+        "verdict:jczq:2026-11-17:2026-11-17T13"
+    assert rules.job_key("settle_when_prized", "zucai:26999", NOW) == "settle:zucai:26999"
+
