@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 文档 | 现役系统结构总图（权威） |
-| 版本 | v1.28 · 2026-11-18 |
+| 版本 | v1.29 · 2026-11-19 |
 | 范围 | 定位 · 系统总图 · 每日时序 · 判断层（含足彩人群层） · 出票审票与账务 · RSI 实验层 · 回放 gym · 数据对象 · 全量分析过程 · 工程流程 · 文档地图 · 术语表 |
 | 读者 | Jun（下注者与决策人）· Claude 主循环 · Codex / OpenClaw 会话 |
 | 权威关系 | 原则与规则以 SOP 三件套为准；数字以 `.nutmeg-data/scoreboard.json` 与内核为准；本文与它们冲突时以它们为准，并回来改本文 |
@@ -842,3 +842,4 @@ flowchart TB
 | v1.26 | 2026-11-17 | `nutmeg agent metrics`：阶段门 B 周度量（`nutmeg/agent/metrics.py`，只读事件账与作业表）；待签提案一页清与后续工作计划 `plans/2026-11-17-open-decisions-and-worklist.md` |
 | v1.27 | 2026-11-17 | 门 A 前的三处收口：①体彩未开售的上午 `decision-am` 退出 0（判定只有一处 `market_data.only_nothing_on_sale`，`run-strict` 共用），10:00 深研链不再记成失败段；②路由沙盒演练 `scripts/agent_router_rehearsal.py`（生产事件重放 + 26165 全期时间线，路由与看门狗，假作业假推送，42/42），门 B「重复副作用」改按作业键去掉事件序号数，`retry_after_watchdog` 重试前先看卡（已就位不重试），同一线程同时卡住的作业合成一条 `job_stuck`；③期页头部加「中了大约拿多少」（初稿各任九形的审票 V6 原句 + 胜负彩滚存行，只展示；P-f3689160 的期页那一半） |
 | v1.28 | 2026-11-18 | 文档事实更正（不改规则）：§1 模块表补 `agent` / `notifications` / `services` / `analytics` / `storage` / `product` / `domain`；§2.1 作业数改为 22 份定义、20 个已装载，定时任务表与图 2 补 `jczq.research-pm` / `schedule.fixtures` / `zucai.lineups` / `arena.freeze` / `arena.settle`，`ops-run` 包装清单与 `decision.web` 参数按 plist；深研预算统一为 10000 场/日；§5.2 实验清单重拍为 2026-11-18 快照，图 9 第 4 步补 F19、N0；§7.1 补现役运行文件；§10 文档地图补入口；页眉版本号补齐、本表两处行序理顺。同日整体整理（六路只读审计，证据 `evidence/2026-11-18-project-tidy-up.md`，未完成项与待 Jun 定的 22 件事在 `plans/2026-11-18-project-tidy-up.md`）：足彩中奖注数只留 `betslip.winning_notes` 一处（实票结算与回放共用，作废场与任九超 9 场两种情形此前已分叉）；登记簿原子写；`precheck.month_brake` 认带时刻的 `placed_at`；闭环收件箱的判决出口项留到有人答复才关；`rsi verdict` 先只读预检（`rsi_actions.decide_verdict`），不再给内核写 FAILED 审计行；decision-web 四个写入端点与 `/verdict` 校验日期；产品读侧五处时刻比较改按时刻；看门狗 dry-run 不落账、记账失败不中断；`agent slow resume` 清掉恢复前的坏信号；arena 无价场不出腿并带 `unpriced`；七处按日切片改用北京时间。依赖 138 → 49 个包（显式加 numpy）；删记分牌影子复核与导出链等不可达代码；`docs/superpowers/` 48 项进 `archive/2026-11/`；`.env.example` 与 `settings.py` 对齐 |
+| v1.29 | 2026-11-19 | 整体整理第二轮（为比赛日做准备；证据 `evidence/2026-11-18-project-tidy-up.md` 第 8 节）：足彩开奖串放行作废场 `*`——开奖串层只有 `zucai_official.VOID` 一种写法，进结算只走 `settle_results`；期次核验的研究定位只留 `fact_check.issue_research` 一处，状态卡与 `research fact-check / fact-flags --issue` 共用（联赛期落在竞彩目录的并集池研究此前核不到）；研究轮收尾重读入板文件、只补本轮的 `judgment_tier`；夜账票面段改读登记簿；回放板从入板文件补两份快照都没有的早场（`gym verify` 差 +200 → +0）；改判账总计补足彩独有场；路由与看门狗只对生产数据根推送（`agent/outbound.py`）；路由重启后按 `runs.jsonl` 找回作业结局；派发复核拒绝记 `agent.dispatch.rejected`、请求写账失败照实报错；导航角标与 `ops-snapshot` 不再替人让到期提案落账；测试不再读生产数据目录（夹具在 `tests/fixtures/`），CI 六个失败用例修好 |
