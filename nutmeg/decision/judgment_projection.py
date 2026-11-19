@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.research_ledger import _atomic_json_write
 from nutmeg.decision.zucai_identity import load_channel_map
 
 REPORT = "judgment-projection.json"
@@ -81,8 +82,7 @@ def write_report(directory: Path, *, projected: list[dict], result: dict, board_
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{prefix}{REPORT}"
-    path.write_text(json.dumps({"board_key": board_key, "at": at, **result},
-                               ensure_ascii=False, indent=1), encoding="utf-8")
+    _atomic_json_write(path, {"board_key": board_key, "at": at, **result})
     return path
 
 
@@ -161,9 +161,7 @@ def run_projection(data_dir: Path, *, day: str | None = None, issue: str | None 
             final = [r for r in projected if r.get("match_id") not in set(skip)] + carried
             if issue:
                 final.sort(key=lambda r: int(_code_of(r) or 0))
-            reads_path.parent.mkdir(parents=True, exist_ok=True)
-            reads_path.write_text(json.dumps(final, ensure_ascii=False, indent=1),
-                                  encoding="utf-8")
+            _atomic_json_write(reads_path, final)
             materialized = True
         else:
             degraded = bool(file_reads)

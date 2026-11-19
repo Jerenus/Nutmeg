@@ -3,7 +3,7 @@
 说一句只记 human.message，派发只走 `agent/dispatch.py`（先预览，开关开着才能真派）。"""
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -49,7 +49,8 @@ def test_desk_is_the_home_page_and_the_thread_page_redirects_to_it(tmp_path):
     c = _client(tmp_path)
     page = c.get("/")
     assert page.status_code == 200 and "<h1>总台</h1>" in page.text
-    for needle in ('id="say-text"', 'id="waiting"', 'id="cards"', "/static/decision/desk.js?v=",
+    for needle in ('id="say-text"', 'id="waiting"', 'id="cards"', 'id="desk-fresh"',
+                   'id="desk-router"', "/static/decision/desk.js?v=",
                    "/static/decision/desk.css?v=", "/static/decision/agent.css?v="):
         assert needle in page.text
     moved = c.get("/agent", follow_redirects=False)
@@ -142,6 +143,60 @@ def test_a_broken_brief_is_reported_not_500(tmp_path, monkeypatch):
     assert body["events"] == [] and "坏了" in body["errors"][0]
     body = c.get("/api/agent/say").json()
     assert body["messages"] == [] and "坏了" in body["errors"][0]
+
+
+def _beat(root, at=None, *, raw=None):
+    (root / "agent").mkdir(parents=True, exist_ok=True)
+    (root / "agent" / "heartbeat.json").write_text(
+        json.dumps({"at": at, "pid": 1}) if raw is None else raw, encoding="utf-8")
+
+
+def test_router_state_is_read_from_the_heartbeat_with_the_watchdog_threshold(tmp_path):
+    """「路由没在跑时不会开工」不再是一句固定提示：读心跳，三种状态照实说。
+    新鲜的阈值就是看门狗判停跳的那个常量，不另起一个数。"""
+    from nutmeg.agent.watchdog import HEARTBEAT_STALE
+
+    c = _client(tmp_path)
+    before = _tree(tmp_path)
+    none = c.get("/api/agent").json()["router"]
+    assert (none["state"], none["at"]) == ("down", None)
+    assert "没有心跳" in none["text"] and "派发了也不会开工" in none["text"]
+    assert _tree(tmp_path) == before                           # 读状态不写任何东西
+
+    edge = NOW - HEARTBEAT_STALE
+    _beat(tmp_path, edge.isoformat(timespec="seconds"))
+    live = c.get("/api/agent").json()["router"]
+    assert (live["state"], live["at"]) == ("running", edge.isoformat(timespec="seconds"))
+    assert "路由在跑" in live["text"] and edge.strftime("%m-%d %H:%M") in live["text"]
+    assert "不会开工" not in live["text"]
+
+    late = edge - timedelta(seconds=1)
+    _beat(tmp_path, late.isoformat(timespec="seconds"))
+    stale = c.get("/api/agent").json()["router"]
+    assert (stale["state"], stale["at"]) == ("down", late.isoformat(timespec="seconds"))
+    assert late.strftime("%m-%d %H:%M") in stale["text"] and "派发了也不会开工" in stale["text"]
+
+    for broken in ("坏的", '{"at": "不是时刻"}', '{"pid": 1}', "[]"):
+        _beat(tmp_path, raw=broken)
+        body = c.get("/api/agent").json()
+        assert body["router"]["state"] == "unknown" and "读不到" in body["router"]["text"]
+        assert body["errors"] == []                           # 卡照出，状态自己说读不到
+
+
+def test_dispatch_tells_the_router_state_instead_of_a_fixed_hint(tmp_path):
+    _issue(tmp_path)
+    _slow(tmp_path, "dispatch")
+    c = _client(tmp_path)
+    preview = c.get("/api/agent/dispatch?verb=research-run&thread=zucai:26999").json()
+    assert preview["router"]["state"] == "down" and "不会开工" not in preview["note"]
+    sent = c.post("/action/dispatch", json={"verb": "research-run", "thread": "zucai:26999"}).json()
+    assert sent["ok"] is True and sent["router"]["state"] == "down"
+    assert "请求已记" in sent["note"] and "派发了也不会开工" in sent["note"]
+    _beat(tmp_path, NOW.isoformat(timespec="seconds"))
+    again = c.post("/action/dispatch",
+                   json={"verb": "research-run", "thread": "zucai:26999"}).json()
+    assert again["router"]["state"] == "running"
+    assert "路由在跑" in again["note"] and "不会开工" not in again["note"]
 
 
 # ── 说一句 ───────────────────────────────────────────────────────────────────

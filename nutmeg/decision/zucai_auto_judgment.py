@@ -20,6 +20,7 @@ from pathlib import Path
 from nutmeg.decision.bj_time import aware
 from nutmeg.decision.overrides import effective_research
 from nutmeg.decision.read_builder import build
+from nutmeg.decision.research_ledger import _atomic_json_write
 from nutmeg.decision.stance import research_belief, validate_stance
 from nutmeg.decision.zucai_identity import load_channel_map
 
@@ -178,7 +179,7 @@ def build_auto_reads(*, issue: str, data_dir: Path, made_at: str) -> list[dict]:
     order = [store[no]["match_id"] for no in sorted(store, key=int)
              if (store[no] or {}).get("match_id")]
     reads = [by_match[mid] for mid in order if mid in by_match]
-    reads_path.write_text(json.dumps(reads, ensure_ascii=False, indent=1), encoding="utf-8")
+    _atomic_json_write(reads_path, reads)
     return reads
 
 
@@ -235,6 +236,6 @@ def ensure_auto_legs_base(*, issue: str, data_dir: Path, made_at: str) -> dict:
     gaps = market_gaps(issue=issue, data_dir=data_dir)
     doc["auto"] = {"source": AUTO_MARK, "built_at": made_at, "notes": notes,
                    "complete": not gaps, "missing": gaps}
-    legs_path.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    _atomic_json_write(legs_path, doc)
     return {"status": "partial" if gaps else "written", "path": str(legs_path),
             "legs": len(doc["legs"]), "notes": notes, "missing": gaps}

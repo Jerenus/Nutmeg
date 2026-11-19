@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """门 A 前的路由沙盒演练（2026-11-17）：生产事件账副本重放 + 26165 全期时间机器；
-2026-11-19 起加竞彩泳道（板面入库 → 研究 → 判决页）与足彩结账（官方奖金 → 复盘编码）。
+2026-11-19 起加竞彩泳道（板面入库 → 研究 → 判决页）与足彩结账（官方奖金 → 复盘编码）；
+2026-11-20 起加结账迟到（看门狗记账 → 路由重试一次 → 次日仍没结才推）。
 
 只在沙盒副本上跑（建法见 `.claude/skills/verify/SKILL.md` 第 2 节），作业启动器与推送器都是假的：
 绝不真起作业、绝不真推。用法：
@@ -8,7 +9,8 @@
     NUTMEG_DATA_DIR="$SB" uv run python scripts/agent_router_rehearsal.py "$SB"
 
 它会把沙盒里 26165 的研究 / 核验 / 分析包文件、11-16 与 11-18 两天竞彩目录的研究与判决页
-先挪进 `$SB/_hold/` 再按时间线挪回来，还会把沙盒里 26165 分析包的 §5 复盘清成占位，
+先挪进 `$SB/_hold/` 再按时间线挪回来，还会把沙盒里 26165 分析包的 §5 复盘清成占位、
+把沙盒官方奖金缓存的刷新时刻改到 11-18 09:45（记分牌里 26165 那一行先拿掉、最后放回），
 所以每次都要用新建的沙盒。结果记在 `docs/superpowers/evidence/2026-11-17-router-rehearsal.md`。
 """
 from __future__ import annotations
@@ -393,6 +395,49 @@ def main(sandbox: str) -> int:
     expect("同时卡住的两个作业只推一条", len(stuck) == 1, str(stuck))
     finish_all()
     tick("2026-11-16T21:56:00", "作业结束")
+
+    # 结账迟到（2026-11-20）：官方奖金在、记分牌没结 → 1 小时后记账并交路由重试一次；
+    # 开奖日次日 09:00 仍没结才推。沙盒里先把 26165 从记分牌拿掉，最后放回。
+    board, cache = sb / "scoreboard.json", zdir / "official-prizes.json"
+    scoreboard = json.loads(board.read_text(encoding="utf-8"))
+    settled_row = scoreboard["tickets"].pop(ISSUE)
+    board.write_text(json.dumps(scoreboard, ensure_ascii=False, indent=1), encoding="utf-8")
+    cached = json.loads(cache.read_text(encoding="utf-8"))
+    cache.write_text(json.dumps({**cached, "fetched_at": "2026-11-18T09:45:00+08:00"},
+                                ensure_ascii=False, indent=1), encoding="utf-8")
+    steps = {n: (ok, note) for n, ok, note in
+             card_for(sb, THREAD, now=at("2026-11-18T10:30:00")).steps}
+    expect("沙盒里 26165 回到官方奖金 ✓、结账 ✗",
+           steps["官方奖金"][0] and not steps["结账"][0], str(steps["结账"]))
+    late, next_day = f"settle_late:{ISSUE}:1h", f"settle_late:{ISSUE}:next-day"
+    found = dog("2026-11-18T10:30:00", "官方奖金缓存刷新后 45 分钟，记分牌没结")
+    expect("一小时内不报结账迟到", not any(k.startswith("settle_late") for k in found))
+    found = dog("2026-11-18T11:00:00", "刷新后 1 小时 15 分")
+    row = found.get(late)
+    expect("结账迟到只记账不推、当天没有推送档",
+           row and row["new"] and row["pushed"] is None and next_day not in found, str(row))
+    n_jobs = len(spawned)
+    r = tick("2026-11-18T11:00:30", "路由接结账迟到的提醒")
+    expect("路由重试结账一次，两段命令与头一次逐字相同",
+           r.started == [f"retry:{late}"] and len(spawned) == n_jobs + 1
+           and segments() == segs and spawned[-1][0][4] == "agent.retry_after_watchdog",
+           f"{r.started} {segments()}")
+    found = dog("2026-11-18T11:30:00", "半小时后仍没结")
+    r = tick("2026-11-18T11:30:30", "路由下一轮")
+    expect("同一条提醒不重复记、不重复起",
+           not found[late]["new"] and not r.started and len(spawned) == n_jobs + 1)
+    finish_all(1)
+    tick("2026-11-18T11:35:00", "重试也没成（退出码 1）")
+    found = dog("2026-11-19T09:00:00", "开奖日次日 09:00 仍没结")
+    expect("次日仍没结才推一条",
+           found[next_day]["pushed"] == "sent" and found[late]["pushed"] is None,
+           str(found.get(next_day)))
+    r = tick("2026-11-19T09:00:30", "路由读到只推不重试的那一档")
+    expect("推送档不起作业", not r.started and len(spawned) == n_jobs + 1, str(r.started))
+    scoreboard["tickets"][ISSUE] = settled_row
+    board.write_text(json.dumps(scoreboard, ensure_ascii=False, indent=1), encoding="utf-8")
+    found = dog("2026-11-19T09:30:00", "会话手工补结之后")
+    expect("结了不再报", not any(k.startswith("settle_late") for k in found), str(list(found)))
 
     digests = [key for key, _ in alerts if key.startswith("digest:")]
     expect("周清单一周只推一次", len(digests) == 1, str(digests))

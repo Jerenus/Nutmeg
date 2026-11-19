@@ -1,8 +1,11 @@
 """Workshop 握手协议(spec §3/§3.5)——终端 agent 与浏览器共享的事件流。
 
-daily/<date>/workbench.jsonl:append-only 事件流(agent 事件 + 浏览器 user_message、手记、候选)。
+daily/<date>/workbench.jsonl:append-only 事件流(agent 事件、手记、候选)。
 纯文件 IO,无 web 依赖、无判断——判断在终端 Claude 推理里产生并写事件,本模块只搬运。
 (2026-10-08:批准 Read 时用的 decisions.jsonl 裁决留痕与追问蒸馏随批准路由退役。)
+(2026-11-20:浏览器追问 `append_user_message` 与 SSE 续读 `read_events(since=)` 随旧工作台
+(`POST /thread`、`GET /events`,2026-11-19 退役)删除;旧文件里的 user_message 行照读,
+回放与导出照旧渲染。要说话走总台的「说一句」(`nutmeg.agent.events.say`)。)
 """
 from __future__ import annotations
 
@@ -30,15 +33,8 @@ def append_event(output_dir, date: str, event: dict) -> int:
     return seq
 
 
-def append_user_message(output_dir, date: str, *, obj_id: str, text: str,
-                        at: str = "") -> int:
-    """§3.5:浏览器追问 → 同一事件流的 user_message(obj_id 锚定)。"""
-    return append_event(output_dir, date, {
-        "kind": "user_message", "obj_id": obj_id, "text": text, "at": at})
-
-
-def read_events(output_dir, date: str, *, since: int = 0) -> list[dict]:
-    """读事件流;since>0 时只返回 seq>since 的新事件(SSE tail)。"""
+def read_events(output_dir, date: str) -> list[dict]:
+    """读事件流(每条带自增 seq;老文件里没有 seq 的行按行号补)。"""
     path = _wb_path(output_dir, date)
     if not path.exists():
         return []
@@ -48,8 +44,7 @@ def read_events(output_dir, date: str, *, since: int = 0) -> list[dict]:
             continue
         ev = json.loads(line)
         ev.setdefault("seq", i)
-        if ev["seq"] > since:
-            out.append(ev)
+        out.append(ev)
     return out
 
 

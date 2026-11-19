@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from nutmeg.decision.bj_time import parse_bj
+from nutmeg.decision.bj_time import BJ, parse_bj
 from nutmeg.decision.fact_check import issue_research
 from nutmeg.decision.files import read_json
 
@@ -106,6 +106,32 @@ def _passed(root: Path, issue: str, deadline: str) -> bool:
                                         str(issue)) is not None
 
 
+def zucai_settled(data_dir, issue: str, slips=None) -> tuple[bool, str]:
+    """这一期结没结账（2026-11-20）：记分牌 `tickets/<期>` 里有 `retro encode` 写的结构化票行，
+    且登记簿里每张实购票都在其中、都有派奖数字。空仓期编码后票行是空表，也算结了；
+    官方奖金出之前编码过（派奖留空）、编码之后又补登了票 → 还没结。状态卡与看门狗共用。"""
+    from nutmeg.decision.betslip import load_slips
+
+    root = Path(data_dir)
+    row = ((read_json(root / "scoreboard.json", {}) or {}).get("tickets") or {}).get(str(issue))
+    if not isinstance(row, dict) or not isinstance(row.get("slips"), list):
+        return False, "记分牌里还没有这一期"
+    if slips is None:
+        slips = [s for s in load_slips(root, issue=str(issue)) if s.purchased]
+    paid = {str(r.get("id")) for r in row["slips"]
+            if isinstance(r, dict) and r.get("payout") is not None}
+    unpaid = [s for s in slips if s.slip_id not in paid]
+    if unpaid:
+        return False, f"{len(slips)} 张实票里 {len(unpaid)} 张还没派奖数字"
+    when = str(row.get("encoded_at") or "")[:10]
+    if not slips:
+        return True, "空仓期，已编码" + (f" {when}" if when else "")
+    net = row.get("net")
+    return True, (f"{len(slips)} 张已结"
+                  + (f"，净 {net:+,.0f}" if isinstance(net, (int, float)) else "")
+                  + (f"，编码 {when}" if when else ""))
+
+
 def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
     from nutmeg.decision.betslip import load_slips
     from nutmeg.decision.fact_check import flags, issue_candidates
@@ -171,6 +197,8 @@ def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
         ("停售", closed, f"截止 {doc.get('sale_deadline')}；{tickets}"),
         ("赛果", bool(results), results or "未开"),
         ("官方奖金", prizes, "已入库" if prizes else "未出"),
+        # 结账排在复盘前：先有机器编码的事实（断腿、派奖、净值），人再写 §5
+        ("结账", *zucai_settled(root, issue, slips)),
         ("复盘", retro, "§5 已写" if retro else "未写"),
     ]
     waiting = []
@@ -196,6 +224,34 @@ def active_issues(data_dir, *, now: datetime) -> list[str]:
     return [issue for _, issue in sorted(out)]
 
 
+def _last_kickoff(legs: dict) -> str | None:
+    """板面里最后一场的开球时刻（北京时间，与足彩卡的截止同一种写法）；一场都读不出 → None。"""
+    kicks = [k for k in (parse_bj(leg.get("kickoff_bj")) for leg in legs.values()
+                         if isinstance(leg, dict)) if k is not None]
+    return f"{max(kicks).astimezone(BJ):%Y-%m-%d %H:%M}" if kicks else None
+
+
+def _mtime(path: Path) -> float | None:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return None
+
+
+def _verdict_step(page: Path, research: list[Path]) -> tuple[bool, str]:
+    """判决页在、且不早于最新一份研究原件才算 ✓（2026-11-20）。按文件修改时刻比——同
+    `day_brief` 判草稿过期、`day_runner` 判复盘过期的做法；页面里的生成时刻只到分钟，
+    分不清同一分钟里的先后。同一时刻不算过期：刚出的页不会被反复重出。"""
+    made = _mtime(page)
+    if made is None:
+        return False, "未生成"
+    newest = max((m for m in map(_mtime, research) if m is not None), default=None)
+    if newest is None or made >= newest:
+        return True, "已生成"
+    at = [datetime.fromtimestamp(t, tz=BJ).strftime("%H:%M") for t in (made, newest)]
+    return False, f"已过期：页面 {at[0]}，最新研究 {at[1]}"
+
+
 def jczq_card(data_dir, day: str, *, now: datetime) -> Card:
     from nutmeg.decision.betslip import load_slips
 
@@ -204,7 +260,6 @@ def jczq_card(data_dir, day: str, *, now: datetime) -> Card:
     legs = (read_json(ddir / "jczq-legs-base.json", {}) or {}).get("legs") or {}
     research = [p for p in ddir.glob("research-*.json")
                 if not p.name.startswith("research-run") and "rejected" not in p.name]
-    verdict = (ddir / "verdict.html").exists()
     slips = [s for s in load_slips(root, channel="jczq")
              if str(s.placed_at)[:10] == day and s.purchased]
     results = (read_json(root / "jczq" / "jc-results.json", {}) or {}).get(day) or {}
@@ -213,13 +268,15 @@ def jczq_card(data_dir, day: str, *, now: datetime) -> Card:
     steps = [
         ("板面", bool(legs), f"{len(legs)} 场" if legs else "没有板面"),
         ("研究", bool(legs) and len(research) >= len(legs), f"{len(research)}/{len(legs)}"),
-        ("判决页", verdict, "已生成" if verdict else "未生成"),
+        ("判决页", *_verdict_step(ddir / "verdict.html", research)),
         ("实票", True, f"{len(slips)} 张" if slips else "无"),
         ("赛果", bool(legs) and settled >= len(legs),
          f"{settled}/{len(legs)}"
          + (f"（含取消 {len(void & set(legs))}）" if void & set(legs) else "")),
     ]
-    return Card(f"jczq:{day}", f"竞彩 {day}", _stage(steps), steps)
+    # 截止＝当日最后一场开球：过了就没有可研究、可出页的场（路由 `_jczq_day` 据此判活）
+    return Card(f"jczq:{day}", f"竞彩 {day}", _stage(steps), steps,
+                deadline=_last_kickoff(legs))
 
 
 def _pending_proposals(data_dir, today: str, now: datetime | None = None) -> list[dict]:

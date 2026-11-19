@@ -195,13 +195,23 @@ def retro_ready(e: Event, card: Card | None, ctx: Context) -> list[Action]:
 
 def retry_after_watchdog(e: Event, card: Card | None, ctx: Context) -> list[Action]:
     """看门狗说研究 / 核验没齐且可重试（S3）→ 起一次白名单作业；同类作业在跑、或已停售就不起。
+    看门狗说结账迟到（2026-11-20）→ 把 `settle_when_prized` 那一对命令再起一次，条件相同
+    （已停售、官方奖金 ✓、缓存里读得到单注）。每条提醒只重试一次（键＝提醒的键）。
 
     提醒是看门狗当时的读数：路由读到它时这一步已经就位（路由停过一阵、或正常流程补上了）
     就不再起——2026-11-17 沙盒演练里，三小时前的核验提醒在核验齐了之后还起了一次重试。"""
     if (e.topic != "watchdog.alert" or not e.payload.get("retry") or card is None
-            or not e.thread.startswith("zucai:") or _selling(card, ctx.now) is None):
+            or not e.thread.startswith("zucai:")):
         return []
     kind = e.payload.get("kind")
+    if kind == "settle_late":
+        if _done(card, "结账") or ctx.busy & {"settle_when_prized", "retry_after_watchdog"}:
+            return []
+        commands = _settle_commands(e.thread, card, ctx)
+        return [Action("retry_after_watchdog", e.thread, f"retry:{e.payload.get('key')}",
+                       commands)] if commands else []
+    if _selling(card, ctx.now) is None:
+        return []
     if kind == "research_late":
         if _done(card, "研究") or ctx.busy & {"research_when_priced", "retry_after_watchdog"}:
             return []
@@ -281,25 +291,35 @@ def _renjiu_prize(data_dir: str, issue: str) -> str | None:
     return text if re.fullmatch(_PRIZE_RE, text) else None
 
 
+def _settle_commands(thread: str, card: Card, ctx: Context) -> tuple[tuple[str, ...], ...] | None:
+    """结账的一对命令（官方赛果入库 → 复盘编码）；没停售、卡上官方奖金没出、缓存里读不到
+    任九单注 → None。头一次（`settle_when_prized`）与看门狗重试共用，命令逐字相同。"""
+    left = _left(card, ctx.now)
+    if left is None or left > timedelta(0) or not _done(card, "官方奖金"):
+        return None
+    issue = _issue(thread)
+    prize = _renjiu_prize(ctx.data_dir, issue)
+    if prize is None:
+        return None
+    return (("zucai-official", "--issue", issue, "--zucai-dir", f"{ctx.data_dir}/zucai"),
+            ("retro", "encode", "--issue", issue, "--prize-per-note", prize,
+             "--data-dir", ctx.data_dir))
+
+
 def settle_when_prized(e: Event, card: Card | None, ctx: Context) -> list[Action]:
     """足彩官方奖金入库、已停售 → 结账：官方赛果入库，再把实票结果编码进记分牌（每期一次）。
 
     两条命令都幂等（开奖串按官方原样写、记分牌按期覆盖事实字段并保留人写的字段），会话里
-    再手工跑一遍无害。结了账，下一期的止损余量与刹车档才不用按待结票估。"""
+    再手工跑一遍无害。结了账，下一期的止损余量与刹车档才不用按待结票估。这一次没成
+    （状态卡「结账」仍是 ✗）由看门狗的「结账迟到」交 `retry_after_watchdog` 再起一次。"""
     if (e.topic != "zucai.prizes.official" or card is None or not e.thread.startswith("zucai:")
-            or not _done(card, "官方奖金") or "settle_when_prized" in ctx.busy):
+            or "settle_when_prized" in ctx.busy):
         return []
-    left = _left(card, ctx.now)
-    if left is None or left > timedelta(0):
-        return []
-    issue = _issue(e.thread)
-    prize = _renjiu_prize(ctx.data_dir, issue)
-    if prize is None:
+    commands = _settle_commands(e.thread, card, ctx)
+    if commands is None:
         return []
     return [Action("settle_when_prized", e.thread, job_key("settle_when_prized", e.thread, ctx.now),
-                   (("zucai-official", "--issue", issue, "--zucai-dir", f"{ctx.data_dir}/zucai"),
-                    ("retro", "encode", "--issue", issue, "--prize-per-note", prize,
-                     "--data-dir", ctx.data_dir)))]
+                   commands)]
 
 
 def triage_when_queued(e: Event, card: Card | None, ctx: Context) -> list[Action]:

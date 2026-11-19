@@ -4,23 +4,30 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import tempfile
+import uuid
 from pathlib import Path
 
 
-def _atomic_json_write(path: Path, document: dict) -> None:
+def _atomic_text_write(path: Path, text: str) -> None:
+    """整文件落盘：同目录临时文件写完再换名，读的人只会看到旧的整份或新的整份。
+
+    临时文件用普通 `open` 建（权限随 umask，与 `write_text` 一样；`NamedTemporaryFile` 建的是
+    0600，换名后数据文件会悄悄变成只有属主可读）。写到一半失败：旧文件原样，临时文件删掉。"""
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        dir=path.parent,
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        delete=False,
-    ) as handle:
-        json.dump(document, handle, ensure_ascii=False, indent=1)
-        temporary = Path(handle.name)
-    os.replace(temporary, path)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        with open(temporary, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def _atomic_json_write(path: Path, document: dict | list) -> None:
+    # 先序列化再建临时文件：文档里有序列化不了的值时，磁盘上什么都不动
+    _atomic_text_write(path, json.dumps(document, ensure_ascii=False, indent=1))
 
 
 class ResearchRunLedger:

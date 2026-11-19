@@ -18,6 +18,7 @@ from nutmeg.data.sporttery_board import flatten
 from nutmeg.decision.bj_time import bj_iso, parse_bj
 from nutmeg.decision.files import read_json
 from nutmeg.decision.identity import norm_team
+from nutmeg.decision.research_ledger import _atomic_json_write
 
 COVERAGE = ("竞彩/足彩开售场次（jc-history + 体彩板面 + 足彩期次）+ API-Football 全联赛日程"
             "（`schedule/apifootball/<日>.json`，2026-10-24 起按日累计；免费档只到 today±1，"
@@ -255,8 +256,7 @@ def _write(path: Path, header: dict, rows: dict, now: str) -> Path:
     old = (read_json(path, {}) or {}).get("rows") or {}
     doc = {**header, "updated_at": now, "coverage": COVERAGE,
            "rows": merge_rows(old, rows, now=now)}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    _atomic_json_write(path, doc)
     return path
 
 

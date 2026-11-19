@@ -17,6 +17,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nutmeg.decision.research_ledger import _atomic_json_write
+
 if TYPE_CHECKING:
     from nutmeg.decision.ontology_adapter import ReadSubmission
 
@@ -53,6 +55,5 @@ def submit_unstarted(reads: list[dict], *, kickoffs: dict[str, str], state_path:
               file=sys.stderr)
     todo = [read for read in todo if read.get("read_id") not in rejected]
     state.update({read["match_id"]: _digest(read) for read in todo})
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+    _atomic_json_write(state_path, state)
     return [read["read_id"] for read in todo]

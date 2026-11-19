@@ -5,7 +5,9 @@
 下一步在这里从卡的通用字段推出（线程种类不写死：没见过的种类只是没有跳转）。
 
 读接口只读（不桥内核、不起作业、不落账、不建库），读不出只进 `errors`、不 500：
-- `/api/agent` → {now, cards[+href, href_label, actions], waiting, dispatch_on, errors}；
+- `/api/agent` → {now, cards[+href, href_label, actions], waiting, dispatch_on, router,
+  errors}；
+  `router` 读路由心跳：在跑 / 没装载或没在跑 / 读不到，三种之一；页面开着时定期重取；
 - `/api/agent/timeline/{thread}?limit=` → 最近 limit 条事件（1–200），旧→新；
 - `/api/agent/say` → 最近说过的话与分诊结局、今天网页已说几条；
 - `/api/agent/dispatch?verb=&thread=` → 白名单派发的预览（`dispatch.request(dry_run=True)`）。
@@ -14,10 +16,11 @@
 - `POST /action/say {text}` → 记一条 `human.message`（渠道 web，与 `nutmeg agent say --channel web`
   逐键相同；这不是签字）。慢路径没开时照实说「不会自动回复」。每天上限同 `asks.DAILY_CAP`；
 - `POST /action/dispatch {verb, thread}` → `dispatch.request`：只写一条请求，路由复核后才起作业；
-  派发开关没开时它自己会拒，这里不绕过任何校验。
+  派发开关没开时它自己会拒，这里不绕过任何校验。回执带上当时的路由状态（不再是一句固定提示）。
 """
 from __future__ import annotations
 
+import json
 import re
 import shlex
 from datetime import datetime, timedelta
@@ -107,6 +110,37 @@ def desk_view(found: list, *, now: datetime, root=None) -> tuple[list[dict], lis
     return out, [item[2] for item in waiting]
 
 
+def router_state(root, *, now: datetime) -> dict[str, Any]:
+    """路由心跳 → {state, at, text}，只读。state 三种：
+    `running` 心跳新鲜；`down` 没有心跳或心跳过期（没装载或没在跑，派发了也不会开工）；
+    `unknown` 心跳文件读不到。新鲜的阈值就是看门狗判路由停跳的那个常量。"""
+    from nutmeg.agent.router import HEARTBEAT
+    from nutmeg.agent.watchdog import HEARTBEAT_STALE
+    from nutmeg.decision.bj_time import parse_bj
+
+    path = Path(root) / "agent" / HEARTBEAT
+    try:
+        if not path.exists():
+            return {"state": "down", "at": None,
+                    "text": "路由没装载或没在跑（没有心跳）：派发了也不会开工。"}
+        beat = json.loads(path.read_text(encoding="utf-8"))
+        raw = beat.get("at") if isinstance(beat, dict) else None
+        at = parse_bj(raw)
+        if at is None:
+            raise ValueError("心跳文件里没有可读的时刻")
+        fresh = now - at <= HEARTBEAT_STALE
+    except Exception as exc:  # noqa: BLE001 —— 读不到就说读不到，不猜成在跑或没在跑
+        return {"state": "unknown", "at": None,
+                "text": f"路由状态读不到（{exc!r}）：派发了会不会开工不知道。"[:200]}
+    stamp = at.strftime("%m-%d %H:%M")
+    if fresh:
+        return {"state": "running", "at": str(raw), "text": f"路由在跑：上次心跳 {stamp}。"}
+    minutes = int(HEARTBEAT_STALE.total_seconds() // 60)
+    return {"state": "down", "at": str(raw),
+            "text": (f"路由没在跑（最后一次心跳 {stamp}，超过 {minutes} 分钟没有新的）："
+                     "派发了也不会开工。")}
+
+
 def _bad(error: str, status: int = 400) -> JSONResponse:
     return JSONResponse({"ok": False, "error": error}, status_code=status)
 
@@ -141,7 +175,8 @@ def register_agent_routes(app: FastAPI, templates) -> None:
             dispatch_on = False
             errors.append(f"派发开关读取失败：{exc!r}"[:200])
         return {"now": now.isoformat(timespec="minutes"), "cards": shown, "waiting": waiting,
-                "dispatch_on": dispatch_on, "errors": errors}
+                "dispatch_on": dispatch_on, "router": router_state(_root(), now=now),
+                "errors": errors}
 
     @app.get("/api/agent/timeline/{thread}")
     def agent_timeline(thread: str, limit: int = 50) -> dict:
@@ -225,8 +260,9 @@ def register_agent_routes(app: FastAPI, templates) -> None:
             return _bad(f"不在白名单：只能派 {'、'.join(dispatch.VERBS)}")
         if not isinstance(thread, str) or not dispatch.THREAD_RE.fullmatch(thread):
             return _bad("线程键不合法：只收 zucai:<五位期号>")
+        now = app_now(app)
         try:
-            action = dispatch.request(_root(), verb, thread, origin=CHANNEL, now=app_now(app),
+            action = dispatch.request(_root(), verb, thread, origin=CHANNEL, now=now,
                                       dry_run=dry_run)
             can_confirm = slow.enabled(_root(), "dispatch")
         except dispatch.DispatchError as exc:
@@ -234,13 +270,15 @@ def register_agent_routes(app: FastAPI, templates) -> None:
         except Exception as exc:  # noqa: BLE001
             return _bad(f"派发读不出：{exc!r}"[:200], status=500)
         commands = [shlex.join(["nutmeg", *argv]) for argv in action.commands]
+        router = router_state(_root(), now=now)
         return {"ok": True, "dry": dry_run, "verb": verb, "thread": thread, "key": action.key,
                 "label": VERB_LABELS.get(verb, verb), "desc": dispatch.VERBS[verb].desc,
                 "commands": commands, "can_confirm": can_confirm,
                 # 开关没开时 `agent dispatch` 自己也只肯 --dry-run：给 Jun 的是能直接跑的那几条
                 "cli": " && ".join(f"uv run {c}" for c in commands),
+                "router": router,
                 "note": ("只看不做：确认后才记请求。" if dry_run
-                         else "请求已记。路由复核后才起作业；路由没在跑时不会开工。")}
+                         else "请求已记，路由复核后才起作业。" + router["text"])}
 
     @app.get("/api/agent/dispatch")
     def dispatch_preview(verb: str = "", thread: str = "") -> Any:

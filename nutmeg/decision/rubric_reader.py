@@ -22,6 +22,7 @@ from nutmeg.decision.claude_models import (
     reader_model,
     run_claude,
 )
+from nutmeg.decision.research_ledger import _atomic_json_write
 from nutmeg.decision.rubric import tolerate, tolerate_belief, validate_rubric
 from nutmeg.decision.rubric_items import ITEMS, RUBRIC_VERSION, question_table
 
@@ -216,7 +217,7 @@ def read_file(research_path: Path, *, claude: Claude = _claude_cli, free: bool =
            "prospective": _before(at, kickoff)}
     if free:
         doc["b_free"] = read_rubric(research, kickoff=kickoff, claude=claude, free=True)
-    target.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    _atomic_json_write(target, doc)      # 刷新末尾并发补读（4 线程）：侧车不留半截
     return doc
 
 

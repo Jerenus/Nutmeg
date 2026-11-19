@@ -165,3 +165,83 @@ def test_packet_late_mentions_only_live_drafts_and_push_count_unchanged(tmp_path
     _draft_manifest(tmp_path, "live", run_id="20261117T100000-123456")
     (f,) = [f for f in watchdog.issue_findings(tmp_path, now=later) if f.kind == "packet_late"]
     assert "草稿 20261117T100000-123456" in f.text and "packet drafts" in f.text and f.push
+
+
+# ── 结账迟到（2026-11-20）：官方奖金在、记分牌没结 ─────────────────────────────────
+
+def _prized_issue(tmp_path, *, fetched_at="2026-11-18T09:45:07+08:00", draw_date="2026-11-18"):
+    """26999 已停售（11-16 22:00），官方奖金缓存在 `fetched_at` 刷新时带回了这一期。"""
+    z = _issue(tmp_path, issue="26999", deadline="2026-11-16 22:00")
+    (z / "official-prizes.json").write_text(json.dumps({"fetched_at": fetched_at, "issues": {
+        "26999": {"draw_date": draw_date, "renjiu": {"stake_count": 1, "stake_amount": 117.0}}}}),
+        encoding="utf-8")
+    return z
+
+
+def _settle(tmp_path, hour, minute=0, day=18):
+    at = datetime(2026, 11, day, hour, minute, tzinfo=BJ)
+    return [(f.key, f.push, f.retry) for f in watchdog.settle_findings(tmp_path, now=at)]
+
+
+def test_settle_late_waits_an_hour_then_retries_and_pushes_the_next_morning(tmp_path):
+    _prized_issue(tmp_path)
+    assert _settle(tmp_path, 10, 30) == []            # 奖金缓存刷新后 45 分钟：路由自己那次还算数
+    assert _settle(tmp_path, 11) == [("settle_late:26999:1h", False, True)]   # 只记账、可重试
+    assert _settle(tmp_path, 23) == [("settle_late:26999:1h", False, True)]   # 当天不推
+    assert _settle(tmp_path, 8, 30, day=19) == [("settle_late:26999:1h", False, True)]
+    late = watchdog.settle_findings(tmp_path, now=datetime(2026, 11, 19, 9, 0, tzinfo=BJ))
+    assert [(f.key, f.push, f.retry) for f in late] == [
+        ("settle_late:26999:1h", False, True), ("settle_late:26999:next-day", True, False)]
+    assert all(f.kind == "settle_late" and f.thread == "zucai:26999" for f in late)
+    assert "记分牌里还没有这一期" in late[1].text and "retro encode --issue 26999" in late[1].text
+    # 结了就不再报
+    (tmp_path / "scoreboard.json").write_text(json.dumps({"tickets": {"26999": {
+        "draw": "3", "slips": [], "encoded_at": "2026-11-19T09:10:00+08:00"}}}), encoding="utf-8")
+    assert _settle(tmp_path, 9, 30, day=19) == []
+
+
+def test_settle_late_does_not_push_in_the_minute_the_prizes_arrive(tmp_path):
+    """官方奖金在开奖日次日 09:45 才进缓存：次日 09:00 已过，但路由自己那一次结账正在跑。"""
+    _prized_issue(tmp_path, fetched_at="2026-11-19T09:45:07+08:00", draw_date="2026-11-18")
+    assert _settle(tmp_path, 9, 50, day=19) == []
+    assert _settle(tmp_path, 10, 50, day=19) == [("settle_late:26999:1h", False, True)]  # 先重试
+    assert _settle(tmp_path, 11, 50, day=19) == [
+        ("settle_late:26999:1h", False, True), ("settle_late:26999:next-day", True, False)]
+
+
+def test_settle_late_needs_prizes_a_closed_issue_and_a_recent_deadline(tmp_path):
+    z = _prized_issue(tmp_path)
+    cache = z / "official-prizes.json"
+    doc = json.loads(cache.read_text(encoding="utf-8"))
+    # 缓存下午又刷了一次：宽限从最近一次刷新起算（只会更晚报，不会早报）
+    cache.write_text(json.dumps({**doc, "fetched_at": "2026-11-18T15:45:00+08:00"}),
+                     encoding="utf-8")
+    assert _settle(tmp_path, 16) == [] and _settle(tmp_path, 17) != []
+    # 开奖串先出、任九奖金还没出：不算官方奖金已出
+    cache.write_text(json.dumps({**doc, "issues": {"26999": {"draw_date": "2026-11-18",
+                                                             "renjiu": None}}}), encoding="utf-8")
+    assert _settle(tmp_path, 12) == [] and _settle(tmp_path, 12, day=19) == []
+    cache.write_text(json.dumps(doc), encoding="utf-8")
+    # 停售超过 10 天的旧期不追
+    assert _settle(tmp_path, 12, day=25) != [] and _settle(tmp_path, 12, day=27) == []
+    # 还在售的期不看（奖金缓存里不会有它，这里只钉住条件）
+    _prized_issue(tmp_path)
+    issue = z / "26999-issue.json"
+    row = json.loads(issue.read_text(encoding="utf-8"))
+    issue.write_text(json.dumps({**row, "sale_deadline": "2026-11-18 22:00"}), encoding="utf-8")
+    assert _settle(tmp_path, 12) == []
+
+
+def test_settle_late_is_one_of_the_checks_and_is_recorded_once(tmp_path):
+    _prized_issue(tmp_path)
+    now = datetime(2026, 11, 18, 11, 0, tzinfo=BJ)
+    pushed = []
+    rows = watchdog.run(tmp_path, now=now, launchctl_text="",
+                        notifier=lambda f, d: pushed.append(f.key) or "sent")
+    (row,) = [r for r in rows if r["kind"] == "settle_late"]
+    assert row["new"] and row["pushed"] is None and not pushed
+    (event,) = [e for e in events.after(tmp_path, 0) if e.topic == "watchdog.alert"]
+    assert event.thread == "zucai:26999" and event.payload["retry"] is True
+    assert event.payload["key"] == "settle_late:26999:1h"
+    again = watchdog.run(tmp_path, now=now, launchctl_text="", notifier=lambda f, d: "sent")
+    assert not [r for r in again if r["kind"] == "settle_late"][0]["new"]

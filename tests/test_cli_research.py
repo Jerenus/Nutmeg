@@ -248,3 +248,23 @@ def test_research_run_exits_nonzero_and_says_so_when_claude_is_logged_out(tmp_pa
                                       "--jczq-dir", str(tmp_path), "--data-dir", str(tmp_path)])
     assert result.exit_code == 1
     assert "认证失败" in result.output and "claude" in result.output
+
+
+def test_refresh_says_so_and_exits_nonzero_when_another_refresh_never_lets_go(tmp_path,
+                                                                             monkeypatch):
+    """刷新锁等到超时：本轮没刷，退出码非零、不去补读——不能当成「刷新过了」往下走。"""
+    import nutmeg.decision.pool as pool
+    import nutmeg.interfaces.cli.research as mod
+
+    def busy(**_kwargs):
+        raise pool.RefreshBusy("另一轮刷新占着锁（x），等了 300 秒没放：本轮没有刷新")
+
+    monkeypatch.setattr(pool, "refresh_day", busy)
+    read: list = []
+    monkeypatch.setattr(mod, "_read_pending", lambda data_dir: read.append(data_dir))
+
+    out = CliRunner().invoke(app, ["research", "refresh", "--day", "2026-10-02",
+                                   "--data-dir", str(tmp_path)])
+
+    assert out.exit_code == 1 and "另一轮刷新占着锁" in out.output
+    assert read == []

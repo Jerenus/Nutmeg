@@ -6,6 +6,8 @@
 - 路由心跳：com.nutmeg.agent 装载着、心跳超过 10 分钟没写（推）；
 - 作业：同一作业当天 ≥2 段失败（推）；路由起的作业跑了 >2 小时（推）；
 - 钱包：最近两次快照对不上（推）；
+- 结账（2026-11-20）：已停售的期官方奖金在缓存里、记分牌没结——缓存最近一次刷新过了 1 小时
+  （记账、可重试），开奖日次日 09:00 仍没结（推）；
 - 周一 09:00 后：本周待签决定清单（推，一周一次）。
 「前 30 分钟审过未登记」由现有截止播报（day.broadcast）推，这里不重复。
 每条发现记一条 `watchdog.alert`（去重键＝发现键，同一件事只记一次）；推送每轮都交给通知账：
@@ -27,6 +29,11 @@ SLA = (("研究", "research_late", ((10, False), (6, True))),
        ("核验", "factcheck_late", ((6, False), (3, True))),
        ("分析包", "packet_late", ((6, True),)))
 RETRYABLE = frozenset({"research_late", "factcheck_late"})
+# 结账迟到：奖金缓存每天 09:45 / 15:45 刷新，路由接到奖金事件 30 秒内起结账、一两分钟跑完；
+# 1 小时后还没结＝那一次没成（或路由没在跑）。只看停售 10 天内的期（更老的不追）。
+SETTLE_GRACE = timedelta(hours=1)
+SETTLE_PUSH_HOUR = 9
+SETTLE_LOOKBACK = timedelta(days=10)
 HEARTBEAT_STALE = timedelta(minutes=10)
 JOB_STUCK = timedelta(hours=2)
 FAIL_REPEAT = 2
@@ -64,6 +71,48 @@ def issue_findings(data_dir, *, now: datetime) -> list[Finding]:
                         f"{card.title} 离停售 {left:.1f} 小时，{step}还没就位：{note}"
                         + _draft_hint(data_dir, issue, kind),
                         push=push, retry=kind in RETRYABLE and i == 0))
+    return out
+
+
+def settle_findings(data_dir, *, now: datetime) -> list[Finding]:
+    """结账迟到：已停售、官方奖金已出、记分牌没结（判据同状态卡的「结账」一步）。
+
+    官方奖金缓存不记每期到的时刻，宽限从缓存最近一次刷新（`fetched_at`）起算——下午再刷一次
+    会把第一档往后推，只会晚报不会早报；早报的坏处是提醒撞上路由自己那一次结账、被当成
+    「同类在跑」吃掉。第二档按缓存行的开奖日算，但同样要过宽限：官方奖金常在开奖日次日
+    09:45 才进缓存，那一刻次日 09:00 已过，不等就会在路由结账的同一分钟推给 Jun——所以推送
+    要等两个宽限：头一次与看门狗触发的那次重试都有过机会、仍没结，才推。"""
+    from nutmeg.agent.cards import zucai_settled
+    from nutmeg.gym.prizes import CACHE, has_prizes, load_prizes
+
+    zdir = Path(data_dir) / "zucai"
+    fetched = parse_bj((read_json(zdir / CACHE, {}) or {}).get("fetched_at"))
+    out = []
+    for issue, row in sorted(load_prizes(zdir).items()):
+        if not has_prizes(row):
+            continue
+        deadline = parse_bj((read_json(zdir / f"{issue}-issue.json", {}) or {})
+                            .get("sale_deadline"))
+        if deadline is None or not now - SETTLE_LOOKBACK <= deadline <= now:
+            continue
+        done, note = zucai_settled(data_dir, issue)
+        if done:
+            continue
+        thread, prize = f"zucai:{issue}", row["renjiu"]["stake_amount"]
+        if fetched is not None and now - fetched < SETTLE_GRACE:
+            continue        # 奖金刚进缓存：路由自己那一次还算数，两档都先不报
+        out.append(Finding("settle_late", thread, f"settle_late:{issue}:1h",
+                           f"足彩 {issue} 官方奖金入库已过 1 小时，记分牌还没结账：{note}",
+                           push=False, retry=True))
+        drawn = parse_bj(row.get("draw_date")) or deadline
+        retried = fetched is None or now - fetched >= 2 * SETTLE_GRACE   # 重试也有过机会了
+        if retried and now >= (drawn + timedelta(days=1)).replace(
+                hour=SETTLE_PUSH_HOUR, minute=0, second=0, microsecond=0):
+            out.append(Finding(
+                "settle_late", thread, f"settle_late:{issue}:next-day",
+                f"足彩 {issue} 官方奖金已出（开奖日 {drawn:%m-%d}），到次日还没结账：{note}。"
+                f"手工补：nutmeg zucai-official --issue {issue}，再 nutmeg retro encode "
+                f"--issue {issue} --prize-per-note {prize}", push=True))
     return out
 
 
@@ -156,6 +205,7 @@ def check(data_dir, *, now: datetime, launchctl_text: str,
                                                  launchctl_text=launchctl_text)),
               ("jobs", lambda: job_findings(data_dir, now=now)),
               ("wallet", lambda: wallet_findings(data_dir, now=now)),
+              ("settle", lambda: settle_findings(data_dir, now=now)),
               ("digest", lambda: digest_findings(data_dir, now=now, dry_run=dry_run)))
     for name, run_check in checks:
         try:

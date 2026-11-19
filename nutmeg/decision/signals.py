@@ -19,6 +19,7 @@ from nutmeg.decision.faces import FACE_OF, SHORT_ZH
 from nutmeg.decision.files import read_json
 from nutmeg.decision.match_results import board_outcomes
 from nutmeg.decision.overrides import load_overrides
+from nutmeg.decision.research_ledger import _atomic_text_write
 from nutmeg.decision.scoring import brier
 from nutmeg.decision.stance import research_belief
 from nutmeg.decision.zucai_identity import closing_issues, load_channel_map
@@ -227,6 +228,5 @@ def render_signals(rows: list[dict], *, day: str) -> str:
 def write_signals(*, day: str, data_dir: Path) -> Path:
     rows = build_signals(day=day, data_dir=data_dir)
     path = Path(data_dir) / "jczq" / "daily" / day / "signals.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render_signals(rows, day=day), encoding="utf-8")
+    _atomic_text_write(path, render_signals(rows, day=day))
     return path

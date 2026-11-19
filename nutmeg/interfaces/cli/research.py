@@ -168,16 +168,21 @@ def run(
 def _refresh(day: str, data_dir: Path) -> None:
     from nutmeg.decision.judgment_projection import run_projection
     from nutmeg.decision.ontology_adapter import submit_reads
-    from nutmeg.decision.pool import refresh_day
+    from nutmeg.decision.pool import RefreshBusy, refresh_day
 
-    summary = refresh_day(
-        day=day,
-        data_dir=Path(data_dir),
-        made_at=datetime.now().astimezone().isoformat(timespec="seconds"),
-        submit=submit_reads,
-        # 判断唯一事实 P0：每次刷新后落内核 vs 文件比对（judgment-projection.json）
-        project=lambda **board: run_projection(Path(data_dir), **board),
-    )
+    try:
+        summary = refresh_day(
+            day=day,
+            data_dir=Path(data_dir),
+            made_at=datetime.now().astimezone().isoformat(timespec="seconds"),
+            submit=submit_reads,
+            # 判断唯一事实 P0：每次刷新后落内核 vs 文件比对（judgment-projection.json）
+            project=lambda **board: run_projection(Path(data_dir), **board),
+        )
+    except RefreshBusy as exc:
+        # 同一数据根同时只许一轮刷新；后到的会等，等到超时才到这里。没刷就是没刷：非零退出
+        typer.echo(f"⚠️{exc}", err=True)
+        raise typer.Exit(code=1) from exc
     jczq = summary["jczq"] or {"reads": 0, "submitted": 0}
     typer.echo(f"并集池刷新：竞彩 Read {jczq['reads']} 条（交本体 {jczq['submitted']}）")
     _echo_projection(jczq, indent="  ")
