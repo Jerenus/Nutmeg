@@ -6,8 +6,10 @@ import pytest
 from nutmeg.decision.zucai_official import (
     fetch_history,
     fetch_official,
+    format_draw,
     parse_draw,
     record_official_result,
+    settle_results,
 )
 
 # 26102 官方真实数据(2026-08-10 开奖,已用 API 实测核对)作 fixture
@@ -93,3 +95,37 @@ def test_record_official_result_creates_the_file(tmp_path):
     record_official_result(parse_draw(_ITEM), tmp_path)
     doc = json.loads((tmp_path / "official-results.json").read_text("utf-8"))
     assert doc["26102"].split()[4] == "1"
+
+
+# 作废场（延期 / 腰斩）：官方串里写 `*`。142 期官方历史里 5 期有（2026-11-19 只读生产缓存取出）
+VOID_DRAWS = {
+    "26072": "3 1 3 3 0 3 3 0 3 1 1 1 3 *",
+    "26077": "1 0 1 3 0 3 0 0 0 0 0 3 * 3",
+    "26092": "0 0 1 0 0 0 3 3 3 3 1 * 3 0",
+    "26106": "1 3 1 3 * 1 3 3 0 * 0 0 3 3",
+    "26127": "3 3 0 0 3 3 1 3 3 0 3 0 3 *",
+}
+
+
+@pytest.mark.parametrize("issue", sorted(VOID_DRAWS))
+def test_parse_draw_accepts_void_matches_and_keeps_the_star(issue, tmp_path):
+    """带作废场的期此前 `parse_draw` 直接抛错，整期结不了账。"""
+    text = VOID_DRAWS[issue]
+    draw = parse_draw(dict(_ITEM, lotteryDrawNum=issue, lotteryDrawResult=text))
+    assert " ".join(draw.results[str(i)] for i in range(1, 15)) == text
+    record_official_result(draw, tmp_path)
+    assert json.loads((tmp_path / "official-results.json").read_text("utf-8")) == {issue: text}
+    assert text in format_draw(draw)
+
+
+def test_settle_results_maps_the_star_to_the_void_result():
+    """结算入口的唯一换算：`*` → `{"void": True}`（`betslip._leg_result` 认的那个），不猜赛果。"""
+    results = settle_results(VOID_DRAWS["26106"])
+    assert results["5"] == results["10"] == {"void": True}
+    assert results["1"] == {"outcome_90": "1", "goals_h": None, "goals_a": None}
+    assert len(results) == 14 and sum("void" in r for r in results.values()) == 2
+
+
+def test_parse_still_rejects_codes_that_are_neither_a_result_nor_void():
+    with pytest.raises(ValueError):
+        parse_draw(dict(_ITEM, lotteryDrawResult="3 0 3 3 1 3 1 3 0 0 1 3 1 -"))

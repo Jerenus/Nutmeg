@@ -51,16 +51,19 @@ def research_done(data_dir, output, research: dict, *, day: str, also=()) -> Non
 
 
 @_bypass
-def factcheck_done(research_path, research: dict, doc: dict) -> None:
+def factcheck_done(research_path, research: dict, doc: dict, *, also=()) -> None:
+    """`also`：同时归到的线程（并集池研究按期核验时，期次线程也要看到反证）。"""
     root = data_dir_of(research_path)
     if root is None:
         return
     hits = [{"side": c.get("side"), "claim": str(c.get("claim"))[:80],
              "published": c.get("published", "")}
             for c in doc.get("checks") or [] if c.get("verdict") == "contradicted"]
-    emit(root, "factcheck.done", thread_of(research_path) or "ops",
-         {"file": Path(research_path).name, "anchor": research.get("anchor_side"),
-          "contradicted": hits}, source="fact-check")
+    home = thread_of(research_path) or "ops"
+    for thread in [home, *[t for t in also if t != home]]:
+        emit(root, "factcheck.done", thread,
+             {"file": Path(research_path).name, "anchor": research.get("anchor_side"),
+              "contradicted": hits}, source="fact-check")
 
 
 def slip_thread(issue: str, placed_at: str) -> str:

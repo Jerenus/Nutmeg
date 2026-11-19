@@ -203,24 +203,39 @@ def triage_when_queued(e: Event, card: Card | None, ctx: Context) -> list[Action
                    (("agent", "triage", "--seq", str(e.sequence), "--data-dir", ctx.data_dir),))]
 
 
-def dispatch_requested(e: Event, card: Card | None, ctx: Context) -> list[Action]:
-    """派发请求在路由侧复核：重新 build（白名单、线程、卡片状态、同类在跑），伪造的事件起不了作业；
-    请求之后才降级（登录失效 / 额度用尽）的，会调模型的动作路由侧也不起。"""
+def _dispatch_outcome(e: Event, card: Card | None,
+                      ctx: Context) -> tuple[Action | None, str | None]:
+    """派发请求在路由侧复核 →（会起的动作, 拒绝原因）；不是派发请求 → (None, None)。"""
     if e.topic != "agent.dispatch.requested":
-        return []
+        return None, None
     from nutmeg.agent import budget, slow
     from nutmeg.agent.dispatch import VERBS, DispatchError, build
 
     if not slow.enabled(ctx.data_dir, "dispatch"):
-        return []
+        return None, "派发没开（慢路径开关没有 dispatch 分类）"
     verb = str(e.payload.get("verb"))
     spec = VERBS.get(verb)
-    if spec is not None and spec.model_calls and budget.model_down(ctx.data_dir, now=ctx.now):
-        return []
+    if spec is not None and spec.model_calls:
+        down = budget.model_down(ctx.data_dir, now=ctx.now)
+        if down:
+            return None, f"降级中（{budget.REASONS.get(down, down)}）：会调模型的动作先不起"
     try:
-        return [build(verb, e.thread, card=card, ctx=ctx)]
-    except DispatchError:
-        return []
+        return build(verb, e.thread, card=card, ctx=ctx), None
+    except DispatchError as exc:
+        return None, str(exc)
+
+
+def dispatch_requested(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """派发请求在路由侧复核：重新 build（白名单、线程、卡片状态、同类在跑），伪造的事件起不了作业；
+    请求之后才降级（登录失效 / 额度用尽）的，会调模型的动作路由侧也不起。"""
+    action, _ = _dispatch_outcome(e, card, ctx)
+    return [action] if action is not None else []
+
+
+def dispatch_refusal(e: Event, card: Card | None, ctx: Context) -> str | None:
+    """这条派发请求复核不过的原因（过了、或不是派发请求 → None）。规则本身不写账：
+    路由拿它记 `agent.dispatch.rejected`（2026-11-19，此前拒绝是静默的）。"""
+    return _dispatch_outcome(e, card, ctx)[1]
 
 
 def draft_packet_when_ready(e: Event, card: Card | None, ctx: Context) -> list[Action]:

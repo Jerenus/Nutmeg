@@ -1,0 +1,72 @@
+{
+ "1": {
+  "match_id": "match-1a1fc3758854416ab87e1216731469ec",
+  "match_no": 1,
+  "canonical_id": "M-2026-09-20-伯恩茅-利物浦"
+ },
+ "2": {
+  "match_id": "match-75edfbc1435f472eb6617f30720cafa4",
+  "match_no": 2,
+  "canonical_id": "M-2026-09-20-利兹联-水晶宫"
+ },
+ "3": {
+  "match_id": "match-155850d0c92f47d0945e6fc4aef6510d",
+  "match_no": 3,
+  "canonical_id": "M-2026-09-20-曼彻斯特城-桑德兰"
+ },
+ "4": {
+  "match_id": "match-1ac2eaae644c44f0a8b46b4d1ea5e2d4",
+  "match_no": 4,
+  "canonical_id": "M-2026-09-20-富勒姆-曼联"
+ },
+ "5": {
+  "match_id": "match-ca1a6685663c4252ae9c6fc61cda85d4",
+  "match_no": 5,
+  "canonical_id": "M-2026-09-20-勒沃-莱比锡红牛"
+ },
+ "6": {
+  "match_id": "match-2caef0cdc93144fab7e7bb1bc63b751d",
+  "match_no": 6,
+  "canonical_id": "M-2026-09-20-沙尔克-埃沃斯"
+ },
+ "7": {
+  "match_id": "match-8b79592ce0ae474cabf82f5a31e78fca",
+  "match_no": 7,
+  "canonical_id": "M-2026-09-20-弗洛西-科莫"
+ },
+ "8": {
+  "match_id": "match-fe29bf8764d946e4ac0c2677b0e9c71b",
+  "match_no": 8,
+  "canonical_id": "M-2026-09-20-帕尔马-热那亚"
+ },
+ "9": {
+  "match_id": "match-441e2af7b0ca4d8e86c1ce0d3ffcb987",
+  "match_no": 9,
+  "canonical_id": "M-2026-09-21-尤文-亚特兰"
+ },
+ "10": {
+  "match_id": "match-2cc68d46a6134df1b9968f4885746164",
+  "match_no": 10,
+  "canonical_id": "M-2026-09-21-ac米兰-莱切"
+ },
+ "11": {
+  "match_id": "match-e73da0fd3f074fbfaaaa263e4f013a0c",
+  "match_no": 11,
+  "canonical_id": "M-2026-09-20-马竞技-皇马"
+ },
+ "12": {
+  "match_id": "match-56ace314739b4357b2ee31c5bf97cf2d",
+  "match_no": 12,
+  "canonical_id": "M-2026-09-21-拉科鲁-贝蒂斯"
+ },
+ "13": {
+  "match_id": "match-a4698003a7f240339f25047d9b8bcdb2",
+  "match_no": 13,
+  "canonical_id": "M-2026-09-21-巴伦西-社会"
+ },
+ "14": {
+  "match_id": "match-def33e4fff8e4cf78ae7c8af70d0fe11",
+  "match_no": 14,
+  "canonical_id": "M-2026-09-21-马赛-日尔曼"
+ }
+}

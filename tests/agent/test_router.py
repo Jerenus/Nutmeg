@@ -264,6 +264,7 @@ def test_push_goes_through_notify_with_the_data_dir_ledger(tmp_path, monkeypatch
     calls = []
     monkeypatch.setattr(notify_module, "notify", lambda *a, **k: calls.append((a, k))
                         or notify_module.NotifyResult("sent"))
+    monkeypatch.setenv("NUTMEG_PRODUCTION_DATA_DIR", str(tmp_path))     # 只有生产根才真推
     action = rules.Action("retro_ready", "zucai:26999", "retro:zucai:26999", text="写复盘")
     assert router.push(action, tmp_path) == "sent"
     ((args, kwargs),) = calls

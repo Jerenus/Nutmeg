@@ -168,10 +168,10 @@ def check(data_dir, *, now: datetime, launchctl_text: str,
 
 
 def push(finding: Finding, data_dir) -> str:
-    from nutmeg.notifications.notify import notify
+    """数据根不是生产根 → 不发，回 "sandbox"（`outbound.is_production`）。"""
+    from nutmeg.agent import outbound
 
-    return notify(f"watchdog.{finding.kind}", finding.key, finding.key, finding.text,
-                  ledger=Path(data_dir) / "notifications" / "ledger.jsonl").status
+    return outbound.push(f"watchdog.{finding.kind}", finding.key, finding.text, data_dir)
 
 
 def run(data_dir, *, now: datetime, launchctl_text: str, notifier=push,

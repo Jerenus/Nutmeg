@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from nutmeg.decision.bj_time import bj_iso, parse_bj
 from nutmeg.decision.board_rows import jczq_rows
 from nutmeg.decision.faces import FACE_OF, SHORT_ZH
 from nutmeg.decision.files import read_json
@@ -123,7 +124,7 @@ def build_signals(*, day: str, data_dir: Path) -> list[dict]:
         rows.append(row)
         by_match_id[leg["match_id"]] = row
     zucai_dir = data_dir / "zucai"
-    for issue, _issue_doc in closing_issues(zucai_dir, day):
+    for issue, issue_doc in closing_issues(zucai_dir, day):
         store = read_json(zucai_dir / f"{issue}-store-ids.json", {}) or {}
         by_no = {no: mid for mid, no in load_channel_map(zucai_dir, issue).items()}
         official = str((read_json(zucai_dir / "official-results.json", {}) or {}).get(issue)
@@ -132,6 +133,9 @@ def build_signals(*, day: str, data_dir: Path) -> list[dict]:
                   for r in read_json(zucai_dir / f"{issue}-reads.json", []) or []}
         # 足彩独有场次的主循环改判记在 zucai/overrides.jsonl（2026-09-28 起进面板与改判账）
         zledger = {r["research"]: r for r in load_overrides(zucai_dir)}
+        # 开球取期次文件，写成与竞彩行同一种 ISO（判决页按字串比「开没开球」）；没写 → None
+        kickoffs = {str(m.get("match_no")): m.get("kickoff_bj")
+                    for m in issue_doc.get("matches") or []}
         for no, ids in sorted(store.items(), key=lambda kv: int(kv[0])):
             prior = dict(ids.get("fair") or {})
             doc = _research_doc(zucai_dir / f"{issue}-research-m{no}.json")
@@ -147,12 +151,15 @@ def build_signals(*, day: str, data_dir: Path) -> list[dict]:
                 continue
             read = zreads.get(ids.get("match_id")) or {}
             rows.append({
-                "key": f"足彩{issue}-{int(no):02d}", "name": ids.get("name"), "kickoff": None,
+                "key": f"足彩{issue}-{int(no):02d}", "name": ids.get("name"),
+                "kickoff": bj_iso(kickoffs[no]) if parse_bj(kickoffs.get(no)) else None,
                 "prior": prior, "drift": None, "research": view,
                 "final": read.get("belief"), "override": zrow,
                 "note": zrow["note"] if zrow else _ruling_note(doc),
                 "paired": None, "disagreement": [],
-                "outcome": official[int(no) - 1] if len(official) >= int(no) else None,
+                # 作废场（`*`）不是赛果：不记 outcome
+                "outcome": (official[int(no) - 1] if len(official) >= int(no)
+                            and official[int(no) - 1] in FACE_OF else None),
             })
     for row in rows:
         row["score"] = _score(row)

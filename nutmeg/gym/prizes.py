@@ -1,8 +1,8 @@
 """官方奖金缓存（gym 的派奖源）：gameNo=90 历史页一次抓 N 期，含作废场（*）与逗号数字。
 
 磁盘上此前只有 26112 存过奖金；gym 结算足彩必须有当期每注奖金，缺就跳过不猜。
-`zucai_official.parse_draw` 遇到 `*` 会按"宁死不猜"抛错（结算纪律），这里的缓存要把作废场
-也装下——作废场在官方规则里每个面都算中，派奖算得出来。
+作废场原样留 `*`（`zucai_official.VOID`，开奖串层唯一的表示）——官方规则里作废场每个面都算中，
+派奖算得出来。
 """
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from nutmeg.decision.zucai_official import _num, fetch_history
+from nutmeg.decision.zucai_official import VALID_CODES, VOID, _num, fetch_history
 
 CACHE = "official-prizes.json"
-VALID = {"3", "1", "0", "*"}
+VALID = VALID_CODES | {VOID}
 
 
 def _prize(rows, level: str | None = None) -> dict | None:
@@ -35,7 +35,7 @@ def parse_item(item: dict) -> tuple[str, dict] | None:
         "draw_date": str(item.get("lotteryDrawTime") or "")[:10],
         "sale_end": item.get("lotterySaleEndtime"),
         "results": " ".join(codes),
-        "void_matches": [i + 1 for i, c in enumerate(codes) if c == "*"],
+        "void_matches": [i + 1 for i, c in enumerate(codes) if c == VOID],
         "renjiu": _prize(item.get("prizeLevelListRj")),
         "sfc_first": _prize(levels, "一等奖"),
         "sfc_second": _prize(levels, "二等奖"),

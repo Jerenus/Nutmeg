@@ -134,7 +134,7 @@ def month_cost(slips: list, results: dict[str, list[str]]) -> dict:
                 continue
             k += 1
             res = results.get(str(slip.issue))
-            if res:
+            if res and res[int(leg.key) - 1] in FACE_OF:   # 作废场 `*` 不是赛果
                 out["settled"] += 1
                 out["white"] += res[int(leg.key) - 1] == top
         if k:

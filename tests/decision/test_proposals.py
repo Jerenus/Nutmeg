@@ -305,3 +305,26 @@ def test_inbox_books_expired_defaults_when_read(tmp_path, monkeypatch):
     rows = px.inbox(tmp_path, today="2026-11-13")
     row = next(r for r in rows if r["id"] == pid)
     assert row["status"] == "stale" and row["by_default"] is True
+
+
+def test_pending_count_is_read_only_and_does_not_count_lapsed_rows(tmp_path, monkeypatch):
+    """导航角标每个页面都算一次：它不该替 Jun 落账（2026-11-19）。到期没答的那条不算待签，
+    与下一次真读收件箱（/inbox、inbox list）落账之后的数相同。"""
+    from datetime import datetime
+
+    from nutmeg.decision.bj_time import BJ
+
+    monkeypatch.setattr(px, "_now", lambda: datetime(2026, 11, 13, 9, 0, tzinfo=BJ))
+    px.propose(tmp_path, title="到期没答", at="2026-11-01T10:00:00+08:00",
+               default="stale", deadline="2026-11-10T21:00:00+08:00")
+    px.propose(tmp_path, title="没到期", at="2026-11-01T11:00:00+08:00",
+               default="stale", deadline="2026-11-20T21:00:00+08:00")
+    ledger = tmp_path / px.LEDGER
+    before = ledger.read_text(encoding="utf-8")
+
+    assert px.pending_count(tmp_path) == 1
+    assert ledger.read_text(encoding="utf-8") == before
+
+    px.inbox(tmp_path)                                   # 真读：落账
+    assert ledger.read_text(encoding="utf-8") != before
+    assert px.pending_count(tmp_path) == 1

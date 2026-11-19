@@ -631,6 +631,6 @@ def day_runs(*, data_dir: Path, plists_dir: Path, day: str, now: datetime) -> di
         "lanes": LANES, "status_text": STATUS_TEXT,
         "jobs": jobs, "counts": counts,
         "markers": _markers(data_dir, day, brief),
-        "outputs": _outputs(data_dir, day, brief, now.astimezone().isoformat(timespec="seconds")),
+        "outputs": _outputs(data_dir, day, brief, now.astimezone(BJ).isoformat(timespec="seconds")),
         "errors": errors,
     }

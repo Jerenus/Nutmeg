@@ -68,7 +68,8 @@ def test_ledger_hash_changes_when_outcomes_arrive():
 
 
 def test_real_26129_reads_have_zero_moves():
-    path = Path(".nutmeg-data/zucai/26129-reads.json")
+    # 夹具＝生产 26129 判读原件的副本（2026-11-19：测试不再读生产数据目录）
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "zucai" / "26129-reads.json"
     reads = json.loads(path.read_text(encoding="utf-8"))
 
     ledger = balance_ledger(reads)

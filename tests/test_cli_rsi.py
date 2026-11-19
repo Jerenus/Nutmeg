@@ -1491,3 +1491,17 @@ def test_epoch_closes_current_and_registers_v2(tmp_path):
     r = CliRunner().invoke(app, ["rsi", "epoch", "--exp", "F2", "--reason", "again", "--by", "Jun",
                                  "--data-dir", str(d), "--registry-dir", str(reg)])
     assert r.exit_code == 1 and "已" in r.output
+
+
+def test_official_zucai_outcomes_never_turn_a_void_match_into_a_result(tmp_path: Path):
+    """开奖串里的作废场 `*`：F9 平衡账不给它记赛果（样本账首次入选即冻结，记错改不回来）。"""
+    data = tmp_path / "data"
+    (data / "zucai").mkdir(parents=True)
+    (data / "zucai" / "official-results.json").write_text(
+        json.dumps({"26072": "3 1 3 3 0 3 3 0 3 1 1 1 3 *"}), encoding="utf-8")
+    reads = [{"match_id": f"m-{i}", "match_no": i} for i in range(1, 15)]
+
+    outcomes = rsi_cli._official_zucai_outcomes(data, "26072", reads)
+
+    assert outcomes["m-1"] == "home" and outcomes["m-13"] == "home"
+    assert "m-14" not in outcomes and "14" not in outcomes

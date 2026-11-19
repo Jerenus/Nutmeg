@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from nutmeg.agent import bridge, calendar, events, jobs, rules
+from nutmeg.agent import bridge, calendar, events, jobs, outbound, rules
 from nutmeg.agent.cards import Card, card_for
 from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.files import read_json
@@ -35,7 +35,7 @@ PENDING = "pending-pushes.json"
 KEEP_ERRORS = 3
 ERROR_TTL = timedelta(hours=12)
 PUSH_RETRY_FOR = timedelta(hours=12)
-PUSHED = frozenset({"sent", "deduplicated", "dry_run"})
+PUSHED = frozenset({"sent", "deduplicated", "dry_run", outbound.SANDBOX})
 _UNSET = object()
 
 
@@ -50,11 +50,9 @@ class TickReport:
 
 
 def push(action: rules.Action, data_dir) -> str:
-    """推一条（经通知账：同一键只推一次，失败的下一次同键再试）。返回通知账的结局。"""
-    from nutmeg.notifications.notify import notify
-
-    return notify(f"agent.{action.rule}", action.key, action.key, action.text,
-                  ledger=Path(data_dir) / "notifications" / "ledger.jsonl").status
+    """推一条（经通知账：同一键只推一次，失败的下一次同键再试）。返回通知账的结局；
+    数据根不是生产根 → 不发，回 "sandbox"（`outbound.is_production`）。"""
+    return outbound.push(f"agent.{action.rule}", action.key, action.text, data_dir)
 
 
 def _err(where: str, exc: BaseException) -> str:
@@ -114,8 +112,10 @@ def _hold_push(root: Path, now: datetime, action: rules.Action, error: str) -> N
 
 
 def _route(root: Path, rows: list[events.Event], *, now: datetime, busy: set[str],
-           report: TickReport, dispatch: Callable[[rules.Action], None]) -> None:
-    """逐条事件：读卡（每条线程一轮读一次）→ 过规则 → 派发。哪一步炸了只记 errors。"""
+           report: TickReport, dispatch: Callable[[rules.Action], None],
+           refused: Callable[[events.Event, str], None] | None = None) -> None:
+    """逐条事件：读卡（每条线程一轮读一次）→ 过规则 → 派发。哪一步炸了只记 errors。
+    派发请求复核不过的，原因进本轮 errors，再交给 `refused`（真跑时记一条事件）。"""
     cards: dict[str, Card | None] = {}
     for e in rows:
         if e.thread not in cards:
@@ -125,11 +125,17 @@ def _route(root: Path, rows: list[events.Event], *, now: datetime, busy: set[str
                 cards[e.thread] = None
                 report.errors.append(_err(f"card {e.thread}", exc))
         try:
-            actions = rules.evaluate(e, cards[e.thread],
-                                     rules.Context(str(root), now, frozenset(busy)))
+            ctx = rules.Context(str(root), now, frozenset(busy))
+            actions = rules.evaluate(e, cards[e.thread], ctx)
+            reason = rules.dispatch_refusal(e, cards[e.thread], ctx)
         except Exception as exc:  # noqa: BLE001 —— 一条规则炸了不挡其余事件
             report.errors.append(_err(f"{e.topic}#{e.sequence}", exc))
             continue
+        if reason:
+            report.errors.append(
+                f"派发被拒：{e.payload.get('verb')} {e.thread}（{reason}）"[:200])
+            if refused is not None:
+                refused(e, reason)
         for action in actions:
             try:
                 dispatch(action)
@@ -240,7 +246,15 @@ def tick(data_dir, *, now: datetime, spawner=None, notifier=push, sync: bool = T
             report.errors.append(
                 f"{action.key}: 作业没起来（{job.status}，原因见 agent.job.failed）")
 
-    _route(root, rows, now=now, busy=busy, report=report, dispatch=dispatch)
+    def refused(e: events.Event, reason: str) -> None:
+        # 前台已经回了「已转路由」：拒绝要在线程时间线上看得到（同一条请求只记一次）
+        events.emit(root, "agent.dispatch.rejected", e.thread,
+                    {"verb": e.payload.get("verb"), "key": e.payload.get("key"),
+                     "origin": e.payload.get("origin"), "seq": e.sequence,
+                     "reason": reason[:200]},
+                    source="router", dedupe_key=f"dispatch-rejected:{e.sequence}")
+
+    _route(root, rows, now=now, busy=busy, report=report, dispatch=dispatch, refused=refused)
     if rows:
         events.advance(root, CONSUMER, rows[-1].sequence)
     try:

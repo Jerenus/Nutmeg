@@ -86,8 +86,9 @@ def needs_check(research_path: Path, *, today: str) -> bool:
 
 
 def check_file(research_path: Path, *, claude: Claude | None = None,
-               now: str | None = None) -> dict | None:
-    """核一份研究 → 侧车文档；没有事件陈述 → None（不调模型）。失败抛 ValueError、不落盘。"""
+               now: str | None = None, also: tuple[str, ...] = ()) -> dict | None:
+    """核一份研究 → 侧车文档；没有事件陈述 → None（不调模型）。失败抛 ValueError、不落盘。
+    `also`：事件同时归到的线程（并集池研究落在竞彩目录，按期核时期次线程也要看到）。"""
     research = json.loads(research_path.read_text(encoding="utf-8"))
     asked = claims(research)
     if not asked:
@@ -106,7 +107,7 @@ def check_file(research_path: Path, *, claude: Claude | None = None,
                                            encoding="utf-8")
     from nutmeg.agent.emitters import factcheck_done
 
-    factcheck_done(research_path, research, doc)
+    factcheck_done(research_path, research, doc, also=also)
     return doc
 
 
@@ -184,3 +185,46 @@ def single_candidates(research_paths: list[Path], *, data_dir: Path, issue: str 
             out.append(research_path)
     return out
 
+
+def issue_research(data_dir: Path, issue: str, doc: dict | None = None) -> list[Path]:
+    """一期逐场研究，与 `packet_doc.check_delivery` / 自动转录同一定位：先找本期
+    `<期>-research-m<n>.json`，没有就按对号表到截止日前后的竞彩目录找并集池研究。
+    状态卡与 `research fact-check / fact-flags --issue` 共用这一处（2026-11-19：此前核验
+    只扫本期文件，联赛期重叠场落在竞彩目录，卡上「核验」永远不 ✓）。"""
+    from nutmeg.decision.zucai_auto_judgment import _jczq_research_by_match_id, _research_path
+    from nutmeg.decision.zucai_identity import load_channel_map
+
+    root = Path(data_dir)
+    zdir = root / "zucai"
+    if doc is None:
+        try:
+            doc = json.loads((zdir / f"{issue}-issue.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            doc = {}
+    nos = [str(m.get("match_no")) for m in doc.get("matches") or [] if m.get("match_no")]
+    nos = nos or [str(i) for i in range(1, 15)]
+    day = str(doc.get("sale_deadline") or "")[:10]
+    mapped = {no: mid for mid, no in load_channel_map(zdir, issue).items()}
+    try:
+        jczq = _jczq_research_by_match_id(root, day) if day else {}
+    except ValueError:
+        jczq = {}
+    found = (_research_path(zdir, issue, no, mapped, jczq) for no in nos)
+    return [p for p in found if p is not None]
+
+
+def issue_candidates(data_dir: Path, issue: str, research: list[Path]) -> list[Path] | None:
+    """一期里可单选档的研究：本期文件按期次 legs-base 定档，并集池的竞彩研究按它那天的竞彩板定档。
+    没有期次 legs-base → None。"""
+    root = Path(data_dir)
+    own = [p for p in research if p.parent.name == "zucai"]
+    out = single_candidates(own, data_dir=root, issue=issue)
+    if out is None:
+        return None
+    by_day: dict[str, list[Path]] = {}
+    for path in research:
+        if path.parent.name != "zucai":
+            by_day.setdefault(path.parent.name, []).append(path)
+    for day, paths in sorted(by_day.items()):
+        out += single_candidates(paths, data_dir=root, day=day) or []
+    return out

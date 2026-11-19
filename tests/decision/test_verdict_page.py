@@ -76,3 +76,31 @@ def test_judgment_ledger_lists_the_current_primary_experiments():
                         "F14    falsified     n= 77/77", "R1     registered"])
     lines = _experiments(lambda args: (0, status))
     assert [line.split()[0] for line in lines] == ["F9", "F10", "F14b"]
+
+
+def test_ledger_totals_count_zucai_only_overrides_on_days_without_a_jczq_ledger(tmp_path):
+    """改判账的日子只从竞彩目录的 overrides.jsonl 数：足彩独有场的改判落在
+    zucai/overrides.jsonl，截止日当天竞彩没人改判就整行不进总计
+    （2026-11-19 生产：26136 两行、26164 一行）。"""
+    from nutmeg.decision.overrides import record_override
+    from nutmeg.decision.verdict_page import _ledger_totals
+
+    prior = {"home": 0.36, "draw": 0.28, "away": 0.36}
+    zdir = tmp_path / "zucai"
+    _write(zdir / "26136-issue.json", {"issue_id": "26136",
+                                       "sale_deadline": "2026-10-09 20:30", "matches": []})
+    _write(zdir / "26136-store-ids.json", {
+        "1": {"match_no": 1, "match_id": "z-1", "name": "甲-乙", "fair": prior}})
+    _write(zdir / "26136-reads.json", [
+        {"match_id": "z-1", "belief": {"home": 0.34, "draw": 0.30, "away": 0.36}}])
+    _write(zdir / "official-results.json", {"26136": "1"})
+    _write(zdir / "26136-research-m1.json", {"name": "甲-乙", "confidence": 2,
+                                             "stance": {"face": "0", "structure": "double"}})
+    record_override(zdir / "26136-research-m1.json", tilt=None, note="已定价",
+                    at="2026-10-08T22:24:00+08:00", judge="claude", prior=prior,
+                    reason="priced_in")
+    assert not (tmp_path / "jczq").exists()
+
+    totals = _ledger_totals(tmp_path)
+    assert totals["scored"] == 1 and totals["days"] == 1
+    assert totals["by_reason"]["priced_in"]["scored"] == 1

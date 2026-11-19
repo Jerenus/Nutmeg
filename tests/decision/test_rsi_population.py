@@ -5,7 +5,9 @@ import pytest
 
 from nutmeg.decision.rsi_population import matches_for_population
 
-DATA_DIR = Path(".nutmeg-data")
+# 夹具＝生产 09-19 / 09-20 竞彩板与 26130 / 26131 对号表的裁剪副本（只留身份字段；
+# 2026-11-19：测试不再读生产数据目录）
+DATA_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "rsi_population"
 
 
 def test_both_uses_explicit_channel_map_for_recorded_26131_board():

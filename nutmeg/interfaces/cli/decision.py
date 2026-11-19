@@ -556,7 +556,9 @@ def ops_snapshot(
     def _inbox() -> dict:
         from nutmeg.decision.proposals import inbox
 
-        return snap.inbox_stats(inbox(data_dir, today=now.date().isoformat()))
+        # 快照只读：不替人让到期提案落账（2026-11-19）
+        return snap.inbox_stats(inbox(data_dir, today=now.date().isoformat(),
+                                      settle_due=False))
 
     def _deadcode() -> dict:
         path = Path(data_dir) / "analytics" / "deadcode" / "latest.json"

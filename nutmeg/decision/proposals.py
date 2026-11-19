@@ -431,9 +431,21 @@ def digest(rows: list[dict], *, today: str) -> str | None:
     return "\n".join(lines)
 
 
+def lapsed(row: dict, now: datetime) -> bool:
+    """待签、带默认动作且已过到期时刻：下一次真读收件箱就按默认落账，不再算待签。"""
+    from nutmeg.decision.bj_time import parse_bj
+
+    due = parse_bj(row.get("deadline"))
+    return (row.get("status") == "pending" and row.get("default") in DEFAULTS
+            and due is not None and due <= now)
+
+
 def pending_count(data_dir: Path | str) -> int:
-    """导航角标：待签数（账 + 开着的 RSI 项，只读）。"""
-    return summary(inbox(data_dir))["pending"]
+    """导航角标：待签数（账 + 开着的 RSI 项）。真只读——每个页面都算一次，不替人落账；
+    到期没答的不算待签，与 /inbox、`inbox list` 落账之后的数相同（2026-11-19）。"""
+    now = _now()
+    return sum(r.get("status") == "pending" and not lapsed(r, now)
+               for r in inbox(data_dir, settle_due=False))
 
 
 # ---- 回填 ----------------------------------------------------------------

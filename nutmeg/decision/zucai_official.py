@@ -20,15 +20,20 @@ from pathlib import Path
 API_URL = ("https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry"
            "?gameNo=90&provinceId=0&pageSize={page_size}&isVerify=1&pageNo=1")
 VALID_CODES = {"3", "1", "0"}
+VOID = "*"
+"""作废场（延期 / 腰斩）在官方串里的写法。开奖串层只有这一种表示——`official-results.json`、
+`official-prizes.json`、`OfficialDraw.results` 都原样留 `*`；它不是赛果，读赛果的地方一律跳过。
+结算时由 `settle_results` 换成 `{"void": True}`（任选都算中）。"""
 
 
 @dataclass(frozen=True)
 class OfficialDraw:
-    """一期的官方开奖事实。results 键为场次号 1-14（str），值为 90' 口径 3/1/0。"""
+    """一期的官方开奖事实。results 键为场次号 1-14（str），值为 90' 口径 3/1/0，
+    作废场为 `VOID`（`*`）。"""
 
     issue: str
     draw_date: str
-    results: dict            # {"1": "3", ...}
+    results: dict            # {"1": "3", ..., "14": "*"}
     renjiu: dict | None      # {"stake_count": int, "stake_amount": float}
     sfc_first: dict | None   # 胜负彩一等奖 同构
     sfc_second: dict | None
@@ -46,9 +51,12 @@ def _num(raw) -> float | None:
 
 
 def parse_draw(item: dict) -> OfficialDraw:
-    """官方 list 条目 → OfficialDraw。赛果串不是 14 个合法码即抛错（宁死不猜）。"""
+    """官方 list 条目 → OfficialDraw。赛果串不是 14 个合法码即抛错（宁死不猜）。
+
+    作废场 `*` 是合法码（2026-11-19）：此前一律抛错，带作废场的期整期结不了账
+    （官方历史 142 期里 5 期有）。"""
     codes = str(item.get("lotteryDrawResult") or "").split()
-    if len(codes) != 14 or any(c not in VALID_CODES for c in codes):
+    if len(codes) != 14 or any(c not in VALID_CODES and c != VOID for c in codes):
         raise ValueError(
             f"官方赛果串异常({item.get('lotteryDrawNum')}): {item.get('lotteryDrawResult')!r}")
     results = {str(i + 1): c for i, c in enumerate(codes)}
@@ -81,6 +89,14 @@ def parse_draw(item: dict) -> OfficialDraw:
         sale_amount_rj=_num(item.get("totalSaleAmountRj")),
         scores=scores or None,
     )
+
+
+def settle_results(draw: str) -> dict[str, dict]:
+    """开奖串 → `settle_slip` 吃的逐场赛果（键＝场次号）。作废场 → `{"void": True}`：
+    本腿任选都算中，注数由 `betslip.winning_notes` 算。开奖串进结算只走这里。"""
+    return {str(i + 1): ({"void": True} if code == VOID
+                         else {"outcome_90": code, "goals_h": None, "goals_a": None})
+            for i, code in enumerate(str(draw).split())}
 
 
 def fetch_history(*, page_size: int, fetcher=None, timeout: float = 20.0) -> dict:

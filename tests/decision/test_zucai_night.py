@@ -101,11 +101,26 @@ def test_run_night_calibrate_end_to_end(tmp_path):
         {"match_no": 7, "home_team": "萨茨堡", "away_team": "米亚尔"}]}), "utf-8")
     (zucai / "26111-channel-map.json").write_text(json.dumps(
         {"match-aaa": "3", "match-bbb": "5", "match-ccc": "7"}), "utf-8")
+    # 票面来自登记簿（`final-tickets.json` 2026-09-26 后已无写入方）；别期的票、竞彩票不进
+    rows = [
+        {"slip_id": "26111-T1", "channel": "renjiu", "placed_at": "2026-08-26", "legs": [],
+         "issue": "26111", "faces": {"3": "31", "5": "310", "7": "3"}},
+        {"slip_id": "26111-S1", "channel": "renjiu", "placed_at": "2026-08-26", "legs": [],
+         "issue": "26111", "faces": {"3": "0", "5": "1"}, "purchased": False},
+        {"slip_id": "26110-T1", "channel": "renjiu", "placed_at": "2026-08-25", "legs": [],
+         "issue": "26110", "faces": {"3": "0"}},
+        {"slip_id": "20260826-J1", "channel": "jczq", "placed_at": "2026-08-26", "legs": []},
+    ]
+    (data / "betslips.jsonl").write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", "utf-8")
+    # 旧文件即使还在也不再读
     (zucai / "26111-final-tickets.json").write_text(json.dumps({"issue": "26111", "tickets": [
-        {"id": "R9", "kind": "任九", "faces": {"3": "31", "5": "310", "7": "3"}}]}), "utf-8")
+        {"id": "R9", "kind": "任九", "faces": {"3": "0"}}]}), "utf-8")
 
     report = run_night_calibrate("26111", "2026-08-26", zucai)   # data_dir 默认 = zucai 的父目录
-    assert "R9: 存活 | 已中 3,5 | 未决 7" in report
+    assert "26111-T1: 存活 | 已中 3,5 | 未决 7" in report
+    assert "26111-S1（试玩）: 已死(断腿 3) | 已中 5 | 未决 -" in report
+    assert "R9" not in report and "26110-T1" not in report and "J1" not in report
     assert "场7" in report and "无终场" in report
     snap = json.loads((zucai / "26111-night-2026-08-26-jc.json").read_text("utf-8"))
     assert snap["results"]["3"]["code"] == "3" and snap["results"]["5"]["jc_code"] == "周三002"

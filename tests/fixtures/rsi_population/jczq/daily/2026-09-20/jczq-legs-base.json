@@ -1,0 +1,95 @@
+{
+ "day": "2026-09-20",
+ "legs": {
+  "周日001": {
+   "match_id": "match-9c1e5e7a423a48c38d1ef3c5e254dcd1"
+  },
+  "周日002": {
+   "match_id": "match-50de67c2a1db48868622e16b9bae43d2"
+  },
+  "周日003": {
+   "match_id": "match-9a5d7670fb11417486fe2959b7773130"
+  },
+  "周日004": {
+   "match_id": "match-27d7d841ed0946c7b5abf004670cc676"
+  },
+  "周日005": {
+   "match_id": "match-26354e93ae454a83b87a79959cd136c2"
+  },
+  "周日006": {
+   "match_id": "match-bbff7ae956614fb7a030e23e297f7faa"
+  },
+  "周日007": {
+   "match_id": "match-a24822ab9932453ba43f25103e77fa0a"
+  },
+  "周日008": {
+   "match_id": "match-0031dbf6f63e45f79ea03954a5a29981"
+  },
+  "周日009": {
+   "match_id": "match-e3460b6169ac4d5dbf480d7c7c8baa04"
+  },
+  "周日014": {
+   "match_id": "match-5a1d9bfe17214e59a376e366c136bd4e"
+  },
+  "周日011": {
+   "match_id": "match-6a0b4627046c415fbdc3e12858e7f0ca"
+  },
+  "周日013": {
+   "match_id": "match-9c991dfaa5994ecabfe29b1c3fc57e04"
+  },
+  "周日012": {
+   "match_id": "match-a6a1666ce02c4439bf7731814ed653f7"
+  },
+  "周日010": {
+   "match_id": "match-d8a6f885b9214e83bba24d7a06b0eb52"
+  },
+  "周日015": {
+   "match_id": "match-5131d1c733ed432c85faf431bca7f957"
+  },
+  "周日016": {
+   "match_id": "match-4ab66d54f0ef472b92a1d20dab450ba8"
+  },
+  "周日017": {
+   "match_id": "match-a9a7322aedfa4abd8e94aaa2f5c30a38"
+  },
+  "周日018": {
+   "match_id": "match-c28039e225f84c019967a9809998c774"
+  },
+  "周日019": {
+   "match_id": "match-903dbda02b7c40afb2c3f90456d82657"
+  },
+  "周日020": {
+   "match_id": "match-5b2a4dd18d4a4bfc82017c3eeba06198"
+  },
+  "周日021": {
+   "match_id": "match-dce61ab1ca874ebf89893b9efae0739f"
+  },
+  "周日022": {
+   "match_id": "match-a22f2c27d27e4183b5db2fcd91b4b164"
+  },
+  "周日024": {
+   "match_id": "match-57d1e60134984f17adabfdef44e5d68e"
+  },
+  "周日023": {
+   "match_id": "match-df713690230a4f4db7384bb2c79adb90"
+  },
+  "周日025": {
+   "match_id": "match-1de4a6b91f8c42eb8f72dbfed93d6063"
+  },
+  "周日027": {
+   "match_id": "match-649db894e10646edb4a238b87f6ff588"
+  },
+  "周日026": {
+   "match_id": "match-bb53a98cf0da431383e4e66aee4bcf56"
+  },
+  "周日028": {
+   "match_id": "match-ad3c268badb84e8cb7637ca40c015587"
+  },
+  "周日029": {
+   "match_id": "match-ed8c781873364c1682e0f29bdf6b9ac9"
+  },
+  "周日030": {
+   "match_id": "match-8047aaf03a344f5b949701f86890aca5"
+  }
+ }
+}

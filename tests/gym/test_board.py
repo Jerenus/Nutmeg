@@ -120,6 +120,33 @@ def test_board_backfills_early_kickoffs_from_the_previous_snapshot_and_keeps_nex
     assert "周日001" not in board.visible().extra
 
 
+def test_board_backfills_an_early_match_missing_from_both_snapshots_from_the_intake_board(
+    tmp_path: Path,
+) -> None:
+    """2026-11-05 周四001：昨天的快照还没挂出、今天最后一次刷新时已停售——两份快照都没有，
+    实票两张 ¥200 回放不出。入板文件整天累积，从那里补一条只供结算的记录。"""
+    data = _jczq_day(tmp_path)
+    (data / "jczq" / "daily" / DAY / "jczq-legs-base.json").write_text(json.dumps({
+        "day": DAY, "legs": {
+            "周六000": {"match_id": "m0", "name": "町田-申花", "competition": "亚冠",
+                       "kickoff_bj": f"{DAY}T18:00:00+08:00"},
+            "周六001": {"match_id": "m1", "name": "已在快照里"}}}, ensure_ascii=False),
+        encoding="utf-8")
+    results = json.loads((data / "jczq" / "jc-results.json").read_text(encoding="utf-8"))
+    results[DAY]["周六000"] = {"match_id": "0", "ft_home": 2, "ft_away": 1}
+    (data / "jczq" / "jc-results.json").write_text(json.dumps(results), encoding="utf-8")
+
+    board = load_jczq_board(data, DAY)
+
+    early = board.lookup("周六000")
+    assert early is not None and "周六000" not in board.matches       # 策略看不到
+    assert (early.name, early.selling, early.had, early.business_date) == (
+        "町田-申花", False, {}, DAY)
+    assert board.results["周六000"]["outcome_90"] == "home"
+    assert board.lookup("周六001").name == "H1-A1"                    # 快照里有的不被入板文件盖掉
+    assert "周六000" not in board.visible().extra
+
+
 def test_zucai_issue_devigs_raw_odds_and_carries_prizes(tmp_path: Path) -> None:
     data = _zucai_issue(tmp_path)
     issue = load_zucai_issue(data, "26127")

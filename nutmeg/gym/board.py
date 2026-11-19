@@ -19,6 +19,7 @@ from nutmeg.data.prices import devig
 from nutmeg.decision.faces import CODE_OF, FACE_OF, FACES  # noqa: F401  (再导出)
 from nutmeg.decision.files import read_json
 from nutmeg.decision.match_results import outcome_90
+from nutmeg.decision.zucai_official import VOID
 from nutmeg.gym.prizes import load_prizes
 
 _HDA = {"h": "3", "d": "1", "a": "0"}
@@ -89,7 +90,7 @@ class ZucaiIssue:
 
     @property
     def void(self) -> set[int]:
-        return {i + 1 for i, c in enumerate((self.results or "").split()) if c == "*"}
+        return {i + 1 for i, c in enumerate((self.results or "").split()) if c == VOID}
 
     def visible(self) -> ZucaiIssue:
         return replace(self, results=None, prizes=None)
@@ -245,6 +246,20 @@ def load_jczq_board(data_dir: Path, day: str, *, allow_history: bool = False) ->
         if raw["_business"] == day and raw["matchNumStr"] not in matches \
                 and raw["matchNumStr"] not in extra:
             extra[str(raw["matchNumStr"])] = _match(raw, closing)
+    # 早场兜底（2026-11-19）：昨天的快照还没挂出、今天最后一次刷新时又已停售的早场，两份快照都没有
+    # （2026-11-05 周四001 18:00 开球，实票两张 ¥200 因此回放不出，`gym verify` 差 +200）。
+    # 入板文件整天累积：从那里补一条只供结算的记录——无价，策略看不到。
+    legs = (read_json(data_dir / "jczq" / "daily" / day / "jczq-legs-base.json", {}) or {}
+            ).get("legs") or {}
+    for code, leg in (legs.items() if isinstance(legs, dict) else ()):
+        if code in matches or code in extra or not isinstance(leg, dict):
+            continue
+        sharp = (closing.get(code) or {}).get("sharp") or {}
+        extra[str(code)] = JczqMatch(
+            code=str(code), business_date=day, name=str(leg.get("name") or ""),
+            league=str(leg.get("competition") or ""), kickoff_bj=leg.get("kickoff_bj"),
+            selling=False, had={}, hhad=None, ttg=None, crs=None, single_allowed={},
+            closing_fair=sharp.get("fair_probability") or None, read_belief=None)
 
     # 作废登记（延期 >36h 体彩按取消：腿算中、赔率按 1）：jczq/void-matches.json = {板面日: [编号]}
     void_doc = read_json(data_dir / "jczq" / "void-matches.json", {}) or {}
