@@ -348,3 +348,86 @@ def test_one_unreadable_pending_push_row_does_not_block_the_rest(tmp_path):
     router._retry_pending(tmp_path, now, lambda action, root: "sent", report)
     assert report.notified == ["k1"] and len(report.errors) == 2
     assert json.loads(path.read_text(encoding="utf-8")) == []
+
+
+# —— 全泳道（2026-11-19）：竞彩研究 / 判决页、足彩结账 ————————————————————————————
+DAY = "2026-11-17"
+JCZQ = f"jczq:{DAY}"
+
+
+def _board(root, *, researched=()):
+    ddir = root / "jczq" / "daily" / DAY
+    ddir.mkdir(parents=True, exist_ok=True)
+    legs = {code: {"match_id": f"m-{code}", "kickoff_bj": f"{DAY}T19:35:00+08:00"}
+            for code in ("周二001", "周二002")}
+    (ddir / "jczq-legs-base.json").write_text(json.dumps({"day": DAY, "legs": legs}),
+                                              encoding="utf-8")
+    for code in researched:
+        (ddir / f"research-{code}.json").write_text("{}", encoding="utf-8")
+    return ddir
+
+
+def test_a_board_landing_starts_jczq_research_then_the_verdict_page(tmp_path):
+    _board(tmp_path)
+    proc = FakeProc()
+    kw, spawned, pushed = _fakes()
+    kw["spawner"] = lambda argv, d: spawned.append(argv) or proc
+    router.tick(tmp_path, now=NOW, **kw)                               # 游标落在最新
+    for match in ("m-周二001", "m-周二002"):                            # 一场一条判读草稿
+        events.append(tmp_path, "read.drafted", JCZQ, {"match_id": match}, source="kernel")
+    first = router.tick(tmp_path, now=NOW, **kw)
+    assert first.started == [f"research:{JCZQ}:2026-11-17T13"] and first.errors == []
+    assert spawned[0][4] == "agent.jczq_research_when_board"
+    assert f"research run --day {DAY} --data-dir {tmp_path} --jczq-dir {tmp_path}/jczq" \
+        in spawned[0][5]
+    _board(tmp_path, researched=("周二001", "周二002"))
+    events.append(tmp_path, "research.done", JCZQ, {"file": "research-周二002.json"}, source="t")
+    assert router.tick(tmp_path, now=NOW, **kw).started == []          # 研究作业还没退出：先不动
+    proc.code = 0
+    done = router.tick(tmp_path, now=NOW, **kw)                        # 这一轮收到结局
+    assert done.finished == [f"research:{JCZQ}:2026-11-17T13"] and done.started == []
+    proc.code = None
+    second = router.tick(tmp_path, now=NOW, **kw)                      # 下一轮接结局事件
+    assert second.started == [f"verdict:{JCZQ}:2026-11-17T13"]
+    assert "research refresh --day" in spawned[1][5] and "research verdict --day" in spawned[1][6]
+    proc.code = 0
+    router.tick(tmp_path, now=NOW, **kw)
+    events.append(tmp_path, "read.drafted", JCZQ, {"match_id": "m-周二001"}, source="kernel")
+    third = router.tick(tmp_path, now=NOW, **kw)                       # 刷新带出的草稿事件
+    assert third.started == [] and len(spawned) == 2 and pushed == []  # 同一小时不再出第二页
+
+
+def test_a_refresh_by_someone_else_gets_a_verdict_page_if_there_is_none(tmp_path):
+    _board(tmp_path, researched=("周二001", "周二002"))
+    kw, spawned, _ = _fakes()
+    router.tick(tmp_path, now=NOW, **kw)
+    events.append(tmp_path, "read.drafted", JCZQ, {"match_id": "m-周二001"}, source="kernel")
+    report = router.tick(tmp_path, now=NOW, **kw)                      # 固定作业或足彩规则刷新之后
+    assert report.started == [f"verdict:{JCZQ}:2026-11-17T13"]
+    assert "research verdict --day" in spawned[0][5] and len(spawned[0]) == 8   # 只有一段
+    (_board(tmp_path) / "verdict.html").write_text("<html>", encoding="utf-8")
+    later = NOW + timedelta(hours=1)
+    events.append(tmp_path, "read.drafted", JCZQ, {"match_id": "m-周二002"}, source="kernel")
+    assert router.tick(tmp_path, now=later, **kw).started == []        # 已有判决页：安静
+    assert router.tick(tmp_path, now=later, dry_run=True, **kw).errors == []
+
+
+def test_official_prizes_start_one_settlement_job_and_the_retro_reminder(tmp_path):
+    z = _issue(tmp_path, issue="26999", deadline="2026-11-16 22:00")   # 昨天已停售
+    (z / "26999-packet.md").write_text("## §5 复盘\n占位\n", encoding="utf-8")
+    (z / "official-prizes.json").write_text(json.dumps({"issues": {"26999": {
+        "results": "3 " * 13 + "3", "renjiu": {"stake_count": 9, "stake_amount": 117.0}}}}),
+        encoding="utf-8")
+    kw, spawned, pushed = _fakes()
+    router.tick(tmp_path, now=NOW, **kw)
+    events.append(tmp_path, "zucai.prizes.official", "zucai:26999",
+                  {"renjiu": {"stake_amount": 1.0}}, source="prizes-cache",
+                  dedupe_key="prizes:26999")
+    report = router.tick(tmp_path, now=NOW, **kw)
+    assert report.started == ["settle:zucai:26999"] and report.notified == ["retro:zucai:26999"]
+    assert spawned[0][4] == "agent.settle_when_prized"
+    assert spawned[0][5].endswith(f"zucai-official --issue 26999 --zucai-dir {tmp_path}/zucai")
+    assert spawned[0][6].endswith(
+        f"retro encode --issue 26999 --prize-per-note 117.0 --data-dir {tmp_path}")
+    assert [a.key for a in pushed] == ["retro:zucai:26999"]
+

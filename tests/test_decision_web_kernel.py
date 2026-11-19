@@ -88,11 +88,10 @@ def test_app_uses_kernel_state_when_injected(tmp_path):
         kernel_state=lambda date: kernel_day_state(_FakeRepository(), date, as_of=_AS_OF),
     )
     client = TestClient(app)
-    body = client.get("/api/workbench?date=2026-09-19").json()
-    assert [m["home"] for m in body["matches"]] == ["布伦特福德"]
-    assert body["reads"][0]["read_id"] == "frev-1"
-    html = client.get("/?date=2026-09-19").text
-    assert "布伦特福德 vs 切尔西" in html                 # 议程行渲染进左栏
+    # 旧工作台（/api/workbench 与三栏页）2026-11-19 退役；内核读侧现在的读者是回放与观察台当日页
+    html = client.get("/replay?date=2026-09-19").text
+    assert "判读入库 · 布伦特福德 vs 切尔西" in html
+    assert client.get("/api/observe/day/2026-09-19").json()["errors"] == []
 
 
 def test_app_without_kernel_state_serves_file_events_only(tmp_path):
@@ -105,9 +104,8 @@ def test_app_without_kernel_state_serves_file_events_only(tmp_path):
         encoding="utf-8")
     append_event(tmp_path, "2026-09-19", {"kind": "note", "obj_id": "day", "text": "手记"})
     client = TestClient(create_decision_app(output_dir=tmp_path))
-    body = client.get("/api/workbench?date=2026-09-19").json()
-    assert body["matches"] == [] and body["snapshots"] == [] and body["reads"] == []
-    assert [e["kind"] for e in body["events"]] == ["note"]
+    html = client.get("/replay?date=2026-09-19").text
+    assert "手记" in html and "判读入库" not in html and "A vs B" not in html
 
 
 def _slip():
@@ -178,10 +176,11 @@ def test_slips_for_date_also_picks_slips_placed_that_day(tmp_path):
 
 
 def test_static_assets_carry_a_version_so_browsers_do_not_serve_stale_js(tmp_path):
-    """2026-09-18：加了 renderSlip 之后浏览器仍跑旧 app.js，右栏空着，硬刷新才出来。"""
+    """2026-09-18：改了脚本之后浏览器仍跑旧的那份，右栏空着，硬刷新才出来。"""
     client = TestClient(create_decision_app(output_dir=tmp_path))
-    html = client.get("/?date=2026-09-19").text
-    assert "/static/decision/app.js?v=" in html and "/static/decision/app.css?v=" in html
+    html = client.get("/").text
+    assert "/static/decision/desk.js?v=" in html and "/static/decision/app.css?v=" in html
+    assert "/static/decision/desk.css?v=" in html
 
 
 def test_note_and_candidate_endpoints_append_events(tmp_path):
@@ -198,7 +197,9 @@ def test_note_and_candidate_endpoints_append_events(tmp_path):
         "version": "SFC-C", "parent_version": "SFC-B", "faces": {"1": "30"}, "notes": 160,
         "stake_yuan": 320, "p_all": 0.0035, "verdict": "rejected", "reason": "还剩一条裸单"})
     assert r.status_code == 200
-    evs = client.get(f"/events?date={d}&since=0").json()["events"]
+    from nutmeg.decision.workbench import read_events
+
+    evs = read_events(tmp_path, d)
     assert [e["kind"] for e in evs] == ["note", "candidate", "candidate"]
     assert evs[1]["payload"]["parent_version"] is None
     assert evs[2]["payload"]["parent_version"] == "SFC-B"

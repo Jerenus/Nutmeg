@@ -2,11 +2,16 @@
 
 卡从权威文件推出（期次文件、研究原件、核验侧车、分析包、登记簿、官方赛果与奖金、提案账、
 运行账、账房），不从事件账推——事件账漏记不会让卡说错。路由、看门狗、你与任何会话读同一张卡。
-读卡全程只读：待签卡不触发提案到期落账（那是 `/inbox` 与 `nutmeg inbox` 的事）。
+读卡全程只读：待签卡不触发提案到期落账（那是 `/inbox` 与 `nutmeg inbox` 的事）；
+实验卡用 sqlite 只读连接读内核，不建库、不跑迁移、不拿写入租约。
+
+线程键：`zucai:<期>`、`jczq:<日>`、`inbox`、`ops`、`wallet:<月>`，以及 2026-11-19 补齐的
+`slip:<票号>`、`exp:<实验>`、`arena:<日>`（设计 3.1 的七类线程）和两张聚合卡 `slips`、`exps`。
 """
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -18,6 +23,13 @@ from nutmeg.decision.files import read_json
 ACTIVE_BEFORE = timedelta(days=4)
 ACTIVE_AFTER = timedelta(days=3)
 RETRO_MIN_LINES = 3
+# 实票 / 实验 / 竞赛三类卡（设计 3.1，2026-11-19）
+RECENT_SETTLED = timedelta(days=3)      # 聚合卡「近三天结掉」
+STALE_PENDING = timedelta(days=5)       # 登记这么久还没结＝结算链可能卡住
+EXPIRY_SOON = timedelta(days=14)        # 实验「临近到期」
+ARENA_FREEZE = "18:40"
+# 登记原件目录：与 CLI `rsi … --registry-dir` 的默认、decision-web 实验室页同一处
+REGISTRY_DIR = Path(__file__).resolve().parents[2] / "experiments" / "registry"
 
 
 @dataclass
@@ -300,6 +312,363 @@ def wallet_card(data_dir, *, now: datetime) -> Card:
     return Card(f"wallet:{month}", f"钱包 {month}", stage, steps, waiting)
 
 
+# ── 实票 `slip:<id>` 与聚合卡 `slips` ─────────────────────────────
+
+def _parent(issue: str, placed_at: str) -> tuple[str, str]:
+    """一张票挂在哪条线程上：(线程键, 中文名)。"""
+    from nutmeg.agent.emitters import slip_thread
+
+    thread = slip_thread(issue, placed_at)
+    kind, _, key = thread.partition(":")
+    return thread, f"{'足彩' if kind == 'zucai' else '竞彩'} {key}"
+
+
+def _preview_note(root: Path, slip) -> str:
+    """登记前审没审过这一张：读当天的预审流水（`betslip preview` / 期页点格每审一次记一行）。"""
+    from nutmeg.decision.day_decisions import _previews
+
+    rows = [r for r in _previews(root, str(slip.placed_at)[:10])
+            if r.get("channel") == slip.channel and str(r.get("issue") or "") == (slip.issue or "")]
+    if slip.channel == "jczq":
+        keys = sorted(leg.key for leg in slip.legs)
+        same = [r for r in rows if sorted(str(k) for k in r.get("keys") or []) == keys]
+    else:
+        same = [r for r in rows if dict(r.get("faces") or {}) == dict(slip.faces)]
+    if not rows:
+        return "没有预审记录（补登）"
+    if not same:
+        return f"当天审过 {len(rows)} 版，没有与这张相同的"
+    last = same[-1]
+    return f"{str(last.get('at'))[11:16]} 审过" + ("，当时被否决" if last.get("vetoed") else "")
+
+
+def slip_card(data_dir, slip_id: str, *, now: datetime) -> Card | None:
+    """预审 → 登记 → 结算 → 奖金。注金与派奖只读 `account.slip_book`（与钱包、账房同口径）。"""
+    from nutmeg.decision.account import slip_book
+    from nutmeg.decision.betslip import CHANNEL_ZH, load_slips
+
+    root = Path(data_dir)
+    slip = next((s for s in reversed(load_slips(root)) if s.slip_id == slip_id), None)
+    if slip is None:
+        return None
+    row = next((r for r in slip_book(root) if r["slip_id"] == slip_id), None)   # 试玩票不在账上
+    parent, parent_zh = _parent(slip.issue, slip.placed_at)
+    try:
+        stake = f"{slip.notes} 注 ¥{slip.stake_yuan:,}"
+    except Exception:  # noqa: BLE001 —— 旧票算不出注金不挡读卡
+        stake = "注金算不出"
+    registered = (f"{str(slip.registered_at or slip.placed_at)[:16].replace('T', ' ')}｜"
+                  f"{CHANNEL_ZH.get(slip.channel, slip.channel)} {stake}"
+                  + ("" if slip.purchased else "（试玩）"))
+    if row is None:
+        settle, prize = (True, "试玩票，不进净值"), (True, "无")
+    elif row["pending"]:
+        settle, prize = (False, f"待结（等 {parent_zh} 的赛果与派奖）"), (False, "未出")
+    elif row["payout"] is None:
+        settle, prize = (True, "记分牌起点之前，散文账里结过"), (True, "见散文账")
+    else:
+        net = row["payout"] - row["stake"]
+        when = str(row.get("settled_at") or "")[:10]
+        settle = (True, f"已结 {when}" if when else "已结")
+        prize = (True, "未中" if row["payout"] <= 0 else
+                 f"派 ¥{row['payout']:,.0f}（净 {net:+,.0f}）；到账以钱包对账为准")
+    steps = [("预审", True, _preview_note(root, slip)), ("登记", True, registered),
+             ("结算", *settle), ("奖金", *prize)]
+    return Card(f"slip:{slip_id}", f"实票 {slip_id}（{parent_zh}）", _stage(steps), steps,
+                refs=[parent])
+
+
+def _by_parent(rows: list[dict]) -> str:
+    counts: dict[str, int] = {}
+    for row in rows:
+        name = _parent(row["issue"], row["placed_at"])[1]
+        counts[name] = counts.get(name, 0) + 1
+    return "、".join(f"{name} ×{n}" for name, n in counts.items())
+
+
+def slips_card(data_dir, *, now: datetime) -> Card | None:
+    """实票聚合卡：待结的、登记太久还没结的、近三天结掉的。只给张数与合计，不放票面；
+    没有待结也没有近三天结掉的 → None（brief 不列）。"""
+    from nutmeg.decision.account import slip_book
+
+    book = slip_book(Path(data_dir))
+    pending = [r for r in book if r["pending"]]
+    recent = []
+    for row in book:
+        at = parse_bj(row.get("settled_at"))
+        if at is not None and now - RECENT_SETTLED <= at <= now:
+            recent.append(row)
+    if not pending and not recent:
+        return None
+    stale = [r["slip_id"] for r in pending
+             if (at := parse_bj(r["placed_at"])) is not None and now - at > STALE_PENDING]
+    days = STALE_PENDING.days
+    stake = sum(r["stake"] for r in recent)
+    paid = sum(r["payout"] or 0 for r in recent)
+    steps = [
+        ("待结", not pending,
+         f"{len(pending)} 张 ¥{sum(r['stake'] for r in pending):,.0f}：{_by_parent(pending)}"
+         if pending else "无"),
+        ("超期未结", not stale,
+         f"{'、'.join(stale[:5])}（登记超过 {days} 天还没结）" if stale else "无"),
+        ("近三天结掉", True,
+         f"{len(recent)} 张：注金 ¥{stake:,.0f}，派 ¥{paid:,.0f}，净 {paid - stake:+,.0f}"
+         f"（{_by_parent(recent)}）" if recent else "无"),
+    ]
+    waiting = [f"查结算：{'、'.join(stale[:5])} 登记超过 {days} 天还没结"] if stale else []
+    return Card("slips", "实票", "待结" if pending else "已结清", steps, waiting)
+
+
+# ── 实验 `exp:<id>` 与聚合卡 `exps` ───────────────────────────────
+
+def _kernel_db(data_dir) -> Path:
+    return Path(data_dir).resolve() / "ontology" / "ontology.db"
+
+
+@contextmanager
+def _rsi_reader(data_dir):
+    """内核 rsi 表的只读读者：sqlite `mode=ro`，不建库、不跑迁移、不拿写入租约
+    （路由每 30 秒读一轮卡，不能跟定时作业抢写锁）。给出一个只有 `.rsi` 的对象，
+    够 `rsi_actions.decide_verdict` 用。库不在 → FileNotFoundError。"""
+    from types import SimpleNamespace
+    from urllib.parse import quote
+
+    from sqlalchemy import create_engine
+
+    from nutmeg.ontology.repository.rsi import RsiRepository
+
+    db = _kernel_db(data_dir)
+    if not db.exists():
+        raise FileNotFoundError(f"内核库不在：{db}")
+    engine = create_engine(f"sqlite:///file:{quote(str(db))}?mode=ro&uri=true")
+    try:
+        with engine.connect() as connection:
+            yield SimpleNamespace(rsi=RsiRepository(connection))
+    finally:
+        engine.dispose()
+
+
+def _exp_states(data_dir, *, now: datetime, only: str | None = None) -> list[dict]:
+    """每个登记实验此刻的读数（内核登记顺序）。判定全部借现成的：看点与「此刻能判什么」＝
+    `rsi_actions.decide_verdict`（只读），标签＝`lab.evidence_label`，出口＝登记原件 `exits`，
+    开着的出口项＝待签并集里的 `rsi-loop exit:<实验>:<判决>`。"""
+    from datetime import date
+
+    from nutmeg.decision.lab import evidence_label, registry_docs
+    from nutmeg.decision.rsi_loop import _VERDICT_EXIT, UNGRADED
+    from nutmeg.ontology.actions.rsi_actions import (
+        EXPIRY_DAYS,
+        SEQ_LOOKS,
+        decide_verdict,
+        look_points,
+    )
+    from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL, Falsifier
+
+    docs = registry_docs(REGISTRY_DIR, [])
+    open_exits: dict[str, dict] = {}
+    for row in _pending_proposals(data_dir, now.date().isoformat(), now):
+        ref = str(row.get("ref") or "")
+        if ref.startswith("rsi-loop exit:"):
+            open_exits[ref.split(":")[1]] = row
+    out = []
+    with _rsi_reader(data_dir) as uow:
+        for e in uow.rsi.experiments():
+            if only is not None and e.exp_id != only:
+                continue
+            f = Falsifier.from_dict(e.falsifier)
+            g = uow.rsi.latest_grade(e.exp_id, mode="prospective", stratum=f.stratum)
+            v = uow.rsi.latest_verdict(e.exp_id)
+            d = uow.rsi.latest_deployment(e.exp_id)
+            doc = docs.get(e.exp_id) or {}
+            settled = v is not None and v.criterion_snapshot.get("protocol") == VERDICT_PROTOCOL
+            retired = d is not None and d.decision == "retire"
+            role = doc.get("role")
+            judged = role not in ("display_only", "monitor") and e.exp_id not in UNGRADED
+            n = g.n_cum if g else 0
+            looks = int((e.falsifier or {}).get("looks") or SEQ_LOOKS)
+            date_to = (e.window or {}).get("date_to") or (
+                date.fromisoformat(str(e.registered_at)[:10])
+                + timedelta(days=EXPIRY_DAYS)).isoformat()
+            arrived = None
+            if judged and not retired:
+                try:
+                    got = decide_verdict(uow, e.exp_id, now)
+                except ValueError:
+                    got = None      # 未到期 / 已结账 / 还没有读数：都不是「看点到达」
+                if got is not None:
+                    arrived = {"verdict": got["verdict"].value, "expired": got["expired"],
+                               **got["sequential"]}
+            action = None
+            if settled:
+                action = (doc.get("exits") or {}).get(_VERDICT_EXIT.get(v.verdict, ""))
+            out.append({
+                "exp": e, "n": n, "n_min": f.n_min, "looks": looks,
+                "points": look_points(f.n_min, looks), "settled": settled, "retired": retired,
+                "judged": judged, "role": role, "date_to": str(date_to), "arrived": arrived,
+                "verdict": v, "deployment": d, "action": action,
+                "open_exit": open_exits.get(e.exp_id) if settled else None,
+                "label": evidence_label(e, v, d, g, f),
+            })
+    return out
+
+
+_EARLY_ZH = {"efficacy": "提前成立", "futility": "提前止损"}
+
+
+def _look_text(seq: dict) -> str:
+    look, looks, early = seq.get("look"), seq.get("looks"), seq.get("early")
+    if early:
+        return f"第 {look}/{looks} 看{_EARLY_ZH.get(early, early)}"
+    return "终看"
+
+
+def _next_look(state: dict) -> tuple[int, int] | None:
+    """(第几看, 那一看的样本数)：样本数还没到的第一个看点；都到了 → None。"""
+    for k, point in enumerate(state["points"], start=1):
+        if state["n"] < point:
+            return k, point
+    return None
+
+
+def _exit_wait(state: dict) -> str:
+    row, e = state["open_exit"], state["exp"]
+    return (f"Jun：签或否 {row['id']}（{e.exp_id} 判 {state['verdict'].verdict} → "
+            f"`{state['action']}`）")
+
+
+def _exp_card(state: dict) -> Card:
+    from nutmeg.decision.rsi_loop import _HUMAN_EXITS, UNGRADED
+
+    e, n, n_min = state["exp"], state["n"], state["n_min"]
+    settled, retired, judged = state["settled"], state["retired"], state["judged"]
+    closed = settled or retired
+    if retired:
+        look = (True, "已退役")
+    elif not judged:
+        look = (True, "只监测，不判决" if state["role"] else
+                f"不结账：{UNGRADED.get(e.exp_id, '登记为不判决')}"[:60])
+    elif state["arrived"]:
+        a = state["arrived"]
+        how = "到期" if a["expired"] else _look_text(a)
+        look = (False, f"到达：此刻可判 {a['verdict']}（{how}），闭环下一轮记判决")
+    elif settled:
+        seq = state["verdict"].criterion_snapshot.get("sequential") or {}
+        look = (True, f"{_look_text(seq)}结账")
+    else:
+        nxt = _next_look(state)
+        look = (False, f"下一看 n={nxt[1]}（第 {nxt[0]}/{state['looks']} 看），还差 {nxt[1] - n}"
+                if nxt else f"样本已够，等闭环结账（到期 {state['date_to']}）")
+    action, row = state["action"], state["open_exit"]
+    if not settled:
+        leave = (closed or not judged, "退役，无出口" if retired else
+                 ("不判决，无出口" if not judged else "未到（判决后按登记出口）"))
+    elif row:
+        leave = (False, f"待签 {row['id']}：`{action}`")
+    elif not action or action == "none":
+        leave = (True, "无出口（观察型）")
+    elif str(action).startswith(_HUMAN_EXITS):
+        leave = (True, f"`{action}`（待签里没有开着的项）")
+    else:
+        leave = (True, f"`{action}` 自动生效（只改展示）")
+    watching = not judged and not closed       # 监测 / 运维指标：照常 grade，不走看点与判决
+    steps = [
+        ("登记", True, f"{str(e.registered_at)[:10]}｜{e.layer}·{e.tier}｜{str(e.claim)[:40]}"),
+        # 看点到了（含中间看点提前结账、到期）样本这一步就不再是卡点；不判决的实验没有 n_min 这道门
+        ("样本", n >= n_min or closed or not judged or bool(state["arrived"]),
+         f"{n}/{n_min}" if judged or n else "结账读数里没有（读数见 `rsi status`）"),
+        ("看点", *look),
+        ("判决", closed or not judged, "不判决" if watching else state["label"]),
+        ("出口", *leave),
+    ]
+    waiting = [_exit_wait(state)] if row else []
+    live = judged and not closed
+    stage = "已退役" if retired else ("只监测" if watching else _stage(steps))
+    return Card(f"exp:{e.exp_id}", f"实验 {e.exp_id}", stage, steps, waiting,
+                state["date_to"] if live else None)
+
+
+def exp_card(data_dir, exp_id: str, *, now: datetime) -> Card | None:
+    """登记 → 样本 n / n_min → 看点 → 判决 → 出口。内核读不出照实写在卡上，不抛。"""
+    title = f"实验 {exp_id}"
+    try:
+        states = _exp_states(data_dir, now=now, only=exp_id)
+    except Exception as exc:  # noqa: BLE001 —— 内核故障不该让读卡的人看到一屏堆栈
+        note = str(exc) if isinstance(exc, FileNotFoundError) else f"{type(exc).__name__}: {exc}"
+        return Card(f"exp:{exp_id}", title, "读不出", [("内核", False, note[:160])])
+    return _exp_card(states[0]) if states else None
+
+
+def exps_card(data_dir, *, now: datetime) -> Card | None:
+    """实验聚合卡：只点名有事要办的（看点到达、出口待签、14 天内到期），其余只给计数。
+    内核库不在或没有登记实验 → None（brief 不列）；库在但读不出 → 抛给 `_safe` 记成读不出。"""
+    if not _kernel_db(data_dir).exists():
+        return None
+    states = _exp_states(data_dir, now=now)
+    if not states:
+        return None
+    live = [s for s in states if not (s["settled"] or s["retired"])]
+    arrived = [s for s in states if s["arrived"]]
+    exits = [s for s in states if s["open_exit"]]
+    horizon = (now + EXPIRY_SOON).date().isoformat()
+    today = now.date().isoformat()
+    soon = [s for s in live if s["judged"] and not s["arrived"]
+            and today <= s["date_to"] <= horizon]
+    gaps = [(nxt[1] - s["n"], s["exp"].exp_id) for s in live
+            if s["judged"] and not s["arrived"] and (nxt := _next_look(s))]
+    judging = sum(1 for s in live if s["judged"])
+    running = (f"{len(live)} 个（待判 {judging}、只监测 {len(live) - judging}），"
+               f"已结账或退役 {len(states) - len(live)} 个")
+    if gaps:
+        gap, name = min(gaps)
+        running += f"；最近的看点：{name} 还差 {gap}"
+    steps = [
+        ("在跑", True, running),
+        ("看点到达", not arrived,
+         "、".join(f"{s['exp'].exp_id}（可判 {s['arrived']['verdict']}）"
+                   for s in arrived) or "无"),
+        ("出口待办", not exits,
+         "、".join(f"{s['exp'].exp_id} 判 {s['verdict'].verdict} → `{s['action']}`"
+                   for s in exits) or "无"),
+        ("14 天内到期", not soon,
+         "、".join(f"{s['exp'].exp_id}（{s['date_to']}，{s['n']}/{s['n_min']}）"
+                  for s in soon) or "无"),
+    ]
+    stage = ("出口待办" if exits else "看点到达" if arrived else "临近到期" if soon else "正常")
+    return Card("exps", "实验", stage, steps, [_exit_wait(s) for s in exits[:3]])
+
+
+# ── 竞赛 `arena:<日>` ────────────────────────────────────────────
+
+def arena_card(data_dir, day: str, *, now: datetime) -> Card | None:
+    """冻结（18:40）→ 结算。全程虚拟：这张卡上的数都不是真钱。没有竞赛目录 → None。"""
+    from nutmeg.decision.arena.ledger import arena_dir, read_jsonl
+
+    root = arena_dir(data_dir)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or not root.is_dir():
+        return None
+    frozen = next((r for r in read_jsonl(root / "days.jsonl") if r.get("day") == day), None)
+    tickets = {t["ticket_id"] for t in read_jsonl(root / "tickets.jsonl") if t.get("day") == day}
+    settled = [s for s in read_jsonl(root / "settled.jsonl") if s.get("ticket_id") in tickets]
+    if frozen:
+        froze = (True, f"{str(frozen.get('frozen_at'))[11:16]} 冻结："
+                       f"候选 {frozen.get('candidates')} 场，虚拟单 {len(tickets)} 张，"
+                       f"空仓赛道 {len(frozen.get('empty') or [])} 条")
+    else:
+        froze = (False, f"未冻结（每天 {ARENA_FREEZE}）" if day >= now.date().isoformat()
+                 else "当天没有冻结记录")
+    if not frozen:
+        settle = (False, "未到")
+    elif not tickets:
+        settle = (True, "无单可结")
+    else:
+        pnl = sum(float(s.get("pnl") or 0) for s in settled)
+        settle = (len(settled) >= len(tickets),
+                  f"{len(settled)}/{len(tickets)}" + (f"，虚拟净 {pnl:+,.0f}" if settled else ""))
+    steps = [("冻结", *froze), ("结算", *settle)]
+    deadline = (f"{day} {ARENA_FREEZE}" if not frozen and day >= now.date().isoformat() else None)
+    return Card(f"arena:{day}", f"竞赛 {day}（全程虚拟）", _stage(steps), steps, deadline=deadline)
+
+
 def card_for(data_dir, thread: str, *, now: datetime) -> Card | None:
     kind, _, key = thread.partition(":")
     if kind == "zucai":
@@ -313,6 +682,16 @@ def card_for(data_dir, thread: str, *, now: datetime) -> Card | None:
     if kind == "wallet" and key:
         at = _month_end(key, now)
         return wallet_card(data_dir, now=at) if at is not None else None
+    if kind == "slip" and key:
+        return slip_card(data_dir, key, now=now)
+    if thread == "slips":
+        return slips_card(data_dir, now=now)
+    if kind == "exp" and key:
+        return exp_card(data_dir, key, now=now)
+    if thread == "exps":
+        return exps_card(data_dir, now=now)
+    if kind == "arena" and key:
+        return arena_card(data_dir, key, now=now)
     return None
 
 
@@ -349,7 +728,10 @@ def _safe(thread: str, title: str, build) -> Card | None:
 
 
 def brief(data_dir, *, now: datetime) -> list[Card]:
-    """所有在跑的线程：在跑的足彩期次、今天的竞彩、待签、钱包、运维。"""
+    """所有在跑的线程：在跑的足彩期次、今天的竞彩、待签、钱包、运维，再加三张有才列的——
+    实票聚合（`slips`）、实验聚合（`exps`）、当天的竞赛（`arena:<日>`）。实票与实验不逐个列：
+    单张看 `card_for(…, "slip:<id>" / "exp:<id>")`。新卡排在最后，原有顺序不动
+    （分诊只取前 8 张）。CLI `agent brief`、网页 `/api/agent` 与分诊共用这一处。"""
     day = business_day(now)
     built = [_safe(f"zucai:{i}", f"足彩 {i}",
                    lambda i=i: zucai_card(data_dir, i, now=now))
@@ -358,5 +740,8 @@ def brief(data_dir, *, now: datetime) -> list[Card]:
               _safe("inbox", "待签提案", lambda: inbox_card(data_dir, now=now)),
               _safe(f"wallet:{now:%Y-%m}", f"钱包 {now:%Y-%m}",
                     lambda: wallet_card(data_dir, now=now)),
-              _safe("ops", "运维", lambda: ops_card(data_dir, now=now))]
+              _safe("ops", "运维", lambda: ops_card(data_dir, now=now)),
+              _safe("slips", "实票", lambda: slips_card(data_dir, now=now)),
+              _safe("exps", "实验", lambda: exps_card(data_dir, now=now)),
+              _safe(f"arena:{day}", f"竞赛 {day}", lambda: arena_card(data_dir, day, now=now))]
     return [c for c in built if c is not None]

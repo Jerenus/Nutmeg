@@ -1,0 +1,60 @@
+/* 总台（类 Super-agent 完整改造 W3，2026-11-19）。挂在 .agent 下，token 与卡片样式来自 agent.css；
+   这里只加总台自己的块，类名一律 desk- 前缀。手机优先：单列、按钮与链接 ≥44px、输入 16px（iOS 不放大）、不横滚。 */
+
+.agent.desk{gap:22px}
+.agent .desk-sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+.agent .desk-block,.agent .desk-say{display:flex; flex-direction:column; gap:10px; min-width:0}
+.agent .desk-card-title{margin:0; font-size:18px; font-weight:700}
+
+/* ---- 说一句 ---- */
+.agent .desk-say{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 16px}
+.agent .desk-form{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end}
+.agent .desk-form textarea{width:100%; min-height:52px; padding:10px 12px; border:1px solid var(--line); border-radius:6px;
+  background:var(--paper); color:var(--ink); font:inherit; font-size:16px; line-height:1.5; resize:vertical}
+.agent .desk-form textarea:focus-visible{outline:2px solid var(--link); outline-offset:1px}
+.agent .desk-form button,.agent .desk-confirm{min-height:44px; padding:0 20px; border:0; border-radius:6px;
+  background:var(--link); color:var(--paper); font:inherit; font-weight:700; cursor:pointer}
+.agent .desk-form button:disabled,.agent .desk-confirm:disabled{opacity:.55; cursor:progress}
+.agent .desk-status{font-size:14px; color:var(--sub); overflow-wrap:anywhere}
+.agent .desk-status.desk-ok{color:var(--ok); font-weight:700}
+.agent .desk-status.agent-error{color:var(--veto)}
+.agent .desk-log{list-style:none; margin:0; padding:0; display:grid; gap:0}
+.agent .desk-log li{padding:8px 0; border-top:1px solid var(--line-soft); display:grid; gap:2px; overflow-wrap:anywhere}
+.agent .desk-log-head{display:flex; gap:8px; align-items:baseline; font-size:12px; color:var(--muted)}
+.agent .desk-tag{padding:0 6px; border:1px solid var(--line); border-radius:4px}
+.agent .desk-log-text{white-space:pre-wrap}
+.agent .desk-log-reply{color:var(--ok); font-weight:700}
+
+/* ---- 等你 ---- */
+.agent .desk-waiting{list-style:none; margin:0; padding:0; display:grid; gap:8px}
+.agent .desk-none{padding:12px 14px; border:1px dashed var(--line); border-radius:8px; color:var(--muted)}
+.agent .desk-wait{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center;
+  padding:10px 14px; border:1px solid var(--warn); border-radius:8px; background:var(--warn-bg); overflow-wrap:anywhere}
+.agent .desk-wait-text{font-weight:700; color:var(--ink)}
+.agent .desk-wait-meta{display:flex; flex-wrap:wrap; gap:2px 12px; font-size:13px; color:var(--sub)}
+.agent .desk-left{color:var(--warn)}
+
+/* ---- 下一步 ---- */
+.agent .desk-next{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.agent .desk-go{display:inline-flex; align-items:center; min-height:44px; padding:0 16px; border-radius:6px;
+  border:1px solid var(--link); background:var(--paper); color:var(--link); font-weight:700; text-decoration:none; white-space:nowrap}
+.agent .desk-go:hover{background:var(--focus)}
+.agent .desk-go:focus-visible{outline:2px solid var(--link); outline-offset:2px}
+.agent .desk-panel{display:flex; flex-direction:column; gap:8px; padding:12px 14px; border:1px solid var(--line);
+  border-radius:6px; background:var(--ground); min-width:0}
+.agent .desk-panel[hidden]{display:none}
+.agent .desk-panel-title{font-weight:700}
+.agent .desk-cmds{list-style:none; margin:0; padding:0; display:grid; gap:4px}
+.agent .desk-cmds li,.agent .desk-copy code{font-size:12.5px; padding:6px 8px; border-radius:4px; background:var(--paper);
+  border:1px solid var(--line-soft); overflow-wrap:anywhere}
+.agent .desk-copy{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center}
+.agent .desk-copy-btn{min-height:44px; padding:0 14px; border-radius:6px; border:1px solid var(--line);
+  background:var(--paper); color:var(--link); font:inherit; cursor:pointer; white-space:nowrap}
+.agent .desk-confirm{align-self:flex-start}
+
+@media (max-width:600px){
+  .agent .desk-form{grid-template-columns:1fr}
+  .agent .desk-form button{width:100%}
+  .agent .desk-wait{grid-template-columns:1fr}
+  .agent .desk-wait .desk-go{justify-self:start}
+}

@@ -1,7 +1,8 @@
-"""Workshop UI — 判读工作台(spec 2026-07-07-workshop-ui-design.md)。
+"""decision-web：Jun 日常操作的应用端（首页是总台，见 decision_web_agent）。
 
 独立 FastAPI 应用。判断永不在此:当日场次/快照/已提交 Read 只从内核读侧来
 (``decision_web_kernel``),界面只渲染 agent 判断(workbench 事件)+ 人的手记、候选与实票登记。
+旧判读工作台（spec 2026-07-07-workshop-ui-design.md 的三栏页）2026-11-19 退役。
 2026-10-08 第二轮瘦身:旧 DecisionStore 九对象读侧(批准/拒绝 Read、确认 legs、SOP 任务栏、
 对象浏览器/校准台/账本)随停写的 v1 JSONL 一起退役。
 """
@@ -42,11 +43,11 @@ def create_decision_app(*, output_dir, kernel_state=None,
                         zucai_dir=None, observe_repo=None,
                         data_dir=None, launchctl=None, git=None,
                         web_password: str = "") -> FastAPI:
-    app = FastAPI(title="Nutmeg 判读工作台")
+    app = FastAPI(title="Nutmeg 决策台")
     web_root = Path(__file__).parent / "web"
     templates = Jinja2Templates(directory=web_root / "templates")
     app.mount("/static", StaticFiles(directory=web_root / "static"), name="static")
-    # 静态资源带 mtime 版本号：2026-09-18 加 renderSlip 后浏览器仍跑旧 app.js，右栏空着——
+    # 静态资源带 mtime 版本号：2026-09-18 改了脚本后浏览器仍跑旧的那份，右栏空着——
     # 硬刷新才出来。没有版本号的 <script src> 等于让用户替我们清缓存。
     _assets = sorted((web_root / "static" / "decision").glob("*.*s"))    # 全部 .js / .css
     _mtimes = [asset.stat().st_mtime for asset in _assets if asset.exists()]
@@ -89,7 +90,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
         icons = "/static/decision/icons/"
         return JSONResponse({
             "name": "Nutmeg 决策台", "short_name": "Nutmeg", "lang": "zh",
-            "start_url": "/day", "scope": "/", "display": "standalone",
+            "start_url": "/", "scope": "/", "display": "standalone",
             "background_color": "#FFFFFF", "theme_color": "#FFFFFF",
             "icons": [
                 {"src": icons + "icon-192.png", "sizes": "192x192", "type": "image/png"},
@@ -110,19 +111,8 @@ def create_decision_app(*, output_dir, kernel_state=None,
     # 历史三页（设计 §10）：git log 可注入，测试不碰真仓。
     app.state.git = git or run_git
 
-    @app.get("/api/workbench")
-    def workbench_api(date: str) -> dict:
-        return _day_state(output_dir, date, kernel_state)
-
-    @app.get("/")
-    def workbench_page(request: Request, date: str = ""):
-        from datetime import date as _d
-        date = date or _d.today().isoformat()
-        return templates.TemplateResponse(
-            request, "decision/workbench.html",
-            {"title": "判读工作台",
-             "state": _day_state(output_dir, date, kernel_state)})
-
+    # `/` 是总台（decision_web_agent，2026-11-19）。旧判读工作台（`/` 旧页、`/api/workbench`、
+    # `/thread`、`/events` 与 app.js）同日退役：追问改走各页的「问」与总台的输入框。
     from datetime import date as _date
 
     from fastapi import Body
@@ -130,17 +120,6 @@ def create_decision_app(*, output_dir, kernel_state=None,
 
     def _today() -> str:
         return _date.today().isoformat()
-
-    from nutmeg.decision.workbench import append_user_message
-
-    @app.post("/thread")
-    def thread_post(payload: dict = Body(...)) -> Any:  # noqa: B008
-        """§3.5:浏览器追问 → user_message 事件(obj_id 锚定)。终端 agent 监视
-        文件后回应(写 agent_reply),浏览器经 /events 拉回。"""
-        date = _check_date(str(payload.get("date") or _today()))
-        append_user_message(output_dir, date, obj_id=payload["obj_id"],
-                            text=payload["text"], at=payload.get("at", ""))
-        return {"ok": True}
 
     # ── 人写事件（阶段三）：手记与被考虑过的票面 ───────────────────────
     # 出生事故 2026-09-18 的 26129:SFC-B→C→D→E 四轮票面迭代与否决理由
@@ -170,14 +149,6 @@ def create_decision_app(*, output_dir, kernel_state=None,
                                parent_version=(str(payload["parent_version"])
                                                if payload.get("parent_version") else None))
         return {"ok": True, "seq": seq}
-
-    @app.get("/events")
-    def events(date: str, since: int = 0) -> dict:
-        """轮询式事件拉取(SSE 的 HTTP 后备;前端 app.js 用 EventSource 或轮询)。
-        返回 since 之后的新事件与新游标。"""
-        evs = read_events(output_dir, date, since=since)
-        cursor = evs[-1]["seq"] if evs else since
-        return {"events": evs, "cursor": cursor}
 
     # ── RSI 观察台：只读 API，每块数据各自降级 ─────────────────────────
     from nutmeg.decision.observe_views import (

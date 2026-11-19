@@ -1,7 +1,6 @@
 # tests/test_decision_web.py
 from fastapi.testclient import TestClient
 
-from nutmeg.decision.workbench import append_event
 from nutmeg.interfaces.decision_web import create_decision_app
 
 
@@ -22,30 +21,10 @@ def _app(tmp_path, date="2026-07-08"):
     return TestClient(app), tmp_path, date
 
 
-def test_workbench_api_returns_day_state(tmp_path):
-    client, out, date = _app(tmp_path)
-    append_event(out, date, {"kind": "attention", "id": "A1", "group": "草稿待审",
-                             "match": "哈马比 vs 卡尔马"})
-    r = client.get(f"/api/workbench?date={date}")
-    assert r.status_code == 200
-    body = r.json()
-    assert body["date"] == date
-    assert any(m["home"] == "哈马比" for m in body["matches"])
-    assert any(e["kind"] == "attention" for e in body["events"])
 
 
-def test_workbench_page_renders(tmp_path):
-    client, out, date = _app(tmp_path)
-    r = client.get(f"/?date={date}")
-    assert r.status_code == 200
-    assert "判读工作台" in r.text
 
 
-def test_empty_day_is_explicit_not_silent(tmp_path):
-    client, out, date = _app(tmp_path, date="2026-07-09")
-    r = client.get("/api/workbench?date=2026-07-09")
-    assert r.status_code == 200
-    assert r.json()["events"] == []   # 无 workbench.jsonl → 空事件,不报错
 
 
 def test_retired_v1_routes_are_gone(tmp_path):
@@ -59,44 +38,12 @@ def test_retired_v1_routes_are_gone(tmp_path):
         assert client.post(path, json={}).status_code == 404
 
 
-def test_thread_post_appends_user_message(tmp_path):
-    client, out, date = _app(tmp_path)
-    r = client.post("/thread", json={"date": date, "obj_id": "O1",
-                                     "text": "为什么压平不压主胜？"})
-    assert r.status_code == 200 and r.json()["ok"] is True
-    from nutmeg.decision.workbench import read_events
-    evs = [e for e in read_events(out, date) if e["kind"] == "user_message"]
-    assert evs and evs[0]["obj_id"] == "O1" and "压平" in evs[0]["text"]
 
 
-def test_events_endpoint_returns_new_since(tmp_path):
-    """SSE 拉取:/events?since=N 只回新事件(轮询式,便于 TestClient 断言)。"""
-    client, out, date = _app(tmp_path)
-    append_event(out, date, {"kind": "attention", "id": "A1"})
-    append_event(out, date, {"kind": "agent_reply", "obj_id": "O1", "text": "铁桶压净胜"})
-    r = client.get(f"/events?date={date}&since=1")
-    data = r.json()
-    assert [e["kind"] for e in data["events"]] == ["agent_reply"]
-    assert data["cursor"] == 2
 
 
-def test_workbench_renders_three_columns_and_thread(tmp_path):
-    client, out, date = _app(tmp_path)
-    append_event(out, date, {"kind": "attention", "id": "A1", "group": "草稿待审",
-                             "match": "哈马比 vs 卡尔马"})
-    html = client.get(f"/?date={date}").text
-    assert "今日议程" in html and "待裁决" in html and "追问线程" in html
-    assert "哈马比 vs 卡尔马" in html          # attention 事件渲染进左栏
-    assert 'id="sopbar"' not in html
 
 
-def test_mobile_tabs_markup_present(tmp_path):
-    """窄屏三 Tab(议程/舞台/裁决)靠 CSS 折叠;标记须在 DOM(渐进增强)。"""
-    client, out, date = _app(tmp_path)
-    html = client.get(f"/?date={date}").text
-    assert 'class="mtabs"' in html
-    for label in ["议程", "舞台", "裁决"]:
-        assert label in html
 
 
 def test_non_loopback_host_needs_password(tmp_path):
@@ -121,7 +68,7 @@ def test_password_gate_for_other_machines(tmp_path):
     c = _gated(tmp_path)
     r = c.get("/day/2026-10-30", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/login?next=/day/2026-10-30"
-    assert c.get("/api/workbench?date=2026-10-30").status_code == 401
+    assert c.get("/api/agent").status_code == 401
     assert c.post("/action/note", json={"date": "d", "text": "x"}).status_code == 401
     assert c.get("/manifest.webmanifest").status_code == 200
     assert c.get("/static/decision/icons/icon-192.png").status_code == 200
@@ -129,9 +76,9 @@ def test_password_gate_for_other_machines(tmp_path):
     assert bad.status_code == 200 and "密码不对" in bad.text
     ok = c.post("/login", data={"password": "s3cret", "next": "//evil.example"},
                 follow_redirects=False)
-    assert ok.status_code == 303 and ok.headers["location"] == "/day"
+    assert ok.status_code == 303 and ok.headers["location"] == "/"
     assert "max-age=15552000" in ok.headers["set-cookie"].lower()
-    assert c.get("/api/workbench?date=2026-10-30").status_code == 200
+    assert c.get("/api/agent").status_code == 200
 
 
 def test_password_gate_locks_after_five_misses_and_spares_localhost(tmp_path):
@@ -140,7 +87,7 @@ def test_password_gate_locks_after_five_misses_and_spares_localhost(tmp_path):
         c.post("/login", data={"password": "nope"})
     locked = c.post("/login", data={"password": "s3cret"}, follow_redirects=False)
     assert locked.status_code == 200 and "15 分钟" in locked.text
-    assert _gated(tmp_path, "127.0.0.1").get("/api/workbench?date=2026-10-30").status_code == 200
+    assert _gated(tmp_path, "127.0.0.1").get("/api/agent").status_code == 200
 
 
 def test_proxied_loopback_requests_must_log_in(tmp_path):
@@ -148,9 +95,9 @@ def test_proxied_loopback_requests_must_log_in(tmp_path):
     锁定按转发头里的来源算，不把所有隧道访客锁成一个人。"""
     c = _gated(tmp_path, "127.0.0.1")
     via = {"cf-connecting-ip": "203.0.113.7"}
-    assert c.get("/api/workbench?date=2026-10-30", headers=via).status_code == 401
+    assert c.get("/api/agent", headers=via).status_code == 401
     xff = {"x-forwarded-for": "198.51.100.1, 203.0.113.9"}
-    assert c.get("/api/workbench?date=2026-10-30", headers=xff).status_code == 401
+    assert c.get("/api/agent", headers=xff).status_code == 401
     for _ in range(5):
         c.post("/login", data={"password": "nope"}, headers=via)
     assert "15 分钟" in c.post("/login", data={"password": "s3cret"}, headers=via).text
@@ -197,17 +144,18 @@ def test_push_link_base_follows_lan_ip(monkeypatch):
 
 
 def test_manifest_and_icons_for_home_screen(tmp_path):
-    """手机主屏幕（Task 9.3）：manifest 从 /day 起、全屏；图标文件真在；页头挂了 manifest。"""
+    """手机主屏幕（Task 9.3）：manifest 从总台 `/` 起（2026-11-19，此前是 /day）、全屏；
+    图标文件真在；页头挂了 manifest。"""
     client, _, date = _app(tmp_path)
     r = client.get("/manifest.webmanifest")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("application/manifest+json")
     m = r.json()
-    assert (m["start_url"], m["display"], m["scope"]) == ("/day", "standalone", "/")
+    assert (m["start_url"], m["display"], m["scope"]) == ("/", "standalone", "/")
     for icon in m["icons"]:
         assert client.get(icon["src"]).status_code == 200
     assert client.get("/static/decision/icons/apple-touch-icon.png").status_code == 200
-    page = client.get(f"/?date={date}").text
+    page = client.get("/").text
     assert '<link rel="manifest" href="/manifest.webmanifest">' in page
     assert 'apple-touch-icon' in page and "/static/decision/pwa.js?v=" in page
 
@@ -275,7 +223,6 @@ def test_write_routes_reject_dates_that_are_not_dates(tmp_path):
     assert client.get("/verdict/2026-07-08").status_code == 404        # 当天没有板面，不现场建目录
     for url, body in (("/action/day-note", {"date": bad, "text": "x"}),
                       ("/action/note", {"date": bad, "text": "x"}),
-                      ("/thread", {"date": bad, "obj_id": "day", "text": "x"}),
                       ("/action/candidate", {"date": bad, "version": "v1"})):
         assert client.post(url, json=body).status_code == 404, url
     assert not (tmp_path / "escape").exists() and not (data / "jczq").exists()
@@ -287,4 +234,4 @@ def test_login_next_only_follows_site_relative_paths():
 
     assert _safe_next("/issue/26166") == "/issue/26166"
     for target in ("//evil.com", "/\\evil.com", "https://evil.com"):
-        assert _safe_next(target) == "/day"
+        assert _safe_next(target) == "/"       # 落点＝总台（2026-11-19）

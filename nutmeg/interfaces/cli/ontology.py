@@ -176,6 +176,80 @@ def guarded_initialize(
         lease.release()
 
 
+SNAPSHOT_DIR = ("archive", "ontology-snapshots")
+SNAPSHOT_KEEP = 6
+
+
+def snapshot_kernel(data_dir: Path, *, stamp: str, keep: int = SNAPSHOT_KEEP) -> dict[str, object]:
+    """内核库的一致快照（sqlite 在线备份，不抢写锁）→ `<data>/archive/ontology-snapshots/`。
+
+    本机是内核库唯一的副本，此前只有迁移前手工留的快照（2026-11-19 时最近一份是 10-19）。
+    落盘后查完整性，不过就删掉这份、旧快照一份不动；过了才按 `keep` 只清本目录里
+    `ontology-<时刻>.db` 形状的旧文件，手工快照与别的文件不碰。"""
+    data_dir = Path(data_dir)
+    source = data_dir / "ontology" / "ontology.db"
+    if not source.is_file():
+        raise ValueError(f"没有内核库：{source}")
+    folder = data_dir.joinpath(*SNAPSHOT_DIR)
+    target = folder / f"ontology-{stamp}.db"
+    if target.exists():
+        raise ValueError(f"快照已存在：{target}")
+    folder.mkdir(parents=True, exist_ok=True)
+    source_connection = sqlite3.connect(f"file:{source}?mode=ro", uri=True)
+    target_connection = sqlite3.connect(str(target))
+    try:
+        source_connection.backup(target_connection)
+        # 生产库是 WAL：快照改回单文件日志，否则每次打开它都会在旁边留 -wal / -shm
+        target_connection.execute("PRAGMA journal_mode=DELETE")
+    finally:
+        target_connection.close()
+        source_connection.close()
+    try:
+        facts = _read_database_facts(target)
+        _assert_healthy_facts(facts, label="snapshot")
+    except (sqlite3.Error, ValueError):
+        target.unlink(missing_ok=True)
+        raise
+    older = sorted(p for p in folder.glob("ontology-*.db") if p != target)
+    pruned = older[: max(0, len(older) - (max(1, keep) - 1))]
+    for path in pruned:
+        path.unlink()
+    return {
+        "file": str(target),
+        "bytes": target.stat().st_size,
+        "integrity_check": facts["integrity_check"],
+        "schema_version": facts["schema_version"],
+        "actions": facts["table_counts"].get("actions", 0),
+        "pruned": [str(path) for path in pruned],
+    }
+
+
+@ontology_app.command("snapshot")
+def ontology_snapshot(
+    keep: Annotated[int, _cli.typer.Option("--keep", help="本目录留几份定时快照")] = SNAPSHOT_KEEP,
+    format: Annotated[str, _cli.typer.Option("--format", help="text or json")] = "text",
+) -> None:
+    """内核库快照：在线备份到 archive/ontology-snapshots/，查完整性，只留最近几份。"""
+    from datetime import datetime
+
+    from nutmeg.decision.bj_time import BJ
+
+    _require_format(format)
+    try:
+        report = snapshot_kernel(_cli.get_settings().data_dir,
+                                 stamp=datetime.now(BJ).strftime("%Y%m%d-%H%M%S"), keep=keep)
+    except (OSError, sqlite3.Error, ValueError) as error:
+        _cli.typer.echo(str(error), err=True)
+        raise _cli.typer.Exit(code=1) from error
+    if format == "json":
+        _cli.typer.echo(_cli.json.dumps(report, indent=2, sort_keys=True))
+        return
+    _cli.console.print(
+        f"内核快照 {report['file']}（{int(report['bytes']) // (1024 * 1024)} MB，"
+        f"schema {report['schema_version']}，动作 {report['actions']} 条，"
+        f"清掉旧快照 {len(report['pruned'])} 份）")
+
+
 @ontology_app.command("guarded-init")
 def ontology_guarded_init(
     data_dir: Annotated[Path, _cli.typer.Option("--data-dir")],

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""门 A 前的路由沙盒演练（2026-11-17）：生产事件账副本重放 + 26165 全期时间机器。
+"""门 A 前的路由沙盒演练（2026-11-17）：生产事件账副本重放 + 26165 全期时间机器；
+2026-11-19 起加竞彩泳道（板面入库 → 研究 → 判决页）与足彩结账（官方奖金 → 复盘编码）。
 
 只在沙盒副本上跑（建法见 `.claude/skills/verify/SKILL.md` 第 2 节），作业启动器与推送器都是假的：
 绝不真起作业、绝不真推。用法：
 
     NUTMEG_DATA_DIR="$SB" uv run python scripts/agent_router_rehearsal.py "$SB"
 
-它会把沙盒里 26165 的研究 / 核验 / 分析包文件先挪进 `$SB/_hold/` 再按时间线挪回来，
+它会把沙盒里 26165 的研究 / 核验 / 分析包文件、11-16 与 11-18 两天竞彩目录的研究与判决页
+先挪进 `$SB/_hold/` 再按时间线挪回来，还会把沙盒里 26165 分析包的 §5 复盘清成占位，
 所以每次都要用新建的沙盒。结果记在 `docs/superpowers/evidence/2026-11-17-router-rehearsal.md`。
 """
 from __future__ import annotations
@@ -19,6 +21,11 @@ from datetime import datetime
 from pathlib import Path
 
 ISSUE, THREAD = "26165", "zucai:26165"          # 截止 2026-11-16 22:00
+JDAY, JTHREAD = "2026-11-18", "jczq:2026-11-18"  # 板面 17:15 才入库的一天（四场，次日清晨开球）
+PDAY, PTHREAD = "2026-11-16", "jczq:2026-11-16"  # 26165 截止的那天：并集池的刷新归足彩规则
+# 重放只许起这些幂等作业、只许推这些提醒；别的前缀出现就是规则越界
+IDEMPOTENT = ("settle:", "refresh:", "factcheck:", "research:", "verdict:", "retry:")
+REMINDERS = ("retro:", "alert:")
 
 
 class Proc:
@@ -92,17 +99,49 @@ def main(sandbox: str) -> int:
     def emit(topic: str, payload: dict, thread: str = THREAD, **kw) -> None:
         events.emit(sb, topic, thread, payload, source="rehearsal", **kw)
 
+    def segments(index: int = -1) -> list[str]:
+        """第 index 个假作业的各段命令（argv＝ops-run <标签> <段>… --data-dir <根>）。"""
+        return list(spawned[index][0][5:-2])
+
+    def blank_retro(packet: Path) -> None:
+        """把沙盒里分析包的 §5 复盘清成一行占位（状态卡回到「复盘未写」）。"""
+        keep, skipping = [], False
+        for line in packet.read_text(encoding="utf-8").splitlines():
+            if line.startswith("## "):
+                skipping = "复盘" in line
+                keep.append(line)
+                if skipping:
+                    keep.append("（演练：占位）")
+            elif not skipping:
+                keep.append(line)
+        packet.write_text("\n".join(keep) + "\n", encoding="utf-8")
+
     ledger_size = (sb / "notifications" / "ledger.jsonl").stat().st_size
 
     # ── 一、生产事件从头重放 ──────────────────────────────────────────
     n_prod = events.latest(sb)
     events.advance(sb, router.CONSUMER, 0)
-    r = tick("2026-11-17T15:00:00", f"生产事件账从头重放（{n_prod} 条）")
+    replay_started, replay_pushed, replay_errors = [], [], []
+    for _ in range(40):                         # 一轮最多读 500 条：读到头为止
+        r = tick("2026-11-17T15:00:00", f"生产事件账从头重放（共 {n_prod} 条）")
+        replay_started += r.started
+        replay_pushed += r.notified
+        replay_errors += r.errors
+        if events.cursor(sb, router.CONSUMER) >= n_prod:
+            break
     expect("生产事件全部读完", events.cursor(sb, router.CONSUMER) >= n_prod)
-    expect("生产事件不触发任何作业或推送", not r.started and not r.notified)
-    expect("无错误", not r.errors, str(r.errors))
+    # 账里已经有 26165 的官方奖金事件、26166 的研究落盘事件：重放会起结账与刷新。
+    # 真实装载时路由第一次从最新序号起，不重放；停过一阵再起来才会补这些，补的都幂等。
+    expect("重放只起白名单里的幂等作业、只推提醒",
+           all(k.startswith(IDEMPOTENT) for k in replay_started)
+           and all(k.startswith(REMINDERS) for k in replay_pushed),
+           f"起 {replay_started} 推 {replay_pushed}")
+    expect("无错误", not replay_errors, str(replay_errors))
     beat = json.loads((sb / "agent" / "heartbeat.json").read_text(encoding="utf-8"))
     expect("心跳已写", str(beat.get("at", "")).startswith("2026-11-17T15:00"))
+    finish_all()
+    tick("2026-11-17T15:01:00", "重放起的作业收尾")
+    base_push = len(pushed)
 
     # ── 二、26165 时间机器 ────────────────────────────────────────────
     for pattern in (f"{ISSUE}-research-m*.json", f"{ISSUE}-factcheck-m*.json", f"{ISSUE}-packet.*"):
@@ -168,10 +207,10 @@ def main(sandbox: str) -> int:
     expect("推送失败记错并留待推",
            r.errors and (sb / "agent" / "pending-pushes.json").exists(), str(r.errors))
     r = tick("2026-11-16T17:00:30", "下一轮补推")
-    expect("补推成功且只推一条", r.notified and len(pushed) == 1)
+    expect("补推成功且只推一条", r.notified and len(pushed) == base_push + 1)
     emit("factcheck.done", hit)
     tick("2026-11-16T17:30:00", "同一场反证再来一次")
-    expect("同键不重复推", len(pushed) == 1)
+    expect("同键不重复推", len(pushed) == base_push + 1)
 
     emit("research.done", {"file": f"{ISSUE}-research-m3.json"})
     r = tick("2026-11-16T18:00:00", "离停售 4 小时晚到一份研究")
@@ -202,13 +241,96 @@ def main(sandbox: str) -> int:
     emit("agent.dispatch.requested", {"verb": "research"})
     emit("human.message", {"text": "演练：把 26165 重研一下"}, thread="inbox")
     r = tick("2026-11-16T22:31:00", "派发请求与自由文本（慢路径关着）")
-    expect("慢路径关着：派发与分诊都不起", len(spawned) == n_jobs and not r.errors, str(r.errors))
+    expect("慢路径关着：派发与分诊都不起，派发被拒留痕",
+           len(spawned) == n_jobs and len(r.errors) == 1 and "派发被拒" in r.errors[0],
+           str(r.errors))
 
+    # ── 二之二、足彩结账（2026-11-19）：官方奖金入库 → 官方赛果 + 复盘编码，每期一次 ──
     move(hold, zdir, f"{ISSUE}-packet.*")
+    blank_retro(zdir / f"{ISSUE}-packet.md")
+    prize = json.loads((zdir / "official-prizes.json").read_text(encoding="utf-8"))[
+        "issues"][ISSUE]["renjiu"]["stake_amount"]
+    # 载荷里故意放一个错的单注：结账的钱数只认官方奖金缓存
     emit("zucai.prizes.official", {"renjiu": {"stake_count": 1, "stake_amount": 1}},
-         dedupe_key=f"prizes:{ISSUE}")
+         dedupe_key=f"prizes:{ISSUE}:rehearsal")
     tick("2026-11-18T10:00:00", "官方奖金出了、复盘未写")
     expect("推一条复盘提醒", len(pushed) == n_push + 1 and "复盘" in pushed[-1][1])
+    settle = [(argv, proc) for argv, proc in spawned if argv[4] == "agent.settle_when_prized"]
+    expect("结账作业整期只起一次（重放那次或这次）",
+           len(settle) == 1 and [j.key for j in jobs.recent(sb, limit=200)].count(
+               f"settle:{THREAD}") == 1, str([argv[4:] for argv, _ in settle]))
+    segs = list(settle[0][0][5:-2]) if settle else []
+    expect("结账两段：官方赛果入库 → 复盘编码，单注取缓存、目录是沙盒",
+           len(segs) == 2
+           and segs[0].endswith(f"zucai-official --issue {ISSUE} --zucai-dir {sb}/zucai")
+           and segs[1].endswith(f"retro encode --issue {ISSUE} --prize-per-note {prize!r} "
+                                f"--data-dir {sb}"), str(segs))
+    finish_all()
+    tick("2026-11-18T10:05:00", "结账跑完")
+
+    # ── 二之三、竞彩泳道（2026-11-19）：板面入库 → 研究 → 刷新 + 判决页 ────────────
+    jdir = sb / "jczq" / "daily" / JDAY
+    jhold = hold / "jczq-late"
+    jhold.mkdir(exist_ok=True)
+    legs = json.loads((jdir / "jczq-legs-base.json").read_text(encoding="utf-8"))["legs"]
+    move(jdir, jhold, "research-周*.json")
+    move(jdir, jhold, "verdict.html")
+    for leg in legs.values():                   # 板面入库：内核桥每场转一条判读草稿
+        emit("read.drafted", {"match_id": leg["match_id"]}, thread=JTHREAD)
+    r = tick("2026-11-18T17:15:30", f"竞彩板 17:15 才入库（{len(legs)} 条判读草稿）")
+    expect("入板即起研究、只起一次",
+           r.started == [f"research:{JTHREAD}:2026-11-18T17"], str(r.started))
+    expect("研究命令带齐两个沙盒目录",
+           segments() and segments()[0].endswith(
+               f"research run --day {JDAY} --data-dir {sb} --jczq-dir {sb}/jczq")
+           and spawned[-1][0][4] == "agent.jczq_research_when_board", str(segments()))
+    emit("read.drafted", {"match_id": "rehearsal-again"}, thread=JTHREAD)
+    r = tick("2026-11-18T17:16:00", "研究在跑时板面又刷了一次")
+    expect("研究在跑不再起", not r.started)
+    move(jhold, jdir, "research-周*.json")
+    for code in sorted(legs):
+        emit("research.done", {"file": f"research-{code}.json"}, thread=JTHREAD)
+    r = tick("2026-11-18T17:39:30", f"研究 {len(legs)}/{len(legs)} 落盘，研究作业还没退出")
+    expect("研究落盘事件本身不起刷新", not r.started, str(r.started))
+    finish_all()
+    r = tick("2026-11-18T17:40:00", "研究作业退出")
+    expect("收到研究作业结局",
+           r.finished == [f"research:{JTHREAD}:2026-11-18T17"] and not r.started,
+           f"完 {r.finished} 起 {r.started}")
+    r = tick("2026-11-18T17:40:30", "下一轮接研究作业的结局事件")
+    expect("研究作业跑完：刷新 + 判决页，只起一次",
+           r.started == [f"verdict:{JTHREAD}:2026-11-18T17"], str(r.started))
+    expect("先刷新再出页", len(segments()) == 2 and "research refresh --day" in segments()[0]
+           and "research verdict --day" in segments()[1], str(segments()))
+    finish_all()
+    move(jhold, jdir, "verdict.html")
+    emit("read.drafted", {"match_id": "rehearsal-refresh"}, thread=JTHREAD)
+    r = tick("2026-11-18T18:05:00", "刷新带出的判读草稿事件（判决页已有）")
+    expect("已有判决页不再出页", not r.started, str(r.started))
+    emit("read.drafted", {"match_id": "rehearsal-next-day"}, thread=JTHREAD)
+    r = tick("2026-11-19T10:00:00", "隔天又来一条这块板的事件")
+    expect("过了业务日的板不动", not r.started, str(r.started))
+
+    # 有足彩期同日截止（26165，11-16 22:00）：足彩那条刷新在跑时竞彩侧让开，之后只出页
+    pdir, phold = sb / "jczq" / "daily" / PDAY, hold / "jczq-pool"
+    phold.mkdir(exist_ok=True)
+    move(pdir, phold, "verdict.html")
+    emit("research.done", {"file": f"{ISSUE}-research-m9.json"})
+    emit("agent.job.ok", {"rule": "jczq_research_when_board", "key": "rehearsal", "exit": 0},
+         thread=PTHREAD)
+    r = tick("2026-11-16T13:00:00", f"{ISSUE} 截止日：足彩刷新与竞彩研究结局落在同一轮")
+    expect("足彩刷新在跑：竞彩侧不再起一份刷新",       # 窗口内晚到研究的单独核验照起
+           f"refresh:{THREAD}:2026-11-16T13" in r.started
+           and not any(k.startswith("verdict:") for k in r.started), str(r.started))
+    finish_all()
+    emit("read.drafted", {"match_id": "rehearsal-pool"}, thread=PTHREAD)
+    r = tick("2026-11-16T13:05:00", "足彩刷新带出的判读草稿事件")
+    expect("只出判决页、不带刷新",
+           r.started == [f"verdict:{PTHREAD}:2026-11-16T13"] and len(segments()) == 1
+           and "research verdict --day" in segments()[0], f"{r.started} {segments()}")
+    finish_all()
+    move(phold, pdir, "verdict.html")
+    tick("2026-11-16T13:10:00", "判决页跑完")
 
     # ── 三、看门狗（门 A 一起装载；只观察、记账、推送，重试交给路由）────
     alerts: list[tuple[str, str]] = []

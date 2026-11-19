@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -35,7 +36,7 @@ TEXT_LIMIT = 4096
 
 @dataclass(frozen=True)
 class NotifyResult:
-    status: str  # sent | deduplicated | dry_run | failed
+    status: str  # sent | deduplicated | dry_run | sandbox | failed
     error: str | None = None
 
     @property
@@ -81,6 +82,8 @@ def notify(
     if dry_run:
         return NotifyResult("dry_run")
     path = Path(ledger) if ledger is not None else default_ledger()
+    if client is None and not _real_send_allowed(path):
+        return NotifyResult("sandbox")
     _ensure_ledger(path)
     sent, done = _progress(path, (kind, key, fingerprint))
     if sent:
@@ -103,6 +106,22 @@ def notify(
 
     notify_logged(path, kind=kind, key=key, error=error)
     return NotifyResult("failed", error) if error else NotifyResult("sent")
+
+
+def _real_send_allowed(ledger: Path) -> bool:
+    """真机器人只对生产数据根发（2026-11-19）。
+
+    此前只有路由与看门狗过这道判据，备料、首发巡检、应答员、待签清单在生产数据的沙盒副本上
+    跑照样真发给 Jun。数据根＝通知账所在目录的上一级；判据只有 `agent.outbound.is_production`
+    一处。不是生产根 → 不发、不碰通知账，回 "sandbox"，并在 stderr 留一行（万一生产被误判，
+    作业日志里看得见）。显式传了 `client` 的调用（测试、演练）不走真机器人，不拦。"""
+    from nutmeg.agent.outbound import is_production
+
+    root = ledger.parent.parent if ledger.parent.name == "notifications" else ledger.parent
+    if is_production(root):
+        return True
+    print(f"[notify] 非生产数据根，未发送：{root}", file=sys.stderr)
+    return False
 
 
 def _deliver(

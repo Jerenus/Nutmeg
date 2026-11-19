@@ -1,0 +1,42 @@
+{% extends "decision/layout.html" %}
+{#- 总台（类 Super-agent 完整改造 W3，2026-11-19）：应用的首页。一个输入框、「等你」置顶、一线程一卡带下一步。
+    页面不判、不算：全部读 /api/agent 与 /api/agent/say；token 与卡片样式沿用 agent.css（挂在 .agent 下）。 -#}
+{% block body %}
+<link rel="stylesheet" href="/static/decision/agent.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/decision/desk.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/decision/shell.css?v={{ asset_v }}">
+{% set nav_active = "desk" %}{% include "decision/_nav.html" %}
+<main id="desk" class="agent desk">
+  <header class="agent-head">
+    <h1>总台</h1>
+    <p class="agent-sub">什么在等你、每条线到哪了，都在这一页。要说什么，也只在这里说。</p>
+  </header>
+  <p id="errors" class="errors" hidden></p>
+
+  <section class="desk-say" aria-labelledby="say-h">
+    <h2 id="say-h">跟 Nutmeg 说一句</h2>
+    <form id="say-form" class="desk-form">
+      <label class="desk-sr" for="say-text">要说的话</label>
+      <textarea id="say-text" rows="2" maxlength="2000" required
+                placeholder="例：26166 的研究齐了吗"></textarea>
+      <button id="say-send" type="submit">发送</button>
+    </form>
+    <p id="say-status" class="desk-status" aria-live="polite"></p>
+    <ul id="say-log" class="desk-log"></ul>
+  </section>
+
+  <section class="desk-block" aria-labelledby="waiting-h">
+    <h2 id="waiting-h">等你</h2>
+    <ul id="waiting" class="desk-waiting" aria-live="polite">
+      <li class="agent-muted">读取中…</li>
+    </ul>
+  </section>
+
+  <section class="desk-block" aria-labelledby="cards-h">
+    <h2 id="cards-h">线程</h2>
+    <p id="agent-wait" class="agent-muted">读取中…</p>
+    <div id="cards" class="agent-cards"></div>
+  </section>
+</main>
+<script src="/static/decision/desk.js?v={{ asset_v }}"></script>
+{% endblock %}

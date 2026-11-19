@@ -379,6 +379,9 @@ JOBS: dict[str, JobSpec] = {
     "com.nutmeg.agent.watchdog": JobSpec(
         "看门狗", "system", "每 30 分：时限、路由心跳、连续失败、钱包对账；周一推待签清单",
         _ops_runs("agent.watchdog"), since=lambda _data_dir: "2026-11-17"),
+    "com.nutmeg.ontology.snapshot": JobSpec(
+        "内核快照", "system", "每周一 04:30 在线备份内核库到 archive/ontology-snapshots，留 6 份",
+        _ops_runs("ontology.snapshot"), since=lambda _data_dir: "2026-11-19"),
     "com.nutmeg.decision.web": JobSpec(
         "页面服务", "system", "常驻 decision-web（/observe /betslips /day /verdict /runs）",
         _web_runs, rolling_log=True, since=lambda _data_dir: "2026-10-13"),

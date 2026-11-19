@@ -11,7 +11,8 @@ typer = _cli.typer
 agent_app = typer.Typer(help="线程状态卡与事件账：现在到哪了、缺什么、谁在等")
 _cli.app.add_typer(agent_app, name="agent")
 _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
-_THREAD = typer.Argument(..., help="zucai:<期> / jczq:<日> / inbox / ops / wallet:<月>")
+_THREAD = typer.Argument(..., help="zucai:<期> / jczq:<日> / inbox / ops / wallet:<月> / "
+                                     "slip:<票号> / slips / exp:<实验> / exps / arena:<日>")
 _JSON = typer.Option(False, "--json")
 _LIMIT = typer.Option(50, "--limit")
 _ONCE = typer.Option(False, "--once", help="只跑一轮")
@@ -44,7 +45,7 @@ def card(thread: str = _THREAD, as_json: bool = _JSON, data_dir: Path = _DATA_DI
 
     found = _safe(thread, thread, lambda: card_for(data_dir, thread, now=_now()))
     if found is None:
-        typer.echo(f"{thread}：没有这条线程（期次文件不存在或线程键写错）")
+        typer.echo(f"{thread}：没有这条线程（期次、票号、实验或竞赛日不存在，或线程键写错）")
         raise typer.Exit(1)
     typer.echo(json.dumps(found.to_dict(), ensure_ascii=False, indent=1) if as_json
                else render(found))
@@ -52,7 +53,8 @@ def card(thread: str = _THREAD, as_json: bool = _JSON, data_dir: Path = _DATA_DI
 
 @agent_app.command("brief")
 def brief(data_dir: Path = _DATA_DIR) -> None:
-    """所有在跑的线程，一线程一卡。"""
+    """所有在跑的线程，一线程一卡；实票与实验各聚合成一张（单张看 `agent card slip:<票号>` /
+    `exp:<实验>`）。"""
     from nutmeg.agent.cards import brief as build
     from nutmeg.agent.cards import render
 
@@ -151,7 +153,6 @@ def topics() -> None:
 
 # ---- 慢路径（S4，默认关闭）----------------------------------------------------
 
-CHANNELS = ("telegram", "claude", "codex", "web")
 slow_app = typer.Typer(help="慢路径开关（默认关闭；开要 Jun 签过的、专为这份配置起草的提案）")
 agent_app.add_typer(slow_app, name="slow")
 _SAY_TEXT = typer.Option(..., "--text", help="Jun 的原话")
@@ -177,18 +178,13 @@ def _split(text: str) -> tuple[str, ...]:
 def say(text: str = _SAY_TEXT, channel: str = _SAY_CHANNEL, obj: str = _SAY_OBJ,
         data_dir: Path = _DATA_DIR) -> None:
     """把前台答不了的一句 Jun 的话记成 human.message（不调模型；这不是签字）。"""
-    from nutmeg.agent import slow
-    from nutmeg.agent.events import append
+    from nutmeg.agent import events, slow
 
-    if channel not in CHANNELS:
-        typer.echo(f"channel 须为 {' / '.join(CHANNELS)}")
-        raise typer.Exit(2)
-    if not text.strip():
-        typer.echo("text 不能为空")
-        raise typer.Exit(2)
-    e = append(data_dir, "human.message", "chat",
-               {"text": text[:2000], "channel": channel, "who": f"jun@{channel}", "obj": obj},
-               source=f"say:{channel}")
+    try:
+        e = events.say(data_dir, text, channel=channel, obj=obj)
+    except ValueError as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(2) from None
     note = ("分诊开着：约 1 分钟后看 nutmeg agent replies 或 /day"
             if slow.enabled(data_dir, "human") else "慢路径关闭：只记账，不会自动回复")
     typer.echo(f"#{e.sequence} 记下了。{note}")
