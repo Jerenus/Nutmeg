@@ -1,0 +1,849 @@
+{
+ "at": "2026-11-20",
+ "script": "2026-11-20-goals-jqc-pool.py",
+ "A": {
+  "issues": 3820,
+  "span": [
+   "2006-09-04",
+   "2026-11-18"
+  ],
+  "fields": "期号、开奖日、8 格结果、销量（2016 年中起才有）、一等奖注数 / 单注 / 总额、其他奖级、开奖后奖池、4 场对阵（队名 2009 年起、官方场次 id 2020 年起部分）",
+  "prize_levels": {
+   "一等奖": 3820,
+   "一等奖派奖": 35
+  },
+  "by_year": {
+   "2006": {
+    "issues": 55,
+    "sales_reported": 0,
+    "empty": 1,
+    "rollover_after": 0,
+    "void_cell": 1,
+    "extra_level": 0
+   },
+   "2007": {
+    "issues": 145,
+    "sales_reported": 0,
+    "empty": 2,
+    "rollover_after": 0,
+    "void_cell": 1,
+    "extra_level": 0
+   },
+   "2008": {
+    "issues": 153,
+    "sales_reported": 0,
+    "empty": 3,
+    "rollover_after": 0,
+    "void_cell": 1,
+    "extra_level": 0
+   },
+   "2009": {
+    "issues": 134,
+    "sales_reported": 0,
+    "empty": 2,
+    "rollover_after": 0,
+    "void_cell": 2,
+    "extra_level": 0
+   },
+   "2010": {
+    "issues": 171,
+    "sales_reported": 0,
+    "empty": 1,
+    "rollover_after": 0,
+    "void_cell": 9,
+    "extra_level": 0
+   },
+   "2011": {
+    "issues": 183,
+    "sales_reported": 0,
+    "empty": 10,
+    "rollover_after": 8,
+    "void_cell": 3,
+    "extra_level": 0
+   },
+   "2012": {
+    "issues": 215,
+    "sales_reported": 0,
+    "empty": 15,
+    "rollover_after": 14,
+    "void_cell": 7,
+    "extra_level": 0
+   },
+   "2013": {
+    "issues": 200,
+    "sales_reported": 0,
+    "empty": 12,
+    "rollover_after": 12,
+    "void_cell": 2,
+    "extra_level": 0
+   },
+   "2014": {
+    "issues": 208,
+    "sales_reported": 0,
+    "empty": 11,
+    "rollover_after": 11,
+    "void_cell": 2,
+    "extra_level": 0
+   },
+   "2015": {
+    "issues": 203,
+    "sales_reported": 0,
+    "empty": 21,
+    "rollover_after": 16,
+    "void_cell": 1,
+    "extra_level": 0
+   },
+   "2016": {
+    "issues": 204,
+    "sales_reported": 108,
+    "empty": 23,
+    "rollover_after": 22,
+    "void_cell": 1,
+    "extra_level": 0
+   },
+   "2017": {
+    "issues": 196,
+    "sales_reported": 196,
+    "empty": 15,
+    "rollover_after": 15,
+    "void_cell": 2,
+    "extra_level": 0
+   },
+   "2018": {
+    "issues": 186,
+    "sales_reported": 186,
+    "empty": 15,
+    "rollover_after": 15,
+    "void_cell": 4,
+    "extra_level": 0
+   },
+   "2019": {
+    "issues": 199,
+    "sales_reported": 199,
+    "empty": 5,
+    "rollover_after": 5,
+    "void_cell": 1,
+    "extra_level": 0
+   },
+   "2020": {
+    "issues": 83,
+    "sales_reported": 83,
+    "empty": 1,
+    "rollover_after": 1,
+    "void_cell": 0,
+    "extra_level": 0
+   },
+   "2021": {
+    "issues": 159,
+    "sales_reported": 159,
+    "empty": 3,
+    "rollover_after": 3,
+    "void_cell": 3,
+    "extra_level": 0
+   },
+   "2022": {
+    "issues": 162,
+    "sales_reported": 162,
+    "empty": 8,
+    "rollover_after": 8,
+    "void_cell": 6,
+    "extra_level": 15
+   },
+   "2023": {
+    "issues": 206,
+    "sales_reported": 206,
+    "empty": 1,
+    "rollover_after": 1,
+    "void_cell": 3,
+    "extra_level": 0
+   },
+   "2024": {
+    "issues": 265,
+    "sales_reported": 265,
+    "empty": 2,
+    "rollover_after": 2,
+    "void_cell": 2,
+    "extra_level": 0
+   },
+   "2025": {
+    "issues": 255,
+    "sales_reported": 255,
+    "empty": 1,
+    "rollover_after": 1,
+    "void_cell": 1,
+    "extra_level": 20
+   },
+   "2026": {
+    "issues": 238,
+    "sales_reported": 238,
+    "empty": 0,
+    "rollover_after": 0,
+    "void_cell": 2,
+    "extra_level": 0
+   }
+  },
+  "empty_issues": 152,
+  "rollover_issues": 134,
+  "void_issues": 54,
+  "payout_ratio_first_total_over_sales": {
+   "n": 1992,
+   "quartiles": [
+    0.639977,
+    0.639993,
+    0.639998
+   ],
+   "note": "有中奖注且报了销量的期；滚入的期会大于 0.64"
+  },
+  "last240_with_sales": {
+   "span": [
+    "25254",
+    "26238"
+   ],
+   "sales_quartiles": [
+    2683296.0,
+    3050496.0,
+    3535342.5
+   ],
+   "winners_quartiles": [
+    19.0,
+    44.5,
+    155.25
+   ],
+   "amount_quartiles": [
+    13544.5,
+    45011.0,
+    106908.0
+   ],
+   "amount_le_5000": 21,
+   "empty": 0
+  },
+  "cell_base_freq_all": {
+   "n_home": 15209,
+   "n_away": 15209,
+   "freq": {
+    "主0": 0.2284,
+    "主1": 0.3212,
+    "主2": 0.2414,
+    "主3+": 0.209,
+    "客0": 0.3232,
+    "客1": 0.3461,
+    "客2": 0.2017,
+    "客3+": 0.1289
+   }
+  },
+  "cell_base_freq_2019on": {
+   "n_home": 6245,
+   "n_away": 6245,
+   "freq": {
+    "主0": 0.2203,
+    "主1": 0.3207,
+    "主2": 0.2413,
+    "主3+": 0.2176,
+    "客0": 0.2975,
+    "客1": 0.3473,
+    "客2": 0.2141,
+    "客3+": 0.1411
+   }
+  },
+  "joint_home_x_away": {
+   "n_matches": 15209,
+   "observed": [
+    [
+     1077,
+     1094,
+     714,
+     589
+    ],
+    [
+     1535,
+     1699,
+     988,
+     663
+    ],
+    [
+     1128,
+     1356,
+     778,
+     409
+    ],
+    [
+     1176,
+     1115,
+     588,
+     300
+    ]
+   ],
+   "obs_over_independent": [
+    [
+     0.959,
+     0.91,
+     1.019,
+     1.315
+    ],
+    [
+     0.972,
+     1.005,
+     1.003,
+     1.053
+    ],
+    [
+     0.951,
+     1.067,
+     1.051,
+     0.864
+    ],
+    [
+     1.144,
+     1.013,
+     0.917,
+     0.732
+    ]
+   ],
+   "chi2": 134.1,
+   "df": 9,
+   "crit_1pct": 21.67,
+   "cramers_v": 0.0542,
+   "note": "行＝主队格 0/1/2/3+，列＝客队格；>1 表示比两队独立时更常一起出现"
+  }
+ },
+ "B": {
+  "rule": "检验段 R² < 0.15 → 构成几乎不解释公众占比",
+  "verdict": "检验段 R² ≥ 0.15：可以往下谈哪类格偏冷",
+  "main": {
+   "label": "主口径：全部可用期",
+   "n_train": 2529,
+   "n_test": 1085,
+   "train_span": [
+    "06008",
+    "22017"
+   ],
+   "test_span": [
+    "22018",
+    "26238"
+   ],
+   "imputed_notes_in_pool": 1647,
+   "train_r2": 0.125,
+   "test_r2": 0.1651,
+   "test_resid_sd": 1.309,
+   "test_resid_mean": -0.093,
+   "test_log_share_sd": 1.437,
+   "public_share_by_type": {
+    "主0": 0.2301,
+    "主1": 0.3166,
+    "主2": 0.2895,
+    "主3+": 0.2468,
+    "客0": 0.3093,
+    "客1": 0.3502,
+    "客2": 0.2453,
+    "客3+": 0.1782
+   },
+   "public_share_sum_per_side": 1.083,
+   "actual_freq_train": {
+    "主0": 0.2305,
+    "主1": 0.3241,
+    "主2": 0.2434,
+    "主3+": 0.202,
+    "客0": 0.3347,
+    "客1": 0.3529,
+    "客2": 0.1946,
+    "客3+": 0.1177
+   },
+   "public_over_actual": {
+    "主0": 0.998,
+    "主1": 0.977,
+    "主2": 1.189,
+    "主3+": 1.222,
+    "客0": 0.924,
+    "客1": 0.992,
+    "客2": 1.261,
+    "客3+": 1.514
+   }
+  },
+  "variants": [
+   {
+    "label": "V1：2019 年起（事前定，只报不判）",
+    "n_train": 1069,
+    "n_test": 459,
+    "train_span": [
+     "19001",
+     "25030"
+    ],
+    "test_span": [
+     "25031",
+     "26238"
+    ],
+    "imputed_notes_in_pool": 0,
+    "train_r2": 0.1376,
+    "test_r2": 0.1797,
+    "test_resid_sd": 1.297,
+    "test_resid_mean": -0.091,
+    "test_log_share_sd": 1.435,
+    "public_share_by_type": {
+     "主0": 0.2167,
+     "主1": 0.3297,
+     "主2": 0.2862,
+     "主3+": 0.2536,
+     "客0": 0.2976,
+     "客1": 0.3479,
+     "客2": 0.2616,
+     "客3+": 0.1789
+    },
+    "public_share_sum_per_side": 1.0862,
+    "actual_freq_train": {
+     "主0": 0.2212,
+     "主1": 0.3265,
+     "主2": 0.2425,
+     "主3+": 0.2098,
+     "客0": 0.2965,
+     "客1": 0.3555,
+     "客2": 0.2109,
+     "客3+": 0.137
+    },
+    "public_over_actual": {
+     "主0": 0.98,
+     "主1": 1.01,
+     "主2": 1.18,
+     "主3+": 1.209,
+     "客0": 1.004,
+     "客1": 0.979,
+     "客2": 1.24,
+     "客3+": 1.306
+    }
+   },
+   {
+    "label": "V2：只用报了销量的期（事前定，只报不判）",
+    "n_train": 1376,
+    "n_test": 591,
+    "train_span": [
+     "16097",
+     "24162"
+    ],
+    "test_span": [
+     "24163",
+     "26238"
+    ],
+    "imputed_notes_in_pool": 0,
+    "train_r2": 0.1087,
+    "test_r2": 0.1711,
+    "test_resid_sd": 1.315,
+    "test_resid_mean": -0.144,
+    "test_log_share_sd": 1.453,
+    "public_share_by_type": {
+     "主0": 0.2264,
+     "主1": 0.3333,
+     "主2": 0.2816,
+     "主3+": 0.2521,
+     "客0": 0.2973,
+     "客1": 0.3457,
+     "客2": 0.2547,
+     "客3+": 0.1957
+    },
+    "public_share_sum_per_side": 1.0935,
+    "actual_freq_train": {
+     "主0": 0.2275,
+     "主1": 0.329,
+     "主2": 0.2362,
+     "主3+": 0.2073,
+     "客0": 0.3112,
+     "客1": 0.3556,
+     "客2": 0.2049,
+     "客3+": 0.1283
+    },
+    "public_over_actual": {
+     "主0": 0.995,
+     "主1": 1.013,
+     "主2": 1.192,
+     "主3+": 1.216,
+     "客0": 0.955,
+     "客1": 0.972,
+     "客2": 1.243,
+     "客3+": 1.525
+    }
+   }
+  ]
+ },
+ "C": {
+  "issues_with_team_names": 3348,
+  "issues_with_official_match_ids": 975,
+  "boards_matches_available": 1941,
+  "joined_total": 694,
+  "joined_by_source": {
+   "fd": 563,
+   "boards": 131
+  },
+  "joined_by_year": {
+   "2020": 20,
+   "2021": 86,
+   "2022": 81,
+   "2023": 107,
+   "2024": 105,
+   "2025": 108,
+   "2026": 187
+  },
+  "match_resolution": {
+   "fd:unique_score": 1639,
+   "fd:learned": 218,
+   "fd:alias": 395,
+   "boards:hhad+ttg": 42,
+   "boards:had+ttg": 482
+  },
+  "learned_name_map_size": 215,
+  "fd_span": "football-data 本地表从 2019-07 起；此前的期只有队名没有赔率",
+  "unjoined_named_issues_top_reasons": {
+   "league_not_in_fd": 1546,
+   "no_row_same_score": 734,
+   "no_score": 303,
+   "league_not_in_fd / no_row_same_score": 29,
+   "no_row_same_score / no_score": 25,
+   "league_not_in_fd / no_score": 12,
+   "ambiguous": 5
+  },
+  "how": "板面：官方 infohubMatchId＝板面 matchId，取含该场的最后一天快照，体彩胜平负（没开胜平负的用让球三路）+ 总进球八档去水后解独立泊松；外部：联赛 + 北京日或前一日 + 全场比分对 football-data 的行，同分多场用别名表认主队，收盘均价胜平负 + 大小球 2.5 去水后解独立泊松。四场都对上才算这一期对上。（事后）同分多场且别名表认不出的，再用已对上的行学出的队名表认。",
+  "n_joined_no_void": 694,
+  "n_in_regression": 686,
+  "empty_issues_dropped": 8,
+  "rule": "b 的 95% 区间上界 < 1 → 公众过度集中，冷组合有溢价；区间含 1 → 公众≈市场",
+  "verdict_as_frozen": "公众比市场更分散",
+  "reading": "（事后更正用语）斜率区间整体 > 1：公众比市场更集中在热门组合，冷组合上的钱比它的市场概率少",
+  "posthoc_E1_public_over_market_by_cell_type": {
+   "n_train": 480,
+   "n_test": 206,
+   "train_r2": 0.3427,
+   "test_r2": 0.3435,
+   "ratio_by_type": {
+    "主0": 0.768,
+    "主1": 1.038,
+    "主2": 1.212,
+    "主3+": 0.913,
+    "客0": 0.797,
+    "客1": 1.049,
+    "客2": 1.157,
+    "客3+": 0.927
+   },
+   "note": "每多一个该类格，公众占比 ÷ 市场概率 乘上的倍数（>1＝公众在这类格上比市场压得多）；只报不判"
+  },
+  "posthoc_E2_scale_checks": {
+   "mean_share_over_pm": 1.123,
+   "mean_share_over_pm_boot_ci95": [
+    1.05,
+    1.207
+   ],
+   "top2_each_model_hit_mean": 0.0415,
+   "top2_each_realized_hit": 0.0634,
+   "top256_model_mass_mean": 0.0569,
+   "top256_realized_hit": 0.0663,
+   "note": "P_m 若为真：share÷P_m 在开出组合上的均值应为 1；命中率的模型值应≈实现值"
+  },
+  "posthoc_E4_sharpness": {
+   "gamma": 1.09,
+   "gamma_ci95": [
+    1.02,
+    1.16
+   ],
+   "n_issues": 694,
+   "slope_vs_sharpened_pm": {
+    "n": 686,
+    "slope": 1.027,
+    "intercept": 0.1002,
+    "ci95": [
+     0.984,
+     1.0703
+    ],
+    "r2": 0.749,
+    "resid_sd": 0.721,
+    "share_over_p_median_by_tercile_low_to_high": [
+     0.814,
+     0.816,
+     0.862
+    ],
+    "mean_share_over_p": 1.103
+   },
+   "note": "γ > 1：真实格分布比独立泊松 P_m 更尖（P_m 偏平）。调尖后的斜率是样本内的敏感性检查"
+  },
+  "posthoc_E3_joint_obs_over_indep_poisson": {
+   "n_matches": 2776,
+   "obs_over_pred": [
+    [
+     0.922,
+     0.947,
+     0.844,
+     0.922
+    ],
+    [
+     1.03,
+     1.133,
+     1.154,
+     0.945
+    ],
+    [
+     0.804,
+     1.135,
+     1.209,
+     0.916
+    ],
+    [
+     0.868,
+     0.964,
+     1.171,
+     0.95
+    ]
+   ],
+   "observed": [
+    [
+     151,
+     195,
+     122,
+     116
+    ],
+    [
+     250,
+     323,
+     215,
+     138
+    ],
+    [
+     160,
+     248,
+     161,
+     86
+    ],
+    [
+     192,
+     211,
+     140,
+     68
+    ]
+   ],
+   "note": "行＝主队格 0/1/2/3+，列＝客队格；每场用自己的 λ，所以这里的偏离是同场相关 / 泊松形状的问题，不是强弱混合"
+  },
+  "main": {
+   "n": 686,
+   "slope": 1.11,
+   "intercept": 0.9483,
+   "ci95": [
+    1.0639,
+    1.1561
+   ],
+   "r2": 0.7483,
+   "resid_sd": 0.722,
+   "label": "主口径：两处来源合并",
+   "log_share_minus_log_pm_median_by_pm_tercile_low_to_high": [
+    -0.273,
+    -0.221,
+    -0.051
+   ],
+   "pm_median_by_tercile": [
+    1.41e-05,
+    4.36e-05,
+    0.000116
+   ],
+   "share_over_pm_median": 0.827
+  },
+  "by_source": [
+   {
+    "n": 131,
+    "slope": 1.1004,
+    "intercept": 0.8113,
+    "ci95": [
+     1.0052,
+     1.2006
+    ],
+    "r2": 0.7259,
+    "resid_sd": 0.777,
+    "label": "只用boards（只报不判）",
+    "log_share_minus_log_pm_median_by_pm_tercile_low_to_high": [
+     -0.344,
+     -0.353,
+     -0.013
+    ],
+    "pm_median_by_tercile": [
+     1.6e-05,
+     4.33e-05,
+     0.000145
+    ],
+    "share_over_pm_median": 0.739
+   },
+   {
+    "n": 555,
+    "slope": 1.1136,
+    "intercept": 0.995,
+    "ci95": [
+     1.0589,
+     1.1687
+    ],
+    "r2": 0.7539,
+    "resid_sd": 0.708,
+    "label": "只用fd（只报不判）",
+    "log_share_minus_log_pm_median_by_pm_tercile_low_to_high": [
+     -0.267,
+     -0.154,
+     -0.056
+    ],
+    "pm_median_by_tercile": [
+     1.3e-05,
+     4.36e-05,
+     0.000111
+    ],
+    "share_over_pm_median": 0.851
+   }
+  ],
+  "market_cell_calibration": {
+   "n_cells": 5552,
+   "mean_neg_log_lik_market": 1.2699,
+   "by_type_pred_vs_obs": {
+    "主0": [
+     0.2305,
+     0.2104
+    ],
+    "主1": [
+     0.3098,
+     0.3336
+    ],
+    "主2": [
+     0.2322,
+     0.236
+    ],
+    "主3+": [
+     0.2274,
+     0.2201
+    ],
+    "客0": [
+     0.2978,
+     0.2713
+    ],
+    "客1": [
+     0.3344,
+     0.3519
+    ],
+    "客2": [
+     0.2102,
+     0.2298
+    ],
+    "客3+": [
+     0.1575,
+     0.147
+    ]
+   },
+   "note": "每类格：市场隐含的平均概率 vs 实际频率（对上的期，n＝期数×4）"
+  },
+  "first_run": {
+   "note": "第一轮（外部表只按同分唯一 + 别名表对行）的结果，原样留底",
+   "joined_total": 511,
+   "joined_by_source": {
+    "fd": 380,
+    "boards": 131
+   },
+   "main": {
+    "n": 504,
+    "slope": 1.1118,
+    "intercept": 0.9529,
+    "ci95": [
+     1.0596,
+     1.1659
+    ],
+    "r2": 0.7521,
+    "resid_sd": 0.715,
+    "label": "主口径：两处来源合并",
+    "log_share_minus_log_pm_median_by_pm_tercile_low_to_high": [
+     -0.285,
+     -0.285,
+     -0.046
+    ],
+    "pm_median_by_tercile": [
+     1.4e-05,
+     4.26e-05,
+     0.000118
+    ],
+    "share_over_pm_median": 0.826
+   },
+   "verdict_as_frozen": "公众比市场更分散"
+  }
+ },
+ "D": {
+  "assumptions": "一注 2 元；8 格全中才有奖；返奖 64%；单注奖金超过 1 万元扣 20% 个税；基础频率口径按两队独立；市场口径按独立泊松（不带同场相关）",
+  "base_rate_2019on": {
+   "modal_single_hit": 0.000154,
+   "modal_single_one_in": 6498,
+   "top2_each_256_notes_hit": 0.0172,
+   "uniform_single_hit": 1.53e-05
+  },
+  "breakeven": {
+   "pretax": "回报倍数＝0.64 × 真实概率 ÷ 公众占比；回本要 公众占比 ≤ 0.64 × 真实概率（公众占比比真实概率低 36% 以上）",
+   "after_tax_big_prize": "单注奖金过万扣 20%：要 公众占比 ≤ 0.512 × 真实概率（低 49% 以上）"
+  },
+  "market_joined_issues": {
+   "n": 694,
+   "modal_combo_prob_quartiles": [
+    0.000243,
+    0.000332,
+    0.000481
+   ],
+   "realized_combo_prob_quartiles": [
+    1.91e-05,
+    4.3e-05,
+    8.58e-05
+   ],
+   "realized_rank_quartiles": [
+    1585,
+    5485,
+    15531
+   ],
+   "top2_each_256_notes_model_hit_median": 0.0379,
+   "top2_each_256_notes_realized_hit": [
+    44,
+    694
+   ]
+  },
+  "replay_prespecified_report_only": [
+   {
+    "strategy": "市场概率最高的 1 个组合",
+    "notes_per_issue": 1,
+    "issues": 694,
+    "hits": 2,
+    "hits_paid": 2,
+    "return": 2.176,
+    "ci95": [
+     0.0,
+     5.947
+    ]
+   },
+   {
+    "strategy": "市场概率最高的 16 个组合",
+    "notes_per_issue": 16,
+    "issues": 694,
+    "hits": 5,
+    "hits_paid": 5,
+    "return": 0.633,
+    "ci95": [
+     0.086,
+     1.389
+    ]
+   },
+   {
+    "strategy": "市场概率最高的 256 个组合",
+    "notes_per_issue": 256,
+    "issues": 694,
+    "hits": 46,
+    "hits_paid": 46,
+    "return": 0.979,
+    "ci95": [
+     0.649,
+     1.353
+    ]
+   },
+   {
+    "strategy": "每格选最可能的两格（256 注）",
+    "notes_per_issue": 256,
+    "issues": 694,
+    "hits": 44,
+    "hits_paid": 44,
+    "return": 0.791,
+    "ci95": [
+     0.508,
+     1.122
+    ]
+   }
+  ],
+  "replay_note": "按官方一等奖单注奖金（税前、不含派奖活动加奖）；命中而当期无人中奖的期按 0 计（实际会独中整池，低估）；未计自己这注对奖池的稀释"
+ }
+}
