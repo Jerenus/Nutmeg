@@ -64,6 +64,10 @@ details{margin-top:8px;font-size:14px;color:var(--sub)}
 summary{cursor:pointer;color:var(--pine)}
 table.list{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 table.list th,table.list td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.vd-scroll{overflow-x:auto}
+.vd-scroll table.list{min-width:680px}
+.vd-scroll td:not(:first-child){white-space:nowrap}
+.vd-scroll td:first-child{min-width:9em}
 table.list th{font-weight:600;color:var(--sub);font-size:13px;background:var(--sink)}
 .empty{padding:14px 18px;background:var(--card);border:1px dashed var(--line-2);border-radius:10px;color:var(--sub)}
 .foot{margin-top:40px;color:var(--faint);font-size:12px}
@@ -187,6 +191,18 @@ table.list th{font-weight:600;color:var(--sub);font-size:13px;background:var(--s
     </tbody></table>
     {% elif not no_edge %}<div class="empty">可用的判断腿不足两条。</div>{% endif %}
   </section>
+
+  {% if goals and goals.rows %}
+  <section>
+    <h2>进球分布</h2>
+    <p class="vd-note">{{ goals.note }}{{ goals.joint_note }}。</p>
+    <div class="vd-scroll"><table class="list"><thead><tr><th>场</th><th>主队 0/1/2/3+ %</th><th>客队 0/1/2/3+ %</th><th>最可能的 主·客 格</th><th>总进球 0–6、7+ %</th></tr></thead><tbody>
+    {% for g in goals.rows %}<tr><td>{{ g.label }}</td>
+      {% if g.why %}<td>—</td><td>—</td><td>—</td><td>—<br><small>{{ g.why }}</small></td>
+      {% else %}<td>{{ g.home }}</td><td>{{ g.away }}</td><td>{{ g.combos }}</td><td>{{ g.totals }}<br><small>{{ g.source }}</small></td>{% endif %}</tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% endif %}
 
   <section>
     <h2>判断力账本</h2>

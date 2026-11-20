@@ -593,3 +593,22 @@ def test_auto_channel_map_turns_prep_alignment_into_jczq_match_ids(tmp_path):
 
     assert json.loads(path.read_text(encoding="utf-8")) == {"m-008": 2, "m-012": 3}
     assert not (zdir / "26133-channel-map.json").exists()   # 人工表不碰
+
+
+def test_brief_carries_the_goal_distribution_as_display_only():
+    """进球分布(2026-11-20):从 records 里的 λ 重建,只展示;丢锚的场整行「—」。"""
+    prep = {"issue": "26103", "slot": "afternoon", "captured_at": "t",
+            "run_date": "2026-08-11", "n_matches": 2,
+            "alignment": {"unmatched": [], "ambiguous": []},
+            "records": {"1": {**_rec(1, 0.5, 0.25, 0.25, "甲-乙"), "lambda": [1.6, 1.1, -0.1],
+                              "ttg_anchor": True},
+                        "2": {**_rec(2, 0.4, 0.3, 0.3, "丙-丁"), "ttg_anchor": False}},
+            "screens": screens({"1": _rec(1, 0.5, 0.25, 0.25, "甲-乙")}),
+            "judgment": None}
+    md = render_brief(prep)
+    section = md.split("## 进球分布(市场隐含,只展示)")[1].split("## ")[0]
+    assert md.index("## 逐场底座") < md.index("## 进球分布") < md.index("## 机械筛选")
+    assert "不进档位" in section and "不能两队各自相乘" in section
+    row1, row2 = (line for line in section.splitlines() if line.startswith(("| 1 ", "| 2 ")))
+    assert "按矩阵（体彩盘口作形状约束）" in row1 and "·" in row1
+    assert row2.count("—") >= 4

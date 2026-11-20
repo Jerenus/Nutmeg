@@ -709,3 +709,32 @@ def workbench_export(
         _cli.typer.echo(f"→ {out}")
     else:
         _cli.typer.echo(md)
+
+
+@_cli.app.command("goals")
+def goals(
+    issue: str | None = _cli.typer.Option(None, "--issue", help="足彩期号（读最新一份备料里的 λ）"),
+    day: str | None = _cli.typer.Option(None, "--day", help="竞彩板面日 YYYY-MM-DD"),
+    data_dir: Path = _AUDIT_DATA_DIR_OPTION,
+    format: str = _cli.typer.Option("md", "--format", help="md or json"),
+) -> None:
+    """进球分布（市场隐含，只展示）：每队四格 0/1/2/3+、总进球八档、最可能的主·客格。
+
+    只读、零模型调用、不是判断：不进档位、条件、默认动作、死门与否决。分析包「§1 附表·进球分布」
+    的数字只许取自这条命令的输出（禁嘴算）。来源与纪律见 `nutmeg/decision/goals_view.py`。
+    """
+    import json
+
+    from nutmeg.decision.goals_view import day_view, issue_view, render_md
+
+    if bool(issue) == bool(day):
+        _cli.typer.echo("--issue 与 --day 给且只给一个", err=True)
+        raise _cli.typer.Exit(code=2)
+    if format not in ("md", "json"):
+        _cli.typer.echo(f"invalid --format {format!r}: expected 'md' or 'json'", err=True)
+        raise _cli.typer.Exit(code=2)
+    view = issue_view(data_dir, issue) if issue else day_view(data_dir, day)
+    _cli.typer.echo(json.dumps(view, ensure_ascii=False, indent=1) if format == "json"
+                    else render_md(view), nl=format == "json")
+    if view["errors"] and not view["rows"]:
+        raise _cli.typer.Exit(code=1)
