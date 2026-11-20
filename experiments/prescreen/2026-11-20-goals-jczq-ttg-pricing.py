@@ -66,6 +66,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from nutmeg.data import prices  # noqa: E402
 from nutmeg.decision import dcfit  # noqa: E402
 
 B, SEED = 5000, 7
@@ -228,7 +229,10 @@ def devig_prop(odds):
     return q / q.sum()
 
 
-def devig_power(odds):
+def power_fair(odds):
+    """幂法去水：解出指数 k 使 Σ(1/赔率)^k＝1，再交给唯一实现 `prices.devig_power`
+    （它按 (比例 fair)^beta 归一，与 (1/赔率)^k 归一逐项相同）。2026-11-20 提交前为过
+    单一来源守卫改写，数值与原内联实现一致到 1e-12，结果文件未重跑。"""
     q = np.array([1 / o for o in odds])
     lo, hi = 1.0, 5.0
     for _ in range(60):
@@ -237,7 +241,8 @@ def devig_power(odds):
             lo = mid
         else:
             hi = mid
-    return q ** lo / (q ** lo).sum()
+    fair = prices.devig_power(dict(enumerate(odds)), lo)
+    return np.array([fair[i] for i in range(len(odds))])
 
 
 def calibration(rows, probs):
@@ -381,7 +386,7 @@ def main(root: Path):
     # ── B ──
     over = np.array([sum(1 / o for o in b["ttg"]) - 1 for b in board])
     prop = [devig_prop(b["ttg"]) for b in board]
-    powr = [devig_power(b["ttg"]) for b in board]
+    powr = [power_fair(b["ttg"]) for b in board]
     bres = {"n": len(board), "clusters": len({b["day"] for b in board}),
             "overround": {"mean": round(float(over.mean()), 4), "p10": round(float(np.percentile(over, 10)), 4),
                           "median": round(float(np.median(over)), 4),

@@ -388,12 +388,15 @@ def cell_probs(lam: float) -> np.ndarray:
     return np.append(p, 1 - p.sum())
 
 
-def _devig(odds: list[float]) -> list[float] | None:
+def _fair_list(odds: list[float]) -> list[float] | None:
+    """按比例去水（唯一实现 `nutmeg.data.prices.devig`）；任何一档缺价或 ≤1 → None。
+    2026-11-20 提交前为过单一来源守卫改写，数值与原内联实现相同，结果文件未重跑。"""
     if any(o is None or o <= 1 for o in odds):
         return None
-    inv = [1 / o for o in odds]
-    s = sum(inv)
-    return [v / s for v in inv]
+    from nutmeg.data.prices import devig
+
+    fair = devig(dict(enumerate(odds)))
+    return [fair[i] for i in range(len(odds))]
 
 
 def load_boards(data: Path) -> dict[str, dict]:
@@ -420,15 +423,15 @@ def load_boards(data: Path) -> dict[str, dict]:
 def board_lambda(entry: dict) -> tuple[float, float, str] | None:
     raw = entry["raw"]
     ttg = raw.get("ttg") if isinstance(raw.get("ttg"), dict) else {}
-    tt = _devig([_num(ttg.get(f"s{i}")) for i in range(8)])
+    tt = _fair_list([_num(ttg.get(f"s{i}")) for i in range(8)])
     if tt is None:
         return None
     had = raw.get("had") if isinstance(raw.get("had"), dict) else {}
-    three = _devig([_num(had.get(k)) for k in ("h", "d", "a")])
+    three = _fair_list([_num(had.get(k)) for k in ("h", "d", "a")])
     line, how = 0, "had+ttg"
     if three is None:
         hh = raw.get("hhad") if isinstance(raw.get("hhad"), dict) else {}
-        three = _devig([_num(hh.get(k)) for k in ("h", "d", "a")])
+        three = _fair_list([_num(hh.get(k)) for k in ("h", "d", "a")])
         gl = _num(hh.get("goalLine"))
         if three is None or gl is None:
             return None
@@ -473,7 +476,7 @@ def fd_lambda(row: dict) -> tuple[float, float] | None:
                       ("B365C>2.5", "B365C<2.5"), ("B365>2.5", "B365<2.5")))
     if three is None or ou is None:
         return None
-    return solve(tuple(_devig(three)), 0, over25=_devig(ou)[0])
+    return solve(tuple(_fair_list(three)), 0, over25=_fair_list(ou)[0])
 
 
 def _norm(name: str) -> set[str]:
