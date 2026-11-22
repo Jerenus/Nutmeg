@@ -330,3 +330,17 @@ def test_trial_ticket_watch_stays_quiet_when_only_an_absentee_starts(tmp_path: P
     evs = run_lineup_check(tmp_path, ISSUE, now=KICK - timedelta(minutes=60), notify_fn=rec,
                            fetchers=_fetchers([], starts), resolve=_RESOLVE)
     assert evs[0]["status"] == "no_impact" and rec.sent == []
+
+
+def test_countdown_carries_the_pool_line_when_money_rolled_in(tmp_path: Path):
+    """P-474aed15：有滚入的期，倒计时文本带上奖池那一行（只展示）。"""
+    import json
+
+    z = _issue(tmp_path)
+    (z / f"{ISSUE}-packet.md").write_text("## §2 胆与票\n**机器默认空仓**\n", "utf-8")
+    prev = str(int(ISSUE) - 1)
+    (z / "official-prizes.json").write_text(json.dumps({"issues": {
+        prev: {"pool_after": 3_000_000.0, "sale_amount_sfc": 12_000_000.0}}}), "utf-8")
+    rec = Recorder()
+    run_countdown(tmp_path, ISSUE, now=DEADLINE - timedelta(minutes=28), notify_fn=rec)
+    assert "滚入 ¥3,000,000" in rec.sent[0][2]

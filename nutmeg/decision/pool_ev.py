@@ -80,3 +80,13 @@ def pool_line(prizes: dict[str, dict], issue: str) -> str:
             f"滚入÷销量 {rollover / sales:.2f}（保本要 0.36）；"
             f"奖池层面返还 税前 {pre:.0%}、税后约 {post:.0%}，{verdict}；{tail}。"
             "有滚入的期销量通常更高，实际返还低于此估计；这是全体平均一注，不是某张票的期望")
+
+
+def rollover_note(zucai_dir, issue: str) -> str | None:
+    """有滚入才给奖池那一行（当日面板、停售倒计时原样带上；P-474aed15，2026-11-22）。
+    无滚入、上一期未开奖或没有缓存 → None：只展示，不出声胜过出一行「未知」。"""
+    from nutmeg.gym.prizes import load_prizes
+
+    prizes = load_prizes(zucai_dir)
+    rollover = carried_in(prizes, issue)
+    return pool_line(prizes, issue) if rollover and rollover > 0 else None

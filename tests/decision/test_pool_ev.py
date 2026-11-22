@@ -52,3 +52,22 @@ def test_carried_in_crosses_the_year_boundary():
     assert carried_in(prizes, "27001") == 5_000_000.0
     assert carried_in(prizes, "27002") == 0.0
     assert carried_in({"27001": {"pool_after": 0.0}}, "27001") is None      # 上一年不在缓存
+
+
+def test_rollover_note_only_speaks_when_money_rolled_in(tmp_path):
+    """P-474aed15（26167）：上一期一等奖无人中、544 万滚入本期，停售前没有任何一屏显示。
+    有滚入才给一行（面板与倒计时原样带上）；无滚入、上一期未开都不出声。"""
+    import json
+
+    from nutmeg.decision.pool_ev import rollover_note
+
+    z = tmp_path / "zucai"
+    z.mkdir()
+    assert rollover_note(z, "26167") is None                      # 没有缓存
+    issues = {"26165": {"pool_after": 0.0, "sale_amount_sfc": 12_000_000.0},
+              "26166": {"pool_after": 5_441_718.02, "sale_amount_sfc": 12_146_692.0}}
+    (z / "official-prizes.json").write_text(json.dumps({"issues": issues}), "utf-8")
+    assert rollover_note(z, "26166") is None                      # 上一期无滚入
+    note = rollover_note(z, "26167")
+    assert note and "滚入 ¥5,441,718" in note
+    assert rollover_note(z, "26168") is None                      # 上一期（26167）未开奖

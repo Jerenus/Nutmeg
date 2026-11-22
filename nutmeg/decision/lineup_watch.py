@@ -432,6 +432,9 @@ def run_countdown(data_dir: Path, issue: str, *, now: datetime, notify_fn: Notif
     action = default_action(data_dir, issue) or "（§2 未写机器默认）"
     text = (f"{issue} 停售前 {int(left)} 分（{deadline.strftime('%H:%M')}）：无登记票；"
             f"机器默认动作 {action}")
+    from nutmeg.decision.pool_ev import rollover_note
+    if (pool := rollover_note(_zucai_dir(data_dir), issue)):
+        text += f"；{pool}"
     notify_fn("zucai.countdown", f"{issue}:{mark}", _fp(text), _linked(text, issue, base_url),
               dry_run=dry_run)
     if not dry_run:

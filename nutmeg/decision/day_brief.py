@@ -247,6 +247,8 @@ def _zucai(data_dir: Path, now: datetime, errors: list[str], *,
            "slips": []}
     if not issue:
         return out
+    from nutmeg.decision.pool_ev import rollover_note
+    out["pool"] = rollover_note(zdir, issue)            # 有滚入才有（只展示，P-474aed15）
     meta = read_json(zdir / f"{issue}-issue.json") or {}
     out["sale_deadline"] = meta.get("sale_deadline") or meta.get("sale_stop")
     for slot in ("morning", "afternoon", "revision"):
@@ -365,6 +367,8 @@ def render_brief_md(brief: dict) -> str:
     if z["issue"]:
         lines.append(f"- 截止 {z['sale_deadline'] or '未知'}；"
                      f"备料槽 {', '.join(z['prep']) or '无'}")
+        if z.get("pool"):
+            lines.append(f"- {z['pool']}")
         zb = z.get("brief")
         if zb:
             lines.append(f"- 初判：{zb['n']} 场｜≥0.70 大热 {zb['favs']}｜研究表态 {zb['stanced']}"

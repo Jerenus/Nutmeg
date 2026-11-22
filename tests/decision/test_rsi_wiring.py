@@ -288,7 +288,23 @@ def test_after_prep_fact_checks_only_on_the_closing_day(tmp_path):
         calls = []
         after_prep(issue="26136", day=day, data_dir=tmp_path,
                    invoke=lambda argv, c=calls: c.append(argv) or (0, ""))
-        assert (calls[-1][:2] == ["research", "fact-check"]) is expect
+        fact = [c for c in calls if c[:2] == ["research", "fact-check"]]
+        assert bool(fact) is expect
         if expect:
-            assert calls[-1][2:4] == ["--issue", "26136"]
-            assert "--all" not in calls[-1]                 # 默认只核可单选的场（A/B/b）
+            assert fact[0][2:4] == ["--issue", "26136"]
+            assert "--all" not in fact[0]                   # 默认只核可单选的场（A/B/b）
+            assert calls[-1][:2] == ["judgment", "recheck"]  # 之后是售日复核算术（2026-11-22）
+
+
+def test_after_prep_on_closing_day_ends_with_packet_recheck(tmp_path):
+    # P-909094f6（26167）：售日复核挂在会话上没人叫就没做——截止日每档备料后自动核三件算术事
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    (zdir / "26167-issue.json").write_text(
+        '{"issue_id": "26167", "sale_deadline": "2026-11-21 22:00", "matches": []}',
+        encoding="utf-8")
+    calls = []
+    after_prep(issue="26167", day="2026-11-21", data_dir=tmp_path,
+               invoke=lambda argv: calls.append(argv) or (0, ""))
+    assert calls[-2][:2] == ["research", "fact-check"]
+    assert calls[-1][:4] == ["judgment", "recheck", "--issue", "26167"] and "--notify" in calls[-1]

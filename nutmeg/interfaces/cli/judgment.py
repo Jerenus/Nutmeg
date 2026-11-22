@@ -145,6 +145,28 @@ def _crowd_section(data_dir: Path, issue: str) -> str:
         return f"## 人群地图\n\n（未出：{exc!r}）\n"
 
 
+@judgment_app.command("recheck")
+def recheck_cmd(issue: str = _cli.typer.Option(..., "--issue"),
+                notify: bool = _cli.typer.Option(False, "--notify",
+                                                 help="有变化时推送一次（同一组变化不重复推）"),
+                data_dir: Path = _DATA_DIR) -> None:
+    """售日复核三件算术事：档位、九场成员、每条双是否仍排最小面。只读，不重判、不改包。"""
+    import hashlib
+
+    from nutmeg.decision.packet_recheck import recheck_issue, render
+
+    result = recheck_issue(data_dir, issue)
+    if result is None:
+        _cli.typer.echo(f"售日复核 {issue}：未出包或没有当前报价，不核")
+        return
+    text = render(issue, result)
+    _cli.typer.echo(text)
+    if notify and result["changes"]:
+        from nutmeg.notifications.notify import notify as push
+
+        push("zucai.recheck", issue, hashlib.sha1(text.encode("utf-8")).hexdigest()[:16], text)
+
+
 @judgment_app.command("counter-matrix")
 def judgment_counter_matrix(
     issue: str = _cli.typer.Option(..., "--issue", help="足彩期号 如 26151"),

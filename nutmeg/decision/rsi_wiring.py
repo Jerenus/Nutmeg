@@ -91,6 +91,8 @@ def after_prep(*, issue: str, day: str, data_dir: Path, invoke: Invoker = _cli_i
     # 26165 的反证停售前 10 分钟才出来，所以接进备料。
     if closing_today:
         invoke(["research", "fact-check", "--issue", issue, "--data-dir", str(data_dir)])
+        # 售日复核三件算术事（P-909094f6，2026-11-22）：有包才核，有变才推；不重判。
+        invoke(["judgment", "recheck", "--issue", issue, "--notify", "--data-dir", str(data_dir)])
 
 
 def after_am(*, day: str, data_dir: Path, invoke: Invoker = _cli_invoke) -> None:
