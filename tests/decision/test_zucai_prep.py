@@ -39,6 +39,22 @@ def test_alignment_uses_alias_table_for_name_variants():
     assert not got["unmatched"]
 
 
+def test_alignment_tries_the_board_short_name_when_the_full_name_misses():
+    """体彩板一场给两个名字：全名（托特纳姆热刺 / 皇家贝蒂斯 / 埃尔沃斯堡）与简称（热刺 / 贝蒂斯 /
+    埃沃斯堡）。别名表常只收简称；只拿全名去比＝足彩「热刺」「埃沃斯」对不上（26167 四场未对齐
+    里的三场，手工补了别名才对上）。两个名字任一相容即算同队。"""
+    resolve = {"热刺": "Tottenham", "伊普斯": "Ipswich Town", "伊普斯维奇": "Ipswich Town",
+               "弗赖堡": "SC Freiburg", "埃沃斯堡": "SV Elversberg"}.get
+    rows = [{"matchNum": 6013, "homeTeamAllName": "托特纳姆热刺", "homeTeamAbbName": "热刺",
+             "awayTeamAllName": "伊普斯维奇", "awayTeamAbbName": "伊普斯"},
+            {"matchNum": 6009, "homeTeamAllName": "埃尔沃斯堡", "homeTeamAbbName": "埃沃斯堡",
+             "awayTeamAllName": "弗赖堡", "awayTeamAbbName": "弗赖堡"}]
+    got = align_to_sporttery([_zm(5, "热刺", "伊普斯"), _zm(7, "埃沃斯", "弗赖堡")],
+                             _board(rows), resolve=resolve)
+    assert got["mapping"] == {5: "6013", 7: "6009"}
+    assert not got["unmatched"]
+
+
 def test_alignment_reports_matches_absent_from_the_board():
     """有些场次是真的不在竞彩板上(英联赛杯)。那是事实,但必须显式列出来——
     静默降级正是 8/04 整板丢锚而无人知的形状。"""

@@ -5439,7 +5439,8 @@
    "aliases": [
     "奥萨苏纳",
     "Osasuna",
-    "CA Osasuna"
+    "CA Osasuna",
+    "奥萨苏"
    ],
    "competition_ids": [
     "esp-laliga"
@@ -11859,7 +11860,8 @@
     "帕德博恩",
     "SC Paderborn 07",
     "SC Paderborn",
-    "Paderborn"
+    "Paderborn",
+    "帕德博"
    ],
    "competition_ids": [
     "ger-bundesliga"
@@ -14118,7 +14120,8 @@
    "aliases": [
     "弗罗西诺内",
     "Frosinone",
-    "弗洛西诺内"
+    "弗洛西诺内",
+    "弗洛西"
    ],
    "competition_ids": [
     "ita-seriea"
@@ -15370,7 +15373,8 @@
    "name_en": "Udinese",
    "aliases": [
     "乌迪内斯",
-    "Udinese"
+    "Udinese",
+    "乌迪内"
    ],
    "competition_ids": [
     "ita-seriea"

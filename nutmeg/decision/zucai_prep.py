@@ -83,6 +83,13 @@ def _same_team(zname: str, bname: str, resolve) -> bool:
     return _name_match(zname, bname)   # 有一边没入表 → 退回字面相容
 
 
+def _same_board_team(zname: str, row: dict, side: str, resolve) -> bool:
+    """板面一队有全名与简称两个写法，任一相容即算同队（26167：别名表只收了简称
+    「热刺」「贝蒂斯」「埃沃斯堡」，只比全名让三场静默掉出对号表）。"""
+    names = [row.get(f"{side}TeamAllName"), row.get(f"{side}TeamAbbName")]
+    return any(_same_team(zname, n, resolve) for n in names if n)
+
+
 def align_to_sporttery(zucai_matches: list[dict], sporttery_value: dict,
                        *, resolve=None,
                        explicit_mapping: dict[int, str] | None = None) -> dict:
@@ -109,10 +116,8 @@ def align_to_sporttery(zucai_matches: list[dict], sporttery_value: dict,
                 mapping[no] = str(explicit_num)
                 continue
         cands = [r for r in rows
-                 if _same_team(home, r.get("homeTeamAllName")
-                               or r.get("homeTeamAbbName") or "", resolve)
-                 and _same_team(away, r.get("awayTeamAllName")
-                                or r.get("awayTeamAbbName") or "", resolve)]
+                 if _same_board_team(home, r, "home", resolve)
+                 and _same_board_team(away, r, "away", resolve)]
         nums = sorted({str(c.get("matchNum")) for c in cands})
         if len(nums) == 1:
             mapping[no] = nums[0]
