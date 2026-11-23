@@ -41,6 +41,10 @@ HOMES = {
     # 2026-11-23 项目升级：「临时文件 + os.replace」七处各写一份（临时名固定，两个写手会互相截断），
     # 记分牌等多写手文件则直接 write_text；原子写与读改写锁收到一处
     "atomic_write": ("nutmeg/decision/files.py", "write_text_atomic / locked"),
+    # 档位线三处各写一份，恰在线上的场已经算出两个档（0.57 一处给 b、一处给 C）
+    "tier_lines": ("nutmeg/decision/tier_edge.py", "TIER_LINES / TIER_LINE / read_tier_of"),
+    # 足彩两渠道的元组八处手抄；进球彩加进来以后「不是竞彩」不再等于「是足彩」
+    "zucai_channels": ("nutmeg/decision/betslip.py", "ZUCAI_CHANNELS"),
 }
 
 # 函数名规则：在唯一实现之外定义这些名字＝又写了一份
@@ -58,7 +62,12 @@ FUNCTION_NAMES = {
     "winning_notes": {"winning_notes", "_winning_notes"},
     "league_group": {"league_group", "_league_group", "_group"},
     "settle_results": {"settle_results", "_settle_results", "draw_results", "_draw_results"},
+    "tier_lines": {"read_tier_of", "_read_tier_of"},
 }
+
+# 只管 `nutmeg/` 的规则：`experiments/`、`scripts/` 里的回测与预筛脚本是证据原件，
+# 冻结的是当时的口径（样本表的档位列、10-12 票形回测的分档），现役常量改了它们不跟着变
+PACKAGE_ONLY = {"tier_lines", "zucai_channels"}
 
 # 确有不同契约的例外：(规则, 文件) → 理由
 ALLOWED = {
@@ -121,10 +130,25 @@ def _pending_stake(expr: ast.AST) -> bool:
     return False
 
 
+_B_LINE, _B_UPPER = {0.57, 57, 57.0}, {0.65, 65, 65.0}
+
+
+def _literal_values(node: ast.AST) -> list:
+    return [n.value for n in ast.walk(node) if isinstance(n, ast.Constant)]
+
+
 def _hits(path: Path, tree: ast.AST) -> list[tuple[str, int, str]]:
     hits: list[tuple[str, int, str]] = []
     docstrings = _docstring_nodes(tree)
     for node in ast.walk(tree):
+        if isinstance(node, (ast.Tuple, ast.List, ast.Set, ast.Dict)):
+            values = _literal_values(node)
+            numbers = {v for v in values if isinstance(v, int | float) and not isinstance(v, bool)}
+            if numbers & _B_LINE and numbers & _B_UPPER:
+                hits.append(("tier_lines", node.lineno, "档位线字面量（57 与 65 同在一个容器里）"))
+            if isinstance(node, (ast.Tuple, ast.List, ast.Set)) and len(node.elts) == 2 \
+                    and sorted(map(str, values)) == ["renjiu", "shengfucai"]:
+                hits.append(("zucai_channels", node.lineno, '("renjiu", "shengfucai") 字面量'))
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for rule, names in FUNCTION_NAMES.items():
                 if node.name in names:
@@ -169,6 +193,8 @@ def test_each_derivation_has_exactly_one_implementation() -> None:
             home, name = HOMES[rule]
             if rel == home or (rule, rel) in ALLOWED:
                 continue
+            if rule in PACKAGE_ONLY and not rel.startswith("nutmeg/"):
+                continue
             violations.append(f"{rel}:{line}: {what} — 改用 {home} 的 {name}"
                               "（确属不同契约就在 ALLOWED 写明理由）")
     assert not violations, "同一推导出现第二份实现：\n" + "\n".join(violations)
@@ -202,9 +228,13 @@ UA = "Mozilla/5.0 (X11)"
 PATH = "26135-channel-map.json"
 import os
 os.replace("a.tmp", "a")
+LINES = (("A", 80.0), ("B", 65.0), ("b", 57.0), ("C", 45.0))
+if channel in ("renjiu", "shengfucai"):
+    pass
 '''
     rules = {hit[0] for hit in _hits(Path("x.py"), ast.parse(source))}
-    assert rules == {"devig", "beijing_tz", "browser_ua", "channel_map", "atomic_write"}
+    assert rules == {"devig", "beijing_tz", "browser_ua", "channel_map", "atomic_write",
+                     "tier_lines", "zucai_channels"}
 
 
 # —— S5 执行者守卫（2026-11-17）：不推、不答、不碰钱；探索员等 season.py ——————————————

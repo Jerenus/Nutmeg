@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from nutmeg.decision.betslip import BetSlip
+from nutmeg.decision.betslip import ZUCAI_CHANNELS, BetSlip
 from nutmeg.decision.structure_space import enumerate_frontier
 from nutmeg.gym.board import FACES, ZucaiIssue
 from nutmeg.gym.policy import Ctx, register
@@ -85,7 +85,7 @@ class ZucaiPrescription:
     """
     name = "zucai_prescription"
     version = "v1"
-    channels = ("renjiu", "shengfucai")
+    channels = ZUCAI_CHANNELS
 
     def decide(self, issue: ZucaiIssue, ctx: Ctx) -> list[BetSlip]:
         data_dir = ctx.extra.get("data_dir")

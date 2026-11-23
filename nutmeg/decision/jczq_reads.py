@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from nutmeg.decision.face_status import FaceStatusError, attach_face_status
+from nutmeg.decision.files import locked, write_text_atomic
 from nutmeg.decision.overrides import effective_research
 from nutmeg.decision.research_intake import intake
 from nutmeg.decision.stance import research_belief, validate_stance
@@ -35,6 +36,15 @@ def _quarantine(
 
 
 def intake_board(*, day: str, jczq_dir: Path, write: bool) -> dict:
+    """研究入板。要写盘时整段在板面锁里（与刷板、研究轮收尾共用，见 `jczq_board`）。"""
+    board_path = Path(jczq_dir) / "daily" / day / "jczq-legs-base.json"
+    if not write:
+        return _intake_board(day=day, jczq_dir=jczq_dir, write=False)
+    with locked(board_path):
+        return _intake_board(day=day, jczq_dir=jczq_dir, write=True)
+
+
+def _intake_board(*, day: str, jczq_dir: Path, write: bool) -> dict:
     day_dir = Path(jczq_dir) / "daily" / day
     board_path = day_dir / "jczq-legs-base.json"
     board = json.loads(board_path.read_text(encoding="utf-8"))
@@ -83,9 +93,7 @@ def intake_board(*, day: str, jczq_dir: Path, write: bool) -> dict:
         board["legs"][code] = candidate
         ok.append(code)
     if write:
-        board_path.write_text(
-            json.dumps(board, ensure_ascii=False, indent=1), encoding="utf-8"
-        )
+        write_text_atomic(board_path, json.dumps(board, ensure_ascii=False, indent=1))
         run_report_path = day_dir / f"research-run-{day}.json"
         if run_report_path.exists() and failed:
             run_report = json.loads(run_report_path.read_text(encoding="utf-8"))

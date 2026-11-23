@@ -7,7 +7,7 @@
   experiments/decision-samples-v1.jsonl   一行一场（按内核 match_id 去重，竞彩∪足彩）
   experiments/decision-samples-v1.coverage.md  每列的非空数与起止日期
 
-用法：uv run python experiments/decision_samples_build.py [--from 2026-05-18] [--to 2026-10-18]
+用法：uv run python experiments/decision_samples_build.py [--from 2026-05-18] [--to <默认今天>]
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 from nutmeg.data.prices import devig  # 去水只许一处（tests/test_single_source.py，2026-10-19 接入）
+from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.prospective import prospective_fields
 from nutmeg.decision.zucai_identity import load_channel_map
 
@@ -206,7 +207,8 @@ def research_block(rs, fav_side, kickoff):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="d0", default="2026-05-18")
-    ap.add_argument("--to", dest="d1", default="2026-10-18")
+    # 默认到今天（北京时间）：此前写死 2026-10-18，不带 --to 重跑会把样本表截回十月
+    ap.add_argument("--to", dest="d1", default=datetime.now(BJ).date().isoformat())
     a = ap.parse_args()
 
     R = load(f"{D}/jczq/jc-results.json") or {}

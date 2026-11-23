@@ -87,6 +87,11 @@ def rollover_note(zucai_dir, issue: str) -> str | None:
     无滚入、上一期未开奖或没有缓存 → None：只展示，不出声胜过出一行「未知」。"""
     from nutmeg.gym.prizes import load_prizes
 
-    prizes = load_prizes(zucai_dir)
-    rollover = carried_in(prizes, issue)
-    return pool_line(prizes, issue) if rollover and rollover > 0 else None
+    try:
+        prizes = load_prizes(zucai_dir)
+        rollover = carried_in(prizes, issue)
+        if not (rollover and rollover > 0) or not sales_forecast(prizes, issue):
+            return None               # 销量估不出时 pool_line 会回「余额未知…不估」，同样不出声
+        return pool_line(prizes, issue)
+    except Exception:  # noqa: BLE001 - 只展示的一行，算不出不能带掉停售倒计时推送与当日面板
+        return None

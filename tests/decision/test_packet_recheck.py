@@ -1,5 +1,6 @@
 # tests/decision/test_packet_recheck.py
-from nutmeg.decision.packet_recheck import recheck, render, tier_of
+from nutmeg.decision.packet_recheck import recheck, render
+from nutmeg.decision.tier_edge import read_tier_of, tier_of
 
 
 def _store(**fair):
@@ -14,7 +15,13 @@ PACKET = {"rows": [{"no": "1", "tier": "B", "default": "3"},
 
 
 def test_tier_lines():
-    assert [tier_of(x) for x in (80, 79.9, 65, 57, 45, 44.9)] == ["A", "B", "B", "b", "C", "D"]
+    assert [tier_of(x / 100) for x in (80, 79.9, 65, 57, 45, 44.9)] == [
+        "A", "B", "B", "b", "C", "D"]
+    # 2026-11-23：档位线此前三处各写一份，恰在线上的场已经算出两个档
+    #（0.57×100＝56.99999999999999 在百分数那份里掉进 C；0.67−0.65 的浮点差略大于 2pp）
+    assert tier_of(0.57) == tier_of(0.57 * 100 / 100) == "b"
+    assert [read_tier_of(p) for p in (0.67, 0.6701, 0.80, 0.821, 0.45, 0.44)] == [
+        "b", "B", "B", "A", "D", "D"]
 
 
 def test_nothing_changed_stays_quiet():

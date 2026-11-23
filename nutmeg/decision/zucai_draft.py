@@ -22,9 +22,10 @@ from datetime import datetime, timezone
 from itertools import combinations
 from pathlib import Path
 
-from nutmeg.decision.betslip import BetSlip, SlipLeg
+from nutmeg.decision.betslip import ZUCAI_CHANNELS, BetSlip, SlipLeg
 from nutmeg.decision.faces import FACE_OF, FACES
 from nutmeg.decision.files import read_json
+from nutmeg.decision.tier_edge import TIER_LINE
 from nutmeg.decision.white_line import budget as white_line_budget
 from nutmeg.decision.white_line import reference as white_line_reference
 
@@ -131,7 +132,7 @@ def maxp_reference(legs_raw: dict[str, dict], *, channel: str, cap_yuan: int) ->
             "p_all": round(pt["p_all"], 6)}
 
 
-DROP_C_SINGLE_MIN = 0.57      # A/B/b 档下限（b 57–64）
+DROP_C_SINGLE_MIN = TIER_LINE["b"]      # A/B/b 档下限（b 57–64）
 DROP_C_PACK_MIN = 0.25        # 包位：三面都 ≥25%（票形字典 V5 口径）
 
 
@@ -211,7 +212,7 @@ def _prescription_summary(legs: dict[str, dict]) -> dict:
 
 
 def build_draft(data_dir: Path, issue: str, *, cap_yuan: int = DEFAULT_CAP,
-                channels: tuple[str, ...] = ("renjiu", "shengfucai"), write: bool = True,
+                channels: tuple[str, ...] = ZUCAI_CHANNELS, write: bool = True,
                 placed_at: str = "") -> dict:
     from nutmeg.decision.review import prize_model
 

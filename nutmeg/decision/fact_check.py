@@ -186,11 +186,12 @@ def single_candidates(research_paths: list[Path], *, data_dir: Path, issue: str 
     return out
 
 
-def issue_research(data_dir: Path, issue: str, doc: dict | None = None) -> list[Path]:
-    """一期逐场研究，与 `packet_doc.check_delivery` / 自动转录同一定位：先找本期
+def issue_research_by_no(data_dir: Path, issue: str, doc: dict | None = None) -> dict[int, Path]:
+    """一期逐场研究 {场号: 文件}，与 `packet_doc.check_delivery` / 自动转录同一定位：先找本期
     `<期>-research-m<n>.json`，没有就按对号表到截止日前后的竞彩目录找并集池研究。
-    状态卡与 `research fact-check / fact-flags --issue` 共用这一处（2026-11-19：此前核验
-    只扫本期文件，联赛期重叠场落在竞彩目录，卡上「核验」永远不 ✓）。"""
+    状态卡、`research fact-check / fact-flags --issue` 与前提纠正回写共用这一处（2026-11-19：
+    此前核验只扫本期文件，联赛期重叠场落在竞彩目录，卡上「核验」永远不 ✓；2026-11-23：前提纠正
+    同样只扫本期文件，竞彩侧研究里的纠正静默丢失）。"""
     from nutmeg.decision.zucai_auto_judgment import _jczq_research_by_match_id, _research_path
     from nutmeg.decision.zucai_identity import load_channel_map
 
@@ -209,8 +210,12 @@ def issue_research(data_dir: Path, issue: str, doc: dict | None = None) -> list[
         jczq = _jczq_research_by_match_id(root, day) if day else {}
     except ValueError:
         jczq = {}
-    found = (_research_path(zdir, issue, no, mapped, jczq) for no in nos)
-    return [p for p in found if p is not None]
+    found = {int(no): _research_path(zdir, issue, no, mapped, jczq) for no in nos}
+    return {no: path for no, path in found.items() if path is not None}
+
+
+def issue_research(data_dir: Path, issue: str, doc: dict | None = None) -> list[Path]:
+    return list(issue_research_by_no(data_dir, issue, doc).values())
 
 
 def issue_candidates(data_dir: Path, issue: str, research: list[Path]) -> list[Path] | None:

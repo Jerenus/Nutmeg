@@ -1,6 +1,8 @@
 """Machine-readable B5c tiers, narrowable faces, and board wind."""
 from __future__ import annotations
 
+from nutmeg.decision.tier_edge import TIER_LINE
+
 FACES = ("home", "draw", "away")
 
 # RULEBOOK B5c/C14 constants. Changes require the governed RSI deployment path.
@@ -9,7 +11,7 @@ C14_VARIANCE_LINE = 0.20
 NARROW_MIN_PROOFS = 2
 TIER_MAX_NARROWINGS = {"T1": 2, "T2": 1, "T3": 0, "T4": 0}
 TICKET_MAX_NARROWINGS = 3
-COIN_TOP1 = 0.45
+COIN_TOP1 = TIER_LINE["C"]      # 最大面 <45% ＝ D 档（硬币）
 HOT_TOP1 = 0.60
 COLD_DRAW = 0.29
 

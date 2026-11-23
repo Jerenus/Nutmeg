@@ -213,8 +213,9 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
                 cells.setdefault(f"cond.{letter}{i}.{group}", []).append(cell)
         if tier == "C":
             continue
-        cells.setdefault(f"licence5.k{k}" if row.get("n") == 5 else f"licence.k{k}",
-                         []).append(cell)
+        tier_key = f"licence5.k{k}" if row.get("n") == 5 else f"licence.k{k}"
+        if tier_key in COUNTERS:      # k 写坏的行不进分档账，也不带掉整期的重算
+            cells.setdefault(tier_key, []).append(cell)
         if (passed := passed_of_five(row)) is not None:
             cells.setdefault("licence.bottom" if passed == 0 else "licence.rest", []).append(cell)
     for counter, got in sorted(cells.items()):

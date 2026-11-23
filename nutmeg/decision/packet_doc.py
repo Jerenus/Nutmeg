@@ -140,10 +140,12 @@ def _marks_error(row: dict) -> str | None:
         return None
     if not isinstance(marks, dict):
         return "marks 要写成 {条件号: 标记}"
-    want = [str(i) for i in range(1, int(n) + 1)]
+    if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= len(CIRCLED):
+        return f"n 要写成 1–{len(CIRCLED)} 的整数（现为「{n}」）"
+    want = [str(i) for i in range(1, n + 1)]
     if sorted(map(str, marks)) != want:
         have = "、".join(sorted(map(str, marks))) or "空"
-        return f"marks 要逐条写 ①–{CIRCLED[int(n) - 1]}（现有 {have}）"
+        return f"marks 要逐条写 ①–{CIRCLED[n - 1]}（现有 {have}）"
     for i in want:
         if marks[i] not in MARK_VALUES:
             return f"marks 只能写 ✓ / ✗ / ?（第 {i} 条写了「{marks[i]}」）"

@@ -35,3 +35,34 @@ def test_rejected_research_files_are_skipped(tmp_path: Path):
 
     assert out.exit_code == 0, out.output
     assert "前提纠正 1 条" in out.output and "场9" in out.output
+
+
+def test_corrections_in_research_filed_under_the_jczq_board_are_collected(tmp_path: Path):
+    """2026-11-23：与竞彩板重叠的场，研究落在 `jczq/daily/<日>/research-<编号>.json`，
+    回写命令只扫 `<期>-research-m*.json`，这些纠正静默丢失（26154、26162 复盘都记过）。"""
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    (zdir / "26162-issue.json").write_text(json.dumps({
+        "sale_deadline": "2026-11-08T21:30:00+08:00",
+        "matches": [{"match_no": 3}, {"match_no": 9}]}), encoding="utf-8")
+    (zdir / "26162-channel-map.json").write_text(json.dumps({"match-abc": 3}), encoding="utf-8")
+    day_dir = tmp_path / "jczq" / "daily" / "2026-11-08"
+    day_dir.mkdir(parents=True)
+    (day_dir / "jczq-legs-base.json").write_text(json.dumps({
+        "legs": {"周日003": {"match_id": "match-abc"}}}), encoding="utf-8")
+    correction = {"subject": "eng-arsenal", "subject_type": "team", "field": "coach_2026_11",
+                  "given": "", "correct": "Arteta", "evidence": "arsenal.com 2026-11-01",
+                  "as_of": "2026-11-08"}
+    (day_dir / "research-周日003.json").write_text(json.dumps({
+        "name": "阿森纳-切尔西", "premise_corrections": [correction]}, ensure_ascii=False),
+        encoding="utf-8")
+    (zdir / "26162-research-m9.json").write_text(json.dumps({
+        "name": "m9", "premise_corrections": [{**correction, "subject": "swe-elfsborg"}]}),
+        encoding="utf-8")
+
+    out = runner.invoke(app, ["zucai-premise-corrections", "--issue", "26162",
+                              "--research-dir", str(zdir)])
+
+    assert out.exit_code == 0, out.output
+    assert "前提纠正 2 条" in out.output
+    assert "场3" in out.output and "eng-arsenal" in out.output and "场9" in out.output

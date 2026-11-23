@@ -19,6 +19,7 @@ from nutmeg.decision.claude_models import (
     research_model,
     run_claude_json,
 )
+from nutmeg.decision.files import locked
 from nutmeg.decision.research_ledger import ResearchRunLedger, _atomic_json_write
 from nutmeg.decision.research_prompt import render_brief, system_prompt
 from nutmeg.decision.research_sources import Pages, Probe, attach_sources, research_coverage
@@ -744,16 +745,17 @@ def run_day(
 
     if researched and board_path.exists():
         # 重读现文件再补 tier：一轮研究几十分钟，其间的刷板（改价、加场）与入板
-        # （stance / faces）不能被开跑时读进来的旧板盖掉（2026-11-19）
-        fresh = json.loads(board_path.read_text(encoding="utf-8"))
-        marked = False
-        for board_code, match_id in researched.items():
-            fresh_leg = (fresh.get("legs") or {}).get(board_code)
-            if fresh_leg is not None and fresh_leg.get("match_id") == match_id:
-                fresh_leg["judgment_tier"] = "deep_research"
-                marked = True
-        if marked:
-            _atomic_json_write(board_path, fresh)
+        # （stance / faces）不能被开跑时读进来的旧板盖掉（2026-11-19）；读-改-写在板面锁里
+        with locked(board_path):
+            fresh = json.loads(board_path.read_text(encoding="utf-8"))
+            marked = False
+            for board_code, match_id in researched.items():
+                fresh_leg = (fresh.get("legs") or {}).get(board_code)
+                if fresh_leg is not None and fresh_leg.get("match_id") == match_id:
+                    fresh_leg["judgment_tier"] = "deep_research"
+                    marked = True
+            if marked:
+                _atomic_json_write(board_path, fresh)
     report = {
         "run_id": resolved_run_id,
         "idempotency_key": f"research-run:{day}:{resolved_run_id}",
