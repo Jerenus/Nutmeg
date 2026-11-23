@@ -43,6 +43,21 @@ def test_a_tier_four_of_six_is_not_a_license():
     assert a["licensed"] is False
 
 
+def test_a_tier_follows_the_bridge_until_the_seven_item_rule_is_decided():
+    """清单 K7：A 档七项口径没定。桥按不许可读，起草员此前按「≥6/7 可单」——同一行两处相反。
+    定之前起草员跟桥走，并且门槛表就是 `packet_doc.LICENCE_MIN` 那一份。"""
+    from nutmeg.decision.bridge import _license
+    from nutmeg.decision.packet_doc import LICENCE_MIN
+
+    assert pdf.LICENSE_K is LICENCE_MIN
+    row = pdf.row_default(tier="A", k=7, n=7, fair={"home": .85, "draw": .1, "away": .05},
+                          prescription="3", market_read="agree", anchor_fail=False,
+                          coin_rule_b=False)
+    assert row["licensed"] is False and row["default"] == "31"
+    assert "A 档七项口径未定" in row["default_note"]
+    assert _license({"tier": "A", "k": 7, "n": 7}, "1", "3", set())[0] is False
+
+
 @pytest.mark.parametrize("kw,want", [
     ({"contradicted": ["队长伤缺"], "rest_days": 7, "lineup_before_close": True,
       "rotation_window": False}, "✗"),

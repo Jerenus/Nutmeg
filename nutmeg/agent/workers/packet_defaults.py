@@ -14,6 +14,7 @@ A 档许可（假设 6）：契约里 A 档七项，换算成 ≥6/7；shadow �
 from __future__ import annotations
 
 from nutmeg.decision.faces import FACE_OF, FACES
+from nutmeg.decision.packet_doc import LICENCE_MIN
 from nutmeg.decision.tier_edge import TIER_LINE, corrected, read_tier_of, tier_of
 from nutmeg.decision.white_line import ratio
 from nutmeg.decision.zucai_draft import (
@@ -26,9 +27,11 @@ from nutmeg.decision.zucai_draft import (
 
 ORDER = ("A", "B", "b", "C", "D")
 N_BY_TIER = {"A": 7, "B": 5, "b": 5, "C": 5, "D": None}
-# B/b ≥4/5（2026-11-23 Jun 批：⑥ 移出计数；旧口径 ≥5/6 照认）；A 七项按 ≥6/7（计划换算，shadow
-# 首期 Jun 确认）。C 档也是 n=5，但它在下面先走候选博胆那条路，到不了这张表。
-LICENSE_K = {7: 6, 6: 5, 5: 4}
+# 许可门槛只有一处：`packet_doc.LICENCE_MIN`（B/b：新包 ≥4/5，旧包 ≥5/6）。
+# A 档七项的口径 Jun 还没定，桥（`bridge._license`）按不许可读——起草员此前按「≥6/7 可单」，
+# 同一行两处结论相反。
+# 定之前跟桥走：A 档默认双，并在备注里写明。
+LICENSE_K = LICENCE_MIN
 C_BOLD_K = 4                      # C 档 ≥4/5 只是候选博胆，不是许可单
 COIN_PP = 5.0
 SINGLE_FLOOR = TIER_LINE["C"]      # <45 不单
@@ -101,6 +104,8 @@ def row_default(*, tier: str, k: int | None, n: int | None, fair: dict[str, floa
         notes.append("≤53% 单只是省注")
     if not licensed and need is not None and k is not None and k < need:
         notes.append(f"标缺 {k}/{n}")
+    if tier == "A" and need is None:
+        notes.append("A 档七项口径未定，按不许可")
     sfc = None
     if prescription == "310":
         notes.append(f"死门双 {top2}（{dead_double}）／研究包 310")
