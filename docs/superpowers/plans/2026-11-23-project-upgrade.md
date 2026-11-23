@@ -13,26 +13,23 @@
 
 ## 还没做的
 
-### 代码（都不需要 Jun 定，只是这轮没做完）
+### 代码（都不需要 Jun 定）
 
-- [ ] `cli/rsi.py` 其余约 900 行业务逻辑下沉：`rsi_wiring` 用 `CliRunner` 反调 CLI；`rsi_loop` 解析 `rsi verdict` 的输出文本来生成出口待办；`schedule` / `sweep` / `balance` / `grade` 的主体
-- [ ] `cli/judgment.py` 的 `recheck_cmd`：「有变才推」与指纹取法在命令行层
-- [ ] `<期>-draft.md` 两个写手：重建时把旧文件的「人群地图」段接回
-- [ ] `crowd_model.py` / `crowd_clues.py` 的 `"*"` 字面量换成 `zucai_official.VOID`
-- [ ] 无时区的 `datetime.now()` / `date.today()` 约 25 处，之后把守卫扩到禁无参调用
-- [ ] 许可门槛、条件数、圈号在 `packet_doc` 与起草员 `packet_defaults` 各写一份（与清单 K7 一起做）
-- [ ] `encode_jqc_issue` 的中奖路径、`_two_group_grade` 只有一组时与 `rsi verdict` 连起来的行为，没有测试
-- [ ] `proposals.jsonl`、登记簿还是多写手无锁（追加写与原子写各自安全，读改写不安全）
-- [ ] 整理计划第二节其余项（测试归类、脚本归档、作废场与板面快照等）
+- [ ] `cli/rsi.py` 的 `schedule` / `sweep` / `balance` / `grade` 四个命令主体下沉：输出与逻辑交织，要先改成返回行再搬；`rsi_wiring` 用 `CliRunner` 反调 CLI（它是一串命令的编排，拆它等于给每条被调的命令都补一个决策层函数）
+- [ ] 许可条件数、圈号在 `packet_doc` 与起草员 `packet_defaults` 各写一份（门槛表那一份已在 `ready/K7-drafter-a-tier` 里收成一处）
+- [ ] `_two_group_grade` 只有一组时与 `rsi verdict` 连起来的行为没有测试
+- [ ] `proposals.jsonl` 是多写手追加写、读时落到期答复，两个读者同时读可能各记一条默认答复
+- [ ] 根目录 38 个测试文件归类、两份回测脚本与 8 个一次性实验脚本归档：纯搬家，会与未并回的 `feat/2026-11-20-goals-display` 产生路径冲突，等它并回或弃用后再做
+- [ ] 整理计划第二节其余项（作废场端到端、板面快照按场累积、内核里足彩比赛的开球时刻等）
 
 ### 文档与记忆
 
-- [ ] 归档索引末节「还没并入正式文档的独有句子」11 条，逐条核对后并进 RUNBOOK / 分析包命令文件 / 证据
-- [ ] `zucai-packet.md` 的变更史流水（76 个日期戳）拆到证据文档，命令文件只留现行写法（与清单 K12 一起做）
+- [ ] `zucai-packet.md` 的变更史流水（76 个日期戳）拆到证据文档，命令文件只留现行写法（现行口径的统一已备在 `ready/K4-K12-packet-wording`）
 - [ ] 系统版图第 4 版（发布要 Jun 点头）
 - [ ] 第三方技能里引用了未安装的技能名（`superpowers:executing-plans` 等），只做了引用检查
 
 ### 等 Jun（见 `2026-11-23-decisions-for-jun.md`）
 
-- [ ] K、M、L、C 四组与整理计划的 J1–J22
+- [ ] 六个备好的分支：`ready/K3-slip-cap`、`ready/K5-sfc-cap-in-draft`、`ready/K7-drafter-a-tier`、`ready/K4-K12-packet-wording`、`ready/M1-verdict-three-columns`、`ready/M2-compare-ledger`
+- [ ] K、M、L、C 四组其余条目与整理计划的 J1–J22（J 组没有逐项备补丁：多数是删除几百到上千行并牵动 launchd、内核库或规则原文，改法写在清单里）
 - [ ] 并回 main、推送、生产 `.venv` 同步

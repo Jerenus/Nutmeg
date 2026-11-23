@@ -22,7 +22,6 @@
 - [ ] `scripts/jczq_history_backfill.py`、`scripts/renjiu_shape_backtest.py` 与 8 个一次性实验脚本归到 `experiments/archive/`（同步证据文档里的路径）
 - [ ] 根目录 38 个测试文件按主题归入 `tests/cli`、`tests/web`、`tests/data`、`tests/ops`（pre-commit 匹配规则同改）
 - [ ] decision 下半的重复与过期文字：`DEFAULT_CAP` 等手抄常量；`_iso_bj`、`_parse_timestamp` 多份（原子写的七份 11-23 已收到 `files.write_text_atomic`）；`retro_encoder` 的「处方命中」段（`judgment-v1` 自 26139 后不再产生）；`rubric.py` / `stance.py` 三个零引用常量；`prescreen.LEDGER`；`structure_tiers` 的 `C14_*`、`HOT_TOP1`、`COLD_DRAW`；C0 / C14 / C19、`zucai-ledger`、F16 等过期注释
-- [ ] 无时区的 `datetime.now()` / `date.today()` 剩余几处：`zucai_prep`、`zucai_gate`、`zucai_insale`、`precheck`、`day_runs.py:646`，以及接口层约 20 处；之后把守卫扩到禁无参 `datetime.now()`
 - [ ] 文档新发现的小处：RUNBOOK B5e 表格里的裸竖线（ARCHITECTURE §8 的读数、§9 的时长、图 1 的数据源 11-23 已改；B8 首发窗口此前已改对）
 
 ### 影响面较大的修错（逐条沙盒前后对比）
@@ -35,11 +34,11 @@
 - [ ] 日报 `decision-report-v2` 里的「累计账户净额 ¥-340」来自 7 月冻结的内核票，删财务几行
 - [ ] 推送后看 CI 在 Linux 上是否全绿（本地以 `TZ=UTC GITHUB_ACTIONS=true` 跑全量已过）
 - [ ] 到期提案落账没有定时调用方，靠「今天页 / `/inbox` / `inbox list`」被读到时顺手落：导航角标与 `ops-snapshot` 11-19 已改成真只读，剩下三个入口保留。要不要给落账一个定时作业（装载要 Jun 当次同意）
-- [ ] `<期>-draft.md` 两个写手（CLI 追加人群地图、18:45 判决页作业重建时丢掉；26163–26165 终版都没有人群地图段）：最小修法是 `zucai_draft._write_outputs` 重写前把旧文件的 `## 人群地图` 段原样接回并标时刻，约 8 行；仓内没有代码读这份文件。竞彩组腿校验只在网页层，CLI 登记不过这些校验
-- [ ] `cli/rsi.py` 其余约 900 行业务逻辑搬进 decision 层（`status` 与判决页解析文本那一处 11-23 已搬到 `rsi_status.py`；还剩 `rsi_wiring` 用 `CliRunner` 反调 CLI、`rsi_loop` 解析 `rsi verdict` 输出文本两处，以及 `schedule` / `sweep` / `balance` / `grade` 的主体）
+- [ ] 竞彩组腿校验只在网页层，CLI 登记不过这些校验（`<期>-draft.md` 两个写手 11-23 已修：重建时接回人群地图段）
+- [ ] `cli/rsi.py` 还剩 `schedule` / `sweep` / `balance` / `grade` 四个命令的主体（命令行输出与逻辑交织，要先把它们改成返回行再搬）与 `rsi_wiring` 用 `CliRunner` 反调 CLI（11-23 已搬：`status` → `rsi_status.py`；18 个助手函数 → `rsi_duties.py`；判决出口待办改从内核现算，不再只靠解析输出。现 1,272 行，升级前 1,637）
 - [ ] 旧工作台 `/`、`/thread`、`/events`、`/api/workbench` 与 378 行 `app.js`、无站内链接的 `/betslips` 页、`/api/observe/rules|factors|trace`，约 −700 行；四条一次性回填命令；`decision-web-ip-check`
 - [ ] 26127 两份数据不一致：`official-prizes.json` 记场 14 为 `*`，`official-results.json` 记的是 `1`（当时解析抛错后手填）。手动重跑 `zucai-official --issue 26127` 会把它改写成 `*`；改生产数据要 Jun 定
-- [ ] `scripts/zucai_f2_observe.py:162` 遇到作废场会 KeyError（F2 窗口已过，脚本归档时一并处理）；`crowd_model.py` / `crowd_clues.py` 的 `"*"` 字面量未换成 `zucai_official.VOID`
+- [ ] `scripts/zucai_f2_observe.py:162` 遇到作废场会 KeyError（F2 窗口已过，脚本归档时一并处理；`crowd_model.py` / `crowd_clues.py` 的 `"*"` 字面量 11-23 已换成 `zucai_official.VOID`）
 - [ ] 板面快照 `sporttery_markets.json` 被当天后来的刷新整份覆盖，早场会从快照里消失：回放结算 11-19 已从入板文件兜底，但策略回放的可选场仍缺这些早场（小偏差）。根治是快照按场累积
 
 ### 门 A 之前

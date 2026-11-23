@@ -28,7 +28,7 @@ from pathlib import Path
 
 from nutmeg.decision.bj_time import BJ, aware
 from nutmeg.decision.faces import FACE_OF
-from nutmeg.decision.files import write_text_atomic
+from nutmeg.decision.files import locked, write_text_atomic
 from nutmeg.decision.reconcile import normalize_selection, settle_ticket_leg
 
 ZUCAI_CHANNELS = ("renjiu", "shengfucai")
@@ -578,23 +578,27 @@ def register_slip(data_dir, slip: BetSlip, *, now: datetime | None = None) -> st
     if slip.channel not in CHANNELS:
         raise BetslipError(f"未知渠道 {slip.channel}；只接受 {CHANNELS}")
     path = registry_path(data_dir)
-    rows = []
-    if path.exists():
-        rows = [json.loads(ln) for ln in path.read_text("utf-8").splitlines() if ln.strip()]
-    stamp = (now or datetime.now(BJ)).isoformat(timespec="seconds")
-    old = next((r for r in rows if r.get("slip_id") == slip.slip_id), None) or {}
-    slip.registered_at = old.get("registered_at") or ("" if old else stamp)
-    if slip.deviation:
-        # 同一理由：沿用当初的时刻（旧行没有时刻就保持未知，不拿现在冒充）
-        same = old.get("deviation") == slip.deviation
-        slip.deviation_at = str(old.get("deviation_at") or "") if same else stamp
-    else:
-        slip.deviation_at = ""
-    rows = [r for r in rows if r.get("slip_id") != slip.slip_id]
-    rows.append(slip.to_dict())
     path.parent.mkdir(parents=True, exist_ok=True)
-    # 整文件重写走原子写：写到一半失败，旧登记簿原样、不留半截文件
-    write_text_atomic(path, "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    # 读-改-写整段在锁里：页面的截图登记、会话里的命令、桥后试玩票可能同时登记，
+    # 没有锁时后写的会用自己读到的旧表盖掉先写的那张票
+    with locked(path):
+        rows = []
+        if path.exists():
+            rows = [json.loads(ln) for ln in path.read_text("utf-8").splitlines() if ln.strip()]
+        stamp = (now or datetime.now(BJ)).isoformat(timespec="seconds")
+        old = next((r for r in rows if r.get("slip_id") == slip.slip_id), None) or {}
+        slip.registered_at = old.get("registered_at") or ("" if old else stamp)
+        if slip.deviation:
+            # 同一理由：沿用当初的时刻（旧行没有时刻就保持未知，不拿现在冒充）
+            same = old.get("deviation") == slip.deviation
+            slip.deviation_at = str(old.get("deviation_at") or "") if same else stamp
+        else:
+            slip.deviation_at = ""
+        rows = [r for r in rows if r.get("slip_id") != slip.slip_id]
+        rows.append(slip.to_dict())
+        # 整文件重写走原子写：写到一半失败，旧登记簿原样、不留半截文件
+        write_text_atomic(path,
+                          "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
     from nutmeg.agent.emitters import slip_registered
 
     slip_registered(data_dir, slip)

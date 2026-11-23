@@ -243,7 +243,9 @@ def test_register_replaces_the_registry_atomically(tmp_path, monkeypatch):
         register_slip(tmp_path, _jczq_slip(slip_id="J-2"))
     monkeypatch.undo()
     assert registry_path(tmp_path).read_bytes() == before
-    assert sorted(p.name for p in tmp_path.iterdir() if p.is_file()) == ["betslips.jsonl"]
+    # 不留半截临时文件；旁边只多一个读改写锁（2026-11-23 起登记在锁里做）
+    assert sorted(p.name for p in tmp_path.iterdir() if p.is_file()) == [
+        "betslips.jsonl", "betslips.jsonl.lock"]
     assert [s.slip_id for s in load_slips(tmp_path)] == ["J-test"]
     register_slip(tmp_path, _jczq_slip(slip_id="J-2"))
     assert [s.slip_id for s in load_slips(tmp_path)] == ["J-test", "J-2"]
