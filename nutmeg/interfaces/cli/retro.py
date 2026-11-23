@@ -18,6 +18,24 @@ _PRIZE = typer.Option(None, "--prize-per-note", help="足彩官方单注奖金�
 _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
 
 
+def _ensure_issue_prizes(data_dir: Path, issue: str) -> None:
+    """胜负彩的两档奖金取自官方奖金缓存，官方刚开奖时缓存里还没有这一期——26168 按
+    official → encode 的顺序跑，任九结了、胜负彩票留在待结。已开奖而缓存里没有就先刷新一次；
+    抓不到照旧记账，票留待结。"""
+    from nutmeg.decision.files import read_json
+    from nutmeg.gym import prizes
+
+    zdir = Path(data_dir) / "zucai"
+    if str(issue) not in (read_json(zdir / "official-results.json", {}) or {}):
+        return
+    if prizes.has_prizes(prizes.load_prizes(zdir).get(str(issue))):
+        return
+    try:
+        prizes.build_prize_cache(zdir)
+    except Exception as exc:  # noqa: BLE001 — 抓取失败不该拦住记账
+        typer.echo(f"retro warn: 官方奖金缓存刷新失败（{exc}）；胜负彩票留待结", err=True)
+
+
 @retro_app.command("encode")
 def encode(
     date: str | None = _DATE,
@@ -36,6 +54,7 @@ def encode(
         out["jczq"] = (encode_jczq_day(data_dir, date, now=now)
                        or {"date": date, "status": "no_results"})
     if issue:
+        _ensure_issue_prizes(data_dir, issue)
         out["zucai"] = (encode_zucai_issue(data_dir, issue, prize_per_note=prize_per_note, now=now)
                         or {"issue": issue, "status": "no_official_draw"})
     typer.echo(json.dumps(out, ensure_ascii=False))

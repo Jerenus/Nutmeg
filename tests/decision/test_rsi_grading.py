@@ -253,3 +253,76 @@ def test_k2_reports_the_pair_weighted_mean_of_per_item_kappas():
     assert g.n_cum == 56 and "late" not in g.selected_keys
     assert 0 < g.metric_value_pp < 100
     assert PROSPECTIVE_ADAPTERS["K2"] is grade_k2_prospective
+
+
+def _hole_row(key, actual, *, strength="real", side="home", fav=0.65, day="2026-11-24",
+              anchor="home", proven=True):
+    rest = (1 - fav) / 2
+    return {"key": key, "date": day, "actual": actual, "provably_prospective": proven,
+            "fair": {"home": fav, "draw": rest, "away": rest},
+            "labels": {"underdog_strength": strength, "hole_location_side": side,
+                       "anchor_side": anchor}}
+
+
+def test_f20_compares_real_path_with_the_hole_on_the_favourite_against_other_favourites():
+    """F20（2026-11-23 登记）：≥57% 热门里「弱方标真实 ∧ 洞在热门」一组没有热门溢价——
+    指标＝其余热门的模态残差 − 这一组的模态残差。"""
+    from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS, grade_f20_prospective
+
+    rows = [
+        _hole_row("a", "3"),                                   # 目标组，开出 → +0.35
+        _hole_row("b", "1"),                                   # 目标组，没开 → −0.65
+        _hole_row("c", "3", strength="weak"),                  # 标弱 → 其余
+        _hole_row("d", "3", side="away"),                      # 洞在弱方 → 其余
+        _hole_row("e", "1", side="none"),                      # 无洞 → 其余
+        _hole_row("f", "3", fav=0.55),                         # 不够热，不计
+        _hole_row("g", "3", strength=None),                    # 没有弱/真实标签，不计
+        _hole_row("h", "3", side=None),                        # 没写洞在谁，不计
+        _hole_row("i", "3", anchor="away"),                    # 研究锚方不是市场热门，不计
+        _hole_row("j", "3", day="2026-11-23"),                 # 窗外
+        _hole_row("k", "3", proven=False),                     # 研究不早于开球，不计
+    ]
+    g = grade_f20_prospective(rows, window={"date_from": "2026-11-24"}, boots=200)
+    assert g.n_cum == 2 and set(g.selected_keys) == {"a", "b", "c", "d", "e"}
+    target = ((1 - 0.65) + (0 - 0.65)) / 2
+    others = ((1 - 0.65) + (1 - 0.65) + (0 - 0.65)) / 3
+    assert abs(g.metric_value_pp - (others - target) * 100) < 1e-9
+    assert abs(g.cost_axis_pp - target * 100) < 1e-9
+    assert g.ci_low_pp <= g.metric_value_pp <= g.ci_high_pp
+    assert PROSPECTIVE_ADAPTERS["F20"] is grade_f20_prospective
+    only = grade_f20_prospective(rows[:2], window={"date_from": "2026-11-24"}, boots=50)
+    assert only.n_cum == 2 and only.metric_value_pp == 0.0     # 只有一组时不算差值
+
+
+def _draft_row(issue, no, actual, kept, *, fav=0.60, day="2026-11-24"):
+    rest = (1 - fav) / 2
+    return {"src": "zucai", "key": f"{issue}-{no}", "issue": issue, "match_no": no, "date": day,
+            "actual": actual, "fair": {"home": fav, "draw": rest, "away": rest},
+            "draft_kept": kept}
+
+
+def test_s2_compares_matches_the_draft_kept_against_the_ones_it_dropped():
+    """S2（2026-11-23 登记）：机器初稿留下的九场 vs 丢掉的五场，市场模态面『开出 − 市场 P』之差。"""
+    from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS, grade_s2_prospective
+
+    rows = [
+        _draft_row("26169", 1, "3", True), _draft_row("26169", 2, "3", True),
+        _draft_row("26169", 3, "1", True),
+        _draft_row("26169", 4, "0", False), _draft_row("26169", 5, "3", False),
+        _draft_row("26170", 1, "3", True, day="2026-11-25"),
+        _draft_row("26170", 2, "1", False, day="2026-11-25"),
+        _draft_row("26170", 3, "3", None, day="2026-11-25"),   # 这期初稿没有事前落盘，不计
+        _draft_row("26168", 1, "3", True, day="2026-11-23"),   # 窗外
+        {"src": "jczq", "key": "x", "date": "2026-11-24", "actual": "3",
+         "fair": {"home": .6, "draw": .2, "away": .2}},        # 竞彩行没有初稿
+    ]
+    g = grade_s2_prospective(rows, window={"date_from": "2026-11-24"}, boots=200)
+    assert g.n_cum == 4 and len(g.selected_keys) == 7
+    kept = (0.4 + 0.4 - 0.6 + 0.4) / 4
+    dropped = (-0.6 + 0.4 - 0.6) / 3
+    assert abs(g.metric_value_pp - (kept - dropped) * 100) < 1e-9
+    assert abs(g.cost_axis_pp - dropped * 100) < 1e-9
+    assert g.ci_low_pp <= g.metric_value_pp <= g.ci_high_pp
+    assert g.stratum == "zucai" and PROSPECTIVE_ADAPTERS["S2"] is grade_s2_prospective
+    empty = grade_s2_prospective(rows[:3], window={"date_from": "2026-11-24"}, boots=50)
+    assert empty.n_cum == 3 and empty.metric_value_pp == 0.0   # 只有留下的一组时不算差值

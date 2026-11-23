@@ -1,0 +1,33 @@
+{
+ "exp_id": "S2",
+ "claim": "机器初稿（处方忠实的任九：面取研究处方，14 选 9 只丢场不降档，留事前全对概率最高的九场）留下的九场，市场模态面的残差（开出 − 市场 P）高于它丢掉的五场。只展示（决策表「初稿留／丢」一列），不改票形字典、不改默认动作。",
+ "mechanism": "来历：Jun 11-23 说他更偏向初稿的选场，体感是它每期能避开一两场大热翻车。用本实验的适配器回放 34 期（26135–26168，各期停售前落盘的初稿）：留下 306 场残差比丢掉的 170 场高 11.0 个点（按期整簇重抽 95% 区间 4.7 到 17.4），丢掉组自身 +0.1；前 17 期 +12.0、后 17 期 +10.0；同一档、同样处方宽度里也是留下的高。热门（≥57%）翻车 38 次，初稿丢掉其中 17 次。机制未明：初稿留的是事前覆盖率最高的九格，被丢的多是研究给了单但热门不够热的场和太均势的场；为什么这带来残差之差说不出来。保留意见：这段足彩样本热门整体偏高约 7 个点；11-04 按官方奖金做的回溯分不开初稿与字典形；回放是提名块，不计入前瞻样本。主张被证伪＝初稿的选场不比它丢掉的场好，这一列撤掉标注。",
+ "tier": "observation",
+ "layer": "structural",
+ "population": "zucai",
+ "min_tier": "deep_research",
+ "window": {
+  "date_from": "2026-11-24",
+  "n_min": 270,
+  "date_to": "2027-05-24"
+ },
+ "falsifier": {
+  "metric": "draft_keep_minus_drop_pp",
+  "stratum": "zucai",
+  "n_min": 270,
+  "bound": "ci_lower",
+  "threshold_pp": 0.0,
+  "direction": "lt_means_falsified"
+ },
+ "stop_rule": "留下的场累计 270 场（约 30 期）结账；留下组残差 − 丢掉组残差的 CI 下界 < 0 即证伪。定义冻结：初稿＝`<期>-draft.json` 里 label「初稿」、channel renjiu、恰好九场的那一张；只认 built_at 早于该期停售时刻的初稿（赛后重建的不算），取停售前最后一次落盘；市场 P＝语料行 fair 的最大面，残差＝该面开出记 1、否则 0，减市场 P；作废场不计；CI 按期整簇重抽。期间不改初稿规则（prescription_faithful）；改了就开新 epoch。窗口从登记次日 2026-11-24 起，2027-05-24 到期。",
+ "quota_slot": false,
+ "buckets": [],
+ "rule_ids": [],
+ "source_doc": ".nutmeg-data/zucai/26168-packet.md",
+ "registered_at": "2026-11-23",
+ "exits": {
+  "on_survived": "packet_column:初稿留丢",
+  "on_falsified": "display_only",
+  "on_expired": "none"
+ }
+}

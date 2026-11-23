@@ -537,6 +537,8 @@ stateDiagram-v2
 | K2 | 判断（监测） | rubric 逐项 κ（按项次加权）≥ 0.40 | 2026-10-26 起只 grade 不判决；3,434/1,500 项次，CI[+47.4,+53.7] |
 | F19 | 判断 | 「真实·价内」翻车面已定价 | v2 结账 2026-10-26 inconclusive（n=51/50，CI[−13.8,+10.9]）；只展示 |
 | F17 | 判断 | 名气热门被高估 | **falsified**（2026-11-16，序贯第一看提前止损，n=40/120） |
+| F20 | 判断（展示道） | ≥57% 热门里「弱方标真实 ∧ 洞在热门」一组没有其余热门的溢价 | 2026-11-23 登记，窗口 11-24 起、目标组 n_min 120；语料回看 77 场差 +12.4、区间含 0，只作提名；出口＝决策表「例外提示」列 |
+| S2 | 结构（展示道） | 机器初稿留下的九场，模态面残差高于它丢掉的五场 | 2026-11-23 登记，窗口 11-24 起、留下的场 n_min 270（约 30 期）；34 期回放 +11.0（区间 4.7–17.4），只作提名；出口＝决策表「初稿留丢」列 |
 | N0 | 噪音地板 | 判断因子效应要超出标签置换噪音地板（首个挂接对象 F14b） | 2026-11-18 判 falsified（序贯第二看提前止损，n=80/120）。判决口径待 Jun 复核，见 `plans/2026-11-18-project-tidy-up.md` J1 |
 | F14 · F11 | 判断 | 表态面命中 vs 覆盖 / 保险点名识别翻车 | **v2 证伪**（10-12 n=77 / 10-17 n=80；F11 → C19 永久退休） |
 | K1 | 判断 | rubric 合并 κ | v2 结账 10-08 survived（由 K2 接替） |
@@ -558,7 +560,7 @@ flowchart TB
   end
   subgraph JUDGE["结账与判决"]
     direction LR
-    L4["4 grade_prospective<br/>F9（监测）F10 F14b F17<br/>F18 F19 K2（监测）N0 CR2"] --> L5["5 verdict_due<br/>单次结账（系统）"] --> L6["6 factor_propose<br/>T13 提案 · 含 rubric 逐项"]
+    L4["4 grade_prospective<br/>F9（监测）F10 F14b F17<br/>F18 F19 K2（监测）N0 CR2<br/>F20 S2（展示道）"] --> L5["5 verdict_due<br/>单次结账（系统）"] --> L6["6 factor_propose<br/>T13 提案 · 含 rubric 逐项"]
   end
   subgraph CMP["指数、计数与提交"]
     direction LR
@@ -845,3 +847,4 @@ flowchart TB
 | v1.28 | 2026-11-18 | 文档事实更正（不改规则）：§1 模块表补 `agent` / `notifications` / `services` / `analytics` / `storage` / `product` / `domain`；§2.1 作业数改为 22 份定义、20 个已装载，定时任务表与图 2 补 `jczq.research-pm` / `schedule.fixtures` / `zucai.lineups` / `arena.freeze` / `arena.settle`，`ops-run` 包装清单与 `decision.web` 参数按 plist；深研预算统一为 10000 场/日；§5.2 实验清单重拍为 2026-11-18 快照，图 9 第 4 步补 F19、N0；§7.1 补现役运行文件；§10 文档地图补入口；页眉版本号补齐、本表两处行序理顺。同日整体整理（六路只读审计，证据 `evidence/2026-11-18-project-tidy-up.md`，未完成项与待 Jun 定的 22 件事在 `plans/2026-11-18-project-tidy-up.md`）：足彩中奖注数只留 `betslip.winning_notes` 一处（实票结算与回放共用，作废场与任九超 9 场两种情形此前已分叉）；登记簿原子写；`precheck.month_brake` 认带时刻的 `placed_at`；闭环收件箱的判决出口项留到有人答复才关；`rsi verdict` 先只读预检（`rsi_actions.decide_verdict`），不再给内核写 FAILED 审计行；decision-web 四个写入端点与 `/verdict` 校验日期；产品读侧五处时刻比较改按时刻；看门狗 dry-run 不落账、记账失败不中断；`agent slow resume` 清掉恢复前的坏信号；arena 无价场不出腿并带 `unpriced`；七处按日切片改用北京时间。依赖 138 → 49 个包（显式加 numpy）；删记分牌影子复核与导出链等不可达代码；`docs/superpowers/` 48 项进 `archive/2026-11/`；`.env.example` 与 `settings.py` 对齐 |
 | v1.29 | 2026-11-19 | 整体整理第二轮（为比赛日做准备；证据 `evidence/2026-11-18-project-tidy-up.md` 第 8 节）：足彩开奖串放行作废场 `*`——开奖串层只有 `zucai_official.VOID` 一种写法，进结算只走 `settle_results`；期次核验的研究定位只留 `fact_check.issue_research` 一处，状态卡与 `research fact-check / fact-flags --issue` 共用（联赛期落在竞彩目录的并集池研究此前核不到）；研究轮收尾重读入板文件、只补本轮的 `judgment_tier`；夜账票面段改读登记簿；回放板从入板文件补两份快照都没有的早场（`gym verify` 差 +200 → +0）；改判账总计补足彩独有场；路由与看门狗只对生产数据根推送（`agent/outbound.py`）；路由重启后按 `runs.jsonl` 找回作业结局；派发复核拒绝记 `agent.dispatch.rejected`、请求写账失败照实报错；导航角标与 `ops-snapshot` 不再替人让到期提案落账；测试不再读生产数据目录（夹具在 `tests/fixtures/`），CI 六个失败用例修好 |
 | v1.30 | 2026-11-19 | 类 Super-agent 补齐（Jun 2026-11-19「按 super agent 的设计理念完整改造」；方案与规则表 `plans/2026-11-19-super-agent-completion.md`，证据 `evidence/2026-11-19-super-agent-completion.md`）：七类线程的卡补齐（实票、实验、竞赛，`cards.brief` 一处）；路由规则从足彩一条泳道扩到竞彩研究、竞彩判决页、足彩结账三条（白名单加 `research verdict`、`zucai-official --issue`、`retro encode`，整条命令精确匹配），演练 55/55；decision-web 的 `/` 改为**总台**（一个输入框记 `human.message`、「等你」置顶、线程卡带下一步与白名单派发预览），旧工作台（`/thread`、`/events`、`/api/workbench`、`app.js`）退役，`/agent` 跳 `/`；真机器人推送收到 `notifications.notify` 一处判生产根，沙盒副本上任何入口都不再真发；`nutmeg ontology snapshot` 与每周快照作业定义（未装载）。路由、看门狗、快照作业仍未装载，慢路径与起草员仍关 |
+| v1.31 | 2026-11-23 | 26168 复盘后的迭代（Jun 当日同意）：①新登记两条展示道监测 F20（真实路径 ∧ 洞在热门）与 S2（初稿选场留−丢），适配器 `rsi_grading.grade_f20_prospective` / `grade_s2_prospective`（两组残差之差、按日或按期整簇重抽），初稿留丢的唯一读取处 `decision/draft_selection.py`，语料足彩行新增 `draft_kept`；②`retro encode --issue` 在已开奖而奖金缓存没有这一期时先刷新缓存（26168 胜负彩票第一次记账留在待结）；③`judgment recheck` 按包的边线读法比档位（`packet_recheck.read_tier_of`），不再把边线场报成「有变」；④分析包 26169 起试读版式（一张主表＋逐场卡，采集不变，见 `.claude/commands/zucai-packet.md`）；⑤决策样本表构建按场号对齐不完整的腿表（26165 缺 2/3/4 时研究与报价曾错位）。belief、票面 P、默认动作、字典均未动 |

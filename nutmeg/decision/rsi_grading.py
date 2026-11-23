@@ -801,3 +801,105 @@ def grade_f19_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
 
 PROSPECTIVE_ADAPTERS["F19"] = grade_f19_prospective      # 2026-10-16 登记，10-20 对象化
 PROOF_GATED = PROOF_GATED | {"F19"}
+
+
+def _cluster_boot_diff_ci(a: dict[str, Sequence[float]], b: dict[str, Sequence[float]], *,
+                          seed: int = 7, boots: int = 4000) -> tuple[float, float, float]:
+    """两组均值差 (a − b) 的整簇重抽 CI：簇＝日或期，两组在同一簇里一起被抽中（同一期留下的场
+    与丢掉的场共享那一期的赛况）。抽到某一组为空的那次不计。"""
+    keys = sorted(set(a) | set(b))
+    flat_a = [v for k in keys for v in a.get(k, ())]
+    flat_b = [v for k in keys for v in b.get(k, ())]
+    rng = random.Random(seed)
+    diffs = []
+    for _ in range(boots):
+        picked = [rng.choice(keys) for _ in keys]
+        xa = [v for k in picked for v in a.get(k, ())]
+        xb = [v for k in picked for v in b.get(k, ())]
+        if xa and xb:
+            diffs.append(statistics.fmean(xa) - statistics.fmean(xb))
+    diffs.sort()
+    point = statistics.fmean(flat_a) - statistics.fmean(flat_b)
+    if not diffs:
+        return point, point, point
+    return point, diffs[int(0.025 * len(diffs))], diffs[max(0, int(0.975 * len(diffs)) - 1)]
+
+
+def _two_group_grade(target: Sequence[dict], rest: Sequence[dict], *, cluster: str, stratum: str,
+                     target_minus_rest: bool, cost_of: str, computed_by: str, seed: int,
+                     boots: int) -> GradeResult:
+    """两组模态残差之差的结账（F20 / S2 共用）：n_cum 记 target 组，两组都进样本账。"""
+    def resid(row: dict) -> float:
+        modal = _modal(row["fair"])
+        return (1.0 if row["actual"] == CODE_OF[modal] else 0.0) - float(row["fair"][modal])
+
+    def by_cluster(rows: Sequence[dict]) -> dict[str, list[float]]:
+        out: dict[str, list[float]] = {}
+        for r in rows:
+            out.setdefault(str(r.get(cluster)), []).append(resid(r))
+        return out
+
+    both = [*target, *rest]
+    kwargs = dict(stratum=stratum, as_of_policy="registry_window_date",
+                  inputs_hash=_rows_hash(both), selected_keys=_keys(both),
+                  computed_by=computed_by)
+    if not target or not rest:
+        return GradeResult(n_cum=len(target), metric_value_pp=0.0, ci_low_pp=0.0, ci_high_pp=0.0,
+                           cost_axis_pp=None, **kwargs)
+    ga, gb = by_cluster(target), by_cluster(rest)
+    first, second = (ga, gb) if target_minus_rest else (gb, ga)
+    point, lo, hi = _cluster_boot_diff_ci(first, second, seed=seed, boots=boots)
+    cost_rows = target if cost_of == "target" else rest
+    return GradeResult(n_cum=len(target), metric_value_pp=point * 100, ci_low_pp=lo * 100,
+                       ci_high_pp=hi * 100,
+                       cost_axis_pp=statistics.fmean(resid(r) for r in cost_rows) * 100, **kwargs)
+
+
+def grade_f20_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
+                          boots: int = 4000, proven_only: bool = True) -> GradeResult:
+    """F20「真实路径 ∧ 洞在热门 → 热门没有溢价」（2026-11-23 登记 experiments/registry/F20.json）。
+
+    窗内、模态面 ≥57% 的非平热门、研究锚方与热门同侧或缺省、写了弱/真实与洞在谁的行分两组：
+    目标组＝弱方标真实 ∧ 洞在热门那一侧，其余为对照。指标＝对照组模态残差 − 目标组模态残差
+    （pp，主张为正）；CI 按日整簇重抽。n_cum 记目标组，目标组残差放 cost_axis_pp。"""
+    target: list[dict] = []
+    rest: list[dict] = []
+    for r in _priced(rows):
+        if not _in_date_window(r, window) or (proven_only and not _proven(r)):
+            continue
+        labels = r.get("labels") or {}
+        modal = _modal(r["fair"])
+        if modal == "draw" or float(r["fair"][modal]) < LICENCE_FAV_MIN:
+            continue
+        anchor = labels.get("anchor_side")
+        if anchor in _OPPOSITE and anchor != modal:
+            continue
+        strength, side = labels.get("underdog_strength"), labels.get("hole_location_side")
+        if strength not in ("real", "weak") or side is None:
+            continue
+        (target if strength == "real" and side == modal else rest).append(r)
+    return _two_group_grade(target, rest, cluster="date", stratum="pooled",
+                            target_minus_rest=False, cost_of="target", seed=seed, boots=boots,
+                            computed_by="nutmeg.decision.rsi_grading.grade_f20_prospective")
+
+
+def grade_s2_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
+                         boots: int = 4000) -> GradeResult:
+    """S2「机器初稿的选场」（2026-11-23 登记 experiments/registry/S2.json）。
+
+    窗内足彩行、初稿停售前落盘（语料行 `draft_kept` 非空）：留下的九场 vs 丢掉的五场，
+    指标＝留下组市场模态面『开出 − 市场 P』− 丢掉组的同一残差（pp，主张为正）；CI 按期整簇重抽。
+    n_cum 记留下的场数（每期 9），丢掉组残差放 cost_axis_pp。选场事实来自 `draft_selection`。"""
+    kept: list[dict] = []
+    dropped: list[dict] = []
+    for r in _priced(rows):
+        if not _in_date_window(r, window) or r.get("draft_kept") is None or not r.get("issue"):
+            continue
+        (kept if r["draft_kept"] else dropped).append(r)
+    return _two_group_grade(kept, dropped, cluster="issue", stratum="zucai",
+                            target_minus_rest=True, cost_of="rest", seed=seed, boots=boots,
+                            computed_by="nutmeg.decision.rsi_grading.grade_s2_prospective")
+
+
+PROSPECTIVE_ADAPTERS.update({"F20": grade_f20_prospective, "S2": grade_s2_prospective})
+PROOF_GATED = PROOF_GATED | {"F20"}

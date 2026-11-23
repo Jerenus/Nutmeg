@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from nutmeg.decision.files import read_json
+from nutmeg.decision.tier_edge import EDGE_PP
 
 LINES = (("A", 80.0), ("B", 65.0), ("b", 57.0), ("C", 45.0))
 FACES = (("3", "home"), ("1", "draw"), ("0", "away"))
@@ -16,6 +17,15 @@ FACES = (("3", "home"), ("1", "draw"), ("0", "away"))
 
 def tier_of(top_pct: float) -> str:
     return next((name for name, line in LINES if top_pct >= line), "D")
+
+
+def read_tier_of(top_pct: float) -> str:
+    """边线读法：落在某条线上方 ≤EDGE_PP 的，按下一档读。"""
+    names = [name for name, _ in LINES] + ["D"]
+    for i, (_, line) in enumerate(LINES):
+        if top_pct >= line:
+            return names[i + 1] if top_pct - line <= EDGE_PP else names[i]
+    return "D"
 
 
 def _pct(fair: dict) -> dict[str, float]:
@@ -34,12 +44,16 @@ def recheck(packet: dict, store: dict) -> dict:
             continue
         pct = _pct(fair)
         tops[no] = max(pct.values())
-        now_tier = tier_of(tops[no])
+        # 包带 edge_down 字段＝它的「档」是边线读法（线上方 ≤2pp 按下一档读）：按同一读法比，
+        # 否则每档备料都把边线场报成「有变」（26168 三处里两处是这样来的）。
+        edge_read = "edge_down" in row
+        now_tier = read_tier_of(tops[no]) if edge_read else tier_of(tops[no])
         tri = "/".join(f"{pct[f]:.1f}" for f in "310")
         entry = {"no": no, "tri": tri, "tier_then": row.get("tier"), "tier_now": now_tier}
         if row.get("tier") and now_tier != row["tier"]:
+            how = "按边线读法；" if edge_read else ""
             changes.append(f"场 {no} 档位 {row['tier']}→{now_tier}"
-                           f"（3/1/0＝{tri}，最大面 {tops[no]:.1f}）")
+                           f"（{how}3/1/0＝{tri}，最大面 {tops[no]:.1f}）")
         default = row.get("default")
         face = default if default not in (None, "丢") else row.get("sfc_default")
         if face and len(face) == 2:

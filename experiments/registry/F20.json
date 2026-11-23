@@ -1,0 +1,33 @@
+{
+ "exp_id": "F20",
+ "claim": "并集池里市场模态面 ≥57% 的非平热门，研究把弱方路径标「真实」且洞在热门一侧的那一组，没有其余热门那样的溢价：其余热门的模态面残差（开出 − 市场 P）减去这一组的残差 > 0。只展示，不拨概率、不进六条件、不进默认动作与票面。",
+ "mechanism": "来历：26168 复盘后 Jun 问「弱方弱、但热门有洞是不是更容易翻车」（11-23）。样本表回看（09-19→11-23，热门 ≥57%）不支持原问法——标弱且洞在热门 74 场热门实开 79.7% 对市场 71.1%；露头的是另一格：标真实且洞在热门 87 场 64.4% 对 65.2%（−0.9），而热门自己没有洞的场高 11–15 个点。用本实验的适配器在语料上回看（研究早于开球的行）：目标组 77 场、对照 172 场，差 +12.4（按日整簇重抽 95% 区间 −0.8 到 +26.0），区间含 0。这一格是在同一张样本表上分格之后看出来的（事后），所以回看只作提名、不计入样本；窗口从登记次日起，只收之后的场。推导链：弱方有真实路径且热门自己有洞，两条独立的不利同时成立，热门带的溢价（F10）在这一格里可能不存在。主张被证伪＝这一格与其余热门分不开，标注撤掉、只留原有两列。",
+ "tier": "observation",
+ "layer": "judgment",
+ "population": "both",
+ "min_tier": "deep_research",
+ "window": {
+  "date_from": "2026-11-24",
+  "n_min": 120,
+  "date_to": "2027-05-24"
+ },
+ "falsifier": {
+  "metric": "real_hole_fav_gap_pp",
+  "stratum": "pooled",
+  "n_min": 120,
+  "bound": "ci_lower",
+  "threshold_pp": 0.0,
+  "direction": "lt_means_falsified"
+ },
+ "stop_rule": "目标组累计 120 场结账；对照组残差 − 目标组残差的 CI 下界 < 0 即证伪。定义冻结：窗内、研究早于开球、市场模态面非平且 ≥57%（语料行 fair）、研究锚方与热门同侧或缺省、写了 underdog_strength（real/weak）与 hole_location_side 的行才计；目标组＝underdog_strength=real ∧ hole_location_side＝热门那一侧，其余为对照（含标弱、洞在弱方、两边、无洞）。残差＝热门开出记 1、否则 0，减市场 P；CI 按比赛日整簇重抽。期间不改热门线、不改两个字段的定义、不接入 rubric 与票面。窗口从登记次日 2026-11-24 起，2027-05-24 到期。",
+ "quota_slot": false,
+ "buckets": [],
+ "rule_ids": [],
+ "source_doc": ".nutmeg-data/zucai/26168-packet.md",
+ "registered_at": "2026-11-23",
+ "exits": {
+  "on_survived": "packet_column:例外提示",
+  "on_falsified": "display_only",
+  "on_expired": "none"
+ }
+}

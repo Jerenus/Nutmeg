@@ -440,7 +440,11 @@ def main():
         issue = os.path.basename(p)[:5]
         lb = load(p)
         legs = lb.get("legs") or lb
-        legs = list(legs.values()) if isinstance(legs, dict) else legs
+        # 腿表不完整（缺报价的场不建腿）时键才是场号，按位置数会把研究与报价错配（26165 缺 2/3/4）
+        if isinstance(legs, dict) and all(str(no).isdigit() for no in legs):
+            legs = [(int(no), leg) for no, leg in legs.items()]
+        else:
+            legs = list(enumerate(legs.values() if isinstance(legs, dict) else legs, 1))
         iss = load(f"{D}/zucai/{issue}-issue.json") or {}
         imatch = {m.get("match_no"): m for m in iss.get("matches") or []}
         deadline = (iss.get("sale_deadline") or "")[:10]
@@ -458,7 +462,7 @@ def main():
         co = load(f"{D}/zucai/{issue}-closing-odds.json") or {}
         oi = load(f"{D}/zucai/{issue}-odds-intl.json") or {}
         intl = {m.get("match_no"): m for m in (oi.get("matches") or []) if isinstance(m, dict)}
-        for k, leg in enumerate(legs, 1):
+        for k, leg in legs:
             im = imatch.get(k, {})
             date = im.get("match_date") or deadline
             kickoff = im.get("kickoff_bj")

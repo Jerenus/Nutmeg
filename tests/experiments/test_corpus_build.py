@@ -738,3 +738,27 @@ def test_research_labels_carry_underdog_path_and_intl_drift_needs_all_three_face
                                      "drift_away_pp": -0.7}) == {
         "home": 1.2, "draw": -0.5, "away": -0.7}
     assert corpus_build._intl_drift({"drift_home_pp": 1.2}) is None
+
+
+def test_zucai_rows_carry_whether_the_machine_draft_kept_the_match(tmp_path, monkeypatch):
+    """S2（2026-11-23）：初稿留/丢写进足彩行；没有事前落盘的初稿 → None。"""
+    root = tmp_path / "zucai"
+    prior = {"home": 0.5, "draw": 0.3, "away": 0.2}
+    _write(root / "official-results.json", {"26098": "3 1", "26099": "3 1"})
+    for issue in ("26098", "26099"):
+        _write(root / f"{issue}-issue.json", {
+            "sale_deadline": "2026-08-02 20:00",
+            "matches": [{"match_no": n, "match_date": "2026-08-02",
+                         "kickoff_bj": "2026-08-02 22:00"} for n in (1, 2)]})
+        _write(root / f"{issue}-reads.json", [{"read_id": f"{issue}-01-had", "prior": prior},
+                                              {"read_id": f"{issue}-02-had", "prior": prior}])
+    _write(root / "26099-draft.json", {
+        "built_at": "2026-08-02T10:45:00+00:00",
+        "candidates": [{"label": "初稿", "channel": "renjiu",
+                        "faces": {str(n): "3" for n in (1, 3, 4, 5, 6, 7, 8, 9, 10)}}]})
+    monkeypatch.setattr(corpus_build, "Z", str(root))
+
+    rows = {row["key"]: row for row in corpus_build.zucai_rows()}
+
+    assert rows["26099-1"]["draft_kept"] is True and rows["26099-2"]["draft_kept"] is False
+    assert rows["26098-1"]["draft_kept"] is None

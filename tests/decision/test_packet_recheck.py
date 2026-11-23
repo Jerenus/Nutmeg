@@ -34,3 +34,25 @@ def test_reports_tier_move_wrong_excluded_face_and_nine_membership():
     assert "场 2 双 30 排的是 1" in text and "当前最小面是 0" in text
     assert "九场成员：场外的场 3" in text
     assert render("26199", out).startswith("售日复核 26199：3 处有变")
+
+
+EDGE_PACKET = {"rows": [{"no": "3", "tier": "C", "edge_down": True, "default": "31"},
+                        {"no": "9", "tier": "D", "edge_down": True, "default": "丢",
+                         "sfc_default": "30"},
+                        {"no": "14", "tier": "b", "edge_down": False, "default": "31"}],
+               "main_shape": {"faces": {"3": "31", "14": "31"}}}
+
+
+def test_edge_read_tier_is_not_reported_as_a_move():
+    """26168：包把线上方不到 2pp 的场按下一档读（3 不来梅 58.0 读 C、9 皇社 46.7 读 D），
+    复核拿数字档去比读法档，每一档备料都报「3 处有变」，其中只有一处是真的。
+    包带 edge_down 字段时按同一读法比：仍在边线带里 → 不算变。"""
+    out = recheck(EDGE_PACKET, _store(**{"3": (0.580, 0.222, 0.198), "9": (0.298, 0.234, 0.467),
+                                         "14": (0.652, 0.197, 0.152)}))
+    assert out["changes"] == []
+
+
+def test_edge_read_tier_reports_a_real_move_out_of_the_band():
+    out = recheck(EDGE_PACKET, _store(**{"3": (0.600, 0.210, 0.190), "9": (0.298, 0.234, 0.467),
+                                         "14": (0.652, 0.197, 0.152)}))
+    assert out["changes"] == ["场 3 档位 C→b（按边线读法；3/1/0＝60.0/21.0/19.0，最大面 60.0）"]
