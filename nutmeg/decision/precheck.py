@@ -103,10 +103,11 @@ def issue_brake_line(slip: BetSlip, data_dir: Path, *, extra_yuan: int = 0) -> s
 
 def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
                            extra_yuan: int = 0) -> list[str]:
-    """足彩人性纪律（2026-11-08 Jun 批）：中奖后三期不加码、一期最多两张且第二张增量 ≥3pp。"""
+    """足彩人性纪律（2026-11-08 Jun 批）：中奖后三期不加码、一期最多两张且第二张增量 ≥3pp；
+    2026-11-23 加胜负彩一期合计 ≤¥100（P-b3047174）。"""
     if slip.channel == "jczq" or not slip.issue:
         return []
-    from nutmeg.decision.bankroll import post_win_check
+    from nutmeg.decision.bankroll import post_win_check, sfc_cap_check
     from nutmeg.decision.slip_group import arithmetic_ready, ticket_cap_check
 
     bought = [s for s in load_slips(data_dir, issue=slip.issue)
@@ -115,6 +116,9 @@ def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
                             already_yuan=sum(s.stake_yuan for s in bought) + extra_yuan)]
     others = [s for s in [*bought, *planned] if s.issue == slip.issue and s.channel != "jczq"
               and s is not slip]
+    if slip.channel == "shengfucai":
+        lines.append(sfc_cap_check(slip.stake_yuan, already_yuan=sum(
+            s.stake_yuan for s in others if s.channel == "shengfucai")))
     if arithmetic_ready(slip) and all(arithmetic_ready(s) for s in others):
         fair = {leg.key: leg.fair for s in [*others, slip] for leg in s.legs}
         lines.append(ticket_cap_check([s.faces for s in others], slip.faces, fair))
@@ -236,6 +240,7 @@ def register_reviewed(slip: BetSlip, data_dir: Path) -> dict:
                            *(["DAYCAP"] if any("日帽" in x for x in discipline) else []),
                            *(["POSTWIN"] if any("中奖后不加码" in x for x in discipline) else []),
                            *(["TWOCAP"] if any("两张上限" in x for x in discipline) else []),
+                           *(["SFCCAP"] if any("胜负彩上限" in x for x in discipline) else []),
                            *(["STOP"] if any("止损" in x or "已触发" in x
                                              for x in discipline) else [])]
     summary = register_slip(data_dir, slip)

@@ -220,6 +220,21 @@ def post_win_check(data_dir: Path, issue: str, stake_yuan: int, *, already_yuan:
             f"¥{base:,.0f}（{'、'.join(before)}）→ 超额（改票后再审；人坚持就登记并另立裁决）")
 
 
+SFC_ISSUE_CAP_YUAN = 100      # P-b3047174（26147 提案②，Jun 2026-11-23 签）
+
+
+def sfc_cap_check(stake_yuan: int, *, already_yuan: int = 0) -> str | None:
+    """胜负彩一期合计只买 ≤¥100：这张连同本期已买的胜负彩超了 → 一行 ⛔。
+
+    来由：胜负彩 14 场全对的事前概率多在千分之一上下（26168 T1 ¥512、0.11%、9/14）。
+    「不与任九共享裸单」那半条由 V2 管，这里只管钱。"""
+    total = already_yuan + stake_yuan
+    if total <= SFC_ISSUE_CAP_YUAN:
+        return None
+    return (f"⛔胜负彩上限：本期胜负彩合计 ¥{total:,} > ¥{SFC_ISSUE_CAP_YUAN}"
+            "（Jun 2026-11-23 签；改票后再审，人坚持就登记并另立裁决）")
+
+
 def brake_check(data_dir: Path, issue: str, stake_yuan: int, *,
                 already_yuan: int = 0) -> str | None:
     """本期刹车生效且这张票（或连同本期已买的）超帽 → 一行 ⛔；否则 None。"""

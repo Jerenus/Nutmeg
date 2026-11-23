@@ -58,3 +58,64 @@ def encode(
         out["zucai"] = (encode_zucai_issue(data_dir, issue, prize_per_note=prize_per_note, now=now)
                         or {"issue": issue, "status": "no_official_draw"})
     typer.echo(json.dumps(out, ensure_ascii=False))
+
+
+tally_app = typer.Typer(help="期计数账：每期每个计数项一条记录，累计现算（只计数不拦票）")
+retro_app.add_typer(tally_app, name="tally")
+_LEDGER = typer.Option(Path("experiments/issue-tallies.jsonl"), "--ledger")
+_T_ISSUE = typer.Option(..., "--issue", help="足彩期号")
+_ZUCAI_DIR = typer.Option(Path(".nutmeg-data/zucai"), "--zucai-dir")
+
+
+@tally_app.command("auto")
+def tally_auto(issue: str = _T_ISSUE, zucai_dir: Path = _ZUCAI_DIR,
+               ledger: Path = _LEDGER) -> None:
+    """机械重算并排形 9/9 与 B/b 档六条件分档，写进计数账（官方开奖后跑）。"""
+    from nutmeg.decision import issue_tallies as it
+
+    records = it.mechanical(zucai_dir, issue)
+    if not records:
+        typer.echo(f"{issue}：官方开奖串未出或缺机读包，没有可重算的计数")
+        raise typer.Exit(code=1)
+    it.upsert(ledger, *records)
+    typer.echo(it.render(records, issue=issue))
+
+
+@tally_app.command("add")
+def tally_add(issue: str = _T_ISSUE,
+              counter: str = typer.Option(..., "--counter", help="计数项键（retro tally keys）"),
+              hits: int | None = typer.Option(None, "--hits"),
+              total: int | None = typer.Option(None, "--total"),
+              note: str = typer.Option("", "--note", help="这一期这一格的原话"),
+              ledger: Path = _LEDGER) -> None:
+    """记一条手工计数；同一期同一计数项重记即覆盖。"""
+    from nutmeg.decision import issue_tallies as it
+
+    try:
+        rec = it.record(issue, counter, hits=hits, total=total, note=note,
+                        source=f"{issue}-packet.md §5")
+    except ValueError as exc:
+        typer.echo(f"retro error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    it.upsert(ledger, rec)
+    typer.echo(it.render(it.load(ledger), counter=counter))
+
+
+@tally_app.command("show")
+def tally_show(counter: str | None = typer.Option(None, "--counter"),
+               issue: str | None = typer.Option(None, "--issue"),
+               ledger: Path = _LEDGER) -> None:
+    """累计一览；给 --counter 或 --issue 时展开逐期明细。"""
+    from nutmeg.decision import issue_tallies as it
+
+    typer.echo(it.render(it.load(ledger), counter=counter, issue=issue))
+
+
+@tally_app.command("keys")
+def tally_keys() -> None:
+    """计数项词表。"""
+    from nutmeg.decision.issue_tallies import COUNTERS
+
+    for key, label in COUNTERS.items():
+        typer.echo(f"{key}  {label}")
+

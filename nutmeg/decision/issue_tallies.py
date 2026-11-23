@@ -1,0 +1,180 @@
+"""期计数账的结构化存放（P-090f8ff0，Jun 2026-11-23 签「b」）。
+
+RULEBOOK「期计数账」原是一个七千字的表格单元，26162 起三期增量没并进去、累计数读不出来。
+这里只换存放方式，不新增计数项：每期每个计数项一条记录（`experiments/issue-tallies.jsonl`），
+累计由 `nutmeg retro tally show` 现算。能从机读包、初稿与官方开奖串算出来的两类（并排形 9/9、
+B/b 档六条件分档）由 `mechanical` 重算，不手抄；其余由复盘时 `retro tally add` 记。
+计数只记不拦票，读法照 RULEBOOK：每格满 10 期才读，区间含 0 不升实验。
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from nutmeg.decision.files import read_json
+from nutmeg.decision.zucai_official import VOID
+
+LEDGER = Path("experiments/issue-tallies.jsonl")
+BASELINE = "≤26161"                      # RULEBOOK 旧账迁移来的累计（逐期明细在 RULEBOOK-archive）
+_FACE = {"home": "3", "draw": "1", "away": "0"}
+_DRAFT_SHAPES = {"shape.d0": "初稿", "shape.drop_c": "参考·丢光C档形",
+                 "shape.white_line": "参考·白防线形"}
+
+# 封闭词表：键 → 这一格数的是什么（hits/total 的含义）
+COUNTERS = {
+    "shape.d0": "机器初稿 9/9（中的期 / 期）",
+    "shape.main": "分析包主形 9/9（中的期 / 期）",
+    "shape.drop_c": "丢光 C 档形 9/9（中的期 / 期）",
+    "shape.white_line": "白防线形 9/9（中的期 / 期）",
+    **{f"licence.k{k}": f"B/b 档六条件 {k}/6 格：热门开出 / 场" for k in range(0, 7)},
+    "c_excluded_open": "C 档排除面开出 / 格",
+    "unlicensed_single_open": "不许可单开出 / 条",
+    "licensed_dan_open": "许可胆开出 / 条",
+    "edge_licence_single": "边线许可单开出 / 条",
+    "upset_weak_flip": "翻车面标弱的场：翻了 / 场",
+    "upset_real_face_right": "标真实的翻车面：面写对 / 场",
+    "d1_flag_direction": "§1d |差|≥10pp 的格：方向对 / 格",
+    "e1_coin": "§1e 硬币与分家格：死门对 / 格（其余为研究对）",
+    "e1_fail_cell": "§1e 锚方 fail 格：热门开出 / 场",
+    "research_full_min_face": "研究包场：最小面开出 / 场",
+    "fulham_type": "富勒姆型（三判据全中）：钱押的面开出 / 场",
+    "sale_day_move": "售日位移 ≥2pp：方向对 / 条",
+    "sale_day_recheck": "售日复核：方向写反 / 条",
+    "draw_rank_top7": "§1g 平局排序前 7 位：开平 / 7",
+    "overpriced_fav_open": "研究读高估或锚方 fail 的场：热门开出 / 场",
+    "white_line_warn": "白防线以上带预警的场：热门开出 / 场",
+    "c_fail_pack": "包放 C 档锚方 fail 格：活 / 次",
+    "contra_modal_ticket": "逆模态单 ≥2 条的票：中 / 张",
+    "reresearch_rewrite": "售日重研改写：新增错 / 改写格",
+    "no_bridge_issue": "未走桥实票期（hits＝本期是否）/ 有实票的期",
+    "bridge_change": "桥后改动：改了的格活 / 改了的格",
+    "v2_halves": "V2 两半：共享裸单全开 / 共享裸单",
+    "factcheck_counter": "事实反证：事后看反证成立 / 反证场",
+    "rotation_worry": "「欧战前轮换」的 ④ 担心：真轮换 / 场",
+    "other": "本期其余计数原文（只存文字）",
+}
+
+
+def record(issue: str, counter: str, *, hits: int | None = None, total: int | None = None,
+           note: str = "", source: str = "") -> dict:
+    if counter not in COUNTERS:
+        raise ValueError(f"没有这个计数项：{counter}（词表在 issue_tallies.COUNTERS，"
+                         "新增计数项先改词表）")
+    if (hits is None) != (total is None):
+        raise ValueError("hits 与 total 要成对给，或都不给（只存文字）")
+    return {"issue": str(issue), "counter": counter, "hits": hits, "total": total,
+            "note": note, "source": source}
+
+
+def _order(row: dict) -> tuple:
+    return (row["issue"] != BASELINE, row["issue"], row["counter"])
+
+
+def load(path: Path = LEDGER) -> list[dict]:
+    path = Path(path)
+    if not path.exists():
+        return []
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()]
+    return sorted(rows, key=_order)
+
+
+def upsert(path: Path, *records: dict) -> None:
+    """同一期同一计数项只留最新一条。"""
+    path = Path(path)
+    rows = {(r["issue"], r["counter"]): r for r in load(path)}
+    for rec in records:
+        rows[(rec["issue"], rec["counter"])] = rec
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n"
+                            for r in sorted(rows.values(), key=_order)), encoding="utf-8")
+
+
+def summary(rows: list[dict]) -> dict[str, dict]:
+    """每个计数项：累计 hits/total、计入的期数（不含迁移来的基线）、只有文字的记录数。"""
+    out: dict[str, dict] = {}
+    for r in rows:
+        s = out.setdefault(r["counter"], {"hits": 0, "total": 0, "issues": 0, "text_only": 0,
+                                          "rows": []})
+        s["rows"].append(r)
+        if r["hits"] is None:
+            s["text_only"] += 1
+            continue
+        s["hits"] += r["hits"]
+        s["total"] += r["total"]
+        s["issues"] += r["issue"] != BASELINE
+    return out
+
+
+def _alive(faces: dict, results: list[str]) -> tuple[int, list[str]]:
+    dead = [f"{no}·{face}" for no, face in sorted(faces.items(), key=lambda kv: int(kv[0]))
+            if results[int(no) - 1] != VOID and results[int(no) - 1] not in str(face)]
+    return len(faces) - len(dead), dead
+
+
+def _shape(issue: str, counter: str, faces: dict, results: list[str], source: str) -> dict:
+    alive, dead = _alive(faces, results)
+    hit = alive == len(faces)
+    note = f"{alive}/{len(faces)}" + ("" if hit else "，死 " + "、".join(
+        f"{d} 开 {results[int(d.split('·')[0]) - 1]}" for d in dead))
+    return record(issue, counter, hits=int(hit), total=1, note=note, source=source)
+
+
+def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
+    """能机械重算的两类：并排形 9/9（初稿、丢光 C、白防线取自 `<期>-draft.json`，主形取自
+    `<期>-packet.json`）与 B/b 档六条件 k/6 分档的热门开出。官方开奖串没出 → []。"""
+    zdir = Path(zucai_dir)
+    draw = (read_json(zdir / "official-results.json", {}) or {}).get(str(issue))
+    results = str(draw or "").split()
+    if len(results) != 14:
+        return []
+    out: list[dict] = []
+    draft = read_json(zdir / f"{issue}-draft.json", {}) or {}
+    by_label = {c.get("label"): c for c in draft.get("candidates") or []
+                if c.get("channel") == "renjiu" and isinstance(c.get("faces"), dict)}
+    for counter, label in _DRAFT_SHAPES.items():
+        if label in by_label:
+            out.append(_shape(issue, counter, by_label[label]["faces"], results,
+                              f"{issue}-draft.json「{label}」"))
+    packet = read_json(zdir / f"{issue}-packet.json", {}) or {}
+    main = (packet.get("main_shape") or {}).get("faces")
+    if isinstance(main, dict) and main:
+        out.append(_shape(issue, "shape.main", main, results, f"{issue}-packet.json main_shape"))
+    legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
+    tiers: dict[int, list[tuple[str, bool]]] = {}
+    for row in packet.get("rows") or []:
+        no, k = str(row.get("no")), row.get("k")
+        leg = legs.get(no) if isinstance(legs, dict) else None
+        fair = (leg or {}).get("fair") or (leg or {}).get("prior")
+        if row.get("tier") not in ("B", "b") or k is None or not fair:
+            continue
+        opened = results[int(no) - 1]
+        if opened == VOID:
+            continue
+        fav = max(fair, key=fair.get)
+        tiers.setdefault(int(k), []).append((no, opened == _FACE.get(fav, fav)))
+    for k, cells in sorted(tiers.items()):
+        note = "、".join(f"{no}{'✓' if ok else '✗'}" for no, ok in cells)
+        out.append(record(issue, f"licence.k{k}", hits=sum(ok for _, ok in cells),
+                          total=len(cells), note=note,
+                          source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
+    return out
+
+
+def render(rows: list[dict], *, counter: str | None = None, issue: str | None = None) -> str:
+    picked = [r for r in rows if (counter is None or r["counter"] == counter)
+              and (issue is None or r["issue"] == str(issue))]
+    lines: list[str] = []
+    for key, s in summary(picked).items():
+        head = f"{key}｜{COUNTERS.get(key, '?')}"
+        if s["total"]:
+            head += f"：累计 {s['hits']}/{s['total']}（{s['issues']} 期"
+            head += "＋迁移基线）" if any(r["issue"] == BASELINE for r in s["rows"]) else "）"
+        if s["text_only"]:
+            head += f"；只有文字 {s['text_only']} 条"
+        lines.append(head)
+        if counter is not None or issue is not None:
+            for r in s["rows"]:
+                num = "" if r["hits"] is None else f" {r['hits']}/{r['total']}"
+                lines.append(f"  {r['issue']}{num}  {r['note']}")
+    return "\n".join(lines) if lines else "没有记录"
