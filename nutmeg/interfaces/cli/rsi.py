@@ -18,6 +18,8 @@ import nutmeg.interfaces.cli as _cli
 from nutmeg.config.settings import AppSettings
 from nutmeg.decision.bj_time import BJ, bj_iso
 from nutmeg.decision.faces import FACE_OF
+from nutmeg.decision.files import write_text_atomic
+from nutmeg.decision.rsi_status import _n0_floor_note
 from nutmeg.ontology.actions.models import ActionStatus, ActorRole
 from nutmeg.ontology.actions.rsi_actions import (
     AmendExperimentRequest,
@@ -29,7 +31,7 @@ from nutmeg.ontology.actions.rsi_actions import (
     ScheduleDutiesRequest,
 )
 from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
-from nutmeg.ontology.rsi.models import Falsifier, project_status
+from nutmeg.ontology.rsi.models import Falsifier
 
 rsi_app = typer.Typer(help="RSI 实验对象：登记 / 义务 / 采样 / 结账 / 判决 / 上线")
 _cli.app.add_typer(rsi_app, name="rsi")
@@ -395,10 +397,7 @@ def _doc_from_source(source, duties, *, exp_id: str, population: str, window: di
 
 
 def _write_registry_doc(target_path: Path, doc: dict) -> None:
-    target_path.parent.mkdir(parents=True, exist_ok=True)
-    target_path.write_text(
-        json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_text_atomic(target_path, json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
 
 
 @rsi_app.command("register")
@@ -1289,19 +1288,6 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
                + floor_note)
 
 
-def _n0_floor_note(uow, exp: str) -> str:
-    """F14b 的结账文本并排 N0 噪音地板（2026-10-26）：N0 与 F14b 同窗同入选行，
-    metric = 观测 − 地板 p97.5，>0 才算过地板。只对 F14b 生效；N0 还没 grade 时不加。"""
-    if exp != "F14b":
-        return ""
-    n0 = uow.rsi.latest_grade("N0", mode="prospective", stratum="pooled")
-    if n0 is None:
-        return ""
-    passed = n0.metric_value_pp > 0
-    return (f"  ‖ N0 地板 CI[{n0.ci_low_pp:+.1f},{n0.ci_high_pp:+.1f}] "
-            f"{'过' if passed else '不过'}地板（n={n0.n_cum} 同窗）")
-
-
 def _same_grade(row, g) -> bool:
     return (row.inputs_hash == g.inputs_hash and row.computed_by == g.computed_by
             and row.n_cum == g.n_cum
@@ -1554,84 +1540,12 @@ def columns(data_dir: Path = _DATA_DIR, registry_dir: Path = _REGISTRY_DIR) -> N
 def status(exp: str | None = _EXP_OPT, data_dir: Path = _DATA_DIR,
            registry_dir: Path = _REGISTRY_DIR) -> None:
     """一屏：状态 / n_cum / CI / 距 falsifier / gaps / 下一期义务。"""
-    from nutmeg.decision.rsi_loop import GRADED_EXPERIMENTS, UNGRADED
-    from nutmeg.decision.rsi_prereg import base_exp_id, registry_role
-    from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL
+    from nutmeg.decision.rsi_status import status_lines
 
-    k = _kernel(data_dir)
-    now_iso = _now().isoformat(timespec="seconds")
-    unplaced: list[str] = []
-    with OntologyUnitOfWork(k.engine) as uow:
-        exps = [uow.rsi.experiment(exp)] if exp else uow.rsi.experiments()
-        for e in exps:
-            if e is None:
-                _fail(f"{exp} 未登记")
-            f = Falsifier.from_dict(e.falsifier)
-            g = uow.rsi.latest_grade(e.exp_id, mode="prospective", stratum=f.stratum)
-            v = uow.rsi.latest_verdict(e.exp_id)
-            d = uow.rsi.latest_deployment(e.exp_id)
-            settled = v is not None and v.criterion_snapshot.get("protocol") == VERDICT_PROTOCOL
-            retired = d is not None and d.decision == "retire"
-            role = registry_role(registry_dir, e.exp_id)
-            if not (settled or retired or e.exp_id.startswith("CR") or role == "display_only"
-                    or base_exp_id(e.exp_id) in GRADED_EXPERIMENTS or e.exp_id in UNGRADED):
-                unplaced.append(e.exp_id)
-            st = project_status(n_observations=uow.rsi.count_observations(e.exp_id),
-                                latest_prospective_n=g.n_cum if g else 0, n_min=f.n_min,
-                                latest_verdict=v.verdict if v else None,
-                                latest_deployment=d.decision if d else None)
-            if retired and str(d.reason or "").startswith("epoch_closed"):
-                st = "epoch_closed"
-            elif role == "display_only" and st == "registered":
-                st = "展示中"
-            gaps = uow.rsi.gaps(e.exp_id, now=now_iso)
-            # n 与判决同源：有 grade 就显示 grade 的 n_cum（判决只认它）。2026-10-03 前
-            # F5/F9 显示的是观测行数——F5 显示 148/120 像已到期，判决却按 n_cum=37 拒绝。
-            # 没有 grade 的覆盖率实验（R0/R1）才按前瞻观测行数显示。
-            obs_n = uow.rsi.prospective_n_rows(e.exp_id, window=e.window, stratum=f.stratum)
-            display_n = g.n_cum if g else obs_n
-            line = f"{e.exp_id:6} {st:13} n={display_n:>4}/{f.n_min}"
-            if g and obs_n and obs_n != display_n:
-                line += f"（观测 {obs_n} 行，不计入 n）"
-            if g:
-                line += (f"  CI[{g.ci_low_pp:+.1f},{g.ci_high_pp:+.1f}]"
-                         f" 距falsifier {g.distance_to_falsifier_pp:+.1f}pp")
-            if settled:
-                sg = uow.rsi.grade(v.grade_id)
-                line += (f"  ‖ v2 结账 {v.verdict}：n={sg.n_cum} "
-                         f"CI[{sg.ci_low_pp:+.1f},{sg.ci_high_pp:+.1f}] @ {sg.graded_at[:10]}")
-            if e.exp_id in UNGRADED:
-                line += f"  ‖ 不结账：{UNGRADED[e.exp_id]}"
-            if role == "monitor":
-                line += "  ‖ 监测：只 grade 不判决"
-            elif role == "display_only":
-                line += "  ‖ 展示中：预筛过地板、|效应| <10pp，只做分析包列"
-            if retired and st == "epoch_closed":
-                line += f"  ‖ {d.reason}"
-            if g:
-                line += _n0_floor_note(uow, e.exp_id)
-            if gaps:
-                line += f"  gaps={gaps}"
-            typer.echo(line)
-            orphan_counts: dict[str, int] = {}
-            for observation in uow.rsi.observations(e.exp_id):
-                if observation.population_stratum == f.stratum:
-                    continue
-                actual = observation.population_stratum
-                orphan_counts[actual] = orphan_counts.get(actual, 0) + 1
-            for actual, count in sorted(orphan_counts.items()):
-                typer.echo(
-                    f"orphan: {e.exp_id} {count} 条观测 stratum={actual}，而 "
-                    f"falsifier.stratum={f.stratum}（不计入 n）"
-                )
-        pending = [
-            duty
-            for duty in uow.rsi.all_duties()
-            if duty.status == "pending_instrument"
-            and (exp is None or duty.exp_id == exp)
-        ]
-        for duty in pending:
-            typer.echo(f"pending: {duty.duty_id}（待实现采集器）")
-    for exp_id in unplaced:
-        typer.echo(f"⚠️未接结账：{exp_id} 未退役、未结账，却既不在结账清单也不在不结账清单"
-                   "（nutmeg/decision/rsi_loop.py）")
+    try:
+        lines = status_lines(_kernel(data_dir), registry_dir, exp=exp,
+                             now_iso=_now().isoformat(timespec="seconds"))
+    except LookupError as exc:
+        _fail(str(exc))
+    for line in lines:
+        typer.echo(line)

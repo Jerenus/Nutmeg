@@ -69,12 +69,12 @@ def test_verdict_page_shows_the_zucai_draft_for_the_issue_on_sale(tmp_path):
 
 def test_judgment_ledger_lists_the_current_primary_experiments():
     """判断力账本列现役主指标：F14b（表态 vs 市场）、F10（热门带）、F9（有害监测）。"""
-    from nutmeg.decision.verdict_page import _experiments
+    from nutmeg.decision.rsi_status import primary_of
 
-    status = "\n".join(["F9     inconclusive  n= 219/60", "F10    survived  n= 193/150",
-                        "F11    falsified     n= 101/80", "F14b   registered    n=  85/120",
-                        "F14    falsified     n= 77/77", "R1     registered"])
-    lines = _experiments(lambda args: (0, status))
+    status = ["F9     inconclusive  n= 219/60", "F10    survived  n= 193/150",
+              "F11    falsified     n= 101/80", "F14b   registered    n=  85/120",
+              "F14    falsified     n= 77/77", "R1     registered"]
+    lines = primary_of(status)
     assert [line.split()[0] for line in lines] == ["F9", "F10", "F14b"]
 
 
@@ -104,3 +104,20 @@ def test_ledger_totals_count_zucai_only_overrides_on_days_without_a_jczq_ledger(
     totals = _ledger_totals(tmp_path)
     assert totals["scored"] == 1 and totals["days"] == 1
     assert totals["by_reason"]["priced_in"]["scored"] == 1
+
+
+def test_verdict_page_reads_experiments_from_the_data_dir_it_was_given(tmp_path, monkeypatch):
+    """2026-11-23：判决页取「判断力账本」时调的是不带 --data-dir 的 `rsi status`，
+    于是总在当前目录的 .nutmeg-data 打开并初始化内核——对着沙盒出页也会碰主树的生产库。"""
+    cwd = tmp_path / "somewhere-else"
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    data = tmp_path / "sandbox"
+    _write(data / "jczq" / "daily" / DAY / "jczq-legs-base.json", {"legs": {}})
+    from typer.testing import CliRunner
+
+    from nutmeg.interfaces.cli import app
+
+    result = CliRunner().invoke(app, ["research", "verdict", "--day", DAY, "--data-dir", str(data)])
+    assert result.exit_code == 0, result.output
+    assert not (cwd / ".nutmeg-data").exists()
