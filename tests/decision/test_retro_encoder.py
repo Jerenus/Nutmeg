@@ -284,3 +284,28 @@ def test_void_match_shengfucai_settles_both_tiers_end_to_end(tmp_path: Path):
     assert "中 2/4 注" in rows["26092-T1"]["result"] and "二等 2 注" in rows["26092-T1"]["result"]
     assert rows["26092-T2"]["payout"] == 14916.0
     assert rows["26092-T2"]["dead_legs"] == ["2"] and "二等 2 注" in rows["26092-T2"]["result"]
+
+
+def test_zucai_encode_takes_the_renjiu_prize_from_the_official_cache_when_none_is_given(tmp_path):
+    """2026-11-23：`retro encode --issue` 不带 --prize-per-note 时任九票一律留待结（全死的也是），
+    要人去官方页抄单注。官方奖金缓存里有这一期就用它；没有才留待结。"""
+    import json
+
+    from nutmeg.decision.precheck import build_slip, register_reviewed
+    from nutmeg.decision.retro_encoder import encode_zucai_issue, renjiu_prize
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    draw = "3 3 3 1 0 3 1 3 3 3 0 3 1 0"
+    (zdir / "official-results.json").write_text(json.dumps({"26168": draw}), encoding="utf-8")
+    register_reviewed(build_slip(slip_id="26168-T9", channel="renjiu", placed_at="2026-11-22",
+                                 faces="3 3 3 1 0 3 1 3 3 - - - - -", issue="26168"), tmp_path)
+    assert renjiu_prize(tmp_path, "26168") is None
+    assert encode_zucai_issue(tmp_path, "26168")["net"] is None           # 缓存没有：留待结
+    (zdir / "official-prizes.json").write_text(json.dumps({"issues": {"26168": {
+        "results": draw, "renjiu": {"stake_count": 3139, "stake_amount": 3660.0}}}}),
+        encoding="utf-8")
+    assert renjiu_prize(tmp_path, "26168") == 3660.0
+    assert encode_zucai_issue(tmp_path, "26168")["net"] == 3660.0 - 2     # 9/9 单注，票价 ¥2
+    # 给了以给的为准
+    assert encode_zucai_issue(tmp_path, "26168", prize_per_note=100.0)["net"] == 98.0

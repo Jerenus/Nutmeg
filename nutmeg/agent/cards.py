@@ -22,7 +22,6 @@ from nutmeg.decision.files import read_json
 
 ACTIVE_BEFORE = timedelta(days=4)
 ACTIVE_AFTER = timedelta(days=3)
-RETRO_MIN_LINES = 3
 # 实票 / 实验 / 竞赛三类卡（设计 3.1，2026-11-19）
 RECENT_SETTLED = timedelta(days=3)      # 聚合卡「近三天结掉」
 STALE_PENDING = timedelta(days=5)       # 登记这么久还没结＝结算链可能卡住
@@ -61,21 +60,10 @@ def render(card: Card) -> str:
 
 
 def _retro_written(packet_md: Path) -> bool:
-    """分析包 §5 复盘下有 ≥3 行非空内容才算写了（模板只留一行占位）。"""
-    try:
-        text = packet_md.read_text(encoding="utf-8")
-    except OSError:
-        return False
-    body, inside = [], False
-    for line in text.splitlines():
-        if line.startswith("## "):
-            if inside:
-                break
-            inside = line.startswith("## §5")
-            continue
-        if inside and line.strip():
-            body.append(line)
-    return len(body) >= RETRO_MIN_LINES
+    """分析包 §5 复盘写了没有；判定只有一处（`iteration_loop.retro_written`）。"""
+    from nutmeg.decision.iteration_loop import retro_written
+
+    return retro_written(packet_md)
 
 
 def research_files(zdir: Path, issue: str) -> list[Path]:

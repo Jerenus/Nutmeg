@@ -8,20 +8,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from nutmeg.decision.kernel_open import open_kernel
 from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
 from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL, Falsifier, project_status
 
 REGISTRY_DIR = Path(__file__).resolve().parents[2] / "experiments" / "registry"
 PRIMARY = ("F14b", "F10", "F9")      # 主指标、热门带、有害监测（判决页「判断力账本」只列这三条）
-
-
-def open_kernel(data_dir: Path | str):
-    from nutmeg.config.settings import AppSettings
-    from nutmeg.ontology import build_ontology_kernel
-
-    kernel = build_ontology_kernel(AppSettings(data_dir=Path(data_dir).expanduser().resolve()))
-    kernel.initialize()
-    return kernel
 
 
 def _n0_floor_note(uow, exp: str) -> str:
@@ -130,6 +122,7 @@ def primary_lines(data_dir: Path | str, registry_dir: Path | str = REGISTRY_DIR,
                   now_iso: str) -> list[str]:
     """判决页「判断力账本」：主指标三条的状态行；内核打不开 → []（页面照出，不带这一段）。"""
     try:
-        return primary_of(status_lines(open_kernel(data_dir), registry_dir, now_iso=now_iso))
+        kernel = open_kernel(data_dir, readonly=True)
+        return primary_of(status_lines(kernel, registry_dir, now_iso=now_iso))
     except Exception:  # noqa: BLE001 - 判决页不因实验层读不到而整页失败
         return []

@@ -278,12 +278,13 @@ def vetoed_ledger(data_dir: Path, month: str) -> dict:
 def experiment_board(data_dir: Path) -> dict:
     """内核 rsi 表 → {exp_id: {n, metric_pp, ci, verdict, …}}；内核不可达 → {"_error": …}。"""
     try:
-        from nutmeg.config.settings import AppSettings
-        from nutmeg.ontology import build_ontology_kernel
+        from nutmeg.decision.kernel_open import KernelMissing, open_kernel
         from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
 
-        kernel = build_ontology_kernel(AppSettings(data_dir=Path(data_dir).resolve()))
-        kernel.initialize()
+        try:
+            kernel = open_kernel(data_dir, readonly=True)
+        except KernelMissing:
+            return {}                 # 没有内核库＝没有登记过实验；读月报不替人建库
         out: dict[str, dict] = {}
         from nutmeg.decision.rsi_loop import MONITORS
         from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL
