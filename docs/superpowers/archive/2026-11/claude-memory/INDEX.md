@@ -240,18 +240,11 @@
 
 `nutmeg_launchd_state`、`positioning_2026_10_01`、`project_tidy_up_2026_11_18`、`ai_app_focus_2026_11_19`、`super_agent_design_2026_11_16`、`zucai_26166_packet_a`、`zucai_26167_retro`、`zucai_26168_packet_a`、`zucai_26168_retro`、`zucai_crowd_notebook_2026_10_07`、`zucai_renjiu_flow_and_waf`、`decision_samples_v1_2026_10_19`、`entity_layer_ops_2026_08_05`、`frontier_survey_retrofit_2026_11_16`、`iteration_2026_11_23_signed_four`、`j1_league_ontology_2026_27`、`kernel_schema_baseline_2026_10_13`、`licence_conditions_review_2026_11_23`、`national_team_ontology_2026_10_06`、`polymarket_attention_cr2_f17_2026_10_09`、`rsi_design_audit_2026_10_19`、`sporttery_sale_open_not_waf`、`team_load_ledger_f16_2026_10_09`、`decision_web_product_surface`。
 
-## 还没并入正式文档的独有句子
+## 独有句子的去向（2026-11-23 核对后）
 
-这些句子现在只在上面的归档原文里，值得并进括号里的文档；并之前先核对是否仍成立。
-
-- 单场重跑研究的三个坑：先移走旧研究文件、`--budget` 大于已用次数、同一天只跑一个 run（`zucai_26140_packet_a` → RUNBOOK B3）
-- 入库桥拒收后的手工绕行，手工入库后要手工 `rsi fulfill`（`zucai_26143_packet_a`、`ops_audit_2026_10_12` → RUNBOOK B3b）
-- 手写对号表要先于 `research run`（`zucai_26155_retro` → RUNBOOK B4）
-- 有明确害怕的场景时，先搜同价主单把它盖住，再和外挂副单比；选号页浅色格不是选中（`zucai_26136_retro`、`zucai_26146_packet_a` → RUNBOOK B9c）
-- API-Football 赛果按日期拉全板再按联赛名过滤；`--results-file` 的键与字段（`zucai_26158_retro`、`zucai_26144_retro` → RUNBOOK B10）
-- 「延期场若下期开奖前未补赛则按 310 全对计」——未对官方核实（`zucai_26098_prescription_vs_ticket`）
-- `preview-set --alternatives` 不出每张的死法清单，要逐张单跑（`zucai_26159_packet_a` → zucai-packet §2）
-- 三张判读画像全文（`judgment_portraits_2026_09` → RULEBOOK-archive）
-- 胜负彩一二三赔三句读数（`sfc_odds_rank_shape_2026_11_07` → `evidence/2026-11-16-frontier-retrofit.md`）
-- 「预测奖金以近期同冷度期为主」（`zucai_26165_packet_a` → `evidence/2026-11-17-prize-model-refit.md`）
-- 26166「09:45 定时结算没结三张，原因没查」（`zucai_26166_retro`，待查项）
+- 已并入 `docs/sop/RUNBOOK.md`：手工入库研究要手工 `rsi fulfill`（B3b）；有明确害怕的场景先搜同价主单、选号页浅色格不是选中（B9c）；API-Football 赛果按日期拉全板再按联赛名过滤（B10）。
+- 已并入证据：胜负彩一二三赔读数（`evidence/2026-11-16-frontier-retrofit.md` 末节）；26165 奖金预测的事后对照（`evidence/2026-11-17-prize-model-refit.md` 末节）。
+- 已由代码覆盖，不再需要记：单场重跑研究「同一天只跑一个 run」（`research_runner` 的当日锁）、「`--budget` 要大于已用次数」（预算默认 10,000）；「先移走旧研究文件」在 RULEBOOK 售日重研一条里。
+- 已有出处：`--results-file` 的键与字段在 `betslip settle --help`；手写对号表先于 `research run` 是 RUNBOOK 并集样本池一段（按对号表去重，人工表优先）。
+- 26166「09:45 定时结算没结三张」：`day.settle` 只结竞彩；足彩记账没有已装载的触发（`docs/ARCHITECTURE.md` §5.6，清单 L1），不是故障。
+- 没有并入、只留在这里：三张判读画像全文（`judgment_portraits_2026_09`）；「延期场若下期开奖前未补赛则按 310 全对计」（`zucai_26098_prescription_vs_ticket`，没有对官方核实，不当规则）；`preview-set --alternatives` 的逐张死法清单要单跑（`zucai_26159_packet_a`）。
