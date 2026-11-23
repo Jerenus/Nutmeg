@@ -32,6 +32,7 @@ from typing import Callable
 from nutmeg.data.lineup_sources import LineupSource, default_sources
 from nutmeg.decision.betslip import ZUCAI_CHANNELS, BetSlip, load_slips
 from nutmeg.decision.bj_time import BJ, aware, parse_bj
+from nutmeg.decision.files import write_text_atomic
 
 # 开球前多少分钟内拉名单。26150 场 14：02:35 名单未出、下限 45 分在 02:45 关窗漏掉 → 10-27 改 20
 LINEUP_WINDOW_MIN = (20, 75)
@@ -152,8 +153,7 @@ def load_state(data_dir: Path, issue: str) -> dict:
 
 def save_state(data_dir: Path, issue: str, state: dict) -> None:
     path = state_path(data_dir, issue)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_text_atomic(path, json.dumps(state, ensure_ascii=False, indent=1))
 
 
 # ---------------------------------------------------------------------------

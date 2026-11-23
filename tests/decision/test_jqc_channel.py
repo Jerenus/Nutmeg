@@ -138,3 +138,55 @@ def test_a_jinqiucai_slip_hangs_on_its_own_thread_not_on_a_zucai_issue():
     assert _parent("jqc-26242", "2026-11-22") == ("jqc:26242", "进球彩 26242")
     assert _parent("26168", "2026-11-22") == ("zucai:26168", "足彩 26168")
     assert _parent("", "2026-11-22") == ("jczq:2026-11-22", "竞彩 2026-11-22")
+
+
+# —— 2026-11-23 项目升级：补审发现的读方漏洞 ——————————————————————————————
+def _registered(tmp_path):
+    register_reviewed(_slip(), tmp_path)
+    encode_jqc_issue(tmp_path, "26242", draw=_DRAW, day="2026-11-22")
+
+
+def test_a_malformed_sale_day_is_refused_instead_of_dropping_the_ticket_out_of_the_month(tmp_path):
+    """`day` 写坏的条目归不了月：已有派奖数字不算待结，净值里又没有它，止损余量虚高一张票。"""
+    register_reviewed(_slip(), tmp_path)
+    for bad in ("11-22", "", "2026/11/22"):
+        with pytest.raises(BetslipError, match="停售日"):
+            encode_jqc_issue(tmp_path, "26242", draw=_DRAW, day=bad)
+    assert not (tmp_path / "scoreboard.json").exists()
+
+
+def test_jqc_tickets_do_not_count_as_unreviewed_in_the_month_account(tmp_path):
+    """进球彩只入账不审票：月账「买前预审」的分母与「没存审票结论」都不该数它。"""
+    from nutmeg.decision import preview_coverage
+    from nutmeg.decision.account import vetoed_ledger
+
+    _registered(tmp_path)
+    cov = preview_coverage.month(tmp_path, "2026-11")
+    assert (cov["n"], cov["missing"]) == (0, [])
+    assert vetoed_ledger(tmp_path, "2026-11")["unrecorded"] == 0
+
+
+def test_the_ledger_page_lists_jqc_apart_from_zucai_issues(tmp_path):
+    from nutmeg.interfaces.decision_web_ledger import _tickets
+
+    _registered(tmp_path)
+    issues, days, jqc = _tickets(tmp_path, "2026-11")
+    assert issues == [] and days == []
+    assert jqc == [{"issue": "jqc-26242", "stake": 256, "payout": 0.0, "net": -256.0, "slips": 1}]
+
+
+def test_retro_encode_accepts_a_prefixed_jqc_issue_and_a_given_draw_without_the_official_feed(
+        tmp_path, monkeypatch):
+    from nutmeg.decision import zucai_official
+
+    seen = []
+    monkeypatch.setattr(zucai_official, "fetch_jqc_official",
+                        lambda issue, **kw: seen.append(issue) or None)
+    register_reviewed(_slip(), tmp_path)
+    r = runner.invoke(app, ["retro", "encode", "--jqc-issue", "jqc-26242", "--data-dir",
+                            str(tmp_path)])
+    assert seen == ["26242"]                   # 带前缀的期号先去前缀再问官方
+    r = runner.invoke(app, ["retro", "encode", "--jqc-issue", "26242", "--jqc-draw", _DRAW,
+                            "--data-dir", str(tmp_path)])
+    # 开奖串给了、停售日没给、官方又取不到：说清缺的是停售日，不说成「没有官方开奖」
+    assert "jqc-day" in json.loads(r.stdout.strip().splitlines()[-1])["jqc"]["status"]

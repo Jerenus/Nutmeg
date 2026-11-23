@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import fcntl
 import json
-import os
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -29,6 +28,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from nutmeg.decision.bj_time import parse_bj
+from nutmeg.decision.files import write_text_atomic
 
 PATH = Path("agent") / "budget.json"
 LOCK = Path("agent") / "budget.lock"
@@ -90,9 +90,7 @@ def load(data_dir, *, now: datetime) -> dict:
 def _save(data_dir, doc: dict) -> None:
     path = Path(data_dir) / PATH
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    write_text_atomic(path, json.dumps(doc, ensure_ascii=False, indent=1))
 
 
 @contextmanager
@@ -284,9 +282,7 @@ def _lanes_save(data_dir, doc: dict, today: str) -> None:
     doc["days"] = {day: rows for day, rows in doc["days"].items() if day >= oldest}
     path = Path(data_dir) / LANES_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    write_text_atomic(path, json.dumps(doc, ensure_ascii=False, indent=1))
 
 
 def _lanes_bump(data_dir, lane: str, day: str, *, calls: int, usd: float) -> None:

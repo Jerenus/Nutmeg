@@ -20,6 +20,7 @@ from nutmeg.decision.day_paths import PREVIEWS
 from nutmeg.decision.faces import CODE_OF, FACE_OF
 from nutmeg.decision.files import read_json
 from nutmeg.decision.match_results import board_outcomes
+from nutmeg.decision.scoreboard import update_scoreboard
 from nutmeg.decision.scoring import brier
 from nutmeg.decision.zucai_official import VOID, settle_results
 
@@ -123,7 +124,6 @@ def encode_jczq_day(data_dir: Path, date: str, *, scoreboard_path: Path | None =
     if not results:
         return None
     path = scoreboard_path or data_dir / "scoreboard.json"
-    sb = read_json(path, {}) or {}
     slips = [s for s in load_slips(data_dir, channel="jczq")
              if s.purchased and str(s.placed_at)[:10] == date]
     rows = settle_day_slips(slips, results)
@@ -135,12 +135,15 @@ def encode_jczq_day(data_dir: Path, date: str, *, scoreboard_path: Path | None =
         "net": round(sum(r["payout"] for r in settled) - sum(r["stake"] for r in settled), 2),
         "encoded_at": now or "",
     }
-    _merge(sb.setdefault("tickets", {}), jczq_key(date), facts)
     scores = board_brier(data_dir, date, results)
-    _merge(sb.setdefault("balance_ledger", {}), jczq_key(date),
-           {k: v for k, v in scores.items() if k != "per_match"} | {"encoded_at": now or ""})
-    sb["updated_at"] = now or sb.get("updated_at")
-    path.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def mutate(sb: dict) -> None:
+        _merge(sb.setdefault("tickets", {}), jczq_key(date), facts)
+        _merge(sb.setdefault("balance_ledger", {}), jczq_key(date),
+               {k: v for k, v in scores.items() if k != "per_match"} | {"encoded_at": now or ""})
+        sb["updated_at"] = now or sb.get("updated_at")
+
+    update_scoreboard(path, mutate)
     return {"date": date, "slips": len(rows), "stake": facts["stake"], "net": facts["net"],
             "n_matches": scores["n_matches"], "market_brier": scores["market_brier"],
             "final_brier": scores["final_brier"]}
@@ -178,7 +181,6 @@ def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | No
                             sfc_prizes=_sfc_prizes(data_dir, str(issue)))
     settled = [r for r in rows if r["payout"] is not None]
     path = scoreboard_path or data_dir / "scoreboard.json"
-    sb = read_json(path, {}) or {}
     facts = {
         "draw": str(draw),
         "prescription": f"{len(hits)}/{len(prescribed)}" if prescribed else None,
@@ -189,9 +191,12 @@ def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | No
         "prize_per_note": prize_per_note, "encoded_at": now or "",
     }
     facts["choices"] = choice_ledger(data_dir, str(issue), outcomes, slips)
-    _merge(sb.setdefault("tickets", {}), str(issue), facts)
-    sb["updated_at"] = now or sb.get("updated_at")
-    path.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def mutate(sb: dict) -> None:
+        _merge(sb.setdefault("tickets", {}), str(issue), facts)
+        sb["updated_at"] = now or sb.get("updated_at")
+
+    update_scoreboard(path, mutate)
     return {"issue": str(issue), "slips": len(rows), "prescription": facts["prescription"],
             "net": facts["net"], "choices": facts["choices"]}
 
@@ -202,10 +207,22 @@ def encode_jqc_issue(data_dir: Path, issue: str, *, draw: str, day: str,
     """进球彩一期的实票结果 → scoreboard `tickets["jqc-<期>"]`（P-08b2406b：只入账）。
     `day`＝停售日（归月用，写进条目）；`prize_per_note`＝官方一等奖单注，没中的票用不到它。
     这一期没有实购票 → None。"""
-    from nutmeg.decision.betslip import jqc_issue_key, settle_jqc_slip
+    from datetime import date as _date
+
+    from nutmeg.decision.betslip import (
+        JQC_CHANNEL,
+        BetslipError,
+        jqc_issue_key,
+        settle_jqc_slip,
+    )
 
     data_dir = Path(data_dir)
     key = jqc_issue_key(issue)
+    sale_day = str(day or "")[:10]
+    try:        # 归月只认这一格：写坏了这张票既不在已结净值也不在待结注金里
+        _date.fromisoformat(sale_day)
+    except ValueError:
+        raise BetslipError(f"进球彩停售日要写成 YYYY-MM-DD，实得「{day}」") from None
     slips = [s for s in load_slips(data_dir, issue=key) if s.purchased]
     if not slips:
         return None
@@ -219,18 +236,20 @@ def encode_jqc_issue(data_dir: Path, issue: str, *, draw: str, day: str,
                      "dead_legs": dead, "pending_legs": []})
     settled = [r for r in rows if r["payout"] is not None]
     path = scoreboard_path or data_dir / "scoreboard.json"
-    sb = read_json(path, {}) or {}
     facts = {
-        "draw": str(draw), "day": str(day)[:10], "channel": "jinqiucai", "slips": rows,
+        "draw": str(draw), "day": sale_day, "channel": JQC_CHANNEL, "slips": rows,
         "stake": sum(r["stake"] for r in rows),
         "payout": round(sum(r["payout"] for r in settled), 2) if settled else None,
         "net": (round(sum(r["payout"] for r in settled) - sum(r["stake"] for r in settled), 2)
                 if settled else None),
         "prize_per_note": prize_per_note, "encoded_at": now or "",
     }
-    _merge(sb.setdefault("tickets", {}), key, facts)
-    sb["updated_at"] = now or sb.get("updated_at")
-    path.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def mutate(sb: dict) -> None:
+        _merge(sb.setdefault("tickets", {}), key, facts)
+        sb["updated_at"] = now or sb.get("updated_at")
+
+    update_scoreboard(path, mutate)
     return {"issue": key, "slips": len(rows), "net": facts["net"]}
 
 

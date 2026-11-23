@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date as _date
 from pathlib import Path
 
+from nutmeg.decision.betslip import is_jqc_key
 from nutmeg.decision.files import read_json
 
 MONTHLY_STOP_LOSS_YUAN = 8000
@@ -38,7 +39,7 @@ def ticket_day(key: str, data_dir: Path) -> str | None:
     `<issue>-issue.json` 的 sale_deadline；找不到 → None（不猜）。归月 / 归日只有这一处口径。"""
     if key.startswith("jczq-") and len(key) == 13 and key[5:].isdigit():
         return f"{key[5:9]}-{key[9:11]}-{key[11:13]}"
-    if key.startswith("jqc-"):
+    if is_jqc_key(key):
         # 进球彩（P-08b2406b）没有期次文件：停售日由 `encode_jqc_issue` 记在记分牌条目的 `day`
         sb = read_json(Path(data_dir) / "scoreboard.json", {}) or {}
         day = str(((sb.get("tickets") or {}).get(key) or {}).get("day") or "")
@@ -178,21 +179,17 @@ def write_precommit(data_dir: Path, issue: str, *, slip_yuan: int, issue_yuan: i
                     note: str = "", now: str = "") -> str:
     """期前定额（2026-11-08 Jun 批）：开包前把本期单票 / 合计上限写进记分牌 `adjudications`，
     预审按刹车同级否决。同期再写覆盖上一条；只能收紧刹车（见 `issue_brake`）。"""
-    import json
-    import os
     from datetime import datetime
 
     from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.scoreboard import update_scoreboard
 
-    path = Path(data_dir) / "scoreboard.json"
-    sb = read_json(path, {}) or {}
     key = f"precommit-{issue}"
-    sb.setdefault("adjudications", {})[key] = {
+    entry = {
         "caps": {"issue": str(issue), "slip_yuan": int(slip_yuan), "issue_yuan": int(issue_yuan)},
         "note": note, "at": now or datetime.now(BJ).isoformat(timespec="seconds")}
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    update_scoreboard(Path(data_dir) / "scoreboard.json",
+                      lambda sb: sb.setdefault("adjudications", {}).__setitem__(key, entry))
     return key
 
 

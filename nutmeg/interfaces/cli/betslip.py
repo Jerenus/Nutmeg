@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 import nutmeg.interfaces.cli as _cli
+from nutmeg.decision.betslip import ZUCAI_CHANNELS
 
 betslip_app = _cli.typer.Typer(help="实票登记与结算（没入账=没打）")
 _cli.app.add_typer(betslip_app, name="betslip")
@@ -185,10 +186,11 @@ def _group_lines(slips, data_dir: Path, alternatives: bool, pins: dict[str, str]
     from nutmeg.decision.slip_group import report_lines
 
     lines = []
-    for issue in dict.fromkeys(s.issue for s in slips if s.channel != "jczq"):
-        plan = [s for s in slips if s.channel != "jczq" and s.issue == issue]
+    # 整组算术只对任九 / 胜负彩成立；进球彩只入账，不进这段
+    for issue in dict.fromkeys(s.issue for s in slips if s.channel in ZUCAI_CHANNELS):
+        plan = [s for s in slips if s.channel in ZUCAI_CHANNELS and s.issue == issue]
         bought = [s for s in load_slips(data_dir, issue=issue)
-                  if s.purchased and s.channel != "jczq"]
+                  if s.purchased and s.channel in ZUCAI_CHANNELS]
         skipped = [s.slip_id.removeprefix("plan:") for s in [*bought, *plan]
                    if not _arithmetic_ready(s)]
         if skipped:
@@ -315,7 +317,7 @@ def betslip_complement(plan: Path = _BASE_PLAN, channel: str = _SEARCH_CHANNEL,
     from nutmeg.decision.slip_group import best_complement, death_text, p_all, p_any, pct
 
     try:
-        if channel not in ("renjiu", "shengfucai"):
+        if channel not in ZUCAI_CHANNELS:
             raise BetslipError("--channel 只能是 renjiu 或 shengfucai")
         rows, slips = _plan_slips(plan, data_dir)
         pairs = [(row, s) for row, s in zip(rows, slips, strict=True) if s.channel != "jczq"]

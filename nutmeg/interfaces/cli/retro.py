@@ -72,14 +72,18 @@ def encode(
 def _encode_jqc(data_dir: Path, issue: str, draw: str | None, day: str | None,
                 prize: float | None, now: str) -> dict:
     """进球彩一期入账（P-08b2406b）：开奖串与停售日没给就抓官方 gameNo=94。"""
-    from nutmeg.decision.betslip import BetslipError
+    from nutmeg.decision import zucai_official
+    from nutmeg.decision.betslip import BetslipError, jqc_issue_no
     from nutmeg.decision.retro_encoder import encode_jqc_issue
-    from nutmeg.decision.zucai_official import fetch_jqc_official
 
+    issue = jqc_issue_no(issue)                # `jqc-26242` 也收；官方接口只认裸期号
     if not (draw and day):
-        official = fetch_jqc_official(issue)
-        if official is None:
+        official = zucai_official.fetch_jqc_official(issue)
+        if official is None and not draw:
             return {"issue": issue, "status": "no_official_draw"}
+        if official is None:
+            return {"issue": issue, "status": "error: 官方取不到这一期，开奖串已给，"
+                                              "还缺停售日：加 --jqc-day YYYY-MM-DD"}
         draw, day = draw or official["draw"], day or official["day"]
         prize = prize if prize is not None else official["prize_per_note"]
     try:

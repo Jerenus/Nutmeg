@@ -38,6 +38,9 @@ HOMES = {
     "league_group": ("nutmeg/decision/crowd_source.py", "league_group"),
     # 2026-11-19：足彩开奖串进结算只走一处，作废场 `*` → {"void": True} 的换算不许第二份
     "settle_results": ("nutmeg/decision/zucai_official.py", "settle_results"),
+    # 2026-11-23 项目升级：「临时文件 + os.replace」七处各写一份（临时名固定，两个写手会互相截断），
+    # 记分牌等多写手文件则直接 write_text；原子写与读改写锁收到一处
+    "atomic_write": ("nutmeg/decision/files.py", "write_text_atomic / locked"),
 }
 
 # 函数名规则：在唯一实现之外定义这些名字＝又写了一份
@@ -63,6 +66,8 @@ ALLOWED = {
         "内核 calibrate 的分布对分布 Brier（y 是分布），与对一个开出面打分的契约不同",
     ("channel_map", "nutmeg/decision/zucai_prep.py"):
         "备料是写 .auto 表的一方，对齐时只认人工表，不能读自己写出的 .auto",
+    ("atomic_write", "nutmeg/agent/workers/packet_drafter.py"):
+        "草稿目录整目录改名落位（临时目录 → 终名），不是单文件重写",
     ("board_rows", "experiments/corpus_build.py"):
         "语料行以 jc-results 已结算场为主键、跨日找盘并带结果，与当日板面行不同契约（同名而已）",
 }
@@ -140,6 +145,9 @@ def _hits(path: Path, tree: ast.AST) -> list[tuple[str, int, str]]:
                 hits.append(("beijing_tz", node.lineno, "timedelta(hours=8)"))
             if name == "which" and "claude" in args:
                 hits.append(("claude_cli", node.lineno, 'which("claude")'))
+            if name in ("replace", "rename") and isinstance(func, ast.Attribute) \
+                    and isinstance(func.value, ast.Name) and func.value.id == "os":
+                hits.append(("atomic_write", node.lineno, f"os.{name}"))
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
             if id(node) in docstrings:
                 continue
@@ -192,9 +200,11 @@ def devig(odds):
 BJ = ZoneInfo("Asia/Shanghai")
 UA = "Mozilla/5.0 (X11)"
 PATH = "26135-channel-map.json"
+import os
+os.replace("a.tmp", "a")
 '''
     rules = {hit[0] for hit in _hits(Path("x.py"), ast.parse(source))}
-    assert rules == {"devig", "beijing_tz", "browser_ua", "channel_map"}
+    assert rules == {"devig", "beijing_tz", "browser_ua", "channel_map", "atomic_write"}
 
 
 # —— S5 执行者守卫（2026-11-17）：不推、不答、不碰钱；探索员等 season.py ——————————————

@@ -165,3 +165,29 @@ def test_recomputing_an_issue_replaces_all_of_its_mechanical_counters(tmp_path):
     got = {(r["issue"], r["counter"]) for r in it.load(ledger)}
     assert got == {("26999", "licence.rest"), ("26999", "upset_weak_flip"),
                    ("26998", "licence.bottom")}
+
+
+def test_per_issue_rows_already_inside_the_migrated_baseline_are_not_counted_twice(tmp_path):
+    """2026-11-23：`shape.d0` 的基线行记的是 26149–26161 共 13 期，回跑 `tally auto` 又给
+    26152–26161 各写了一条逐期行，累计读成 10/30（应为 6/20）。基线有数的计数项，
+    期号不晚于基线末期的逐期行只留作明细，不进累计。"""
+    ledger = tmp_path / "issue-tallies.jsonl"
+    it.upsert(ledger,
+              it.record("≤26161", "shape.d0", hits=4, total=13, note="26149–26161"),
+              it.record("26160", "shape.d0", hits=0, total=1),
+              it.record("26161", "shape.d0", hits=1, total=1),
+              it.record("26162", "shape.d0", hits=1, total=1),
+              # 基线只有文字的计数项：逐期行是唯一的数，照常累计
+              it.record("≤26161", "sale_day_recheck", note="旧账只有文字"),
+              it.record("26159", "sale_day_recheck", hits=1, total=3),
+              # 没有基线的计数项：照常累计
+              it.record("26155", "licence.k4", hits=2, total=2))
+    rows = it.load(ledger)
+    s = it.summary(rows)
+    assert (s["shape.d0"]["hits"], s["shape.d0"]["total"], s["shape.d0"]["issues"]) == (5, 14, 1)
+    assert [r["issue"] for r in s["shape.d0"]["in_baseline"]] == ["26160", "26161"]
+    assert (s["sale_day_recheck"]["hits"], s["sale_day_recheck"]["total"]) == (1, 3)
+    assert (s["licence.k4"]["hits"], s["licence.k4"]["total"]) == (2, 2)
+    text = it.render(rows, counter="shape.d0")
+    assert "累计 5/14（1 期＋迁移基线）" in text
+    assert "26161 1/1" in text and "已在基线内" in text

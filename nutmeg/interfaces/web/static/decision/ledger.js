@@ -141,6 +141,11 @@
     add(wrap, kpi("足彩 " + issues.length + " 期", signed(ch.zucai), tone(ch.zucai), wonSub));
     add(wrap, kpi("竞彩 " + (v.jczq_days || []).length + " 个出票日", signed(ch.jczq), tone(ch.jczq),
       "只列有投入的日子"));
+    var jqc = v.jqc_issues || [];
+    if (jqc.length) {
+      add(wrap, kpi("进球彩 " + jqc.length + " 期", signed(ch.jinqiucai), tone(ch.jinqiucai),
+        "只入账，不审票"));
+    }
 
     var room = el("p", "lg-room" + (r.tripped ? " veto" : ""));
     var pend = r.pending || { n: 0, stake: 0, slips: [] };

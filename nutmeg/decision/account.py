@@ -20,6 +20,7 @@ from nutmeg.decision.bankroll import (
     ticket_day,
     with_pending,
 )
+from nutmeg.decision.betslip import JQC_CHANNEL, is_jqc_key
 from nutmeg.decision.bj_time import BJ
 
 EXP_PREFIX = "EXP:"
@@ -258,6 +259,8 @@ def vetoed_ledger(data_dir: Path, month: str) -> dict:
     vetoed = {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0, "codes": {}}
     unknown = 0
     for slip in _month_slips(data_dir, month):
+        if slip.channel == JQC_CHANNEL:        # 进球彩只入账不审票，没有审票结论可言
+            continue
         review = (slip.diagnosis or {}).get("review")
         if review is None:
             unknown += 1                       # 2026-10-06 之前登记的票没存审票结论
@@ -446,8 +449,8 @@ def month_report(data_dir: Path, month: str, *, with_draft: bool = True,
     net = month_net(data_dir, month)
     by_channel = {"jczq": 0.0, "zucai": 0.0}
     for key, value in net["entries"]:
-        if key.startswith("jqc-"):            # 进球彩单列，有条目才出现这一项
-            by_channel["jinqiucai"] = by_channel.get("jinqiucai", 0.0) + value
+        if is_jqc_key(key):                   # 进球彩单列，有条目才出现这一项
+            by_channel[JQC_CHANNEL] = by_channel.get(JQC_CHANNEL, 0.0) + value
             continue
         by_channel["jczq" if key.startswith("jczq-") else "zucai"] += value
     spend = exploration_spend(data_dir, month)
@@ -512,7 +515,7 @@ def render_month(report: dict) -> str:
     lines = [f"# 账房 · {report['month']}", "",
              f"**净值 vs 空仓**：{report['net']:+,.0f}（投入 {report['stake']:,.0f}，"
              f"{report['entries']} 条入账；竞彩 {ch['jczq']:+,.0f} / 足彩 {ch['zucai']:+,.0f}"
-             + (f" / 进球彩 {ch['jinqiucai']:+,.0f}" if "jinqiucai" in ch else "") + "）"
+             + (f" / 进球彩 {ch[JQC_CHANNEL]:+,.0f}" if JQC_CHANNEL in ch else "") + "）"
              f"｜止损线 −{report['stop_loss']:,}{brake}"]
     pend = report.get("pending") or {"n": 0, "stake": 0.0}
     if pend.get("_error"):

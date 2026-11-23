@@ -325,8 +325,11 @@ def _parent(issue: str, placed_at: str) -> tuple[str, str]:
 
 def _preview_note(root: Path, slip) -> str:
     """登记前审没审过这一张：读当天的预审流水（`betslip preview` / 期页点格每审一次记一行）。"""
+    from nutmeg.decision.betslip import JQC_CHANNEL
     from nutmeg.decision.day_decisions import _previews
 
+    if slip.channel == JQC_CHANNEL:
+        return "只入账，不审票"
     rows = [r for r in _previews(root, str(slip.placed_at)[:10])
             if r.get("channel") == slip.channel and str(r.get("issue") or "") == (slip.issue or "")]
     if slip.channel == "jczq":

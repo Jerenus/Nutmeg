@@ -13,9 +13,10 @@ mode / 分类 / 影子逐字相同——别的签过的提案、范围不同（�
 from __future__ import annotations
 
 import json
-import os
 from datetime import datetime
 from pathlib import Path
+
+from nutmeg.decision.files import write_text_atomic
 
 PATH = Path("agent") / "slow.json"
 MODES = ("off", "rules", "on")
@@ -58,9 +59,7 @@ def shadow(data_dir, cls: str) -> bool:
 def _write(data_dir, doc: dict) -> None:
     path = _path(data_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    write_text_atomic(path, json.dumps(doc, ensure_ascii=False, indent=1))
 
 
 def _validate(mode: str, classes, shadow) -> None:

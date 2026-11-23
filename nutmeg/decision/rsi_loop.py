@@ -37,6 +37,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from nutmeg.decision.files import write_text_atomic
+
 Runner = Callable[[Sequence[str]], subprocess.CompletedProcess]
 
 STEP_ORDER = (
@@ -467,8 +469,7 @@ def update_inbox(out_dir: Path, date: str, items: list[dict], *,
     for key, entry in state.items():
         if key not in today and not entry.get("closed_at"):
             entry["closed_at"] = date
-    Path(out_dir).mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True), "utf-8")
+    write_text_atomic(path, json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True))
     return out
 
 
