@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from nutmeg.decision.betslip import BetSlip
+from nutmeg.decision.betslip import JQC_CHANNEL, BetSlip
 from nutmeg.gym.board import JczqBoard, ZucaiIssue
 from nutmeg.gym.policy import Ctx, register
 
@@ -22,7 +22,8 @@ def load_real_slips(data_dir: Path) -> list[BetSlip]:
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
             slip = BetSlip.from_dict(json.loads(line))
-            if slip.purchased:
+            # 进球彩只入账、不进回放（gym 不建它的板面与派奖）
+            if slip.purchased and slip.channel != JQC_CHANNEL:
                 slips.append(slip)
     return slips
 

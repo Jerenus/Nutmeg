@@ -16,6 +16,9 @@ _DATE = typer.Option(None, "--date", help="竞彩板面日 YYYY-MM-DD")
 _ISSUE = typer.Option(None, "--issue", help="足彩期号（需 official-results.json 已有开奖串）")
 _PRIZE = typer.Option(None, "--prize-per-note", help="足彩官方单注奖金；缺则派奖留空")
 _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
+_JQC_ISSUE = typer.Option(None, "--jqc-issue", help="进球彩期号（官方 gameNo=94）")
+_JQC_DRAW = typer.Option(None, "--jqc-draw", help="进球彩开奖串 8 格；不给就抓官方")
+_JQC_DAY = typer.Option(None, "--jqc-day", help="进球彩停售日 YYYY-MM-DD；不给就抓官方")
 
 
 def _ensure_issue_prizes(data_dir: Path, issue: str) -> None:
@@ -42,11 +45,14 @@ def encode(
     issue: str | None = _ISSUE,
     prize_per_note: float | None = _PRIZE,
     data_dir: Path = _DATA_DIR,
+    jqc_issue: str | None = _JQC_ISSUE,
+    jqc_draw: str | None = _JQC_DRAW,
+    jqc_day: str | None = _JQC_DAY,
 ) -> None:
     from nutmeg.decision.retro_encoder import encode_jczq_day, encode_zucai_issue
 
-    if not date and not issue:
-        typer.echo("retro error: 给 --date 或 --issue", err=True)
+    if not date and not issue and not jqc_issue:
+        typer.echo("retro error: 给 --date、--issue 或 --jqc-issue", err=True)
         raise typer.Exit(code=1)
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     out = {}
@@ -57,7 +63,31 @@ def encode(
         _ensure_issue_prizes(data_dir, issue)
         out["zucai"] = (encode_zucai_issue(data_dir, issue, prize_per_note=prize_per_note, now=now)
                         or {"issue": issue, "status": "no_official_draw"})
+    if jqc_issue:
+        out["jqc"] = _encode_jqc(data_dir, jqc_issue, jqc_draw, jqc_day,
+                                 None if issue else prize_per_note, now)
     typer.echo(json.dumps(out, ensure_ascii=False))
+
+
+def _encode_jqc(data_dir: Path, issue: str, draw: str | None, day: str | None,
+                prize: float | None, now: str) -> dict:
+    """进球彩一期入账（P-08b2406b）：开奖串与停售日没给就抓官方 gameNo=94。"""
+    from nutmeg.decision.betslip import BetslipError
+    from nutmeg.decision.retro_encoder import encode_jqc_issue
+    from nutmeg.decision.zucai_official import fetch_jqc_official
+
+    if not (draw and day):
+        official = fetch_jqc_official(issue)
+        if official is None:
+            return {"issue": issue, "status": "no_official_draw"}
+        draw, day = draw or official["draw"], day or official["day"]
+        prize = prize if prize is not None else official["prize_per_note"]
+    try:
+        return (encode_jqc_issue(data_dir, issue, draw=draw, day=day, prize_per_note=prize,
+                                 now=now)
+                or {"issue": issue, "status": "no_slips"})
+    except BetslipError as exc:
+        return {"issue": issue, "status": f"error: {exc}"}
 
 
 tally_app = typer.Typer(help="期计数账：每期每个计数项一条记录，累计现算（只计数不拦票）")

@@ -196,6 +196,44 @@ def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | No
             "net": facts["net"], "choices": facts["choices"]}
 
 
+def encode_jqc_issue(data_dir: Path, issue: str, *, draw: str, day: str,
+                     prize_per_note: float | None = None,
+                     scoreboard_path: Path | None = None, now: str | None = None) -> dict | None:
+    """进球彩一期的实票结果 → scoreboard `tickets["jqc-<期>"]`（P-08b2406b：只入账）。
+    `day`＝停售日（归月用，写进条目）；`prize_per_note`＝官方一等奖单注，没中的票用不到它。
+    这一期没有实购票 → None。"""
+    from nutmeg.decision.betslip import jqc_issue_key, settle_jqc_slip
+
+    data_dir = Path(data_dir)
+    key = jqc_issue_key(issue)
+    slips = [s for s in load_slips(data_dir, issue=key) if s.purchased]
+    if not slips:
+        return None
+    rows = []
+    for slip in slips:
+        done = settle_jqc_slip(slip, draw, prize_per_note=prize_per_note)
+        dead = [line.split(" ")[1] for line in done.detail if line.startswith("✗")]
+        result = f"{done.won_legs}/8 格" + (f"，错 {'、'.join(dead)}" if dead else "")
+        rows.append({"id": slip.slip_id, "stake": slip.stake_yuan, "payout": done.payout_yuan,
+                     "result": result,
+                     "dead_legs": dead, "pending_legs": []})
+    settled = [r for r in rows if r["payout"] is not None]
+    path = scoreboard_path or data_dir / "scoreboard.json"
+    sb = read_json(path, {}) or {}
+    facts = {
+        "draw": str(draw), "day": str(day)[:10], "channel": "jinqiucai", "slips": rows,
+        "stake": sum(r["stake"] for r in rows),
+        "payout": round(sum(r["payout"] for r in settled), 2) if settled else None,
+        "net": (round(sum(r["payout"] for r in settled) - sum(r["stake"] for r in settled), 2)
+                if settled else None),
+        "prize_per_note": prize_per_note, "encoded_at": now or "",
+    }
+    _merge(sb.setdefault("tickets", {}), key, facts)
+    sb["updated_at"] = now or sb.get("updated_at")
+    path.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"issue": key, "slips": len(rows), "net": facts["net"]}
+
+
 def choice_ledger(data_dir: Path, issue: str, outcomes: list[str],
                   bought: list[BetSlip]) -> dict:
     """选择账（2026-10-10）：开赛前审过的票面 vs 实买的票，按渠道。

@@ -99,12 +99,13 @@ def settle_results(draw: str) -> dict[str, dict]:
             for i, code in enumerate(str(draw).split())}
 
 
-def fetch_history(*, page_size: int, fetcher=None, timeout: float = 20.0) -> dict:
+def fetch_history(*, page_size: int, fetcher=None, timeout: float = 20.0,
+                  game_no: int = 90) -> dict:
     """官方 gameNo=90 历史页的原始响应（胜负彩 + 任九奖金 + 赛果串）。
 
     唯一的抓取处（2026-10-08 B5）：单期开奖与 gym 奖金缓存共用。
     `fetcher(url) -> dict` 供测试 / 离线文件注入。"""
-    url = API_URL.format(page_size=page_size)
+    url = API_URL.format(page_size=page_size).replace("gameNo=90", f"gameNo={game_no}")
     if fetcher is not None:
         return fetcher(url)
     from nutmeg.data.http import SPORTTERY_REFERER, get_json
@@ -118,6 +119,29 @@ def fetch_official(issue: str, *, fetcher=None, page_size: int = 15) -> Official
     for item in ((payload.get("value") or {}).get("list") or []):
         if str(item.get("lotteryDrawNum")) == str(issue):
             return parse_draw(item)
+    return None
+
+
+JQC_GAME_NO = 94
+
+
+def fetch_jqc_official(issue: str, *, fetcher=None, page_size: int = 15) -> dict | None:
+    """官方 4 场进球彩（gameNo=94）指定期：{issue, draw, day, prize_per_note, stake_count}。
+    `draw` 是开奖串原样（8 格，`3＋`＝3 球及以上），`day`＝停售日。未开奖/不在列表 → None。"""
+    payload = fetch_history(page_size=page_size, fetcher=fetcher, game_no=JQC_GAME_NO)
+    for item in ((payload.get("value") or {}).get("list") or []):
+        if str(item.get("lotteryDrawNum")) != str(issue):
+            continue
+        draw = str(item.get("lotteryDrawResult") or "").strip()
+        if len(draw.split()) != 8:
+            return None
+        first = next((p for p in item.get("prizeLevelList") or []
+                      if p.get("prizeLevel") == "一等奖"), {})
+        count = _num(first.get("stakeCount"))
+        day = str(item.get("lotterySaleEndtime") or item.get("lotteryDrawTime") or "")[:10]
+        return {"issue": str(issue), "draw": draw, "day": day,
+                "prize_per_note": _num(first.get("stakeAmount")),
+                "stake_count": int(count) if count is not None else None}
     return None
 
 

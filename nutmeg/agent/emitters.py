@@ -67,6 +67,8 @@ def factcheck_done(research_path, research: dict, doc: dict, *, also=()) -> None
 
 
 def slip_thread(issue: str, placed_at: str) -> str:
+    if str(issue).startswith("jqc-"):          # 进球彩只入账：自成一类线程，不混进足彩期
+        return f"jqc:{str(issue)[4:]}"
     return f"zucai:{issue}" if issue else f"jczq:{str(placed_at)[:10]}"
 
 

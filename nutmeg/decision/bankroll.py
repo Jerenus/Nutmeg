@@ -38,6 +38,11 @@ def ticket_day(key: str, data_dir: Path) -> str | None:
     `<issue>-issue.json` 的 sale_deadline；找不到 → None（不猜）。归月 / 归日只有这一处口径。"""
     if key.startswith("jczq-") and len(key) == 13 and key[5:].isdigit():
         return f"{key[5:9]}-{key[9:11]}-{key[11:13]}"
+    if key.startswith("jqc-"):
+        # 进球彩（P-08b2406b）没有期次文件：停售日由 `encode_jqc_issue` 记在记分牌条目的 `day`
+        sb = read_json(Path(data_dir) / "scoreboard.json", {}) or {}
+        day = str(((sb.get("tickets") or {}).get(key) or {}).get("day") or "")
+        return day[:10] if len(day) >= 10 and day[4] == day[7] == "-" else None
     issue_doc = read_json(Path(data_dir) / "zucai" / f"{key}-issue.json")
     deadline = str((issue_doc or {}).get("sale_deadline") or "")
     return deadline[:10] if len(deadline) >= 10 and deadline[4] == deadline[7] == "-" else None

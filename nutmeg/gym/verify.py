@@ -47,8 +47,10 @@ def verify_real(data_dir: Path, *, scoreboard_path: Path | None = None) -> dict:
                                     else None)})
     compared = [c for c in comparison if c["diff"] is not None]
     # 记分牌覆盖期：从它最早的键起算；期内 gym 全部真票净额必须等于记分牌 tickets 合计
+    # 进球彩条目（`jqc-<期>`）gym 不回放，不进对账合计
     sb_nets = {k: v.get("net") for k, v in tickets.items()
-               if isinstance(v, dict) and isinstance(v.get("net"), int | float)}
+               if isinstance(v, dict) and isinstance(v.get("net"), int | float)
+               and not k.startswith("jqc-")}
     sb_dates = [key_date[k] for k in sb_nets if k in key_date]
     period_from = min(sb_dates) if sb_dates else None
     period_gym = round(sum(n for k, n in gym_by_key.items()

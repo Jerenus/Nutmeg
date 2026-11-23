@@ -200,12 +200,15 @@ def slip_book(data_dir: Path) -> list[dict]:
 def lane_ledger(data_dir: Path, month: str) -> dict:
     """本月（`placed_at` 的月份）实购按泳道：{泳道: {n, stake, payout, pending}}，两条泳道都列；
     payout 只算记分牌已派的，pending 与 `pending_ledger` 同口径。"""
+    from nutmeg.decision.betslip import CHANNEL_ZH
+
     out = {lane: {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0}
            for lane in dict.fromkeys(LANES.values())}
     for row in slip_book(data_dir):
         if row["placed_at"][:7] != month:
             continue
-        lane = LANES.get(row["channel"], row["channel"])
+        # 两条常设泳道之外的渠道（进球彩）有票才出现一条，名字取渠道中文名
+        lane = LANES.get(row["channel"]) or CHANNEL_ZH.get(row["channel"], row["channel"])
         bucket = out.setdefault(lane, {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0})
         bucket["n"] += 1
         bucket["stake"] = round(bucket["stake"] + row["stake"], 2)
@@ -443,6 +446,9 @@ def month_report(data_dir: Path, month: str, *, with_draft: bool = True,
     net = month_net(data_dir, month)
     by_channel = {"jczq": 0.0, "zucai": 0.0}
     for key, value in net["entries"]:
+        if key.startswith("jqc-"):            # 进球彩单列，有条目才出现这一项
+            by_channel["jinqiucai"] = by_channel.get("jinqiucai", 0.0) + value
+            continue
         by_channel["jczq" if key.startswith("jczq-") else "zucai"] += value
     spend = exploration_spend(data_dir, month)
     try:
@@ -505,7 +511,8 @@ def render_month(report: dict) -> str:
              else f"｜实质余 ¥{report['room']:,.0f}")
     lines = [f"# 账房 · {report['month']}", "",
              f"**净值 vs 空仓**：{report['net']:+,.0f}（投入 {report['stake']:,.0f}，"
-             f"{report['entries']} 条入账；竞彩 {ch['jczq']:+,.0f} / 足彩 {ch['zucai']:+,.0f}）"
+             f"{report['entries']} 条入账；竞彩 {ch['jczq']:+,.0f} / 足彩 {ch['zucai']:+,.0f}"
+             + (f" / 进球彩 {ch['jinqiucai']:+,.0f}" if "jinqiucai" in ch else "") + "）"
              f"｜止损线 −{report['stop_loss']:,}{brake}"]
     pend = report.get("pending") or {"n": 0, "stake": 0.0}
     if pend.get("_error"):

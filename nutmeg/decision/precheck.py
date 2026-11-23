@@ -11,12 +11,15 @@ from datetime import datetime
 from pathlib import Path
 
 from nutmeg.decision.betslip import (
+    JQC_CHANNEL,
     BetSlip,
     BetslipError,
     SlipLeg,
     first_kickoff,
+    jqc_issue_key,
     load_slips,
     parse_faces_row,
+    parse_goal_faces_row,
     register_slip,
 )
 
@@ -38,6 +41,10 @@ def build_slip(*, slip_id: str, channel: str, placed_at: str, faces: str | None 
             market=x.get("market", "had"), line=x.get("line"),
             selections=tuple(x.get("selections", ())),
             odds=tuple(x.get("odds", ())), fair=x.get("fair")) for x in legs]
+    elif channel == JQC_CHANNEL:
+        if not faces or not issue:
+            raise BetslipError("进球彩票须给 --faces（8 格）与 --issue")
+        face_map, slip_legs, issue = parse_goal_faces_row(faces), [], jqc_issue_key(issue)
     else:
         if not faces:
             raise BetslipError("足彩票须给 --faces")
@@ -192,6 +199,13 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
              extra_day_yuan: int = 0, log: bool = True) -> dict:
     """一张票的全部预审结果（CLI `betslip preview` 与 `/api/precheck` 同一份）。"""
     data_dir = Path(data_dir)
+    if slip.channel == JQC_CHANNEL:
+        # 进球彩只入账（P-08b2406b）：没有市场价，不诊断、不审票、不否决；月度止损行照常给
+        return {"notes": slip.notes, "stake": slip.stake_yuan, "multiplier": slip.multiplier,
+                "p": None, "diagnosis": {}, "diagnosis_lines": [], "verdicts": [], "ratio": None,
+                "review_lines": ["进球彩只入账：不做预审否决，注金进月净值与止损口径"],
+                "discipline": [], "brake_line": brake_line(data_dir, slip.placed_at),
+                "vetoed": False, "reminders": [], "log_warning": None}
     diagnosis = diagnose_slip(slip, data_dir, planned)
     verdict = review_verdict(slip, diagnosis, data_dir)
     brake = brake_line(data_dir, slip.placed_at)
@@ -218,6 +232,10 @@ def register_reviewed(slip: BetSlip, data_dir: Path) -> dict:
     from nutmeg.decision.review import review_record
 
     data_dir = Path(data_dir)
+    if slip.channel == JQC_CHANNEL:
+        summary = register_slip(data_dir, slip)
+        return {"summary": summary, "lines": ["进球彩只入账：结算前按全损计进实质余量"],
+                "after_kickoff": False, "brake_line": brake_line(data_dir, slip.placed_at)}
     slip.diagnosis = diagnose_slip(slip, data_dir)
     slip.first_kickoff = first_kickoff(slip, data_dir)
     # 审票记录随票入账（宪法 §6）：否决了仍买是事实，账房按它出「否决仍买」一行；

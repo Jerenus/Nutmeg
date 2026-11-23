@@ -33,9 +33,15 @@ from nutmeg.decision.reconcile import normalize_selection, settle_ticket_leg
 
 ZUCAI_CHANNELS = ("renjiu", "shengfucai")
 """足彩两个渠道（唯一定义）。"""
-CHANNELS = ("jczq", *ZUCAI_CHANNELS)
+JQC_CHANNEL = "jinqiucai"
+"""4 场进球彩（P-08b2406b，Jun 2026-11-23 签）：只入账——登记、按官方一等奖结算、进月净值与
+止损口径；没有市场价，不算 P、不做预审否决。不在 `ZUCAI_CHANNELS` 里，诊断、选择账、首发播报
+都不碰它。期号与胜负彩是两套编号，登记簿与记分牌里一律写成 `jqc-<期>`（`jqc_issue_key`）。"""
+JQC_SLOTS = 8                 # 4 场 × 主客两队；第 2k−1 格主队、第 2k 格客队
+JQC_SYMBOLS = "0123"          # 3＝3 球及以上
+CHANNELS = ("jczq", *ZUCAI_CHANNELS, JQC_CHANNEL)
 ZUCAI_CHANNEL_ZH = {"renjiu": "任九", "shengfucai": "胜负彩"}
-CHANNEL_ZH = {"jczq": "竞彩", **ZUCAI_CHANNEL_ZH}
+CHANNEL_ZH = {"jczq": "竞彩", **ZUCAI_CHANNEL_ZH, JQC_CHANNEL: "进球彩"}
 """渠道中文名（唯一定义）。"""
 PRICE_PER_NOTE = 2
 RENJIU_PICK = 9
@@ -98,6 +104,38 @@ def format_faces_row(faces: dict[str, str], *, n_matches: int = SFC_MATCHES) -> 
     """`{场次: 面集合}` → 位置式整行（500 方案页的写法，`*`＝未选）；`parse_faces_row` 的逆。
     500 app 照这一行逐格点，抄录不再靠人眼对位（26150 过程三失之一）。"""
     return " ".join(parse_faces(faces.get(str(i), "")) or "*" for i in range(1, n_matches + 1))
+
+
+def jqc_issue_key(issue: object) -> str:
+    """进球彩期号 → `jqc-<期>`（已带前缀的原样返回）。登记簿的 issue 与记分牌的键都用它。"""
+    text = str(issue or "").strip()
+    return text if text.startswith("jqc-") else f"jqc-{text}"
+
+
+def _goal_token(token: str) -> str:
+    t = (token or "").strip().replace("＋", "+").replace("+", "")
+    t = t.replace("，", "").replace(",", "")
+    if not t or not set(t) <= set(JQC_SYMBOLS) or len(set(t)) != len(t):
+        raise BetslipError(f"非法进球数集合 `{token}`：只接受 0/1/2/3+ 的不重复组合")
+    return "".join(sorted(t))
+
+
+def parse_goal_faces_row(text: str) -> dict[str, str]:
+    """进球彩一行票面 → `{格号: 进球数集合}`：恰好 8 格（每场主队、客队各一格，按场序），
+    每格是 0/1/2/3+ 的组合，`3+` 也可写成 `3`，如 `"13 13 13 23 02 13 3 12"`。8 格都必须选。"""
+    tokens = [t for t in (text or "").replace("|", " ").replace("｜", " ").split() if t]
+    if len(tokens) != JQC_SLOTS:
+        raise BetslipError(
+            f"进球彩票面需要恰好 {JQC_SLOTS} 格（4 场 × 主客），实得 {len(tokens)} 格")
+    return {str(i + 1): _goal_token(t) for i, t in enumerate(tokens)}
+
+
+def parse_goal_draw(text: str) -> list[str]:
+    """官方进球彩开奖串（`3＋ 0 3＋ 1 …`，8 格）→ 每格一个符号（3＝3 球及以上）。"""
+    tokens = [_goal_token(t) for t in str(text or "").split()]
+    if len(tokens) != JQC_SLOTS or any(len(t) != 1 for t in tokens):
+        raise BetslipError(f"进球彩开奖串应是 {JQC_SLOTS} 格、每格一个数：{text!r}")
+    return tokens
 
 
 # ---------------------------------------------------------------------------
@@ -191,7 +229,7 @@ class SlipLeg:
 class BetSlip:
     """一张**已经买了的**票：字段来自现实票面，不来自预算。"""
     slip_id: str
-    channel: str                  # jczq | renjiu | shengfucai
+    channel: str                  # jczq | renjiu | shengfucai | jinqiucai
     placed_at: str                # ISO 日期/时刻
     legs: list[SlipLeg]
     multiplier: int = 1
@@ -216,6 +254,8 @@ class BetSlip:
         if self.channel == "jczq":
             return parlay_note_count([lg.n_options for lg in self.legs],
                                      list(self.combo_sizes))
+        if self.channel == JQC_CHANNEL:
+            return _product(len(f) for f in self.faces.values())
         return zucai_note_count(self.faces, channel=self.channel)
 
     @property
@@ -425,6 +465,30 @@ def settle_slip(slip: BetSlip, results: dict[str, dict], *,
         pending_legs=len(slip.legs) - settled, won_legs=won,
         combos_total=combos_total, combos_won=combos_won,
         payout_yuan=payout, pnl_yuan=pnl, detail=detail, second_notes=second_notes)
+
+
+def settle_jqc_slip(slip: BetSlip, draw: str, *,
+                    prize_per_note: float | None = None) -> SlipSettlement:
+    """进球彩结算：8 格全中才中，复式里只有与开奖串一致的那一注中一等奖（没有二等）。
+    没中 → 派奖 0，不需要奖金数；中了而没给官方一等奖单注 → 派奖留 None（不伪造）。"""
+    opened = parse_goal_draw(draw)
+    detail = []
+    won = 0
+    for no in range(1, JQC_SLOTS + 1):
+        chosen, actual = slip.faces.get(str(no), ""), opened[no - 1]
+        hit = actual in chosen
+        won += hit
+        show = lambda sym: "3+" if sym == "3" else sym      # noqa: E731
+        detail.append(f"{'✓' if hit else '✗'} {no} {'/'.join(show(c) for c in chosen)}"
+                      f" → {show(actual)}")
+    all_hit = won == JQC_SLOTS
+    payout: float | None = 0.0
+    if all_hit:
+        payout = None if prize_per_note is None else round(prize_per_note * slip.multiplier, 2)
+    return SlipSettlement(
+        slip_id=slip.slip_id, settled_legs=JQC_SLOTS, pending_legs=0, won_legs=won,
+        combos_total=slip.notes, combos_won=int(all_hit), payout_yuan=payout,
+        pnl_yuan=None if payout is None else round(payout - slip.stake_yuan, 2), detail=detail)
 
 
 # ---------------------------------------------------------------------------

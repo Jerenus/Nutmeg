@@ -15,7 +15,8 @@ _cli.app.add_typer(betslip_app, name="betslip")
 
 _DATA_DIR = _cli.typer.Option(Path(".nutmeg-data"), "--data-dir")
 _SLIP_ID = _cli.typer.Option(..., "--slip-id", help="票面唯一号，如 26122-T1")
-_CHANNEL_REQ = _cli.typer.Option(..., "--channel", help="jczq | renjiu | shengfucai")
+_CHANNEL_REQ = _cli.typer.Option(
+    ..., "--channel", help="jczq | renjiu | shengfucai | jinqiucai（进球彩：8 格票面，只入账）")
 _PLACED_AT = _cli.typer.Option(..., "--placed-at", help="下单日期 YYYY-MM-DD")
 _FACES = _cli.typer.Option(
     None, "--faces",

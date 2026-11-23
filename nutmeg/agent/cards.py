@@ -320,7 +320,7 @@ def _parent(issue: str, placed_at: str) -> tuple[str, str]:
 
     thread = slip_thread(issue, placed_at)
     kind, _, key = thread.partition(":")
-    return thread, f"{'足彩' if kind == 'zucai' else '竞彩'} {key}"
+    return thread, f"{ {'zucai': '足彩', 'jqc': '进球彩'}.get(kind, '竞彩') } {key}"
 
 
 def _preview_note(root: Path, slip) -> str:
