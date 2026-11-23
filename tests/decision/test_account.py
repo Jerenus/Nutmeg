@@ -43,7 +43,9 @@ def test_month_report_splits_channels_and_counts_exploration(tmp_path: Path, mon
     assert "净值 vs 空仓**：+180" in text and "竞彩 -120 / 足彩 +300" in text
     assert "| F14b（主） | judgment | 12 / 120 | +4.2 | [-1.0, +9.4] | 未到期 |" in text
     assert "| F14（次） | judgment | 77 / 60 | +5.2 | [-3.6, +14.0] | falsified |" in text
-    assert "falsified 1" in text and "EXP 票，¥6" in text
+    assert ("**实验判决**：成立 0 · 证伪 1——区间排除了 ≥10pp 效应的 0，"
+            "到数仍分不开的 1（F14）") in text
+    assert "证伪 1" in text and "EXP 票，¥6" in text
 
 
 def test_exploration_spend_ignores_other_months_and_trials(tmp_path: Path) -> None:
@@ -339,3 +341,30 @@ def test_month_report_prices_the_white_doubles(tmp_path: Path, monkeypatch) -> N
                                     "white": 1}
     assert ("**白防成本**（线 0.80）：1 张足彩票有 1 条线以上的双，多花 ¥2；已结 1 条，白防 1 条"
             in render_month(report))
+
+
+def test_verdict_split_separates_refuted_from_merely_unresolved():
+    """清单 M1：「证伪 5 条」里两种状态混在一起。区间排除了 ≥10pp 效应的才是否定；
+    到了样本量区间仍容得下 10pp 的是没证成。"""
+    from nutmeg.decision.account import verdict_split
+
+    def row(verdict, ci, direction="lt_means_falsified", retired=False):
+        return {"verdict": verdict, "ci": ci, "direction": direction, "threshold_pp": 0.0,
+                "retired": retired}
+
+    board = {
+        "F11": row("falsified", [-35.1, 0.1]),                       # 上界 0.1：排除了正的 10pp
+        "F14": row("falsified", [-3.6, 14.0]),                       # 上界 14：没排除
+        "F17": row("falsified", [-3.1, 21.9], "gt_means_falsified"),  # 主张为负，下界 −3.1：排除
+        "CR2": row("falsified", [-37.4, 34.0]),
+        "N0": row("falsified", None),                                # 没有结算区间：不说「已排除」
+        "F10": row("survived", [3.1, 16.5]),
+        "F19": row("inconclusive", [-13.8, 10.9]),
+        "F14b": row(None, [-9.4, 23.0]),
+        "F5": row(None, None, retired=True),
+        "_error": "x",
+    }
+    got = verdict_split(board)
+    assert got == {"survived": ["F10"], "refuted": ["F11", "F17"],
+                   "unresolved": ["CR2", "F14", "N0"], "inconclusive": ["F19"],
+                   "open": ["F14b"], "retired": ["F5"]}
