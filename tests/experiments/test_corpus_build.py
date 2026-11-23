@@ -762,3 +762,31 @@ def test_zucai_rows_carry_whether_the_machine_draft_kept_the_match(tmp_path, mon
 
     assert rows["26099-1"]["draft_kept"] is True and rows["26099-2"]["draft_kept"] is False
     assert rows["26098-1"]["draft_kept"] is None
+
+
+def test_zucai_rows_carry_how_many_licence_conditions_held(tmp_path, monkeypatch):
+    """F21（2026-11-23）：B/b 档各场 ①–⑤ 成立几条写进足彩行；包不早于停售、不是 B/b 档 → None。"""
+    root = tmp_path / "zucai"
+    prior = {"home": 0.7, "draw": 0.2, "away": 0.1}
+    _write(root / "official-results.json", {"26098": "3 1 3", "26099": "3 1 3"})
+    for issue in ("26098", "26099"):
+        _write(root / f"{issue}-issue.json", {
+            "sale_deadline": "2026-08-02 20:00",
+            "matches": [{"match_no": n, "match_date": "2026-08-02",
+                         "kickoff_bj": "2026-08-02 22:00"} for n in (1, 2, 3)]})
+        _write(root / f"{issue}-reads.json",
+               [{"read_id": f"{issue}-0{n}-had", "prior": prior} for n in (1, 2, 3)])
+    rows = [{"no": "1", "tier": "B", "k": 0, "n": 5,
+             "marks": {"1": "✗", "2": "✗", "3": "✗", "4": "?", "5": "✗"}},
+            {"no": "2", "tier": "b", "k": 3, "n": 6, "cond": "① ✓ ② ✗ ③ ✗ ④ ✗ ⑤ ✓ ⑥ ✓"},
+            {"no": "3", "tier": "C", "k": 2, "n": 5,
+             "marks": {"1": "✓", "2": "✗", "3": "✗", "4": "✗", "5": "✓"}}]
+    _write(root / "26099-packet.json", {"built_at": "2026-08-02T10:45:00+08:00", "rows": rows})
+    _write(root / "26098-packet.json", {"built_at": "2026-08-03T09:00:00+08:00", "rows": rows})
+    monkeypatch.setattr(corpus_build, "Z", str(root))
+
+    got = {row["key"]: row for row in corpus_build.zucai_rows()}
+
+    assert got["26099-1"]["licence_passed"] == 0 and got["26099-2"]["licence_passed"] == 2
+    assert got["26099-3"]["licence_passed"] is None                   # C 档不在这条监测里
+    assert got["26098-1"]["licence_passed"] is None                   # 赛后重建的包不算

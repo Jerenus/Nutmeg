@@ -243,7 +243,7 @@ def validate_row(raw: dict, m: MatchInputs) -> tuple[dict, list[str]]:
     """模型的一行 → 决策表一行：条件补齐、④⑤ 只许降、k/n 与默认动作由代码算。"""
     lint: list[str] = []
     n = N_BY_TIER[m.tier]
-    k, cond = None, "—"
+    k, cond, marks = None, "—", None
     if n is not None:
         given = {int(c.get("no", 0)): c for c in raw.get("conds") or [] if isinstance(c, dict)}
         if sorted(given) != list(range(1, n + 1)):
@@ -265,6 +265,7 @@ def validate_row(raw: dict, m: MatchInputs) -> tuple[dict, list[str]]:
                 conds[4] = ["✗", f"一致性「{raw.get('consistency')}」"]
         k = sum(1 for mark, _ in conds if mark == "✓")
         cond = " ".join(f"{CIRCLED[i]} {mark} {why}".strip() for i, (mark, why) in enumerate(conds))
+        marks = {str(i + 1): mark for i, (mark, _) in enumerate(conds)}
     d = row_default(tier=m.tier, k=k, n=n, fair=m.fair, prescription=m.prescription,
                     market_read=m.market_read, anchor_fail=m.anchor_fail,
                     coin_rule_b=bool(raw.get("rule_b_coin")))
@@ -273,6 +274,7 @@ def validate_row(raw: dict, m: MatchInputs) -> tuple[dict, list[str]]:
     if m.tier == "D" and raw.get("c1"):
         lint.append(f"场 {m.no} D 档 c1 已置空")
     row = {"no": m.no, "tier": m.tier, "edge_down": m.edge_down, "fair": m.fair, "k": k, "n": n,
+           "marks": marks,
            "cond": cond, "default": d["default"], "sfc_default": d["sfc_default"],
            "default_note": d["default_note"], "licensed": d["licensed"], "dead": d["dead"],
            "anchor": raw.get("anchor"), "hole": raw.get("hole"), "flip": raw.get("flip"),

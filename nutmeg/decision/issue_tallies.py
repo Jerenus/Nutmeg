@@ -2,9 +2,14 @@
 
 RULEBOOK「期计数账」原是一个七千字的表格单元，26162 起三期增量没并进去、累计数读不出来。
 这里只换存放方式，不新增计数项：每期每个计数项一条记录（`experiments/issue-tallies.jsonl`），
-累计由 `nutmeg retro tally show` 现算。能从机读包、初稿与官方开奖串算出来的两类（并排形 9/9、
-B/b 档六条件分档）由 `mechanical` 重算，不手抄；其余由复盘时 `retro tally add` 记。
-计数只记不拦票，读法照 RULEBOOK：每格满 10 期才读，区间含 0 不升实验。
+累计由 `nutmeg retro tally show` 现算。能从机读包、初稿与官方开奖串算出来的几类（并排形 9/9、
+B/b 档条件分档、条件逐条、底部警告格）由 `mechanical` 重算，不手抄；其余由复盘时
+`retro tally add` 记。计数只记不拦票，读法照 RULEBOOK：每格满 10 期才读，区间含 0 不升实验。
+
+2026-11-23（Jun 批）：B/b 档许可条件去掉 ⑥ 改记 k/5，新包进 `licence5.k*`，旧包（n=6）照旧进
+`licence.k*`（⑥ 在能解析的旧包里恒为 ✓，所以旧 k/6 ≈ 新 k/5 加一）；条件逐条的 ✓ 组 / ✗ 组
+各记一格（`cond.b<条>.pass|fail`，C 档 `cond.c<条>.*`；「?」按不成立记），旧包由条件格文字解析，
+解析不全的场不进逐条账；`licence.bottom` 是 ①–⑤ 全不成立的格，与 F21 监测同一个定义。
 """
 from __future__ import annotations
 
@@ -12,6 +17,12 @@ import json
 from pathlib import Path
 
 from nutmeg.decision.files import read_json
+from nutmeg.decision.packet_doc import (  # noqa: F401 - parse_marks 给复盘脚本从这里取
+    LICENCE_CONDITIONS,
+    parse_marks,
+    passed_of_five,
+    row_marks,
+)
 from nutmeg.decision.zucai_official import VOID
 
 LEDGER = Path("experiments/issue-tallies.jsonl")
@@ -27,6 +38,16 @@ COUNTERS = {
     "shape.drop_c": "丢光 C 档形 9/9（中的期 / 期）",
     "shape.white_line": "白防线形 9/9（中的期 / 期）",
     **{f"licence.k{k}": f"B/b 档六条件 {k}/6 格：热门开出 / 场" for k in range(0, 7)},
+    **{f"licence5.k{k}": f"B/b 档许可条件 {k}/5 格（26169 起，去掉 ⑥）：热门开出 / 场"
+       for k in range(0, 6)},
+    "licence.bottom": "B/b 档 ①–⑤ 全不成立的格（底部警告，F21）：热门开出 / 场",
+    "licence.rest": "B/b 档 ①–⑤ 至少成立一条的格：热门开出 / 场",
+    **{f"cond.b{i}.{g}": f"B/b 档条件 {'①②③④⑤'[i - 1]} {'成立' if g == 'pass' else '不成立'}"
+                         "的场：热门开出 / 场"
+       for i in range(1, LICENCE_CONDITIONS + 1) for g in ("pass", "fail")},
+    **{f"cond.c{i}.{g}": f"C 档五条件 {'①②③④⑤'[i - 1]} {'成立' if g == 'pass' else '不成立'}"
+                         "的场：热门开出 / 场"
+       for i in range(1, 6) for g in ("pass", "fail")},
     "c_excluded_open": "C 档排除面开出 / 格",
     "unlicensed_single_open": "不许可单开出 / 条",
     "licensed_dan_open": "许可胆开出 / 条",
@@ -90,6 +111,21 @@ def upsert(path: Path, *records: dict) -> None:
                             for r in sorted(rows.values(), key=_order)), encoding="utf-8")
 
 
+MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.")
+
+
+def replace_mechanical(path: Path, issue: str, records: list[dict]) -> None:
+    """重算一期：先清掉这一期全部机械计数项（`mechanical` 出的那几族），再写新的。
+    只 upsert 的话，定义改了以后不再出现的格会留着旧记录（2026-11-23：底部格读成 8/13）。"""
+    path = Path(path)
+    keep = [r for r in load(path)
+            if not (r["issue"] == str(issue) and r["counter"].startswith(MECHANICAL_PREFIXES))]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in keep),
+                    encoding="utf-8")
+    upsert(path, *records)
+
+
 def summary(rows: list[dict]) -> dict[str, dict]:
     """每个计数项：累计 hits/total、计入的期数（不含迁移来的基线）、只有文字的记录数。"""
     out: dict[str, dict] = {}
@@ -122,7 +158,8 @@ def _shape(issue: str, counter: str, faces: dict, results: list[str], source: st
 
 def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
     """能机械重算的两类：并排形 9/9（初稿、丢光 C、白防线取自 `<期>-draft.json`，主形取自
-    `<期>-packet.json`）与 B/b 档六条件 k/6 分档的热门开出。官方开奖串没出 → []。"""
+    `<期>-packet.json`）、B/b 档条件分档（新包 k/5、旧包 k/6）、条件逐条的 ✓ 组 / ✗ 组与底部
+    警告格的热门开出。官方开奖串没出 → []。"""
     zdir = Path(zucai_dir)
     draw = (read_json(zdir / "official-results.json", {}) or {}).get(str(issue))
     results = str(draw or "").split()
@@ -141,23 +178,34 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
     if isinstance(main, dict) and main:
         out.append(_shape(issue, "shape.main", main, results, f"{issue}-packet.json main_shape"))
     legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
-    tiers: dict[int, list[tuple[str, bool]]] = {}
+    cells: dict[str, list[tuple[str, bool]]] = {}
     for row in packet.get("rows") or []:
-        no, k = str(row.get("no")), row.get("k")
+        no, k, tier = str(row.get("no")), row.get("k"), row.get("tier")
         leg = legs.get(no) if isinstance(legs, dict) else None
         fair = (leg or {}).get("fair") or (leg or {}).get("prior")
-        if row.get("tier") not in ("B", "b") or k is None or not fair:
+        if tier not in ("B", "b", "C") or k is None or not fair:
             continue
         opened = results[int(no) - 1]
         if opened == VOID:
             continue
         fav = max(fair, key=fair.get)
-        tiers.setdefault(int(k), []).append((no, opened == _FACE.get(fav, fav)))
-    for k, cells in sorted(tiers.items()):
-        note = "、".join(f"{no}{'✓' if ok else '✗'}" for no, ok in cells)
-        out.append(record(issue, f"licence.k{k}", hits=sum(ok for _, ok in cells),
-                          total=len(cells), note=note,
-                          source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
+        cell = (no, opened == _FACE.get(fav, fav))
+        marks = row_marks(row)
+        letter = "c" if tier == "C" else "b"
+        for i in range(1, LICENCE_CONDITIONS + 1):
+            if str(i) in marks:
+                group = "pass" if marks[str(i)] == "✓" else "fail"
+                cells.setdefault(f"cond.{letter}{i}.{group}", []).append(cell)
+        if tier == "C":
+            continue
+        cells.setdefault(f"licence5.k{k}" if row.get("n") == 5 else f"licence.k{k}",
+                         []).append(cell)
+        if (passed := passed_of_five(row)) is not None:
+            cells.setdefault("licence.bottom" if passed == 0 else "licence.rest", []).append(cell)
+    for counter, got in sorted(cells.items()):
+        note = "、".join(f"{no}{'✓' if ok else '✗'}" for no, ok in got)
+        out.append(record(issue, counter, hits=sum(ok for _, ok in got), total=len(got),
+                          note=note, source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
     return out
 
 

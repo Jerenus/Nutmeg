@@ -32,12 +32,12 @@ from pathlib import Path
 from nutmeg.decision.betslip import load_slips, parse_faces
 from nutmeg.decision.bj_time import BJ, parse_bj
 from nutmeg.decision.faces import FACE_OF
+from nutmeg.decision.packet_doc import licensed_single
 
 BRIDGE_SUFFIX = "-bridge.jsonl"
-LICENSE_N, LICENSE_K = 6, 5
 TITLES = {
     1: "硬币场：任九丢了没有",
-    2: "每条单有许可（≥5/6 或签过的博胆）",
+    2: "每条单有许可（≥4/5 或签过的博胆；26168 及以前 ≥5/6）",
     3: "博胆 ≤1 · 包只给硬币场",
     4: "跨票共享裸单 / 排除面",
     5: "刹车档内（复式 ≤帽、合计 ≤帽）",
@@ -81,7 +81,7 @@ def _license(row: dict | None, no: str, face: str, signed) -> tuple[bool, str]:
         return False, f"{label} 旁车无此场"
     tier, k, n = row.get("tier"), row.get("k"), row.get("n")
     kn = f"{k}/{n}" if k is not None and n is not None else "—"
-    if n == LICENSE_N and k is not None and k >= LICENSE_K:
+    if licensed_single(tier, k, n):
         return True, f"{label}（{tier} {kn}）"
     if tier == "A":
         return False, f"{label}（A 档 {kn}：七项口径未定，按不许可）"

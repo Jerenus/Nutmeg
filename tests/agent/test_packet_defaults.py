@@ -91,3 +91,14 @@ def test_brake_budget_below_the_shape_price_is_flat():
         _row(i, "C", "31", False, {"home": .5, "draw": .28, "away": .22}) for i in range(3, 15)]
     out = pdf.decide_shapes(_board(rows), rows, budget_yuan=128)
     assert out["default"]["action"] == "空仓" and "刹车" in out["default"]["reason"]
+
+
+def test_b_tier_counts_five_conditions_from_2026_11_23():
+    """⑥「不与其他票共享」移出计数（Jun 批）：B/b 档 n=5，≥4/5 才许可单，3/5 双并标缺。"""
+    assert pdf.N_BY_TIER["B"] == pdf.N_BY_TIER["b"] == 5
+    single = pdf.row_default(tier="B", k=4, n=5, fair=FAIR_B, prescription="31",
+                             market_read="agree", anchor_fail=False, coin_rule_b=False)
+    assert single["default"] == "3" and single["licensed"] is True
+    double = pdf.row_default(tier="B", k=3, n=5, fair=FAIR_B, prescription="31",
+                             market_read="agree", anchor_fail=False, coin_rule_b=False)
+    assert double["default"] == "31" and "标缺 3/5" in double["default_note"]

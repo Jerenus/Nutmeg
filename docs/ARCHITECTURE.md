@@ -204,7 +204,7 @@ gantt
 | `zucai.prep-morning` / `prep` / `prep-revision` | 11:00 / 14:00 / 18:30 | `zucai-prep --slot … --dispatch-telegram` | 足彩期次、store-ids、位移复核；`after_prep` 末尾 `crowd fetch` + `crowd scan`（人群层快照与线索）；**截止日**再接 `research fact-check --issue`（承重事实独立核验，2026-11-16，只核可单选档 A/B/b，约 $1.3/期） | 足彩样本池与初稿没有输入 |
 | `day.brief` | 12:00 / 14:20 / 18:35 | `day run --job brief`（12:00 带模型解释）+ `day publish` | 当日报告、会话入口、站点、足彩初稿自动重建 | `/today` 会话入口与 `/day` 页读到旧报告 |
 | `day.verdict` | 12:30 / 18:45 | `research refresh` + `research verdict` | 判决参考页 | 人工裁决看旧页 |
-| `zucai.lineups` | 每 15 分 | `zucai-lineup-watch` | Jun（Telegram）：票内场首发与研究相反、停售前 30 / 10 分仍无实票、18:30 票内场位移 ≥3pp；状态 `zucai/<期>-lineup-watch.json` | 首发复核与停售倒计时没人推（26150 复发） |
+| `zucai.lineups` | 每 15 分 | `zucai-lineup-watch` | Jun（Telegram）：票内场首发与研究相反、停售前 30 / 10 分仍无实票、18:30 票内场位移 ≥3pp；状态 `zucai/<期>-lineup-watch.json` | 首发复核与停售倒计时没人推（26150 复发）；名单来源自 2026-11-23 起按 `data/lineup_sources.py` 的顺序：欧足联（欧战）→ 公开赛事接口 → API-Football |
 | `day.broadcast` | 每 10 分 | `day run --job broadcast` | Jun（Telegram） | 截止无人提醒（26130 复发） |
 | `rsi.sweep` | 每小时 :00 | `rsi sweep` | F5 / F9 / R0 / R1 的前瞻观察义务 | 加场日义务过期成缺口，不能回补 |
 | `arena.freeze` | 18:40 | `arena freeze` | 虚拟规则赛当日虚拟票与随机地板（`jczq/arena/`） | 当天没有虚拟票，不补；不进净值 |
@@ -539,6 +539,7 @@ stateDiagram-v2
 | F17 | 判断 | 名气热门被高估 | **falsified**（2026-11-16，序贯第一看提前止损，n=40/120） |
 | F20 | 判断（展示道） | ≥57% 热门里「弱方标真实 ∧ 洞在热门」一组没有其余热门的溢价 | 2026-11-23 登记，窗口 11-24 起、目标组 n_min 120；语料回看 77 场差 +12.4、区间含 0，只作提名；出口＝决策表「例外提示」列 |
 | S2 | 结构（展示道） | 机器初稿留下的九场，模态面残差高于它丢掉的五场 | 2026-11-23 登记，窗口 11-24 起、留下的场 n_min 270（约 30 期）；34 期回放 +11.0（区间 4.7–17.4），只作提名；出口＝决策表「初稿留丢」列 |
+| F21 | 判断（展示道） | 足彩 B/b 档里许可条件 ①–⑤ 全不成立的场，热门没有同档其余场的溢价 | 2026-11-23 登记，窗口 11-24 起、目标组 n_min 30（约每两期一场）；期计数账回看旧口径 1/6 格 2/9、其余四格 51/58，事后挑格，只作提名；出口＝决策表「例外提示」列 |
 | N0 | 噪音地板 | 判断因子效应要超出标签置换噪音地板（首个挂接对象 F14b） | 2026-11-18 判 falsified（序贯第二看提前止损，n=80/120）。判决口径待 Jun 复核，见 `plans/2026-11-18-project-tidy-up.md` J1 |
 | F14 · F11 | 判断 | 表态面命中 vs 覆盖 / 保险点名识别翻车 | **v2 证伪**（10-12 n=77 / 10-17 n=80；F11 → C19 永久退休） |
 | K1 | 判断 | rubric 合并 κ | v2 结账 10-08 survived（由 K2 接替） |
@@ -560,7 +561,7 @@ flowchart TB
   end
   subgraph JUDGE["结账与判决"]
     direction LR
-    L4["4 grade_prospective<br/>F9（监测）F10 F14b F17<br/>F18 F19 K2（监测）N0 CR2<br/>F20 S2（展示道）"] --> L5["5 verdict_due<br/>单次结账（系统）"] --> L6["6 factor_propose<br/>T13 提案 · 含 rubric 逐项"]
+    L4["4 grade_prospective<br/>F9（监测）F10 F14b F17<br/>F18 F19 K2（监测）N0 CR2<br/>F20 F21 S2（展示道）"] --> L5["5 verdict_due<br/>单次结账（系统）"] --> L6["6 factor_propose<br/>T13 提案 · 含 rubric 逐项"]
   end
   subgraph CMP["指数、计数与提交"]
     direction LR
@@ -850,3 +851,4 @@ flowchart TB
 | v1.31 | 2026-11-23 | 26168 复盘后的迭代（Jun 当日同意）：①新登记两条展示道监测 F20（真实路径 ∧ 洞在热门）与 S2（初稿选场留−丢），适配器 `rsi_grading.grade_f20_prospective` / `grade_s2_prospective`（两组残差之差、按日或按期整簇重抽），初稿留丢的唯一读取处 `decision/draft_selection.py`，语料足彩行新增 `draft_kept`；②`retro encode --issue` 在已开奖而奖金缓存没有这一期时先刷新缓存（26168 胜负彩票第一次记账留在待结）；③`judgment recheck` 按包的边线读法比档位（`packet_recheck.read_tier_of`），不再把边线场报成「有变」；④分析包 26169 起试读版式（一张主表＋逐场卡，采集不变，见 `.claude/commands/zucai-packet.md`）；⑤决策样本表构建按场号对齐不完整的腿表（26165 缺 2/3/4 时研究与报价曾错位）。belief、票面 P、默认动作、字典均未动 |
 | v1.32 | 2026-11-23 | Jun 当日签的三条提案落地：①期计数账改结构化文件（P-090f8ff0）——`decision/issue_tallies.py` 与 `nutmeg retro tally auto / add / show / keys`，账在 `experiments/issue-tallies.jsonl`，RULEBOOK 那一格改成指针、原文逐字归档到 RULEBOOK-archive，26162–26168 七期增量补记；②胜负彩一期合计 ≤¥100（P-b3047174）——`bankroll.sfc_cap_check`，预审 ⛔、登记记码 `SFCCAP` 不拦；③先预审再下单（P-3448eeb5）是对人的承诺，机器侧不加门。belief、票面 P、默认动作未动 |
 | v1.33 | 2026-11-23 | 进球彩登记通道（P-08b2406b，Jun 签）：`betslip` 新渠道 `jinqiucai`（8 格票面 `parse_goal_faces_row`、注数、`settle_jqc_slip`），期号在登记簿与记分牌里写成 `jqc-<期>`，与胜负彩期号分开；`retro encode --jqc-issue` 抓官方 gameNo=94（`zucai_official.fetch_jqc_official`）后经 `retro_encoder.encode_jqc_issue` 写记分牌条目（带停售日 `day`，`bankroll.ticket_day` 据此归月）；月净值、止损余量、日总帽都算它，预审只打印不否决，期级刹车计数与 gym 回放不含它；账房标题行与泳道表单列「进球彩」，状态卡里自成 `jqc:<期>` 线程 |
+| v1.34 | 2026-11-23 | 首发来源与许可条件的迭代（Jun 当日同意）：①首发名单换源——`nutmeg/data/lineup_sources.py`（公开赛事接口为主、欧足联管欧战、API-Football 兜底），`lineup_watch.run_lineup_check` 按来源顺序逐家问、事件与状态文件记 `source`，`find_fixture` 认来源给的别名；②许可条件 ⑥ 移出计数——B/b 档 26169 起记 k/5（≥4/5 单，线不变），唯一判定处 `packet_doc.licensed_single`，桥第 2 条与起草员默认动作随之；③条件逐条进机读字段 `rows[].marks`（26169 起 `packet-check` 必查），期计数账加 `cond.*`、`licence5.*`、`licence.bottom` 与 `licence.rest`，`retro tally auto` 改为整期替换；④登记 F21（①–⑤ 全不成立的底部格，展示道），适配器 `rsi_grading.grade_f21_prospective`，语料足彩行加 `licence_passed`；⑤外部预筛加三个字段 `form_pts` / `form_diff` / `elo_edge_pp`（同一张联赛表里的滚动近期积分与 Elo），对 ≥57% 热门跑了休息、状态、强度六个因子，开发段无一过 z≥2，不进条件 |

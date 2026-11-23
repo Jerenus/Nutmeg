@@ -245,3 +245,11 @@ def test_cli_judgment_bridge_prints_ledger(tmp_path):
     assert "| 14 | 丢 | 31 | 未写 |" in out
     assert "差异格 2 · 指到矩阵行 1 · 矩阵外 0 · 未写 1" in out
     assert "实票 26151-T1 vs B1：改 1 格（2）" in out
+
+
+def test_check2_reads_the_five_condition_count_from_26169_on():
+    """2026-11-23（Jun 批）：B/b 档许可条件去掉 ⑥，≥4/5 才许可单；C 档 4/5 仍只是候选博胆。"""
+    packet = _packet(_row("2", "B", 4, 5), _row("4", "b", 3, 5), _row("9", "C", 4, 5))
+    assert _check(self_checks(packet, {"2": "3"}, PRE_CLEAN), 2)["ok"] is True
+    assert _check(self_checks(packet, {"4": "3"}, PRE_CLEAN), 2)["ok"] is False
+    assert _check(self_checks(packet, {"9": "0"}, PRE_CLEAN), 2)["ok"] is False

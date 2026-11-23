@@ -86,3 +86,82 @@ def test_cli_adds_a_count_and_shows_the_running_total(tmp_path):
                             "--ledger", str(ledger)])
     assert r.exit_code == 0, r.output
     assert "23/56" in r.output and "26167" in r.output
+
+
+# ---------------------------------------------------------------------------
+# 2026-11-23：条件逐条的账（Jun 批「逐条结构化采集」）与 k/5 分档
+# ---------------------------------------------------------------------------
+
+def test_parse_marks_reads_the_condition_cell_and_refuses_partial_ones():
+    cell = "B 六条件 3/6：① ✗ 近 2 场失 7 ② ✓ 对手 xG 0.6 ③ ✓ ④ ? 名单停售后 ⑤ ✗ 打架 ⑥ ✓"
+    assert it.parse_marks(cell, 6) == {"1": "✗", "2": "✓", "3": "✓", "4": "?", "5": "✗", "6": "✓"}
+    assert it.parse_marks("C 五条件 2/5（③⑤）：① ✗ ② ✗ ③ ✓ ④ ✗ ⑤ ✓ 客 21.9", 5) == {
+        "1": "✗", "2": "✗", "3": "✓", "4": "✗", "5": "✓"}
+    assert it.parse_marks("4/6（缺 ①④）", 6) == {}
+    assert it.parse_marks("① ✓ ② ✓ ③ ✓", 6) == {}
+
+
+def test_mechanical_counts_each_condition_and_the_five_condition_tiers(tmp_path):
+    _issue(tmp_path, "26999", "3 1 * 3 3 3 3 3 3 0 0 0 0 0")
+    path = tmp_path / "26999-packet.json"
+    doc = json.loads(path.read_text("utf-8"))
+    doc["rows"][0] = {"no": "1", "tier": "B", "k": 4, "n": 5,              # 开主胜＝热门开
+                      "marks": {"1": "✓", "2": "✓", "3": "✓", "4": "✗", "5": "✓"}}
+    doc["rows"][1] = {"no": "2", "tier": "b", "k": 1, "n": 5,              # 开平＝热门没开
+                      "marks": {"1": "✗", "2": "✗", "3": "✗", "4": "?", "5": "✓"}}
+    doc["rows"][3] = {"no": "4", "tier": "b", "k": 3, "n": 6,              # 旧口径：只有文字
+                      "cond": "① ✓ ② ✗ ③ ✗ ④ ✗ ⑤ ✓ ⑥ ✓"}
+    doc["rows"][4] = {"no": "5", "tier": "C", "k": 2, "n": 5,
+                      "marks": {"1": "✗", "2": "✗", "3": "✓", "4": "✗", "5": "✓"}}
+    path.write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
+
+    got = {r["counter"]: r for r in it.mechanical(tmp_path, "26999")}
+
+    assert (got["licence5.k4"]["hits"], got["licence5.k4"]["total"]) == (1, 1)
+    assert (got["licence5.k1"]["hits"], got["licence5.k1"]["total"]) == (0, 1)
+    assert (got["licence.k3"]["hits"], got["licence.k3"]["total"]) == (1, 1)      # 旧口径照旧记
+    # ①：成立的两场（1、4）热门都开；不成立的一场（2）没开
+    assert (got["cond.b1.pass"]["hits"], got["cond.b1.pass"]["total"]) == (2, 2)
+    assert (got["cond.b1.fail"]["hits"], got["cond.b1.fail"]["total"]) == (0, 1)
+    # ④：「?」按不成立记
+    assert (got["cond.b4.fail"]["hits"], got["cond.b4.fail"]["total"]) == (2, 3)
+    assert "cond.b4.pass" not in got
+    assert "cond.b6.pass" not in got                      # ⑥ 不进逐条的账
+    assert (got["cond.c3.pass"]["hits"], got["cond.c3.pass"]["total"]) == (1, 1)
+    assert "1✓" in got["cond.b1.pass"]["note"] and "4✓" in got["cond.b1.pass"]["note"]
+
+
+def test_bottom_warning_counter_is_recorded_for_both_count_conventions(tmp_path):
+    """底部警告格（F21 监测的同一个定义）：①–⑤ 全不成立。旧口径由文字解析出来。"""
+    _issue(tmp_path, "26999", "3 1 * 3 3 3 3 3 3 0 0 0 0 0")
+    path = tmp_path / "26999-packet.json"
+    doc = json.loads(path.read_text("utf-8"))
+    doc["rows"][0] = {"no": "1", "tier": "B", "k": 1, "n": 6,
+                      "cond": "① ✗ ② ✗ ③ ✗ ④ ? ⑤ ✗ ⑥ ✓"}
+    doc["rows"][1] = {"no": "2", "tier": "b", "k": 0, "n": 5,
+                      "marks": {"1": "✗", "2": "✗", "3": "✗", "4": "✗", "5": "✗"}}
+    doc["rows"][3] = {"no": "4", "tier": "B", "k": 1, "n": 5,
+                      "marks": {"1": "✗", "2": "✗", "3": "✗", "4": "✗", "5": "✓"}}
+    path.write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
+
+    got = {r["counter"]: r for r in it.mechanical(tmp_path, "26999")}
+
+    assert (got["licence.bottom"]["hits"], got["licence.bottom"]["total"]) == (1, 2)
+    assert (got["licence.rest"]["hits"], got["licence.rest"]["total"]) == (1, 1)
+
+
+def test_recomputing_an_issue_replaces_all_of_its_mechanical_counters(tmp_path):
+    """重算要整期替换：定义改了以后不再出现的机械计数不能留着旧记录（2026-11-23 实际发生）。
+    手工记的计数项不动，别的期不动。"""
+    ledger = tmp_path / "t.jsonl"
+    it.upsert(ledger,
+              it.record("26999", "licence.bottom", hits=3, total=3, note="旧定义留下的"),
+              it.record("26999", "cond.b1.pass", hits=1, total=1),
+              it.record("26999", "upset_weak_flip", hits=1, total=2, note="手工记的"),
+              it.record("26998", "licence.bottom", hits=0, total=1))
+
+    it.replace_mechanical(ledger, "26999", [it.record("26999", "licence.rest", hits=2, total=2)])
+
+    got = {(r["issue"], r["counter"]) for r in it.load(ledger)}
+    assert got == {("26999", "licence.rest"), ("26999", "upset_weak_flip"),
+                   ("26998", "licence.bottom")}

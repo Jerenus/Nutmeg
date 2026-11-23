@@ -244,3 +244,41 @@ def test_fd_fingerprint_changes_with_any_byte(tmp_path):
     p = tmp_path / "2324" / "E0.csv"
     p.write_text(p.read_text("utf-8") + "\n", "utf-8")
     assert fd_fingerprint(tmp_path) != first
+
+
+def test_fd_cells_carry_recent_form_and_elo_edge(tmp_path, monkeypatch):
+    """2026-11-23（Jun 问能不能把近期状态、强度评分并进条件）：先给预筛两个能回溯的字段。
+    近期状态＝同一张联赛表里前 5 场积分；强度＝表内滚动 Elo 的期望得分 − 市场期望得分。"""
+    from nutmeg.decision import prescreen
+
+    monkeypatch.setattr(prescreen, "ELO_MIN_GAMES", 1)
+    line = "2.0,3.4,3.8,2.0,3.4,3.8,2.0,3.4,3.8,1.9,1.9\n"
+    games = [("01/08/21", "A", "B", "H"), ("05/08/21", "A", "C", "H"), ("09/08/21", "A", "D", "D"),
+             ("13/08/21", "A", "E", "A"), ("17/08/21", "A", "F", "H"), ("21/08/21", "B", "A", "D"),
+             ("25/08/21", "A", "B", "H")]
+    path = tmp_path / "2122" / "E0.csv"
+    path.parent.mkdir(parents=True)
+    path.write_text(HEAD2 + "".join(f"E0,{d},{h},{a},{r},{line}" for d, h, a, r in games), "utf-8")
+    cells = fd_cells(tmp_path)
+
+    first = cells[0:3]
+    assert all(c.facts["form_pts"] is None and c.facts["elo_edge_pp"] is None for c in first)
+    sixth = {c.face: c for c in cells[15:18]}          # B 主 – A 客：A 前五场 3+3+1+0+3＝10 分
+    assert sixth["0"].facts["form_pts"] == 10
+    assert sixth["3"].facts["form_pts"] is None and sixth["0"].facts["form_diff"] is None
+    assert sixth["1"].facts["form_pts"] is None        # 平局面不属于哪一队
+    # 第二场 A 主 – C：A 赢过一场（1500 → 1500 + 20×(1 − E)），C 没打过 → 不给
+    assert cells[3].facts["elo_edge_pp"] is None
+    # 第六场两队都打过：B 1500 − 20×(1 − e0) ... 直接按定义重算
+    e0 = 1 / (1 + 10 ** (-65 / 400))
+    ra, rb = 1500.0, 1500.0
+    ra, rb = ra + 20 * (1 - e0), rb - 20 * (1 - e0)                      # 第 1 场 A 胜 B
+    for res in (1.0, 0.5, 0.0, 1.0):                                      # 第 2–5 场 A 对新对手
+        ra += 20 * (res - 1 / (1 + 10 ** (-(ra + 65 - 1500) / 400)))
+    e_home = 1 / (1 + 10 ** (-(rb + 65 - ra) / 400))
+    fair = sixth["3"].p, sixth["1"].p, sixth["0"].p
+    assert sixth["3"].facts["elo_edge_pp"] == pytest.approx(
+        100 * (e_home - (fair[0] + fair[1] / 2)), abs=0.01)
+    assert sixth["0"].facts["elo_edge_pp"] == pytest.approx(
+        100 * ((1 - e_home) - (fair[2] + fair[1] / 2)), abs=0.01)
+    assert {"form_pts", "form_diff", "elo_edge_pp"} <= prescreen.FIELDS

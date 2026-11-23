@@ -111,8 +111,8 @@ def test_all_registry_docs_load_and_keep_their_original_registration_dates():
     # 2026-10-19：F14b（接替 v2 证伪的 F14）、K2（接替 K1）登记，带 date_to 与出口
     # 2026-10-25：N0（噪音地板，挂 F14b，同窗同 n_min）登记
     assert set(docs) == {"CR2", "F1c", "F10", "F11", "F13", "F14", "F14b", "F15", "F16", "F17",
-                         "F18", "F19", "F2", "F20", "F3", "F4", "F5", "F8", "F9", "G1", "K1",
-                         "K2", "N0", "R0", "R1", "S2"}
+                         "F18", "F19", "F2", "F20", "F21", "F3", "F4", "F5", "F8", "F9", "G1",
+                         "K1", "K2", "N0", "R0", "R1", "S2"}
     assert [docs[e]["window"] for e in ("F20", "S2")] == [
         {"date_from": "2026-11-24", "n_min": 120, "date_to": "2027-05-24"},
         {"date_from": "2026-11-24", "n_min": 270, "date_to": "2027-05-24"}]

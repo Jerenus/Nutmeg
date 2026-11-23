@@ -901,5 +901,25 @@ def grade_s2_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
                             computed_by="nutmeg.decision.rsi_grading.grade_s2_prospective")
 
 
-PROSPECTIVE_ADAPTERS.update({"F20": grade_f20_prospective, "S2": grade_s2_prospective})
+def grade_f21_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
+                          boots: int = 4000) -> GradeResult:
+    """F21「许可条件全不成立的热门没有溢价」（2026-11-23 登记 experiments/registry/F21.json）。
+
+    窗内足彩行、分析包 B/b 档、逐条标记齐全（语料行 `licence_passed` 非空）：①–⑤ 全不成立的场
+    为目标组，同档其余场为对照。指标＝对照组模态残差 − 目标组模态残差（pp，主张为正）；CI 按期
+    整簇重抽。n_cum 记目标组，目标组残差放 cost_axis_pp。条数来自 `packet_doc.licence_passed`。"""
+    bottom: list[dict] = []
+    rest: list[dict] = []
+    for r in _priced(rows):
+        passed = r.get("licence_passed")
+        if not _in_date_window(r, window) or passed is None or not r.get("issue"):
+            continue
+        (bottom if passed == 0 else rest).append(r)
+    return _two_group_grade(bottom, rest, cluster="issue", stratum="zucai",
+                            target_minus_rest=False, cost_of="target", seed=seed, boots=boots,
+                            computed_by="nutmeg.decision.rsi_grading.grade_f21_prospective")
+
+
+PROSPECTIVE_ADAPTERS.update({"F20": grade_f20_prospective, "S2": grade_s2_prospective,
+                             "F21": grade_f21_prospective})
 PROOF_GATED = PROOF_GATED | {"F20"}

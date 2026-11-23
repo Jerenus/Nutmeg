@@ -201,3 +201,52 @@ def test_hand_written_oddities_become_errors_not_exceptions(tmp_path):
     assert [s["label"] for s in out["alternatives"]] == ["W2"]
     assert out["main_shape"] is None and "字典主形不是对象" in out["errors"]
     assert check_delivery(tmp_path, "26151")["errors"]          # 不抛
+
+
+# ---------------------------------------------------------------------------
+# 2026-11-23（Jun 批）：B/b 档许可条件去掉 ⑥，改记 k/5；逐条 ✓/✗ 进机读字段 marks
+# ---------------------------------------------------------------------------
+
+def test_licensed_single_reads_both_count_conventions():
+    from nutmeg.decision.packet_doc import licensed_single
+
+    assert licensed_single("B", 4, 5) and licensed_single("b", 5, 5) and licensed_single("A", 4, 5)
+    assert not licensed_single("B", 3, 5)
+    assert licensed_single("B", 5, 6) and not licensed_single("B", 4, 6)      # 26168 及以前
+    assert not licensed_single("C", 4, 5)          # C 档 ≥4/5 只是候选博胆
+    assert not licensed_single("A", 7, 7)          # 七项口径未定
+    assert not licensed_single("B", None, 5)
+
+
+def test_marks_must_cover_every_condition_and_agree_with_k(tmp_path):
+    good = {"no": "1", "tier": "B", "k": 3, "n": 5, "default": "31",
+            "marks": {"1": "✓", "2": "✗", "3": "✓", "4": "?", "5": "✓"}}
+    short = {"no": "2", "tier": "b", "k": 2, "n": 5, "default": "31",
+             "marks": {"1": "✓", "2": "✓", "3": "✗"}}
+    off = {"no": "3", "tier": "C", "k": 4, "n": 5, "default": "31",
+           "marks": {"1": "✓", "2": "✗", "3": "✓", "4": "✗", "5": "✓"}}
+    odd = {"no": "4", "tier": "B", "k": 1, "n": 5, "default": "31",
+           "marks": {"1": "✓", "2": "否", "3": "✗", "4": "✗", "5": "✗"}}
+    _write(tmp_path, {"issue": "26151", "rows": [good, short, off, odd]})
+    assert load_packet(tmp_path, "26151")["errors"] == [
+        "场 2 marks 要逐条写 ①–⑤（现有 1、2、3）",
+        "场 3 marks 里 ✓ 有 3 条，与 k=4 不符",
+        "场 4 marks 只能写 ✓ / ✗ / ?（第 2 条写了「否」）"]
+
+
+def test_delivery_requires_marks_from_26169_on(tmp_path):
+    from nutmeg.decision.packet_doc import check_delivery
+
+    rows = [{"no": str(n), "tier": "D", "k": None, "n": None, "default": "丢"}
+            for n in range(1, 15)]
+    rows[0] = {"no": "1", "tier": "B", "k": 4, "n": 5, "default": "3"}
+    rows[1] = {"no": "2", "tier": "C", "k": 1, "n": 5, "default": "31"}
+    for issue in ("26168", "26169"):
+        z = tmp_path / "zucai"
+        z.mkdir(exist_ok=True)
+        (z / f"{issue}-packet.json").write_text(json.dumps({"issue": issue, "rows": rows}), "utf-8")
+    old = [e for e in check_delivery(tmp_path, "26168")["errors"] if "marks" in e]
+    new = [e for e in check_delivery(tmp_path, "26169")["errors"] if "marks" in e]
+    assert old == []
+    assert new == ["场 1 缺 marks（条件逐条 ✓/✗，26169 起必填）",
+                   "场 2 缺 marks（条件逐条 ✓/✗，26169 起必填）"]

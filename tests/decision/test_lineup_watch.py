@@ -344,3 +344,87 @@ def test_countdown_carries_the_pool_line_when_money_rolled_in(tmp_path: Path):
     rec = Recorder()
     run_countdown(tmp_path, ISSUE, now=DEADLINE - timedelta(minutes=28), notify_fn=rec)
     assert "滚入 ¥3,000,000" in rec.sent[0][2]
+
+
+# ---------------------------------------------------------------------------
+# 多来源（2026-11-23）：前一个来源找不到这场或名单未出 → 换下一个；事件里记用的是哪家
+# ---------------------------------------------------------------------------
+
+def _source(name, fixtures, lineups, calls):
+    from nutmeg.data.lineup_sources import LineupSource
+
+    def fx(day):
+        calls.append((name, "fixtures"))
+        return fixtures
+
+    def lu(fid):
+        calls.append((name, "lineups", fid))
+        return lineups
+
+    return LineupSource(name, fx, lu)
+
+
+def test_falls_through_to_next_source_when_first_has_no_lineups(tmp_path: Path):
+    _issue(tmp_path)
+    _slip(tmp_path, {"1": "3"})
+    calls: list = []
+    board = [{"fixture_id": "F1", "home": "主1", "away": "客1", "kickoff": KICK}]
+    xi = [{"team": "H", "xi": ["Marquinhos"], "bench": []}]
+    sources = [_source("甲", board, [], calls), _source("乙", board, xi, calls)]
+    evs = run_lineup_check(tmp_path, ISSUE, now=KICK - timedelta(minutes=60),
+                           notify_fn=Recorder(), fetchers=sources, resolve=_RESOLVE)
+    assert evs[0]["status"] == "pushed" and evs[0]["source"] == "乙"
+    assert calls == [("甲", "fixtures"), ("甲", "lineups", "F1"),
+                     ("乙", "fixtures"), ("乙", "lineups", "F1")]
+    state = json.loads((tmp_path / "zucai" / f"{ISSUE}-lineup-watch.json").read_text("utf-8"))
+    assert state["lineup"]["1"]["source"] == "乙"
+
+
+def test_source_that_cannot_place_the_match_is_skipped(tmp_path: Path):
+    _issue(tmp_path)
+    _slip(tmp_path, {"1": "3"})
+    calls: list = []
+    xi = [{"team": "H", "xi": ["Zabarnyi"], "bench": []}]
+    sources = [_source("甲", [], xi, calls),
+               _source("乙", [{"fixture_id": "F9", "home": "主1", "away": "客1", "kickoff": KICK}],
+                       xi, calls)]
+    evs = run_lineup_check(tmp_path, ISSUE, now=KICK - timedelta(minutes=60),
+                           notify_fn=Recorder(), fetchers=sources, resolve=_RESOLVE)
+    assert evs[0]["status"] == "no_impact" and evs[0]["source"] == "乙"
+    assert ("甲", "lineups", "F9") not in calls
+
+
+def test_no_source_has_lineups_yet(tmp_path: Path):
+    _issue(tmp_path)
+    _slip(tmp_path, {"1": "3"})
+    board = [{"fixture_id": "F1", "home": "主1", "away": "客1", "kickoff": KICK}]
+    sources = [_source("甲", board, [], []), _source("乙", board, [], [])]
+    evs = run_lineup_check(tmp_path, ISSUE, now=KICK - timedelta(minutes=60),
+                           notify_fn=Recorder(), fetchers=sources, resolve=_RESOLVE)
+    assert evs[0]["status"] == "no_lineups" and "source" not in evs[0]
+
+
+def test_one_source_failing_does_not_stop_the_next(tmp_path: Path):
+    from nutmeg.data.lineup_sources import LineupSource
+
+    _issue(tmp_path)
+    _slip(tmp_path, {"1": "3"})
+
+    def boom(day):
+        raise RuntimeError("403")
+
+    board = [{"fixture_id": "F1", "home": "主1", "away": "客1", "kickoff": KICK}]
+    xi = [{"team": "H", "xi": ["Marquinhos"], "bench": []}]
+    sources = [LineupSource("甲", boom, lambda fid: []), _source("乙", board, xi, [])]
+    evs = run_lineup_check(tmp_path, ISSUE, now=KICK - timedelta(minutes=60),
+                           notify_fn=Recorder(), fetchers=sources, resolve=_RESOLVE)
+    assert evs[0]["status"] == "pushed" and evs[0]["source"] == "乙"
+    assert "甲" in evs[0]["error"] and "403" in evs[0]["error"]
+
+
+def test_find_fixture_tries_alternate_names():
+    from nutmeg.decision.lineup_watch import find_fixture
+
+    fixtures = [{"fixture_id": "U1", "home": "Atleti", "home_alt": ["主1"], "away": "客1",
+                 "kickoff": KICK}]
+    assert find_fixture(fixtures, "主1", "客1", KICK, resolve=_RESOLVE) == "U1"

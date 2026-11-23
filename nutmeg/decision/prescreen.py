@@ -43,8 +43,15 @@ FIELDS = frozenset({"face", "p_face", "p_home", "p_draw", "p_away", "fav_face", 
                     # 2026-11-16 补：赛程（本面那队距上一场的天数、与对手之差；平局面为空）、
                     # 大小球（收盘 2.5 球大的去水概率 %，只 fd）、
                     # 价差（本面最高价与均价的隐含概率差 pp，只 fd）
-                    "rest_days", "rest_diff", "p_over25", "spread_pp"})
+                    "rest_days", "rest_diff", "p_over25", "spread_pp",
+                    # 2026-11-23 补（只 fd；平局面为空）：近期状态＝本面那队在同一张联赛表里
+                    # 前 5 场的积分、与对手之差；强度＝表内滚动 Elo 给本面那队的期望得分减市场
+                    # 期望得分（胜 + 平/2），单位 pp
+                    "form_pts", "form_diff", "elo_edge_pp"})
 REST_MAX_DAYS = 60     # 隔了两个月以上＝跨赛季或表里缺场，不当休息天数
+FORM_GAMES = 5
+ELO_START, ELO_K, ELO_HOME = 1500.0, 20.0, 65.0
+ELO_MIN_GAMES = 15     # 两队在表内都打满这么多场才给强度差：升班马与表头几轮的评分还没收敛
 CODE = {"home": "3", "draw": "1", "away": "0"}
 FD_DEV = frozenset({"1920", "2021", "2122", "2223"})
 FD_HOLDOUT = frozenset({"2324", "2425", "2526", "2627"})
@@ -89,7 +96,8 @@ def _odds(row: dict, keys: tuple[str, str, str]) -> dict[str, float] | None:
 
 def _cells(cluster: str, split: str, league: str | None, group: str | None, close: dict,
            opening: dict | None, result: str, *, rest: tuple = (None, None),
-           over_under: dict | None = None, best: dict | None = None) -> list[Cell]:
+           over_under: dict | None = None, best: dict | None = None,
+           form: tuple = (None, None), elo_home: float | None = None) -> list[Cell]:
     fair = devig(close)
     if len(fair) != 3:
         return []
@@ -103,6 +111,10 @@ def _cells(cluster: str, split: str, league: str | None, group: str | None, clos
               "p_over25": round(100 * ou["over"], 2) if len(ou) == 2 else None}
     days = {"home": rest[0], "away": rest[1], "draw": None}
     other = {"home": rest[1], "away": rest[0], "draw": None}
+    pts = {"home": form[0], "away": form[1], "draw": None}
+    rival = {"home": form[1], "away": form[0], "draw": None}
+    market = {"home": fair["home"] + fair["draw"] / 2, "away": fair["away"] + fair["draw"] / 2}
+    rated = {"home": elo_home, "away": None if elo_home is None else 1 - elo_home}
     return [Cell(cluster, split, CODE[face], fair[face], result == face,
                  {**shared, "face": CODE[face], "p_face": round(100 * fair[face], 2),
                   "is_fav": face == fav,
@@ -112,7 +124,12 @@ def _cells(cluster: str, split: str, league: str | None, group: str | None, clos
                   "rest_diff": (days[face] - other[face]
                                 if days[face] is not None and other[face] is not None else None),
                   "spread_pp": (round(100 * (1 / close[face] - 1 / best[face]), 2)
-                                if best else None)})
+                                if best else None),
+                  "form_pts": pts[face],
+                  "form_diff": (pts[face] - rival[face]
+                                if pts[face] is not None and rival[face] is not None else None),
+                  "elo_edge_pp": (round(100 * (rated[face] - market[face]), 2)
+                                  if rated.get(face) is not None else None)})
             for face in ("home", "draw", "away")]
 
 
@@ -126,6 +143,37 @@ def _rest(day: str, team: str, last: dict[str, str]) -> int | None:
         return None
     gap = (date.fromisoformat(day) - date.fromisoformat(prev)).days
     return gap if 0 < gap <= REST_MAX_DAYS else None
+
+
+class _Strength:
+    """同一张联赛表里的滚动近期积分与 Elo：先读赛前值，再用赛果更新（赛果永远不进当场的字段）。"""
+
+    def __init__(self) -> None:
+        self.recent: dict[str, list[int]] = defaultdict(list)
+        self.rating: dict[str, float] = defaultdict(lambda: ELO_START)
+        self.played: dict[str, int] = defaultdict(int)
+
+    def form(self, team: str) -> int | None:
+        last = self.recent[team][-FORM_GAMES:]
+        return sum(last) if len(last) == FORM_GAMES else None
+
+    def expected_home(self, home: str, away: str) -> float:
+        return 1 / (1 + 10 ** (-(self.rating[home] + ELO_HOME - self.rating[away]) / 400))
+
+    def elo_home(self, home: str, away: str) -> float | None:
+        if min(self.played[home], self.played[away]) < ELO_MIN_GAMES:
+            return None
+        return self.expected_home(home, away)
+
+    def update(self, home: str, away: str, result: str) -> None:
+        score = {"home": 1.0, "draw": 0.5, "away": 0.0}[result]
+        shift = ELO_K * (score - self.expected_home(home, away))
+        self.rating[home] += shift
+        self.rating[away] -= shift
+        for team, pts in ((home, {1.0: 3, 0.5: 1, 0.0: 0}[score]),
+                          (away, {1.0: 0, 0.5: 1, 0.0: 3}[score])):
+            self.recent[team].append(pts)
+            self.played[team] += 1
 
 
 def _fd_date(text: str) -> str | None:
@@ -154,11 +202,16 @@ def fd_cells(root: Path) -> list[Cell]:
                 rows.append((div, season, _fd_date(row.get("Date") or "") or "", row))
     out: list[Cell] = []
     last: dict[str, str] = {}
+    strength = _Strength()
     for div, season, day, row in sorted(rows, key=lambda r: (r[0], r[2])):
         result = {"H": "home", "D": "draw", "A": "away"}.get((row.get("FTR") or "").strip())
         close = _odds(row, ("AvgCH", "AvgCD", "AvgCA"))
         home, away = f"{div}|{row.get('HomeTeam')}", f"{div}|{row.get('AwayTeam')}"
         rest = (_rest(day, home, last), _rest(day, away, last)) if day else (None, None)
+        form = (strength.form(home), strength.form(away))
+        elo_home = strength.elo_home(home, away)
+        if result is not None:
+            strength.update(home, away, result)
         if result is None or close is None:
             continue
         ou = {}
@@ -171,7 +224,8 @@ def fd_cells(root: Path) -> list[Cell]:
         split = "dev" if season in FD_DEV else "holdout"
         out += _cells(f"{div}|{season}", split, div, fd_group(div), close,
                       _odds(row, ("AvgH", "AvgD", "AvgA")), result, rest=rest,
-                      over_under=ou or None, best=_odds(row, ("MaxCH", "MaxCD", "MaxCA")))
+                      over_under=ou or None, best=_odds(row, ("MaxCH", "MaxCD", "MaxCA")),
+                      form=form, elo_home=elo_home)
     return out
 
 

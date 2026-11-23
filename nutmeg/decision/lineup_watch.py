@@ -5,9 +5,10 @@
 （2026-10-05 原则）：
 
 1. 首发复核：看有已登记实票的期（没有实票时退到试玩票 B1 里「名单停售前可见」的单选行，
-   只在研究记在阵的人坐替补时推，2026-11-13）；票内场在开球前 20–75 分钟内才拉
-   API-Football 名单，否则立刻退出不打网。研究原件里按上下文分成「研究记缺阵」与
-   「研究记在阵」两组人名，只在
+   只在研究记在阵的人坐替补时推，2026-11-13）；票内场在开球前 20–75 分钟内才拉名单
+   （2026-11-23 起按 `nutmeg.data.lineup_sources` 的顺序：欧足联管欧战 → 公开赛事接口 →
+   API-Football 兜底；前一家找不到这场或名单未出就问下一家），否则立刻退出不打网。
+   研究原件里按上下文分成「研究记缺阵」与「研究记在阵」两组人名，只在
    *研究记缺阵的人首发* 或 *研究记在阵的人坐替补* 时推一条（名单上根本找不到的名字不推——
    宁可漏报不误报）。票面该场全包（310）不推。一场一期只推一次。
 2. 停售倒计时：停售前 30 / 10 分各一次，只在「有分析包、无实票」时推，带机器默认动作。
@@ -28,6 +29,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
+from nutmeg.data.lineup_sources import LineupSource, default_sources
 from nutmeg.decision.betslip import ZUCAI_CHANNELS, BetSlip, load_slips
 from nutmeg.decision.bj_time import BJ, aware, parse_bj
 
@@ -250,10 +252,10 @@ def compare(research: dict, lineups: list[dict]) -> LineupVerdict:
 
 
 # ---------------------------------------------------------------------------
-# API-Football（默认抓取器；测试注入假函数）
+# 名单来源（默认按 lineup_sources 的顺序；测试注入假函数）
 # ---------------------------------------------------------------------------
 
-def default_fetchers() -> tuple[FetchFixtures, FetchLineups] | None:
+def _api_football() -> tuple[FetchFixtures, FetchLineups] | None:
     from nutmeg.config.settings import get_settings
     from nutmeg.data.api_football import ApiFootballClient
 
@@ -270,6 +272,18 @@ def default_fetchers() -> tuple[FetchFixtures, FetchLineups] | None:
                 for f in batch.fixtures]
 
     return fixtures, client.fetch_lineups
+
+
+def default_fetchers() -> list[LineupSource]:
+    """欧足联（欧战）→ 公开赛事接口 → API-Football（配了密钥才有）。前两家匿名可取，不会是空。"""
+    return default_sources(api_football=_api_football())
+
+
+def _sources(fetchers) -> list[LineupSource]:
+    """老写法 `(fixtures, lineups)` 一对函数当成单一来源；新写法直接给来源列表。"""
+    if isinstance(fetchers, tuple) and len(fetchers) == 2 and all(map(callable, fetchers)):
+        return [LineupSource("", *fetchers)]
+    return list(fetchers)
 
 
 def _resolver():
@@ -290,13 +304,22 @@ def find_fixture(fixtures: list[dict], home: str, away: str, kickoff: datetime,
     就退到「同一联赛 + 开球时刻 ±10 分钟」唯一命中；再不行 → None（不猜）。"""
     resolve = resolve or _resolver()
     h, a = resolve(home), resolve(away)
+
+    def side(f: dict, key: str):
+        """来源给了别的写法（欧足联的简称之外还有正式名）就挨个试，第一个解析得到的为准。"""
+        for name in (f[key], *(f.get(f"{key}_alt") or ())):
+            ent = resolve(name)
+            if ent:
+                return ent
+        return None
+
     if h and a:
         for f in fixtures:
-            if resolve(f["home"]) == h and resolve(f["away"]) == a:
+            if side(f, "home") == h and side(f, "away") == a:
                 return str(f["fixture_id"])
     near = [f for f in fixtures
             if abs((aware(f["kickoff"]) - kickoff).total_seconds()) <= 600
-            and (h is None or resolve(f["home"]) == h) and (a is None or resolve(f["away"]) == a)]
+            and (h is None or side(f, "home") == h) and (a is None or side(f, "away") == a)]
     if (h or a) and len(near) == 1:
         return str(near[0]["fixture_id"])
     if competition:
@@ -322,7 +345,7 @@ def _linked(text: str, issue: str, base_url: str) -> str:
 
 
 def run_lineup_check(data_dir: Path, issue: str, *, now: datetime, notify_fn: Notify,
-                     fetchers: tuple[FetchFixtures, FetchLineups] | None,
+                     fetchers: tuple[FetchFixtures, FetchLineups] | list[LineupSource] | None,
                      resolve=None, resolve_league=None, dry_run: bool = False,
                      base_url: str = "") -> list[dict]:
     doc = issue_doc(data_dir, issue)
@@ -345,7 +368,7 @@ def run_lineup_check(data_dir: Path, issue: str, *, now: datetime, notify_fn: No
     state = load_state(data_dir, issue)
     done = state.setdefault("lineup", {})
     events: list[dict] = []
-    board: dict[date, list[dict]] = {}
+    board: dict[tuple[str, date], list[dict]] = {}
     for no in sorted(due, key=int):
         if done.get(no, {}).get("status") in ("pushed", "no_impact", "no_research"):
             continue
@@ -356,24 +379,37 @@ def run_lineup_check(data_dir: Path, issue: str, *, now: datetime, notify_fn: No
         elif fetchers is None:
             ev["status"] = "no_api_key"
         else:
-            fetch_fixtures, fetch_lineups = fetchers
             day = kicks[no].date()
-            if day not in board:
-                try:
-                    board[day] = fetch_fixtures(day)
-                except Exception as exc:  # noqa: BLE001 - 记原因，下轮再试
-                    board[day] = []
-                    ev["error"] = str(exc)[:160]
             home, away, comp = names.get(no, ("", "", ""))
-            fid = find_fixture(board[day], home, away, kicks[no], comp, resolve, resolve_league)
-            if not fid:
+            verdict, placed, errors = None, False, []
+            for src in _sources(fetchers):
+                if (src.name, day) not in board:
+                    try:
+                        board[(src.name, day)] = src.fixtures(day)
+                    except Exception as exc:  # noqa: BLE001 - 记原因，换下一家，下轮再试
+                        board[(src.name, day)] = []
+                        errors.append(f"{src.name}板 {exc}".strip())
+                fid = find_fixture(board[(src.name, day)], home, away, kicks[no], comp,
+                                   resolve, resolve_league)
+                if not fid:
+                    continue
+                placed = True
+                try:
+                    got = compare(research, src.lineups(fid))
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(f"{src.name}名单 {exc}".strip())
+                    continue
+                if got.status != "no_lineups":
+                    verdict = got
+                    if src.name:
+                        ev["source"] = src.name
+                    break
+            if errors:
+                ev["error"] = "；".join(errors)[:160]
+            if not placed:
                 ev["status"] = "team_unresolved"
             else:
-                try:
-                    verdict = compare(research, fetch_lineups(fid))
-                except Exception as exc:  # noqa: BLE001
-                    verdict = LineupVerdict("no_lineups")
-                    ev["error"] = str(exc)[:160]
+                verdict = verdict or LineupVerdict("no_lineups")
                 ev["status"] = verdict.status
                 if trial and verdict.status == "affected" and not verdict.present_but_bench:
                     ev["status"] = "no_impact"      # 试玩票只为「在阵的人坐了替补」打扰一次
@@ -392,7 +428,8 @@ def run_lineup_check(data_dir: Path, issue: str, *, now: datetime, notify_fn: No
                     ev["status"] = "pushed" if not dry_run else "dry_run"
         ev["at"] = now.isoformat(timespec="seconds")
         if not dry_run:
-            done[no] = {k: v for k, v in ev.items() if k in ("status", "at", "error", "text")}
+            done[no] = {k: v for k, v in ev.items()
+                        if k in ("status", "at", "error", "text", "source")}
         events.append(ev)
     if not dry_run:
         save_state(data_dir, issue, state)

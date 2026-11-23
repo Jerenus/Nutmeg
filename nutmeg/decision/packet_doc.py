@@ -30,8 +30,12 @@
 
 - 必填：`no` str 场号；`tier` `"A"|"B"|"b"|"C"|"D"`（按系统最大面切；锚方是客队也只写档）；
   `default` 任九默认面（单 `"3"`、双 `"31"`、全包 `"310"`、丢 `"丢"`）；`k` / `n` int——B/b 档
-  六条件（n=6），C 档五条件（n=5），A 档七项（n=7）。**D 档 `k`/`n` 为 `null`**（表里是「—」），
-  只有 D 档可缺。
+  许可条件（**26169 起五条 n=5**：①–⑤，原六条件的 ⑥「不与其他票共享」移出计数、由审票 V2 管，
+  2026-11-23 Jun 批；26168 及以前 n=6），C 档五条件（n=5），A 档七项（n=7）。**D 档 `k`/`n` 为
+  `null`**（表里是「—」），只有 D 档可缺。
+- `marks` {条件号 str: `"✓"|"✗"|"?"`}——条件逐条的机读标记（26169 起 B/b/C 档必填，
+  `check_delivery` 查）：键要写满 `"1"`…`"n"`，✓ 的条数要等于 `k`；「?」在许可里算不成立。
+  复盘的逐条账（`retro tally auto`）与 F21 监测只读这个字段，旧包才退到解析 `cond` 文字。
 - `cond` str 条件格逐条明细（「① ✗ 近 2 场失 7 ② ✓ …」）；`sfc_default` 胜负彩默认面，D 档
   「丢（任九）／胜负彩 31」写 `default: "丢", sfc_default: "31"`，与任九相同或未写给 `null`；
   `default_note` 默认动作格面以外的话（「盖平（研究 cover 1）」「标缺 ①④」「规则 b 不触发」）。
@@ -51,6 +55,7 @@
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from nutmeg.decision.betslip import BetslipError, parse_faces
@@ -58,11 +63,94 @@ from nutmeg.decision.files import read_json
 
 REQUIRED = ("tier", "k", "n", "default")
 NOT_SCORED = ("k", "n")
+MARK_VALUES = ("✓", "✗", "?")
+MARKS_REQUIRED_FROM = 26169          # 这一期起 B/b/C 档的 marks 必填
+CIRCLED = "①②③④⑤⑥⑦"
+LICENCE_TIERS = ("A", "B", "b")
+LICENCE_MIN = {5: 4, 6: 5}           # 条件数 → 许可单要成立几条（6＝26168 及以前的六条件）
+LICENCE_CONDITIONS = 5               # ①–⑤：逐条的账与底部警告格只看这五条
+_MARK_IN_TEXT = re.compile(r"([①-⑦])\s*([✓✗?？])")
 # S5.1（2026-11-17）：起草员负责的产物——带 overlay 时只在草稿目录找，不回落 zdir 的旧文件
 DRAFTER_ARTIFACTS = ("packet.md", "counter-matrix.md", "structure-align.md", "dead-align.md")
 INPUT_ARTIFACTS = ("judgment-brief.md", "draft.json", "team-load.json", "polymarket.json")
 PROVENANCE_KEYS = ("drafted_by", "run_id", "prompt_sha", "input_hash", "promoted_at")
 """D 档不数条件：这两项可为 null。"""
+
+
+def licensed_single(tier, k, n) -> bool:
+    """这一行能不能单：A/B/b 档、条件成立数过线（≥4/5；旧包 ≥5/6）。C 档 ≥4/5 只是候选博胆，
+    A 档七项口径未定，都不算。"""
+    need = LICENCE_MIN.get(n)
+    return tier in LICENCE_TIERS and k is not None and need is not None and k >= need
+
+
+def parse_marks(cond, n: int) -> dict[str, str]:
+    """旧包的条件格文字（「① ✗ 近 2 场失 7 ② ✓ …」）→ {条件号: 标记}；写不满 n 条 → {}（不猜）。"""
+    found: dict[str, str] = {}
+    for numeral, mark in _MARK_IN_TEXT.findall(str(cond or "")):
+        found.setdefault(str(CIRCLED.index(numeral) + 1), "?" if mark == "？" else mark)
+    want = [str(i) for i in range(1, n + 1)]
+    return {i: found[i] for i in want} if all(i in found for i in want) else {}
+
+
+def row_marks(row: dict) -> dict[str, str]:
+    """一行的逐条标记：有 `marks` 用它，没有（26168 及以前）才解析 `cond` 文字。"""
+    marks = row.get("marks")
+    if isinstance(marks, dict) and marks:
+        return {str(i): str(v) for i, v in marks.items()}
+    n = row.get("n")
+    return parse_marks(row.get("cond"), int(n)) if n else {}
+
+
+def passed_of_five(row: dict) -> int | None:
+    """①–⑤ 里成立几条（不数 ⑥；「?」算不成立）。逐条标记拿不到 → None。"""
+    marks = row_marks(row)
+    keys = [str(i) for i in range(1, LICENCE_CONDITIONS + 1)]
+    if not all(i in marks for i in keys):
+        return None
+    return sum(marks[i] == "✓" for i in keys)
+
+
+def licence_passed(zucai_dir, issue: str) -> dict[int, int]:
+    """F21 的唯一读取处：这一期 B/b 档各场 ①–⑤ 成立几条 → {场号: 条数}。
+    只认停售前落盘的包（`built_at` 早于该期停售；赛后重建的不算）；逐条标记拿不到的场不出现。"""
+    from nutmeg.decision.bj_time import parse_bj
+
+    zdir = Path(zucai_dir)
+    doc = read_json(zdir / f"{issue}-packet.json", None)
+    issue_doc = read_json(zdir / f"{issue}-issue.json", None)
+    if not isinstance(doc, dict) or not isinstance(issue_doc, dict):
+        return {}
+    built, closes = parse_bj(doc.get("built_at")), parse_bj(issue_doc.get("sale_deadline"))
+    if built is None or closes is None or built >= closes:
+        return {}
+    out: dict[int, int] = {}
+    for row in doc.get("rows") or []:
+        if not isinstance(row, dict) or row.get("tier") not in ("B", "b"):
+            continue
+        passed = passed_of_five(row)
+        if passed is not None and str(row.get("no", "")).strip().isdigit():
+            out[int(row["no"])] = passed
+    return out
+
+
+def _marks_error(row: dict) -> str | None:
+    marks, n, k = row.get("marks"), row.get("n"), row.get("k")
+    if marks is None or n is None:
+        return None
+    if not isinstance(marks, dict):
+        return "marks 要写成 {条件号: 标记}"
+    want = [str(i) for i in range(1, int(n) + 1)]
+    if sorted(map(str, marks)) != want:
+        have = "、".join(sorted(map(str, marks))) or "空"
+        return f"marks 要逐条写 ①–{CIRCLED[int(n) - 1]}（现有 {have}）"
+    for i in want:
+        if marks[i] not in MARK_VALUES:
+            return f"marks 只能写 ✓ / ✗ / ?（第 {i} 条写了「{marks[i]}」）"
+    ticks = sum(v == "✓" for v in marks.values())
+    if k is not None and ticks != k:
+        return f"marks 里 ✓ 有 {ticks} 条，与 k={k} 不符"
+    return None
 
 
 def _face_error(face) -> str | None:
@@ -119,6 +207,8 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
         missing = [k for k in sorted(need) if r.get(k) is None]
         if missing:
             errors.append(f"场 {r['no']} 缺字段：{'、'.join(missing)}")
+        if (bad := _marks_error(r)) is not None:
+            errors.append(f"场 {r['no']} {bad}")
         for key, what in (("default", "默认面"), ("sfc_default", "胜负彩默认面")):
             d = r.get(key)
             if d is not None and d != "丢" and (want := _face_error(d)) is not None:
@@ -167,6 +257,10 @@ def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -
             missing.append("c1")
         if missing:
             errors.append(f"场 {row['no']} 取证/分表缺：{'、'.join(missing)}")
+        if (str(issue).isdigit() and int(issue) >= MARKS_REQUIRED_FROM
+                and row.get("n") is not None and row.get("tier") in ("B", "b", "C")
+                and not row.get("marks")):
+            errors.append(f"场 {row['no']} 缺 marks（条件逐条 ✓/✗，{MARKS_REQUIRED_FROM} 起必填）")
     if not packet.get("default"):
         errors.append("缺机器默认及理由")
     shape = packet.get("main_shape")

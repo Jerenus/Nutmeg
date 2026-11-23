@@ -50,6 +50,7 @@ import re
 from datetime import datetime
 
 from nutmeg.decision.draft_selection import draft_kept as _draft_kept
+from nutmeg.decision.packet_doc import licence_passed as _licence_passed
 from nutmeg.decision.prospective import prospective_fields as _prospective_fields
 from nutmeg.decision.research_intake import (
     HOLE_LOCATION_SIDES,
@@ -270,6 +271,7 @@ def zucai_rows() -> list[dict]:
         judgments, judgment_meta = _judgment_calls(issue)
         closing_by_no = _load(f"{Z}/{issue}-closing-odds.json", {}) or {}
         kept_by_no = _draft_kept(Z, issue)   # S2：初稿留/丢（停售前落盘才有）
+        passed_by_no = _licence_passed(Z, issue)   # F21：B/b 档 ①–⑤ 成立几条
         for n in range(1, 15):
             lg = legs.get(str(n)) if isinstance(legs, dict) else None
             jd = judgments.get(n) or {}
@@ -301,6 +303,7 @@ def zucai_rows() -> list[dict]:
                 fair_kind="read_time",
                 closing=_closing_block(closing_by_no.get(str(n))),
                 draft_kept=kept_by_no.get(n),
+                licence_passed=passed_by_no.get(n),
             )
             row.update(xids.get(n, {}))
             judged_at = (lg or {}).get("judged_at") or calls_time

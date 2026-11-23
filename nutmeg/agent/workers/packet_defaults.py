@@ -25,8 +25,10 @@ from nutmeg.decision.zucai_draft import (
 )
 
 ORDER = ("A", "B", "b", "C", "D")
-N_BY_TIER = {"A": 7, "B": 6, "b": 6, "C": 5, "D": None}
-LICENSE_K = {7: 6, 6: 5}          # B/b ≥5/6；A 七项按 ≥6/7（计划换算，shadow 首期 Jun 确认）
+N_BY_TIER = {"A": 7, "B": 5, "b": 5, "C": 5, "D": None}
+# B/b ≥4/5（2026-11-23 Jun 批：⑥ 移出计数；旧口径 ≥5/6 照认）；A 七项按 ≥6/7（计划换算，shadow
+# 首期 Jun 确认）。C 档也是 n=5，但它在下面先走候选博胆那条路，到不了这张表。
+LICENSE_K = {7: 6, 6: 5, 5: 4}
 C_BOLD_K = 4                      # C 档 ≥4/5 只是候选博胆，不是许可单
 COIN_PP = 5.0
 SINGLE_FLOOR = 0.45

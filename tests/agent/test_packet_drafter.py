@@ -12,7 +12,7 @@ from nutmeg.decision.claude_models import CallResult
 from tests.agent.test_cards import _issue as _card_issue
 
 NOW = datetime(2026, 11, 17, 9, 0, tzinfo=BJ)        # 停售 2026-11-17 22:00：离停售 13 小时
-ROW = {"conds": [{"no": i, "mark": "✓", "why": "x"} for i in range(1, 7)], "anchor": "齐",
+ROW = {"conds": [{"no": i, "mark": "✓", "why": "x"} for i in range(1, 6)], "anchor": "齐",
        "hole": "无", "flip": "客·弱·价内 → 0", "consistency": "同向", "crowd": None,
        "converged": True, "watch": "门将", "unknowable": "名单 02:45 出",
        "c1": {"path": "p", "move": "m", "q3a": "✗", "fav": "f", "weak_check": "w"},
@@ -74,7 +74,8 @@ def test_validate_row_forces_q4_down_and_computes_k_and_default(tmp_path):
     m = pd.gather(tmp_path, "26999", now=NOW).matches[0]          # B 档、锚方有反证
     row, lint = pd.validate_row(ROW, m)
     assert row["cond"].split(" ④ ")[1].startswith("✗ 待核")
-    assert row["k"] == 5 and row["n"] == 6 and row["licensed"] is True
+    assert row["k"] == 4 and row["n"] == 5 and row["licensed"] is True      # ⑥ 不再计数
+    assert row["marks"] == {"1": "✓", "2": "✓", "3": "✓", "4": "✗", "5": "✓"}
     assert any("④" in x for x in lint)
     d = pd.gather(tmp_path, "26999", now=NOW).matches[1]          # D 档
     row, lint = pd.validate_row(ROW, d)

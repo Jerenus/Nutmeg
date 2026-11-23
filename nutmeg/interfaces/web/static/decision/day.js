@@ -299,7 +299,7 @@ window.Day = (function () {
     });
     c.appendChild(chips);
     var lic = el("div", "lic");
-    add(lic, add(el("div", "lic-head"), el("span", null, "A/B/b 六条件 k/n（≥5/6 才许可做胆）"), el("span", null, "只展示")));
+    add(lic, add(el("div", "lic-head"), el("span", null, "A/B/b 许可条件 k/n（≥4/5 才许可做胆；旧包 ≥5/6）"), el("span", null, "只展示")));
     if (!(g.license_rows || []).length) lic.appendChild(el("p", "muted small", "无 A/B/b 行"));
     (g.license_rows || []).forEach(function (r) {
       add(lic, add(el("div", "lic-row"), el("span", "lic-name", r.no + " " + (r.name || "")), segBar(r.k, r.n),

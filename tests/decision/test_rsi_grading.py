@@ -326,3 +326,27 @@ def test_s2_compares_matches_the_draft_kept_against_the_ones_it_dropped():
     assert g.stratum == "zucai" and PROSPECTIVE_ADAPTERS["S2"] is grade_s2_prospective
     empty = grade_s2_prospective(rows[:3], window={"date_from": "2026-11-24"}, boots=50)
     assert empty.n_cum == 3 and empty.metric_value_pp == 0.0   # 只有留下的一组时不算差值
+
+
+def test_f21_compares_the_all_conditions_failed_cell_against_the_rest_of_the_tier():
+    """F21（2026-11-23 登记）：B/b 档许可条件 ①–⑤ 全不成立的场 vs 同档其余场，模态残差之差。"""
+    from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS, grade_f21_prospective
+
+    def row(issue, no, actual, passed, day="2026-11-24"):
+        return {**_draft_row(issue, no, actual, None, fav=0.70, day=day), "licence_passed": passed}
+
+    rows = [
+        row("26169", 1, "1", 0), row("26169", 2, "3", 0),            # 底部格：一翻一开
+        row("26169", 3, "3", 1), row("26169", 4, "3", 4),            # 其余：都开
+        row("26170", 1, "0", 0, day="2026-11-26"),
+        row("26170", 2, "3", 2, day="2026-11-26"),
+        row("26170", 3, "3", None, day="2026-11-26"),                # 不是 B/b 档或没有逐条标记
+        row("26168", 1, "1", 0, day="2026-11-23"),                   # 窗外
+    ]
+    g = grade_f21_prospective(rows, window={"date_from": "2026-11-24"}, boots=200)
+    assert g.n_cum == 3 and len(g.selected_keys) == 6
+    bottom = (-0.7 + 0.3 - 0.7) / 3
+    rest = 0.3
+    assert abs(g.metric_value_pp - (rest - bottom) * 100) < 1e-9
+    assert abs(g.cost_axis_pp - bottom * 100) < 1e-9
+    assert g.stratum == "zucai" and PROSPECTIVE_ADAPTERS["F21"] is grade_f21_prospective

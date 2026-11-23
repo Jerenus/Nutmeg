@@ -100,14 +100,15 @@ _ZUCAI_DIR = typer.Option(Path(".nutmeg-data/zucai"), "--zucai-dir")
 @tally_app.command("auto")
 def tally_auto(issue: str = _T_ISSUE, zucai_dir: Path = _ZUCAI_DIR,
                ledger: Path = _LEDGER) -> None:
-    """机械重算并排形 9/9 与 B/b 档六条件分档，写进计数账（官方开奖后跑）。"""
+    """机械重算并排形 9/9、B/b 档条件分档、条件逐条与底部警告格，整期替换进计数账
+    （官方开奖后跑）。"""
     from nutmeg.decision import issue_tallies as it
 
     records = it.mechanical(zucai_dir, issue)
     if not records:
         typer.echo(f"{issue}：官方开奖串未出或缺机读包，没有可重算的计数")
         raise typer.Exit(code=1)
-    it.upsert(ledger, *records)
+    it.replace_mechanical(ledger, issue, records)
     typer.echo(it.render(records, issue=issue))
 
 
