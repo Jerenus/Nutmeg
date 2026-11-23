@@ -108,3 +108,23 @@ def test_the_shengfucai_cap_does_not_touch_renjiu_tickets(tmp_path):
     nine = build_slip(slip_id="preview", channel="renjiu", placed_at="2026-11-24", faces=_NINE,
                       issue="26169", fair=_FAIR)
     assert not any("胜负彩上限" in x for x in precheck(nine, tmp_path, log=False)["discipline"])
+
+
+def test_precheck_vetoes_a_zucai_ticket_above_the_800_slip_cap(tmp_path):
+    """宪法 §4「足彩每期单票 ≤¥800」此前只当初稿帽与刹车基数，非刹车期的单票没有检查
+    （2026-11-23 盘点，清单 K3）。超了预审否决、登记记码不拦；¥800 整不算超。"""
+    nine_doubles = "31 31 31 31 31 31 31 31 31 - - - - -"         # 9 双＝512 注 ¥1,024
+    over = build_slip(slip_id="preview", channel="renjiu", placed_at="2026-11-24",
+                      faces=nine_doubles, issue="26169", fair=_FAIR)
+    out = precheck(over, tmp_path, log=False)
+    assert out["vetoed"] is True
+    assert any(x.startswith("⛔单票帽：这张 ¥1,024 > 足彩单票基准 ¥800") for x in out["discipline"])
+
+    from nutmeg.decision.bankroll import slip_cap_check
+
+    assert slip_cap_check(800) is None and slip_cap_check(802) is not None
+    done = register_reviewed(build_slip(slip_id="26169-T1", channel="renjiu",
+                                        placed_at="2026-11-24", faces=nine_doubles,
+                                        issue="26169", fair=_FAIR), tmp_path)
+    assert done["summary"]                                        # 登记是事实，不拦
+    assert "SLIPCAP" in load_slips(tmp_path, issue="26169")[-1].diagnosis["review"]["codes"]

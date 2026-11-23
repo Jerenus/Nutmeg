@@ -237,6 +237,16 @@ def sfc_cap_check(stake_yuan: int, *, already_yuan: int = 0) -> str | None:
             "（Jun 2026-11-23 签；改票后再审，人坚持就登记并另立裁决）")
 
 
+def slip_cap_check(stake_yuan: int, *, cap: int = ZUCAI_SLIP_CAP_YUAN) -> str | None:
+    """足彩单票复式基准（宪法 §4：每期单票 ≤¥800）：这张票自己超了 → 一行 ⛔。
+    此前这条线只当初稿帽与刹车减半的基数，非刹车期的单票没有任何检查（2026-11-23 盘点）。
+    刹车期另有更严的 `brake_check`；两条都超时各报各的。"""
+    if stake_yuan <= cap:
+        return None
+    return (f"⛔单票帽：这张 ¥{stake_yuan:,} > 足彩单票基准 ¥{cap:,}（宪法 §4）"
+            "→ 超帽（改票后再审；人坚持就登记并另立裁决）")
+
+
 def brake_check(data_dir: Path, issue: str, stake_yuan: int, *,
                 already_yuan: int = 0) -> str | None:
     """本期刹车生效且这张票（或连同本期已买的）超帽 → 一行 ⛔；否则 None。"""

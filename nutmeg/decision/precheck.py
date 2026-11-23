@@ -115,12 +115,13 @@ def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
     2026-11-23 加胜负彩一期合计 ≤¥100（P-b3047174）。"""
     if slip.channel == "jczq" or not slip.issue:
         return []
-    from nutmeg.decision.bankroll import post_win_check, sfc_cap_check
+    from nutmeg.decision.bankroll import post_win_check, sfc_cap_check, slip_cap_check
     from nutmeg.decision.slip_group import arithmetic_ready, ticket_cap_check
 
     bought = [s for s in load_slips(data_dir, issue=slip.issue)
               if s.purchased and s.channel != "jczq" and s.slip_id != slip.slip_id]
-    lines = [post_win_check(data_dir, slip.issue, slip.stake_yuan,
+    lines = [slip_cap_check(slip.stake_yuan),
+             post_win_check(data_dir, slip.issue, slip.stake_yuan,
                             already_yuan=sum(s.stake_yuan for s in bought) + extra_yuan)]
     others = [s for s in [*bought, *planned] if s.issue == slip.issue and s.channel != "jczq"
               and s is not slip]
@@ -271,6 +272,7 @@ def register_reviewed(slip: BetSlip, data_dir: Path) -> dict:
                            *(["POSTWIN"] if any("中奖后不加码" in x for x in discipline) else []),
                            *(["TWOCAP"] if any("两张上限" in x for x in discipline) else []),
                            *(["SFCCAP"] if any("胜负彩上限" in x for x in discipline) else []),
+                           *(["SLIPCAP"] if any("单票帽" in x for x in discipline) else []),
                            *(["STOP"] if any("止损" in x or "已触发" in x
                                              for x in discipline) else [])]
     summary = register_slip(data_dir, slip)
