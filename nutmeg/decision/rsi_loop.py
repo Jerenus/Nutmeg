@@ -431,8 +431,26 @@ ONE_SHOT_PREFIX = "exit:"
 """判决出口项只在判决当天产生一次（之后判决步只回「已结账」），不能按「今天没再出现」关掉。"""
 
 
+def standing_exit_items(data_dir: Path, root: Path, date: str) -> list[dict]:
+    """内核里已判决、登记出口要人动而还没有部署记录的实验 → 待办项（键与文字同 `_route_verdict`）。
+    出口待办此前只在闭环自己记下判决的那一轮产生；别的写手（结算钩子、人手 `rsi verdict`）
+    先判了就漏掉。内核读不出 → []（闭环照跑）。"""
+    from nutmeg.decision.iteration_loop import experiments_state
+
+    try:
+        state = experiments_state(Path(data_dir), Path(root) / "experiments" / "registry",
+                                  Path(root) / "experiments" / "rsi-samples.json", date)
+    except Exception:  # noqa: BLE001 - 待办推导不能带掉每日闭环
+        return []
+    return [{"key": f"{ONE_SHOT_PREFIX}{x['exp']}:{x['verdict']}",
+             "text": f"{x['exp']} 判 {x['verdict']} → 登记出口 `{x['action']}`",
+             "default": "按出口执行（改规则/码表走 RULEBOOK 治理：证据文档 + 变更记录）",
+             "command": ""} for x in state["exits"]]
+
+
 def update_inbox(out_dir: Path, date: str, items: list[dict], *,
-                 answered: frozenset[str] | set[str] = frozenset()) -> list[dict]:
+                 answered: frozenset[str] | set[str] = frozenset(),
+                 standing: list[dict] | None = None) -> list[dict]:
     """待人决定的收件箱（2026-10-19）：同一件事一个固定 id，记起始日与积压天数；
     当天没再出现＝已处理（记 closed_at），再出现重新起算。2026-10-19 前「待人决定」按位置编号、
     不记天数——10-06 定的修正案 13 天没人动也看不出来。
@@ -447,6 +465,14 @@ def update_inbox(out_dir: Path, date: str, items: list[dict], *,
     except (OSError, ValueError):
         state = {}
     fresh = {item["key"] for item in items}
+    # 内核里还挂着的判决出口：没关过、没答过的才列（关过的不因判决还在而重开）
+    for item in standing or []:
+        entry = state.get(item["key"]) or {}
+        done = entry.get("closed_at") or (
+            entry.get("id") and f"{entry['id']}@{entry.get('first_seen')}" in answered)
+        if item["key"] not in fresh and not done:
+            items = [*items, item]
+            fresh.add(item["key"])
     carried = [entry["item"] for key, entry in state.items()
                if key.startswith(ONE_SHOT_PREFIX) and key not in fresh and entry.get("item")
                and not entry.get("closed_at")
@@ -512,7 +538,8 @@ def run_loop(ctx: LoopContext, *, force: bool = False) -> LoopReport | None:
         steps.append(result)
     collected = _collect(steps, root=ctx.root)
     inbox = update_inbox(ctx.out_dir, ctx.date, collected.inbox,
-                         answered=_answered_rsi_items(ctx.data_dir))
+                         answered=_answered_rsi_items(ctx.data_dir),
+                         standing=standing_exit_items(ctx.data_dir, ctx.root, ctx.date))
     actions = [render_inbox_item(item) for item in inbox]
     failed = [s.name for s in steps if s.status == "failed"]
     if failed:
