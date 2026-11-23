@@ -190,3 +190,22 @@ def test_retro_encode_accepts_a_prefixed_jqc_issue_and_a_given_draw_without_the_
                             "--data-dir", str(tmp_path)])
     # 开奖串给了、停售日没给、官方又取不到：说清缺的是停售日，不说成「没有官方开奖」
     assert "jqc-day" in json.loads(r.stdout.strip().splitlines()[-1])["jqc"]["status"]
+
+
+def test_encoding_a_winning_jqc_ticket_pays_the_official_first_prize_once(tmp_path):
+    """中奖路径此前没有测试：复式只有与开奖串一致的那一注中，派奖＝一等奖单注 × 倍数；
+    中了而没给奖金的票留待结，这一期的净额只数已结的票。"""
+    winning = "3 0 3 1 3 3 3 2"                      # 与 _DRAW 逐格一致的单式，1 注 ¥2
+    # JQC1 两注、含中的那一注；JQC2 第 1 格错
+    register_reviewed(_slip(faces="13 0 3 1 3 3 3 2", slip_id="26242-JQC1"), tmp_path)
+    register_reviewed(_slip(faces="0 0 3 1 3 3 3 2", slip_id="26242-JQC2"), tmp_path)
+    single = settle_jqc_slip(_slip(faces=winning), _DRAW, prize_per_note=44200.0)
+    assert single.payout_yuan == 44200.0
+
+    pending = encode_jqc_issue(tmp_path, "26242", draw=_DRAW, day="2026-11-22")
+    assert pending["net"] == -2.0                    # 没给奖金：中的那张留待结，净额只有没中的 −2
+    done = encode_jqc_issue(tmp_path, "26242", draw=_DRAW, day="2026-11-22",
+                            prize_per_note=44200.0)
+    assert done == {"issue": "jqc-26242", "slips": 2, "net": 44200.0 - 4 - 2}
+    row = json.loads((tmp_path / "scoreboard.json").read_text("utf-8"))["tickets"]["jqc-26242"]
+    assert [s["payout"] for s in row["slips"]] == [44200.0, 0.0]

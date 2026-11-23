@@ -10,6 +10,7 @@ from pathlib import Path
 import typer
 
 import nutmeg.interfaces.cli as _cli
+from nutmeg.decision.bj_time import today_bj
 
 _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
 load_app = typer.Typer(help="球队损耗台账（休息天数 / 14 天场数 / 下一场 / 长歇 + rubric 伤停）")
@@ -75,7 +76,7 @@ def fetch_schedule_cmd(
 
     from nutmeg.decision.team_load import fetch_schedule
 
-    base = date.fromisoformat(day) if day else date.today()
+    base = date.fromisoformat(day) if day else today_bj()
     days = [base + timedelta(days=i) for i in range(-back, ahead + 1)]
     out = fetch_schedule(data_dir, days)
     if out.get("skipped"):

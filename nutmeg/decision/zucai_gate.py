@@ -28,6 +28,8 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime
 
+from nutmeg.decision.bj_time import today_bj
+
 INSALE_URL = "https://trade.500.com/sfc/"
 
 _CURRENT_ISSUE_RE = re.compile(r"当前第\s*(\d{5})\s*期")
@@ -102,7 +104,7 @@ def _default_fetcher(url: str) -> str:
 def detect_insale(*, today: date | None = None, fetcher=None,
                   source_url: str = INSALE_URL) -> InsaleIssue | None:
     """抓在售页并解析。网络或解析失败一律返回 None,由调用方决定如何告警。"""
-    today = today or date.today()
+    today = today or today_bj()
     fetcher = fetcher or _default_fetcher
     try:
         html = fetcher(source_url)
@@ -120,7 +122,7 @@ def gate(*, today: date | None = None, fetcher=None) -> tuple[InsaleIssue | None
       - 上一期已截止、下一期未开售 → 心跳:今日无期(合法,不是探测失败)
       - 探测失败            → 心跳:探测失败(不可当作"今日无期")
     """
-    today = today or date.today()
+    today = today or today_bj()
     insale = detect_insale(today=today, fetcher=fetcher)
     if insale is None:
         return None, "⚠️ 在售期探测失败(网络或页面结构变化)——不可当作『今日无期』,请人工确认"

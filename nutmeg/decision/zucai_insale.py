@@ -23,6 +23,7 @@ import re
 from datetime import date, datetime
 from pathlib import Path
 
+from nutmeg.decision.bj_time import today_bj, wall_bj
 from nutmeg.decision.zucai_gate import INSALE_URL, _default_fetcher, _resolve_year
 
 _ROW_RE = re.compile(r'<tr class="bet-tb-tr[^"]*"(.*?)</tr>', re.S)
@@ -60,7 +61,7 @@ def parse_board(html: str, *, today: date | None = None,
     """在售页 HTML → {issue, deadline, matches[...]}。任何结构性缺失返回 None。"""
     from nutmeg.decision.zucai_gate import parse_insale
 
-    today = today or date.today()
+    today = today or today_bj()
     insale = parse_insale(html, today=today, source_url=source_url)
     if insale is None or insale.closed:     # 已截止的期没有可备料的板面
         return None
@@ -92,7 +93,7 @@ def parse_board(html: str, *, today: date | None = None,
     return {"issue": insale.issue,
             "deadline": insale.deadline.strftime("%Y-%m-%d %H:%M"),
             "source_url": insale.source_url,
-            "captured_at": datetime.now().isoformat(timespec="seconds"),
+            "captured_at": wall_bj().isoformat(timespec="seconds"),
             "matches": matches}
 
 

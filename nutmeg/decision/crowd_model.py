@@ -17,6 +17,7 @@ from pathlib import Path
 from nutmeg.decision.crowd_source import FACES, CrowdMatch, load_board
 from nutmeg.decision.crowd_trigger import evaluate, facts, fires
 from nutmeg.decision.rsi_grading import GradeResult
+from nutmeg.decision.zucai_official import VOID
 from nutmeg.gym.prizes import load_prizes
 
 N_MATCHES = 14
@@ -48,7 +49,7 @@ class GammaFit:
 
 
 def surprise(board, results) -> float:
-    return sum(-math.log(m.p[results[m.no - 1]]) for m in board if results[m.no - 1] != "*")
+    return sum(-math.log(m.p[results[m.no - 1]]) for m in board if results[m.no - 1] != VOID)
 
 
 def _in_window(issue: str, window: dict | None) -> bool:
@@ -81,7 +82,7 @@ def excess(trigger: dict, obs: IssueObs) -> float:
     total = 0.0
     for m in board:
         actual = obs.results[m.no - 1]
-        if actual == "*":
+        if actual == VOID:
             continue
         hit = {face: evaluate(trigger, facts(m, face, board)) for face in FACES}
         total += (1.0 if hit[actual] else 0.0) - sum(m.p[f] for f in FACES if hit[f])

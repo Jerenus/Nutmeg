@@ -121,7 +121,12 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
 
 
 def _draft_text(data_dir: Path, issue: str, cap: int, write: bool) -> str:
-    from nutmeg.decision.zucai_draft import build_draft, render_draft
+    from nutmeg.decision.zucai_draft import (
+        build_draft,
+        render_draft,
+        with_crowd_section,
+        write_crowd_section,
+    )
 
     try:
         text = render_draft(build_draft(data_dir, issue, cap_yuan=cap, write=write))
@@ -129,10 +134,8 @@ def _draft_text(data_dir: Path, issue: str, cap: int, write: bool) -> str:
         return f"# 足彩初稿 · {issue}：未出——{exc}\n"
     section = _crowd_section(data_dir, issue)
     if write:
-        md = Path(data_dir) / "zucai" / f"{issue}-draft.md"
-        if md.exists():
-            md.write_text(md.read_text("utf-8").rstrip("\n") + "\n\n" + section, encoding="utf-8")
-    return text.rstrip("\n") + "\n\n" + section
+        write_crowd_section(data_dir, issue, section)
+    return with_crowd_section(text, section)
 
 
 def _crowd_section(data_dir: Path, issue: str) -> str:
@@ -151,20 +154,15 @@ def recheck_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                                                  help="有变化时推送一次（同一组变化不重复推）"),
                 data_dir: Path = _DATA_DIR) -> None:
     """售日复核三件算术事：档位、九场成员、每条双是否仍排最小面。只读，不重判、不改包。"""
-    import hashlib
-
-    from nutmeg.decision.packet_recheck import recheck_issue, render
+    from nutmeg.decision.packet_recheck import push_changes, recheck_issue, render
 
     result = recheck_issue(data_dir, issue)
     if result is None:
         _cli.typer.echo(f"售日复核 {issue}：未出包或没有当前报价，不核")
         return
-    text = render(issue, result)
-    _cli.typer.echo(text)
-    if notify and result["changes"]:
-        from nutmeg.notifications.notify import notify as push
-
-        push("zucai.recheck", issue, hashlib.sha1(text.encode("utf-8")).hexdigest()[:16], text)
+    _cli.typer.echo(render(issue, result))
+    if notify:
+        push_changes(data_dir, issue, result)
 
 
 @judgment_app.command("counter-matrix")

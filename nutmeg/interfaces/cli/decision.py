@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import nutmeg.interfaces.cli as _cli
+from nutmeg.decision.bj_time import today_bj
 from nutmeg.decision.zucai_night import run_night_calibrate
 
 # 含嵌套 Path() 构造的 Option 提到模块级单例(避 B008,仿 jczq.py 的
@@ -307,11 +308,10 @@ def zucai_prep(
         prep_done(Path(output_dir).parent, result.issue, slot, prep_path=result.prep_path,
                   diff_path=result.diff_path)
         # RSI 接线（2026-09-18）：备料完成 → 排当天义务 + 列待办。失败只打印，不影响备料。
-        from datetime import date as _date
 
         from nutmeg.decision.rsi_wiring import after_prep
 
-        after_prep(issue=result.issue, day=(run_date or _date.today().isoformat()),
+        after_prep(issue=result.issue, day=(run_date or today_bj().isoformat()),
                    data_dir=Path(output_dir).parent)
     if not result.succeeded:
         raise _cli.typer.Exit(code=1)
@@ -501,7 +501,7 @@ def ops_status(
             ))
     from nutmeg.decision.ops_run import failed_segments
 
-    today = _datetime.now().date()
+    today = today_bj()
     _cli.typer.echo(format_status(
         agents, jobs, pending, today=today,
         segments=failed_segments(Path(data_dir), day=today.isoformat()),

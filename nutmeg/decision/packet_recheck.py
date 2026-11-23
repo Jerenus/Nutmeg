@@ -78,3 +78,20 @@ def render(issue: str, result: dict) -> str:
         return f"售日复核 {issue}：{result['checked']} 场，档位、九场成员、每条双的排除面都没变"
     return (f"售日复核 {issue}：{len(result['changes'])} 处有变（只报算术，不重判；改不改由你定）\n"
             + "\n".join(f"- {line}" for line in result["changes"]))
+
+
+def push_changes(data_dir: Path, issue: str, result: dict, *, notify_fn=None) -> str | None:
+    """有变化才推一次；同一组变化（同一段文字）不重复推。没变化 → None。
+    通知账跟着 `data_dir` 走：此前命令行直接调 `notify()`、不给账本，于是对着沙盒跑
+    `judgment recheck --notify` 用的是生产的通知账，会真的发出去。"""
+    import hashlib
+
+    if not result.get("changes"):
+        return None
+    if notify_fn is None:
+        from nutmeg.notifications.notify import notify as notify_fn
+
+    text = render(issue, result)
+    fingerprint = hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
+    return notify_fn("zucai.recheck", issue, fingerprint, text,
+                     ledger=Path(data_dir) / "notifications" / "ledger.jsonl").status

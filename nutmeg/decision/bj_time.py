@@ -6,9 +6,20 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 BJ = timezone(timedelta(hours=8))
+
+
+def today_bj() -> date:
+    """今天（北京日历日）。切日、归月一律用它，不用跟着机器时区走的 `date.today()`。"""
+    return datetime.now(BJ).date()
+
+
+def wall_bj() -> datetime:
+    """此刻的北京时间，不带时区（墙上时刻）。只给两种地方用：落盘格式本来就是无时区北京时间的
+    时间戳（备料文件的 `captured_at`），与只收无时区时刻的旧接口；其余用 `datetime.now(BJ)`。"""
+    return datetime.now(BJ).replace(tzinfo=None)
 
 
 def aware(value) -> datetime:

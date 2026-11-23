@@ -1,10 +1,10 @@
 """历史回放环境（假期迭代 #1）：`nutmeg gym prizes-cache / verify / run`。"""
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 
 import nutmeg.interfaces.cli as _cli
+from nutmeg.decision.bj_time import wall_bj
 
 gym_app = _cli.typer.Typer(help="历史回放环境：决策规则在 134 个板面日 / 42 期上的精确账")
 _cli.app.add_typer(gym_app, name="gym")
@@ -80,7 +80,7 @@ def gym_run(
         key = (load_zucai_issue(data_dir, issue).sale_deadline or "")[:10]
         if (not date_from or key >= date_from) and (not date_to or key <= date_to):
             issues.append(issue)
-    run_id = out.name if out else datetime.now().strftime("gym-%Y%m%d-%H%M")
+    run_id = out.name if out else wall_bj().strftime("gym-%Y%m%d-%H%M")
     ctx = Ctx(cap_jczq_day=cap_jczq, cap_zucai_slip=cap_zucai, belief_source=belief,
               extra={"history": history})
     result = run_gym(data_dir=data_dir, policies=policies, days=days, issues=issues, ctx=ctx,

@@ -18,10 +18,11 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from nutmeg.data.sporttery_board import flatten
+from nutmeg.decision.bj_time import today_bj, wall_bj
 
 STRONG_ANCHOR_TOP1 = 0.70
 """翻车场候选门槛(SOP p 条)。⚠️这里只筛 fair,『是否带方向性旗』必须人判。"""
@@ -499,7 +500,7 @@ def build_prep(inputs: PrepInputs, *, captured_at: str | None = None) -> dict:
         "issue": issue,
         "run_date": inputs.run_date,
         "slot": inputs.slot,
-        "captured_at": captured_at or datetime.now().isoformat(timespec="seconds"),
+        "captured_at": captured_at or wall_bj().isoformat(timespec="seconds"),
         "n_matches": len(matches),
         "intl_status": (
             inputs.intl_status
@@ -797,7 +798,7 @@ def heartbeat_line(prep: dict | None, gate_status: str, *,
     Telegram 则按「需要动作才响」过滤。
     """
     if prep is None:
-        return f"🌙 足彩备料 {today or date.today()}:{gate_status}"
+        return f"🌙 足彩备料 {today or today_bj()}:{gate_status}"
     sc = prep["screens"]
     bits = [f"📋 足彩 {prep['issue']} 备料完成({prep['slot']})",
             f"{prep['n_matches']} 场"]
@@ -882,7 +883,7 @@ def run_zucai_prep(
     if gate_fn is None:
         from nutmeg.decision.zucai_gate import gate as gate_fn
 
-    today = date.fromisoformat(run_date) if run_date else date.today()
+    today = date.fromisoformat(run_date) if run_date else today_bj()
     run_date = today.isoformat()
 
     if issue is None:
@@ -940,7 +941,7 @@ def run_zucai_prep(
                         {
                             "issue_id": issue,
                             "source": "titan007",
-                            "captured_at": datetime.now().isoformat(timespec="seconds"),
+                            "captured_at": wall_bj().isoformat(timespec="seconds"),
                             "matches": [priced[k] for k in sorted(priced)],
                         },
                         ensure_ascii=False,

@@ -63,3 +63,27 @@ def test_edge_read_tier_reports_a_real_move_out_of_the_band():
     out = recheck(EDGE_PACKET, _store(**{"3": (0.600, 0.210, 0.190), "9": (0.298, 0.234, 0.467),
                                          "14": (0.652, 0.197, 0.152)}))
     assert out["changes"] == ["场 3 档位 C→b（按边线读法；3/1/0＝60.0/21.0/19.0，最大面 60.0）"]
+
+
+def test_push_goes_to_the_ledger_under_the_given_data_dir_and_only_when_something_changed(
+        tmp_path):
+    """2026-11-23：`judgment recheck --notify` 直接调 `notify()`、不给账本，对着沙盒跑时用的是
+    生产的通知账，会真的发出去。"""
+    from types import SimpleNamespace
+
+    from nutmeg.decision.packet_recheck import push_changes
+
+    calls = []
+
+    def fake(kind, key, fingerprint, text, *, ledger):
+        calls.append((kind, key, fingerprint, ledger))
+        return SimpleNamespace(status="sent")
+
+    quiet = {"changes": [], "checked": 3}
+    assert push_changes(tmp_path, "26168", quiet, notify_fn=fake) is None and calls == []
+    moved = recheck(PACKET, _store(**{"1": (0.60, 0.25, 0.15), "2": (0.47, 0.25, 0.28),
+                                      "3": (0.46, 0.29, 0.25)}))
+    assert moved["changes"]
+    assert push_changes(tmp_path, "26168", moved, notify_fn=fake) == "sent"
+    assert calls[0][:2] == ("zucai.recheck", "26168")
+    assert calls[0][3] == tmp_path / "notifications" / "ledger.jsonl"

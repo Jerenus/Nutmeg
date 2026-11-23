@@ -25,7 +25,9 @@ HOMES = {
     "read_json": ("nutmeg/decision/files.py", "read_json"),
     "channel_map": ("nutmeg/decision/zucai_identity.py", "load_channel_map"),
     "closing_issues": ("nutmeg/decision/zucai_identity.py", "closing_issues"),
-    "beijing_tz": ("nutmeg/decision/bj_time.py", "BJ / aware / parse_bj"),
+    # 2026-11-23：无参的 datetime.now() / date.today() 跟着机器时区切日、归月，也并进这条
+    "beijing_tz": ("nutmeg/decision/bj_time.py",
+                   "BJ / aware / parse_bj / today_bj / wall_bj（或 datetime.now(BJ)）"),
     "browser_ua": ("nutmeg/data/http.py", "BROWSER_UA / *_HEADERS"),
     "claude_cli": ("nutmeg/decision/claude_models.py", "claude 可执行文件解析"),
     # 2026-10-13 补三条：ARCHITECTURE §1 列为共享、此前没守
@@ -68,6 +70,8 @@ FUNCTION_NAMES = {
 # 只管 `nutmeg/` 的规则：`experiments/`、`scripts/` 里的回测与预筛脚本是证据原件，
 # 冻结的是当时的口径（样本表的档位列、10-12 票形回测的分档），现役常量改了它们不跟着变
 PACKAGE_ONLY = {"tier_lines", "zucai_channels"}
+# 无参时钟只管 `nutmeg/`：脚本里拿它起运行编号、打日志时间戳的不算
+PACKAGE_ONLY_WHAT = ("datetime.now()", "_datetime.now()", "date.today()", "_date.today()")
 
 # 确有不同契约的例外：(规则, 文件) → 理由
 ALLOWED = {
@@ -137,9 +141,29 @@ def _literal_values(node: ast.AST) -> list:
     return [n.value for n in ast.walk(node) if isinstance(n, ast.Constant)]
 
 
+_CLOCK_NAMES = {"datetime", "_datetime", "date", "_date"}
+
+
+def _naive_clock(tree: ast.AST) -> list[tuple[int, str]]:
+    """无参的 `datetime.now()`（后面没接 `.astimezone()`）与 `date.today()`：切日跟着机器时区走。"""
+    converted = {id(node.func.value) for node in ast.walk(tree)
+                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                 and node.func.attr == "astimezone"}
+    out = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in _CLOCK_NAMES and not node.args and not node.keywords):
+            continue
+        if node.func.attr == "today" or (node.func.attr == "now" and id(node) not in converted):
+            out.append((node.lineno, f"{node.func.value.id}.{node.func.attr}()"))
+    return out
+
+
 def _hits(path: Path, tree: ast.AST) -> list[tuple[str, int, str]]:
     hits: list[tuple[str, int, str]] = []
     docstrings = _docstring_nodes(tree)
+    hits += [("beijing_tz", line, what) for line, what in _naive_clock(tree)]
     for node in ast.walk(tree):
         if isinstance(node, (ast.Tuple, ast.List, ast.Set, ast.Dict)):
             values = _literal_values(node)
@@ -195,6 +219,8 @@ def test_each_derivation_has_exactly_one_implementation() -> None:
                 continue
             if rule in PACKAGE_ONLY and not rel.startswith("nutmeg/"):
                 continue
+            if what in PACKAGE_ONLY_WHAT and not rel.startswith("nutmeg/"):
+                continue
             violations.append(f"{rel}:{line}: {what} — 改用 {home} 的 {name}"
                               "（确属不同契约就在 ALLOWED 写明理由）")
     assert not violations, "同一推导出现第二份实现：\n" + "\n".join(violations)
@@ -231,10 +257,15 @@ os.replace("a.tmp", "a")
 LINES = (("A", 80.0), ("B", 65.0), ("b", 57.0), ("C", 45.0))
 if channel in ("renjiu", "shengfucai"):
     pass
+from datetime import date, datetime
+stamp = datetime.now().astimezone().isoformat()
 '''
     rules = {hit[0] for hit in _hits(Path("x.py"), ast.parse(source))}
     assert rules == {"devig", "beijing_tz", "browser_ua", "channel_map", "atomic_write",
                      "tier_lines", "zucai_channels"}
+    clock = ast.parse("from datetime import date, datetime\na = datetime.now()\nb = date.today()\n"
+                      "c = datetime.now().astimezone()\nd = datetime.now(BJ)\n")
+    assert [what for _line, what in _naive_clock(clock)] == ["datetime.now()", "date.today()"]
 
 
 # —— S5 执行者守卫（2026-11-17）：不推、不答、不碰钱；探索员等 season.py ——————————————

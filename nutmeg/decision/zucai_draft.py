@@ -269,6 +269,34 @@ def build_draft(data_dir: Path, issue: str, *, cap_yuan: int = DEFAULT_CAP,
     return doc
 
 
+CROWD_HEADING = "## 人群地图"
+
+
+def crowd_section_of(text: str) -> str:
+    """初稿 md 里从「## 人群地图」起到文末的那一段；没有 → ""。"""
+    for marker in (f"\n{CROWD_HEADING}", CROWD_HEADING):
+        at = text.find(marker)
+        if at >= 0 and (marker.startswith("\n") or at == 0):
+            return text[at:].lstrip("\n")
+    return ""
+
+
+def with_crowd_section(body: str, section: str) -> str:
+    """正文（去掉它自带的人群地图段）接上给定的人群地图段；段为空就只留正文。"""
+    old = crowd_section_of(body)
+    base = body[: len(body) - len(old)] if old and body.endswith(old) else body
+    base = base.rstrip("\n") + "\n"
+    return base + ("\n" + section.strip("\n") + "\n" if section.strip() else "")
+
+
+def write_crowd_section(data_dir: Path, issue: str, section: str) -> None:
+    """把人群地图段写进已落盘的初稿 md（替换旧段，不叠加）。初稿还没落盘就不写。"""
+    md = Path(data_dir) / "zucai" / f"{issue}-draft.md"
+    if md.exists():
+        md.write_text(with_crowd_section(md.read_text(encoding="utf-8"), section),
+                      encoding="utf-8")
+
+
 def _write_outputs(data_dir: Path, issue: str, doc: dict, legs_raw: dict) -> None:
     from nutmeg.decision.workbench import append_candidate
 
@@ -276,7 +304,11 @@ def _write_outputs(data_dir: Path, issue: str, doc: dict, legs_raw: dict) -> Non
     zdir.mkdir(parents=True, exist_ok=True)
     (zdir / f"{issue}-draft.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1),
                                               encoding="utf-8")
-    (zdir / f"{issue}-draft.md").write_text(render_draft(doc), encoding="utf-8")
+    md = zdir / f"{issue}-draft.md"
+    # 人群地图段由 `judgment draft` 命令在初稿之后追加；12:30 / 18:45 判决页作业重建初稿时只写
+    # 正文，此前会把那一段冲掉（26163–26165 的终版都没有人群地图）。重建时原样接回上一次的。
+    carried = crowd_section_of(md.read_text(encoding="utf-8")) if md.exists() else ""
+    md.write_text(with_crowd_section(render_draft(doc), carried), encoding="utf-8")
     for cand in doc["candidates"]:
         if cand["label"] != "初稿" or not cand.get("faces"):
             continue
