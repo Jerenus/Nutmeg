@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from itertools import combinations
 from pathlib import Path
 
+from nutmeg.decision.bankroll import SFC_ISSUE_CAP_YUAN
 from nutmeg.decision.betslip import ZUCAI_CHANNELS, BetSlip, SlipLeg
 from nutmeg.decision.faces import FACE_OF, FACES
 from nutmeg.decision.files import read_json
@@ -211,6 +212,34 @@ def _prescription_summary(legs: dict[str, dict]) -> dict:
             "sfc_stake_yuan": sfc_notes * PRICE_PER_NOTE}
 
 
+def _channel_candidates(candidates: list[dict], legs: dict, legs_raw: dict, channel: str,
+                        top_cap: int, data_dir: Path, issue: str) -> None:
+    """一个渠道的全部候选（初稿、刹车档与三张参考形），帽是 `top_cap`。"""
+    for label, cap in (("初稿", top_cap), ("刹车档", top_cap // 2)):
+        pt = prescription_point(legs, channel=channel, cap_yuan=cap)
+        if not pt:
+            candidates.append({"label": label, "channel": channel, "cap_yuan": cap,
+                               "faces": None, "note": "处方装不进帽（即使降档）"})
+            continue
+        candidates.append({"label": label, "channel": channel, "cap_yuan": cap, **pt,
+                           "rule": "prescription"})
+    ref = maxp_reference(legs_raw, channel=channel, cap_yuan=top_cap)
+    if ref:
+        candidates.append({"label": "参考·帽内max-P", "channel": channel,
+                           "cap_yuan": top_cap, **ref, "rule": "max_p",
+                           "dropped": [no for no in legs if no not in ref["faces"]],
+                           "downgrades": []})
+    dc = drop_c_reference(legs, channel=channel, cap_yuan=top_cap)
+    if dc:
+        candidates.append({"label": "参考·丢光C档形", "channel": channel,
+                           "cap_yuan": top_cap, **dc, "rule": "drop_c", "downgrades": []})
+    wl_cap = min(top_cap, white_line_budget(data_dir, issue))
+    wl = white_line_reference(legs, channel=channel, cap_yuan=wl_cap)
+    if wl:
+        candidates.append({"label": "参考·白防线形", "channel": channel,
+                           "cap_yuan": wl_cap, **wl, "rule": "white_line", "downgrades": []})
+
+
 def build_draft(data_dir: Path, issue: str, *, cap_yuan: int = DEFAULT_CAP,
                 channels: tuple[str, ...] = ZUCAI_CHANNELS, write: bool = True,
                 placed_at: str = "") -> dict:
@@ -223,29 +252,12 @@ def build_draft(data_dir: Path, issue: str, *, cap_yuan: int = DEFAULT_CAP,
     model = prize_model(data_dir)
     candidates: list[dict] = []
     for channel in channels:
-        for label, cap in (("初稿", cap_yuan), ("刹车档", cap_yuan // 2)):
-            pt = prescription_point(legs, channel=channel, cap_yuan=cap)
-            if not pt:
-                candidates.append({"label": label, "channel": channel, "cap_yuan": cap,
-                                   "faces": None, "note": "处方装不进帽（即使降档）"})
-                continue
-            candidates.append({"label": label, "channel": channel, "cap_yuan": cap, **pt,
-                               "rule": "prescription"})
-        ref = maxp_reference(legs_raw, channel=channel, cap_yuan=cap_yuan)
-        if ref:
-            candidates.append({"label": "参考·帽内max-P", "channel": channel,
-                               "cap_yuan": cap_yuan, **ref, "rule": "max_p",
-                               "dropped": [no for no in legs if no not in ref["faces"]],
-                               "downgrades": []})
-        dc = drop_c_reference(legs, channel=channel, cap_yuan=cap_yuan)
-        if dc:
-            candidates.append({"label": "参考·丢光C档形", "channel": channel,
-                               "cap_yuan": cap_yuan, **dc, "rule": "drop_c", "downgrades": []})
-        wl_cap = min(cap_yuan, white_line_budget(data_dir, issue))
-        wl = white_line_reference(legs, channel=channel, cap_yuan=wl_cap)
-        if wl:
-            candidates.append({"label": "参考·白防线形", "channel": channel,
-                               "cap_yuan": wl_cap, **wl, "rule": "white_line", "downgrades": []})
+        # 胜负彩一期合计 ≤¥100（P-b3047174）：初稿的胜负彩候选按这条线出，否则初稿自己写着
+        # 「审票可出」的票拿去预审会被 ⛔胜负彩上限 否掉。任九不受影响。
+        top_cap = cap_yuan
+        if channel == "shengfucai":
+            top_cap = min(cap_yuan, SFC_ISSUE_CAP_YUAN)
+        _channel_candidates(candidates, legs, legs_raw, channel, top_cap, data_dir, issue)
     for i, cand in enumerate(candidates):
         if not cand.get("faces"):
             continue

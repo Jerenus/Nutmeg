@@ -143,7 +143,7 @@ def test_build_draft_writes_files_reviews_and_registers_candidates_once(tmp_path
     assert "# 足彩初稿 · 26135（帽 ¥400，规则：处方忠实）" in text
     assert "## 初稿·任九：¥256（128 注，帽 ¥400）" in text and "丢场：" in text
     assert "判断溢价" in text and "审票 ℹ️V1" in text and "只作对照" in text
-    assert "降档 3 步" in text                                     # 胜负彩初稿
+    assert "降档 5 步" in text                  # 胜负彩初稿：一期 ≤¥100（K5），不再按 ¥400 出
 
 
 def test_draft_shares_naked_leg_with_registered_ticket_is_vetoed(tmp_path: Path) -> None:
@@ -231,3 +231,16 @@ def test_rebuilding_the_draft_keeps_the_crowd_map_section_and_never_stacks_it(tm
     assert final.count("## 人群地图") == 1
     assert "场 7 主胜 fade" in final and "平局 cover" not in final
     assert with_crowd_section("# 初稿\n正文\n", "") == "# 初稿\n正文\n"
+
+
+def test_shengfucai_candidates_in_the_draft_stay_within_the_100_yuan_issue_cap(tmp_path: Path):
+    """清单 K5：胜负彩一期合计 ≤¥100 只进了预审，初稿的胜负彩候选仍按 ¥800 出、还写着
+    「审票可出」。初稿的胜负彩候选按两条线里小的那个出；任九不受影响。"""
+    from nutmeg.decision.bankroll import SFC_ISSUE_CAP_YUAN
+
+    doc = build_draft(_data(tmp_path), ISSUE)
+    sfc = [c for c in doc["candidates"] if c["channel"] == "shengfucai" and c.get("faces")]
+    renjiu = [c for c in doc["candidates"] if c["channel"] == "renjiu" and c["label"] == "初稿"]
+    assert sfc and all(c["stake_yuan"] <= SFC_ISSUE_CAP_YUAN for c in sfc)
+    assert all(c["cap_yuan"] <= SFC_ISSUE_CAP_YUAN for c in sfc)
+    assert renjiu[0]["cap_yuan"] == 800
