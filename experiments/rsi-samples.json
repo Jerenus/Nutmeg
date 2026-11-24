@@ -21531,6 +21531,8362 @@
    "identity": "t:3013767",
    "key": "26168-10",
    "kind": "admitted"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "dc01770508b22c4a",
+    "fields": [
+     "draft_kept",
+     "labels"
+    ]
+   },
+   "exp": "K2",
+   "identity": "m:match-16ef153d6aa343d194315376e6c6f1a5",
+   "key": "26153-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "73f88815f3de89a4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "m:match-253c60a9af4844a8a67dd03e44afa70a",
+   "key": "26156-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "746903cb42fa0163",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "m:match-40d24b7f129b4d1d8b46249cbd5b7a4f",
+   "key": "26152-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "4081b57f36f9313a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "m:match-ef7f00c16dcb4a39a26df5a77cf42812",
+   "key": "26153-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "095c8a63bca86593",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2910962",
+   "key": "26158-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "3cf202637d36e44a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912300",
+   "key": "26148-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "997588ccdd132c2b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912306",
+   "key": "26148-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "08fa33210a3737b4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912312",
+   "key": "26152-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "9c4a7194b8006783",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912313",
+   "key": "26152-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "ae44c4797b8d1f81",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912328",
+   "key": "26160-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "cc7a1dbf95cb81c5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912923",
+   "key": "26153-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "f8d53a3dab406e9d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981457",
+   "key": "26163-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "5ed1bca137e239f2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981459",
+   "key": "26163-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "b3005e65d26fea91",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981460",
+   "key": "26163-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "8d5c0111047c39be",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981461",
+   "key": "26163-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "489e59c82a48dc0f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981462",
+   "key": "26163-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "6e69db86e8230da1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981463",
+   "key": "26164-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "fa556bb95feebd32",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981507",
+   "key": "26163-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "4562818fee93164e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981508",
+   "key": "26163-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "9378a44d0e8d3ab2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981555",
+   "key": "26163-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "5aac95cd6f349a89",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981556",
+   "key": "26163-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "1b4a28a1256f3de9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981558",
+   "key": "26163-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "b8f2be11599cbe0c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981559",
+   "key": "26163-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "71c66145aff98411",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981560",
+   "key": "26163-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "03f431ab12e2d416",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981561",
+   "key": "26163-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "65e7d1754a8f418a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981562",
+   "key": "26163-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "e0f3bccc3fc77a78",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993825",
+   "key": "26150-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "4d5baae29af82f25",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993828",
+   "key": "26150-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "2c9961f96e178894",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993830",
+   "key": "26149-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "37b1ecb7fbeae10b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993831",
+   "key": "26150-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "b9e17d0a6c9cbc21",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993832",
+   "key": "26149-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "ff1f9aba69270c33",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993833",
+   "key": "26148-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "77919cd6be0d0457",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993834",
+   "key": "26150-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "3847e32c66353900",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993837",
+   "key": "26152-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "83dac01a1b257887",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993838",
+   "key": "26152-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "47d1b137486c20b7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993849",
+   "key": "26155-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "ceaa4ff62172b9c1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993850",
+   "key": "26155-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "22568ff5fb4205d9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993851",
+   "key": "26155-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "bc47558dff5e41fd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993852",
+   "key": "26155-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "6e29bb00ab164655",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993855",
+   "key": "26161-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "65d56bd89f3408a5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993856",
+   "key": "26161-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "cb3adcad9a57953a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993862",
+   "key": "26161-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "2621969f3d77c08b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993863",
+   "key": "26161-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "c57199289cc31401",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993864",
+   "key": "26160-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "51213ad2b1ef3d66",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993874",
+   "key": "26168-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "df6410b7f0fe16d9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995373",
+   "key": "26148-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "816af7c6900ee956",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995379",
+   "key": "26150-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "382aa9d3e9201f20",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995380",
+   "key": "26153-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "4cfe856b4f694aaf",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995381",
+   "key": "26153-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "ca3b244908d4ace8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995384",
+   "key": "26155-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "75c7c75720a69ff5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995386",
+   "key": "26155-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "deb77fa277da406f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995387",
+   "key": "26155-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "46b8d7f452671485",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995396",
+   "key": "26160-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "f087c91eed615e8a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996179",
+   "key": "26148-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "121641cd2de1c220",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996197",
+   "key": "26160-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "8dc8d72a828b998c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996527",
+   "key": "26156-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "8d24822d265e2dcc",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996531",
+   "key": "26156-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "fcb2393081d90b03",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996532",
+   "key": "26156-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "8d1900fb122179b8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997756",
+   "key": "26148-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "78a6aa33a548c9d3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997759",
+   "key": "26148-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "c36b04fab0691d0f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997763",
+   "key": "26153-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "c71df2e479207631",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997765",
+   "key": "26153-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "0c557b243ba57194",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997766",
+   "key": "26153-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "7a0c1fe4edd174a9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997767",
+   "key": "26153-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "6396b426cf21c976",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997770",
+   "key": "26153-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "1b7f89bf897de68a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997773",
+   "key": "26160-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "7478e2b1f08f3c49",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997775",
+   "key": "26160-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "aad3550d28da1639",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997776",
+   "key": "26160-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "54aff5a96a730567",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003919",
+   "key": "26149-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "8d2e363f6b3ee9ab",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003921",
+   "key": "26149-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "291c232adb52765d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003922",
+   "key": "26149-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "1d9c083e1ab8db6c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003923",
+   "key": "26150-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "cfe9a9b27c4986bd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003924",
+   "key": "26150-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "ece93929ba687496",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003925",
+   "key": "26148-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "c125df8508595ace",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003927",
+   "key": "26150-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "5e956bbbd8ae8a99",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003928",
+   "key": "26150-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "33feea9eb31c422c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003935",
+   "key": "26155-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "a39026f938f27f98",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003939",
+   "key": "26161-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "9ada3a25d7bbaf40",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003942",
+   "key": "26160-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "3dc3607d8240861a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003943",
+   "key": "26161-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "7bb3968768bdbd8d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003947",
+   "key": "26161-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "08adbbede51fa56f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008284",
+   "key": "26148-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "5a2dc177b3e1f5dc",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008305",
+   "key": "26153-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "56310117c5678668",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008308",
+   "key": "26157-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "e59a30048f00d5d1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008309",
+   "key": "26157-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "2e3622ef463cf60c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008313",
+   "key": "26157-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "231c9dc4267432ce",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008314",
+   "key": "26157-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "64378d3d6ab1ce3d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008315",
+   "key": "26157-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "520718a252f15d62",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008317",
+   "key": "26157-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "dfd76bf2c3e211ea",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008318",
+   "key": "26158-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "626fde268c808632",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008319",
+   "key": "26158-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "09009d203b9e6cf1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008323",
+   "key": "26160-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "47052efd350f56c7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013732",
+   "key": "26148-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "1990a780b8452091",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013734",
+   "key": "26149-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "3b0bb49d36d74d43",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013735",
+   "key": "26150-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "48c1637b5d007f13",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013736",
+   "key": "26150-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "5c9cd1f6e8ef6504",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013737",
+   "key": "26149-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "35f0e695a4f9ec78",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013739",
+   "key": "26150-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "79a93ab4183c5451",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013741",
+   "key": "26149-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "ff091ca3edf76eb6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013742",
+   "key": "26155-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "da0a1e3573a6a877",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013745",
+   "key": "26155-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "f49cf674f674296c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013751",
+   "key": "26153-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "81a6da688fe40ba2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013755",
+   "key": "26161-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "da8ae56c0c1451cc",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013757",
+   "key": "26161-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "7a7e0a7b0fab2cf6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013759",
+   "key": "26160-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "b3afb545dd77277d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013767",
+   "key": "26168-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "0aa00f3d65589c25",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018840",
+   "key": "26149-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "993861f0115e3829",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018841",
+   "key": "26149-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "b26758a69709b44e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018842",
+   "key": "26149-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "517f11e9b00a7e9b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018843",
+   "key": "26150-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "c257688d9ffd3b6a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018844",
+   "key": "26150-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "9dca1a74bcc00eea",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018845",
+   "key": "26149-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "795d89de4aa86fdf",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018846",
+   "key": "26149-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "b8c339a328ddf49f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018847",
+   "key": "26149-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "2b3257037f39db7c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018853",
+   "key": "26155-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "8d650e11343b586d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018854",
+   "key": "26153-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "68a74751950efec9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018856",
+   "key": "26155-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "872d2e699a5982d1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018858",
+   "key": "26161-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "d2ff26a81e4b07cd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018861",
+   "key": "26160-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "5a764380d5c4d4c7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018863",
+   "key": "26161-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "b14c6c555513a9a4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018864",
+   "key": "26161-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "d52491233967c503",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018865",
+   "key": "26161-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "de6c606d20dd8d02",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018866",
+   "key": "26161-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "089973a9ba4ea12e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3019164",
+   "key": "26148-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "afbbcf2216c4871b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3019166",
+   "key": "26148-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "1aa12172644f9339",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3019189",
+   "key": "26160-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "97794b99dcd34a26",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023511",
+   "key": "26148-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "24254e5a250fdcec",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023512",
+   "key": "26155-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "b85edda9e4cb787e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023516",
+   "key": "26153-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "fd03ce6c3af56dbc",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023518",
+   "key": "26156-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "25c49670dab745ef",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023519",
+   "key": "26155-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "1c01ab5f55cbc424",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023524",
+   "key": "26160-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "5235a0d42d59c6d6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073080",
+   "key": "26146-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "dfa4e48e857205ca",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073082",
+   "key": "26146-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "1b7476ae2da45554",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073145",
+   "key": "26146-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "eadad8083c197f8e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073157",
+   "key": "26146-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "616f3c0cb6020b73",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073160",
+   "key": "26146-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "80168281e28d5471",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073171",
+   "key": "26146-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "1bd7a4694e3b5e52",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073188",
+   "key": "26146-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "21e148bec58d307c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073722",
+   "key": "26147-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "57fe8193929f129c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073728",
+   "key": "26147-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "3a31317c51d3b16c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073742",
+   "key": "26147-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "cb27a1b5962af013",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073747",
+   "key": "26159-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "681ce2de7d1de9fa",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073752",
+   "key": "26147-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "bc9b376190c90cd1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073757",
+   "key": "26147-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "6a5f74fd0b051a92",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073768",
+   "key": "26147-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "2a4f593052da7460",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073778",
+   "key": "26147-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "c488aed58a0bbb5d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073782",
+   "key": "26147-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "65243d36293c50b2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073797",
+   "key": "26147-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "445e2ff97715d466",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073801",
+   "key": "26147-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "e640ac9d5d702a9a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075272",
+   "key": "26159-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "55688c64f5dbb231",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075279",
+   "key": "26147-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "efad375c4c46338c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075285",
+   "key": "26147-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "cfb2fd41636b5173",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075287",
+   "key": "26159-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "588e8b454295dfea",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075298",
+   "key": "26147-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "75bec9bf139a8131",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075306",
+   "key": "26147-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "790c8cc2e58b02ce",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075314",
+   "key": "26159-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "305eb8cdbfae2afb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3085227",
+   "key": "26156-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "dc190d2f7a1189a3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3086942",
+   "key": "26151-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "41694c96b8131886",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3086944",
+   "key": "26151-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "3d0c1a366c96216b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3086948",
+   "key": "26151-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "e63d518d55949567",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3092104",
+   "key": "26152-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T08:10:18+08:00",
+   "detail": {
+    "current_row": "6d6ff74b6a051531",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3109630",
+   "key": "26165-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "98e91b4dcf7d400d",
+    "fields": [
+     "draft_kept",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "m:match-823522c276f041fba014358735b60665",
+   "key": "26141-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "3932514ae43a49e9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "m:match-af233f4796a143439e2adb47304e6443",
+   "key": "26141-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "1d7afd17bd78fae8",
+    "fields": [
+     "draft_kept",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "m:match-d8e560d3eeb04668b809d19303b2faed",
+   "key": "26139-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "e31a298e50ab013f",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2908842",
+   "key": "26141-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "a064d9dd53fa26fe",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981431",
+   "key": "26133-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "73a7e0e91be07513",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981432",
+   "key": "26133-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "9062d7815abe6068",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981433",
+   "key": "26133-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "30a9357b85c84ade",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981436",
+   "key": "26133-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "c5274c2374af2f55",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981456",
+   "key": "26135-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "012f1d9a34c49e78",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981482",
+   "key": "26133-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "57b75e05d8e64198",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981483",
+   "key": "26133-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "059fc4b252e59027",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981486",
+   "key": "26134-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "91d2917cf14d16d7",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981488",
+   "key": "26134-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "7a2a361ed48628ba",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981489",
+   "key": "26134-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "b8ffe8cc8e2a6eaf",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981505",
+   "key": "26135-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "e44875890357b07f",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981506",
+   "key": "26135-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "24a178b38732cc5f",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981530",
+   "key": "26133-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "1aa7bdc0e4f0fc01",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981532",
+   "key": "26134-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "bb8ed86435c9e3b1",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981537",
+   "key": "26134-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "8476492f06df15cf",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2981553",
+   "key": "26135-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "1b7222473b74fc0d",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2993809",
+   "key": "26137-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "633ad76ba6d1cb2b",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2993812",
+   "key": "26137-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "c777eabfd4be1841",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2995360",
+   "key": "26138-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "4ddda64c5fe79203",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:2997751",
+   "key": "26143-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "a2c7a1865097929f",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3003901",
+   "key": "26137-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "180bb46f74f3931c",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3003907",
+   "key": "26137-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "015c04962381775f",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3008261",
+   "key": "26140-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "52348043f1af2899",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3008264",
+   "key": "26140-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "5061c74e1795c797",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3008267",
+   "key": "26140-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "ea7d8a452085739f",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3008268",
+   "key": "26141-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "830a2a0d5ed9b4b6",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3008269",
+   "key": "26141-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "d5ab9eb60b6ebb36",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3008270",
+   "key": "26141-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "b2d79ded730adbb9",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3013712",
+   "key": "26137-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "430e00a34bd6b7bb",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3013715",
+   "key": "26137-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "3c0279f361718809",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3013720",
+   "key": "26137-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "2b50b90e160ddc8c",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3013722",
+   "key": "26144-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "0abd12591cdef68b",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3018822",
+   "key": "26137-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "8f8add4c1b8593fd",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3018826",
+   "key": "26137-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "028ec1018806d5dd",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3018827",
+   "key": "26137-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "8e1467ebf7b36a7d",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3018829",
+   "key": "26137-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "6abf518a5e8e8d27",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3019159",
+   "key": "26143-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "be72db4b2808e041",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3023501",
+   "key": "26136-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "e739951a2e3b7318",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3068936",
+   "key": "26139-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "0bddd16369332c40",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073080",
+   "key": "26146-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "44d379c3edfe4072",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073084",
+   "key": "26141-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "bbf5feb4ae42fd5b",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073122",
+   "key": "26141-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "639b8d3d7912bab6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073139",
+   "key": "26146-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "5f33f1ccab84bed0",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073140",
+   "key": "26141-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "11fb6b2b15d7a435",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073145",
+   "key": "26146-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "afddaeb950e3d515",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073150",
+   "key": "26141-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "7ffe2ecab94cd0c2",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073156",
+   "key": "26141-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "2baf96c799038be3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073157",
+   "key": "26146-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "f6b08aa1952492b7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073171",
+   "key": "26146-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "3bec95576c47b5c6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073188",
+   "key": "26146-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "0af69c90c778d60a",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073199",
+   "key": "26141-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "954d2c97df83487d",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073209",
+   "key": "26140-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "9f8a37354cc55b5d",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073719",
+   "key": "26142-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "d97422b17b674edf",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073731",
+   "key": "26142-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "895cc0c017497427",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073740",
+   "key": "26142-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "0b2eb376340e47e2",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073750",
+   "key": "26142-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "a148ff1ae7dca964",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073756",
+   "key": "26142-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "4aa817bf873948c1",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073765",
+   "key": "26142-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "da2235678e2a628f",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3073789",
+   "key": "26142-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "f6b8bef376c1c189",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3075291",
+   "key": "26142-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "ce8e05a63c4b4298",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3075310",
+   "key": "26142-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "d02715f3251b5d7f",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3085214",
+   "key": "26139-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:22+08:00",
+   "detail": {
+    "current_row": "1a9d86fd54e5487e",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F9",
+   "identity": "t:3091496",
+   "key": "26133-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "bd10ea6d1bbb6665",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "m:match-40c995a7e3ea4d0bbb064a04d9ec7c47",
+   "key": "26151-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "b0557ef8b2295162",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2912284",
+   "key": "26139-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "e628ce8b9ec8317f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2912312",
+   "key": "26152-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "af5d09c44a5fa23d",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2912328",
+   "key": "26160-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "4e102114c7a0a529",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2912923",
+   "key": "26153-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9062d7815abe6068",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981433",
+   "key": "26133-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "e46608b0541b416b",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981434",
+   "key": "26133-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9c17954984a2cbb4",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981435",
+   "key": "26133-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "4995277617e177e0",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981439",
+   "key": "26134-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "b94bd61d927f01f3",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981440",
+   "key": "26134-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9c3b01a92a285e5e",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981455",
+   "key": "26135-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "923efd3fbf0b4fb7",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981459",
+   "key": "26163-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "fa4b7d4cae1281fe",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981460",
+   "key": "26163-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "df16a1eeae38acd5",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981461",
+   "key": "26163-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "ec6fcac50fea7af0",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981462",
+   "key": "26163-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "0d888c5860031b9d",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981463",
+   "key": "26164-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "2beb659c65f825d7",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981464",
+   "key": "26164-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "44c79552c7b7d7a1",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981467",
+   "key": "26164-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "8d26d73dfe853a4b",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981472",
+   "key": "26165-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "012f1d9a34c49e78",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981482",
+   "key": "26133-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "e37b950f5a4dacd8",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981507",
+   "key": "26163-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9f22cc847c73064a",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981513",
+   "key": "26164-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "154dd21702df55d6",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981527",
+   "key": "26133-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9c0cfebb17bad48e",
+    "fields": [
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981536",
+   "key": "26134-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9e97b66c93e1d4f7",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981552",
+   "key": "26135-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "20dd80a3548d27f8",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981558",
+   "key": "26163-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "03f6d903d88f6b8f",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2981559",
+   "key": "26163-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "633ad76ba6d1cb2b",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2993812",
+   "key": "26137-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "44aa4f9920e7346b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2993830",
+   "key": "26149-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "787aeeff214e931e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2993831",
+   "key": "26150-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "87e1b9e6bb9db7fb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2993851",
+   "key": "26155-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "dc40da2a142802d2",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2993855",
+   "key": "26161-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "328ad394bd22f7b9",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2993865",
+   "key": "26168-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "059acd2d646e31e2",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2993866",
+   "key": "26168-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "c777eabfd4be1841",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2995360",
+   "key": "26138-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "3b528beb046c91f3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2995379",
+   "key": "26150-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "894c08848dc15de2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2995380",
+   "key": "26153-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "7e9d6fbb7b84570c",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2995401",
+   "key": "26168-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "6b4ca05ca0aa8703",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2995404",
+   "key": "26168-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "371cb553472028ba",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2996179",
+   "key": "26148-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9027e7a549133c89",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2996527",
+   "key": "26156-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "255a81d921a67013",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:2997767",
+   "key": "26153-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "21f7a6c574e2aac8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3003919",
+   "key": "26149-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "f2798ffa22a191cb",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3003941",
+   "key": "26162-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "52348043f1af2899",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3008264",
+   "key": "26140-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "3c0279f361718809",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3013720",
+   "key": "26137-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "0b876d1d92fc7475",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3013734",
+   "key": "26149-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "1851fbc8505e9ace",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3013739",
+   "key": "26150-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "af1dbb8ecdc3f3da",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3013751",
+   "key": "26153-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "96c066b2f9adab3f",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3013761",
+   "key": "26162-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "6e1151e707ea8036",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3013764",
+   "key": "26168-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "0a1046037b7fe428",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3013765",
+   "key": "26168-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "8f8add4c1b8593fd",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018826",
+   "key": "26137-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "5e0b399847cd7125",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018838",
+   "key": "26144-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "5583844fdc762da5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018841",
+   "key": "26149-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "58e44b8413cc3e8a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018843",
+   "key": "26150-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "1ca3f079fc4dd0a4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018847",
+   "key": "26149-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "e2ab3b109a87096b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018848",
+   "key": "26148-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "76c110a424231c77",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018853",
+   "key": "26155-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "5f81d8f673d13154",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018858",
+   "key": "26161-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "cec264cbde977b0f",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018860",
+   "key": "26162-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "bd3d38001c748f8c",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018863",
+   "key": "26161-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "1d97ec9d2e41e912",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018865",
+   "key": "26161-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "4b8f8b09739a74cb",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3018868",
+   "key": "26167-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "75ce2b0b938faf5a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3023511",
+   "key": "26148-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "233370d27daa76c7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3023516",
+   "key": "26153-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "e739951a2e3b7318",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3068936",
+   "key": "26139-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "bfb96db195a8cab7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073082",
+   "key": "26146-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "2a9ff12e9fa46a7e",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073091",
+   "key": "26158-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "e13e402dc4906083",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073121",
+   "key": "26158-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "bbf5feb4ae42fd5b",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073122",
+   "key": "26141-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9899e06e17b56702",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073128",
+   "key": "26158-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "2baf96c799038be3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073157",
+   "key": "26146-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "686fbec559bb0466",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073160",
+   "key": "26146-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "0dd33f76dce302eb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073165",
+   "key": "26146-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "ed3eb53e520d5db2",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073178",
+   "key": "26140-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "51d5cb4117cfa9fc",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073210",
+   "key": "26158-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "0b3b2cf42cbf1790",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073212",
+   "key": "26141-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "71f29ba973c0bec1",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073713",
+   "key": "26159-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "3cc4fd9f845705fd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073722",
+   "key": "26147-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "995e8fe669ec854a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073728",
+   "key": "26147-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "895cc0c017497427",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073740",
+   "key": "26142-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "de2884e812515db9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073742",
+   "key": "26147-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "d15d4beeae3a8065",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073749",
+   "key": "26159-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "a148ff1ae7dca964",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073756",
+   "key": "26142-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "8b9fc9f20d99881e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073778",
+   "key": "26147-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "740678a2a19c3765",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073782",
+   "key": "26147-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "c997d1e9b7b61fd5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3073797",
+   "key": "26147-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "b2ff1d8cff30df10",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3075278",
+   "key": "26159-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "645edc9f459ba7c5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3075279",
+   "key": "26147-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "caca03b3b3e28036",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3075289",
+   "key": "26159-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "f6b8bef376c1c189",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3075291",
+   "key": "26142-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "9be92906ab3dd724",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3075295",
+   "key": "26142-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "ce8e05a63c4b4298",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3075310",
+   "key": "26142-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "54e25e7093028ea4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3085227",
+   "key": "26156-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "91bc04735794661f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3086944",
+   "key": "26151-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "7473ee8356383984",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3086948",
+   "key": "26151-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:23+08:00",
+   "detail": {
+    "current_row": "3bcb390fa93fda00",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F10",
+   "identity": "t:3109627",
+   "key": "26164-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "3b35341367ee58dd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "m:match-253c60a9af4844a8a67dd03e44afa70a",
+   "key": "26156-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "218b2c420d2f22c7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2912300",
+   "key": "26148-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "4e102114c7a0a529",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2912923",
+   "key": "26153-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "1f3917e7517357ee",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2981521",
+   "key": "26165-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "060defc9f9c29806",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2981561",
+   "key": "26163-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "67797bb912d5d77b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2993833",
+   "key": "26148-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "327ffb2d2a638627",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2993850",
+   "key": "26155-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "90d30d79b647873f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2993856",
+   "key": "26161-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "5d0eb361f2fd163a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2995373",
+   "key": "26148-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "0252201c9d924ce5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2995384",
+   "key": "26155-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "a2630d87aef31809",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2995387",
+   "key": "26155-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "859a63906c873298",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2996561",
+   "key": "26166-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "2080ad406935ef17",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2997763",
+   "key": "26153-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "10b143ce68fc47d5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2997765",
+   "key": "26153-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "cd3ed136b3b4525e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2997781",
+   "key": "26166-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "8d90426f9f10708f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:2997786",
+   "key": "26166-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "d2d228b60f76de67",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3003921",
+   "key": "26149-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "b733b34462fdff4e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3008284",
+   "key": "26148-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "851ba5c35cde087d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3008305",
+   "key": "26153-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "de40e54993c9b565",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3008314",
+   "key": "26157-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "43cefe0bd2d77221",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3013735",
+   "key": "26150-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "e1f6278e908920fb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3013741",
+   "key": "26149-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "37074b69e77afb51",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3013742",
+   "key": "26155-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "2487bbd5f613699d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3013745",
+   "key": "26155-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "bec068185967021e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3018840",
+   "key": "26149-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "ceefa323b53ed858",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3018842",
+   "key": "26149-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "9d442e45a5593964",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3018845",
+   "key": "26149-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "aca4ee1b2d27b03a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3018864",
+   "key": "26161-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "69383c9bd56589f5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3019164",
+   "key": "26148-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "e1c844eba8ed4020",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3019166",
+   "key": "26148-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "598c40a9a5f5d15a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3019193",
+   "key": "26166-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "0bddd16369332c40",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3073080",
+   "key": "26146-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "595f5c5261777e3f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3073110",
+   "key": "26146-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "3bec95576c47b5c6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3073188",
+   "key": "26146-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "380a461341933308",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3073726",
+   "key": "26159-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "e7f5963ae4af8535",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3073801",
+   "key": "26147-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "02b009130b4eec30",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3075314",
+   "key": "26159-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:24+08:00",
+   "detail": {
+    "current_row": "582f8508a6d9e150",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F14b",
+   "identity": "t:3109630",
+   "key": "26165-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "87e1b9e6bb9db7fb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:2993851",
+   "key": "26155-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "328ad394bd22f7b9",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:2993865",
+   "key": "26168-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "894c08848dc15de2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:2995380",
+   "key": "26153-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "21f7a6c574e2aac8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3003919",
+   "key": "26149-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "1f5250e8b60510a3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3003939",
+   "key": "26161-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "430e00a34bd6b7bb",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3013715",
+   "key": "26137-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "3c0279f361718809",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3013720",
+   "key": "26137-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "6e1151e707ea8036",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3013764",
+   "key": "26168-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "0a1046037b7fe428",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3013765",
+   "key": "26168-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "0abd12591cdef68b",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3018822",
+   "key": "26137-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "cb967d22ffb4e141",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3018823",
+   "key": "26136-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "58e44b8413cc3e8a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3018843",
+   "key": "26150-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "e2ab3b109a87096b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3018848",
+   "key": "26148-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "bd3d38001c748f8c",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3018863",
+   "key": "26161-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "ed3eb53e520d5db2",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3073178",
+   "key": "26140-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "895cc0c017497427",
+    "fields": [
+     "draft_kept",
+     "intl_drift_pp",
+     "labels"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3073740",
+   "key": "26142-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "d15d4beeae3a8065",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F17",
+   "identity": "t:3073749",
+   "key": "26159-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "2e1b26dec6008aca",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2910962",
+   "key": "26158-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "e628ce8b9ec8317f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2912312",
+   "key": "26152-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "af5d09c44a5fa23d",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2912328",
+   "key": "26160-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "4e102114c7a0a529",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2912923",
+   "key": "26153-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "df16a1eeae38acd5",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2981461",
+   "key": "26163-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "ec6fcac50fea7af0",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2981462",
+   "key": "26163-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "8d26d73dfe853a4b",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2981472",
+   "key": "26165-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "e37b950f5a4dacd8",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2981507",
+   "key": "26163-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "03f6d903d88f6b8f",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2981559",
+   "key": "26163-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "7c5b406be81954d7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2993815",
+   "key": "26144-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "73a0a89f27960310",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2993816",
+   "key": "26144-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "44aa4f9920e7346b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2993830",
+   "key": "26149-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "787aeeff214e931e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2993831",
+   "key": "26150-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "87e1b9e6bb9db7fb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2993851",
+   "key": "26155-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "dc40da2a142802d2",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2993855",
+   "key": "26161-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "328ad394bd22f7b9",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2993865",
+   "key": "26168-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "059acd2d646e31e2",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2993866",
+   "key": "26168-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "3b528beb046c91f3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2995379",
+   "key": "26150-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "894c08848dc15de2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2995380",
+   "key": "26153-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "7e9d6fbb7b84570c",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2995401",
+   "key": "26168-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "6b4ca05ca0aa8703",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2995404",
+   "key": "26168-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "371cb553472028ba",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2996179",
+   "key": "26148-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "9027e7a549133c89",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2996527",
+   "key": "26156-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "a72cb820cb391b00",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2996532",
+   "key": "26156-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "255a81d921a67013",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:2997767",
+   "key": "26153-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "169cd5e2174cdda5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3003913",
+   "key": "26144-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "c6eb18cc135e28a9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3003915",
+   "key": "26144-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "70c8d0cc8b8808cd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3003917",
+   "key": "26145-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "21f7a6c574e2aac8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3003919",
+   "key": "26149-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "442687f80624fad1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3003924",
+   "key": "26150-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "1f5250e8b60510a3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3003939",
+   "key": "26161-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "b733b34462fdff4e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3008284",
+   "key": "26148-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "2b50b90e160ddc8c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013722",
+   "key": "26144-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "2a577010242d9b51",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013729",
+   "key": "26145-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "00edb00f9038f319",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013731",
+   "key": "26144-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "287796e6ec7e9c84",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013732",
+   "key": "26148-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "0b876d1d92fc7475",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013734",
+   "key": "26149-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "d7ed94c43ff306cb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013736",
+   "key": "26150-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "1851fbc8505e9ace",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013739",
+   "key": "26150-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "af1dbb8ecdc3f3da",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013751",
+   "key": "26153-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "50ed516e2f560805",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013763",
+   "key": "26166-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "6e1151e707ea8036",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013764",
+   "key": "26168-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "0a1046037b7fe428",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3013765",
+   "key": "26168-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "00fb92bbd236cf1d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018831",
+   "key": "26145-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "c86fb8a0b87f1b19",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018832",
+   "key": "26144-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "5e0b399847cd7125",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018838",
+   "key": "26144-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "5583844fdc762da5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018841",
+   "key": "26149-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "58e44b8413cc3e8a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018843",
+   "key": "26150-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "1ca3f079fc4dd0a4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018847",
+   "key": "26149-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "76c110a424231c77",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018853",
+   "key": "26155-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "5f81d8f673d13154",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018858",
+   "key": "26161-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "bd3d38001c748f8c",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018863",
+   "key": "26161-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "1d97ec9d2e41e912",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018865",
+   "key": "26161-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "4b8f8b09739a74cb",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018868",
+   "key": "26167-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "f34d3473439a3d48",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3018875",
+   "key": "26168-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "75ce2b0b938faf5a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3023511",
+   "key": "26148-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "233370d27daa76c7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3023516",
+   "key": "26153-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "bfb96db195a8cab7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073082",
+   "key": "26146-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "bbf5feb4ae42fd5b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073122",
+   "key": "26141-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "2baf96c799038be3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073157",
+   "key": "26146-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "686fbec559bb0466",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073160",
+   "key": "26146-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "0b3b2cf42cbf1790",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073212",
+   "key": "26141-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "9f8a37354cc55b5d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073719",
+   "key": "26142-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "3cc4fd9f845705fd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073722",
+   "key": "26147-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "995e8fe669ec854a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073728",
+   "key": "26147-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "895cc0c017497427",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073740",
+   "key": "26142-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "de2884e812515db9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073742",
+   "key": "26147-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "a148ff1ae7dca964",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073756",
+   "key": "26142-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "8b9fc9f20d99881e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073778",
+   "key": "26147-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "740678a2a19c3765",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073782",
+   "key": "26147-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "c997d1e9b7b61fd5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3073797",
+   "key": "26147-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "645edc9f459ba7c5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3075279",
+   "key": "26147-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "f6b8bef376c1c189",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3075291",
+   "key": "26142-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "9be92906ab3dd724",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3075295",
+   "key": "26142-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "ce8e05a63c4b4298",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3075310",
+   "key": "26142-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "54e25e7093028ea4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3085227",
+   "key": "26156-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "93ced4d7134f1fd9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3086942",
+   "key": "26151-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "91bc04735794661f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3086944",
+   "key": "26151-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:25+08:00",
+   "detail": {
+    "current_row": "7473ee8356383984",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "F18",
+   "identity": "t:3086948",
+   "key": "26151-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "9fe434afbf2d5484",
+    "fields": [
+     "draft_kept",
+     "labels"
+    ]
+   },
+   "exp": "K2",
+   "identity": "m:match-16ef153d6aa343d194315376e6c6f1a5",
+   "key": "26153-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "3b35341367ee58dd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "m:match-253c60a9af4844a8a67dd03e44afa70a",
+   "key": "26156-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "82cbf31d8a96d38f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "m:match-40d24b7f129b4d1d8b46249cbd5b7a4f",
+   "key": "26152-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "8aac134d13097e77",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "m:match-ef7f00c16dcb4a39a26df5a77cf42812",
+   "key": "26153-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "2e1b26dec6008aca",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2910962",
+   "key": "26158-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "218b2c420d2f22c7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912300",
+   "key": "26148-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "6950ef65b6201975",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912306",
+   "key": "26148-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "e628ce8b9ec8317f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912312",
+   "key": "26152-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "2448ea7a81122794",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912313",
+   "key": "26152-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "af5d09c44a5fa23d",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912328",
+   "key": "26160-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "4e102114c7a0a529",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2912923",
+   "key": "26153-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "caaf81dfb3b868c9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981457",
+   "key": "26163-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "923efd3fbf0b4fb7",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981459",
+   "key": "26163-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "fa4b7d4cae1281fe",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981460",
+   "key": "26163-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "df16a1eeae38acd5",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981461",
+   "key": "26163-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "ec6fcac50fea7af0",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981462",
+   "key": "26163-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "0d888c5860031b9d",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981463",
+   "key": "26164-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "e37b950f5a4dacd8",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981507",
+   "key": "26163-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "3303a91ced54f0cd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981508",
+   "key": "26163-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "3fd753a3d3b9bc4e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981555",
+   "key": "26163-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "11fc48deef541ce8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981556",
+   "key": "26163-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "20dd80a3548d27f8",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981558",
+   "key": "26163-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "03f6d903d88f6b8f",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981559",
+   "key": "26163-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "d7677ef712f66d84",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981560",
+   "key": "26163-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "060defc9f9c29806",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981561",
+   "key": "26163-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "42e3da3db8b82f9a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2981562",
+   "key": "26163-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "4de62a887fb45541",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993825",
+   "key": "26150-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "b08a03ca1d6cf03a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993828",
+   "key": "26150-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "44aa4f9920e7346b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993830",
+   "key": "26149-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "787aeeff214e931e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993831",
+   "key": "26150-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "c076314b61610cf1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993832",
+   "key": "26149-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "67797bb912d5d77b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993833",
+   "key": "26148-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "8962eeb37e3b89a4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993834",
+   "key": "26150-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "78dc2db994a97c51",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993837",
+   "key": "26152-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "ae4f4c87f68b6781",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993838",
+   "key": "26152-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "13cab3f8c4952907",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993849",
+   "key": "26155-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "327ffb2d2a638627",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993850",
+   "key": "26155-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "87e1b9e6bb9db7fb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993851",
+   "key": "26155-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "03a022437fa8a69e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993852",
+   "key": "26155-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "dc40da2a142802d2",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993855",
+   "key": "26161-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "90d30d79b647873f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993856",
+   "key": "26161-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "4db25a623a471774",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993862",
+   "key": "26161-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "5a5d205451671a1c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993863",
+   "key": "26161-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "bd7fccb12d1d14bf",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993864",
+   "key": "26160-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "09b94797d6d02c09",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2993874",
+   "key": "26168-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "5d0eb361f2fd163a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995373",
+   "key": "26148-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "3b528beb046c91f3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995379",
+   "key": "26150-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "894c08848dc15de2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995380",
+   "key": "26153-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "1d0fe316452c6482",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995381",
+   "key": "26153-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "0252201c9d924ce5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995384",
+   "key": "26155-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "d633aaf0fb80430b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995386",
+   "key": "26155-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "a2630d87aef31809",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995387",
+   "key": "26155-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "45b2ba745e31f8f7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2995396",
+   "key": "26160-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "371cb553472028ba",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996179",
+   "key": "26148-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "202744b5820653aa",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996197",
+   "key": "26160-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "9027e7a549133c89",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996527",
+   "key": "26156-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "079c5964cbc0ffe7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996531",
+   "key": "26156-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "a72cb820cb391b00",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2996532",
+   "key": "26156-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "ab022d4bfd29a4dc",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997756",
+   "key": "26148-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "b537bbf9b5b18675",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997759",
+   "key": "26148-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "2080ad406935ef17",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997763",
+   "key": "26153-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "10b143ce68fc47d5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997765",
+   "key": "26153-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "e23bfcc1f851ab94",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997766",
+   "key": "26153-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "255a81d921a67013",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997767",
+   "key": "26153-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "996e684e446a1a23",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997770",
+   "key": "26153-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "453a67e8bbd0fdfa",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997773",
+   "key": "26160-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "d909172a11cfac5f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997775",
+   "key": "26160-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "bfa1ec24c5c699f2",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:2997776",
+   "key": "26160-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "21f7a6c574e2aac8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003919",
+   "key": "26149-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "d2d228b60f76de67",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003921",
+   "key": "26149-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "ef234cca38096063",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003922",
+   "key": "26149-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "9e5a1e6d149e998d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003923",
+   "key": "26150-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "442687f80624fad1",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003924",
+   "key": "26150-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "49ae44181057654c",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003925",
+   "key": "26148-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "045a7411c16bd6e9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003927",
+   "key": "26150-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "d7de9b4c8597f31d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003928",
+   "key": "26150-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "36558de638e53492",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003935",
+   "key": "26155-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "1f5250e8b60510a3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003939",
+   "key": "26161-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "7173e2a141a01325",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003942",
+   "key": "26160-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "bf0cc4a8dbc863d7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003943",
+   "key": "26161-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "e34a7b3f044a6df7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3003947",
+   "key": "26161-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "b733b34462fdff4e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008284",
+   "key": "26148-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "851ba5c35cde087d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008305",
+   "key": "26153-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "1b2a19560576875b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008308",
+   "key": "26157-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "24874435cc80df55",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008309",
+   "key": "26157-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "d3c44f1b0aeab7bf",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008313",
+   "key": "26157-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "de40e54993c9b565",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008314",
+   "key": "26157-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "5a22b4a7e8caaae4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008315",
+   "key": "26157-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "580fdeda82fff2d6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008317",
+   "key": "26157-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "7482b985f9798470",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008318",
+   "key": "26158-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "598d9ffc0f6e887b",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008319",
+   "key": "26158-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "aa3971c548ede9c5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3008323",
+   "key": "26160-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "287796e6ec7e9c84",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013732",
+   "key": "26148-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "0b876d1d92fc7475",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013734",
+   "key": "26149-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "43cefe0bd2d77221",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013735",
+   "key": "26150-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "d7ed94c43ff306cb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013736",
+   "key": "26150-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "d78658bc3cba7102",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013737",
+   "key": "26149-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "1851fbc8505e9ace",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013739",
+   "key": "26150-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "e1f6278e908920fb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013741",
+   "key": "26149-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "37074b69e77afb51",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013742",
+   "key": "26155-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "2487bbd5f613699d",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013745",
+   "key": "26155-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "af1dbb8ecdc3f3da",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013751",
+   "key": "26153-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "3fcee8a309c7e3ba",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013755",
+   "key": "26161-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "6c9eb7f578b46782",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013757",
+   "key": "26161-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "fb349b35f6da0bc7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013759",
+   "key": "26160-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "22cbec91506dd5ce",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3013767",
+   "key": "26168-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "bec068185967021e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018840",
+   "key": "26149-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "5583844fdc762da5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018841",
+   "key": "26149-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "ceefa323b53ed858",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018842",
+   "key": "26149-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "58e44b8413cc3e8a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018843",
+   "key": "26150-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "cfd8c92d895501b6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018844",
+   "key": "26150-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "9d442e45a5593964",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018845",
+   "key": "26149-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "4a726d64ea09a8fb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018846",
+   "key": "26149-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "1ca3f079fc4dd0a4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018847",
+   "key": "26149-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "76c110a424231c77",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018853",
+   "key": "26155-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "bab2d5496fd855a7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018854",
+   "key": "26153-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "63c72a85e7b3bac4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018856",
+   "key": "26155-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "5f81d8f673d13154",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018858",
+   "key": "26161-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "19f1fdb298c23169",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018861",
+   "key": "26160-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "bd3d38001c748f8c",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018863",
+   "key": "26161-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "aca4ee1b2d27b03a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018864",
+   "key": "26161-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "1d97ec9d2e41e912",
+    "fields": [
+     "draft_kept",
+     "licence_passed"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018865",
+   "key": "26161-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "9145b1e9da4e0d85",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3018866",
+   "key": "26161-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "69383c9bd56589f5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3019164",
+   "key": "26148-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "e1c844eba8ed4020",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3019166",
+   "key": "26148-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "822e32bc14f6cedb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3019189",
+   "key": "26160-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "75ce2b0b938faf5a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023511",
+   "key": "26148-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "ffef8ebed2bab356",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023512",
+   "key": "26155-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "233370d27daa76c7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023516",
+   "key": "26153-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "7e40d99d7b36f0af",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023518",
+   "key": "26156-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "7bb54930ec4a0511",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023519",
+   "key": "26155-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "e271689aa25600a0",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3023524",
+   "key": "26160-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "0bddd16369332c40",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073080",
+   "key": "26146-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "bfb96db195a8cab7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073082",
+   "key": "26146-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "11fb6b2b15d7a435",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073145",
+   "key": "26146-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "2baf96c799038be3",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073157",
+   "key": "26146-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "686fbec559bb0466",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073160",
+   "key": "26146-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "f6b08aa1952492b7",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073171",
+   "key": "26146-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "3bec95576c47b5c6",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073188",
+   "key": "26146-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "3cc4fd9f845705fd",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073722",
+   "key": "26147-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "995e8fe669ec854a",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073728",
+   "key": "26147-3",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "de2884e812515db9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073742",
+   "key": "26147-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "05509506dafed9c5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073747",
+   "key": "26159-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "4fba23353800ac75",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073752",
+   "key": "26147-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "c5c2397de850a9de",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073757",
+   "key": "26147-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "fc2215ad21934a0e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073768",
+   "key": "26147-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "8b9fc9f20d99881e",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073778",
+   "key": "26147-1",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "740678a2a19c3765",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073782",
+   "key": "26147-13",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "c997d1e9b7b61fd5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073797",
+   "key": "26147-12",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "e7f5963ae4af8535",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3073801",
+   "key": "26147-6",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "18e794fddfc339c8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075272",
+   "key": "26159-4",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "645edc9f459ba7c5",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075279",
+   "key": "26147-2",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "febd98ac709a8345",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075285",
+   "key": "26147-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "a8c353b1840c8668",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075287",
+   "key": "26159-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "07c453497a2c5403",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075298",
+   "key": "26147-11",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "3b69d81164309aeb",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075306",
+   "key": "26147-7",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "02b009130b4eec30",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3075314",
+   "key": "26159-8",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "54e25e7093028ea4",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3085227",
+   "key": "26156-14",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "93ced4d7134f1fd9",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3086942",
+   "key": "26151-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "91bc04735794661f",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3086944",
+   "key": "26151-10",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "7473ee8356383984",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3086948",
+   "key": "26151-9",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "f923b44ff1e961c8",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3092104",
+   "key": "26152-5",
+   "kind": "changed"
+  },
+  {
+   "at": "2026-11-24T10:45:26+08:00",
+   "detail": {
+    "current_row": "582f8508a6d9e150",
+    "fields": [
+     "draft_kept"
+    ]
+   },
+   "exp": "K2",
+   "identity": "t:3109630",
+   "key": "26165-1",
+   "kind": "changed"
   }
  ],
  "experiments": {
