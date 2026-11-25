@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from nutmeg.decision.research_runner import FIRST_MAX_TURNS, RETRY_MARKER
 
-# 合并后改为取自 nutmeg.decision.glossary
+# 与 nutmeg.decision.glossary.TERMS 是同一批英文词（那边管回译，这边管分析员怎么写）；
+# 两边不一致时 test_research_prompt_en 的词表守卫会红。这里多的是分组与给分析员的解释。
 # 英文词取自 experiments/s1-translate-instructions.md 的「Fixed vocabulary」（与历史译文同一张表）；
 # 第二栏是行话的一句解释，普通足球用语留空。
 FIXED_VOCABULARY: tuple[tuple[str, str], ...] = (

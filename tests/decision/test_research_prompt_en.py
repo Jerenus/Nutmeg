@@ -80,6 +80,23 @@ def test_english_contract_carries_the_fixed_vocabulary_with_glosses_for_house_ja
         assert not has_cjk(term + gloss), term
 
 
+def _vocabulary_terms() -> set[str]:
+    """提示词里那张词表拆成单个英文词：「a / b」算两条，括号里的说明不算。"""
+    out = set()
+    for entry, _gloss in FIXED_VOCABULARY:
+        for part in entry.split(" / "):
+            out.add(part.split(" (")[0].strip())
+    return out
+
+
+def test_the_analyst_is_told_exactly_the_english_words_the_back_translation_glossary_knows():
+    """写的一侧（英文深研提示词）和读的一侧（回译词表）必须是同一批英文词：分析员用了词表外
+    的说法，回译就按字面译；词表里有、提示词里没有，分析员就不知道该用它。"""
+    from nutmeg.decision.glossary import TERMS
+
+    assert _vocabulary_terms() == {en for _zh, en in TERMS}
+
+
 def test_english_contract_and_retry_note_contain_no_cjk_characters():
     assert not has_cjk(RESEARCH_JSON_CONTRACT_EN)
     assert not has_cjk(RETRY_NOTE_EN)
