@@ -10,6 +10,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from nutmeg.decision import labels_zh
 from nutmeg.decision.files import read_json
 from nutmeg.decision.overrides import LEDGER, load_overrides
 from nutmeg.decision.signals import build_signals
@@ -145,7 +146,8 @@ def render_verdict(data: dict) -> str:
         return f"{dist[key] * 100:.1f}" if dist else "—"
 
     env.filters["pct"] = pct
-    return env.get_template("verdict.html").render(**data)
+    return env.get_template("verdict.html").render(
+        **data, VERDICT=labels_zh.STRENGTH_VERDICT, PATH=labels_zh.UNDERDOG_PATH_PAGE)
 
 
 def write_verdict(*, day: str, data_dir: Path, now: datetime | None = None, invoke=None) -> Path:

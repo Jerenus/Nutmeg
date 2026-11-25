@@ -1,6 +1,4 @@
-{%- set VERDICT = {"home_clear": "主队明显强", "home_edge": "主队略强", "even": "均势",
-                  "away_edge": "客队略强", "away_clear": "客队明显强"} -%}
-{%- set PATH = {"none": "不成立", "weak": "弱", "real": "成立", "strong": "强"} -%}
+{#- 枚举的中文标签 VERDICT / PATH 由 verdict_page.render_verdict 从 labels_zh 传进来 -#}
 {%- macro bars(r) -%}
   {%- set f = r.final or r.prior -%}
   <div class="vd-bar" role="img" aria-label="判断 主{{ f|pct('home') }} 平{{ f|pct('draw') }} 客{{ f|pct('away') }}">

@@ -48,6 +48,9 @@ def _evidence_budget(evidence: list[dict]) -> int:
         for e in evidence
     )
 MIN_FALSIFIER_CHARS = 8
+MIN_FALSIFIER_WORDS_EN = 5
+"""英文研究的 falsifier 按词数卡（2026-11-25 第 ② 块）：同样内容英文字符数约为中文的 2.5–3 倍，
+按 8 个字符卡等于不卡。"""
 
 
 @dataclass(frozen=True)
@@ -107,7 +110,9 @@ def _validate_shift(shift, issues: list[StanceIssue]) -> str:
     return max(values, key=values.get)
 
 
-def validate_stance(stance, *, confidence, death_three_proofs) -> tuple[dict, list[StanceIssue]]:
+def validate_stance(stance, *, confidence, death_three_proofs,
+                    lang: str = "zh") -> tuple[dict, list[StanceIssue]]:
+    """`lang`：研究文件的语言（`research_lang.lang_of`）；只影响 falsifier 的长度下限。"""
     issues: list[StanceIssue] = []
     if not isinstance(stance, dict):
         _add_error(issues, "stance", "缺 stance 表态块")
@@ -132,7 +137,13 @@ def validate_stance(stance, *, confidence, death_three_proofs) -> tuple[dict, li
             f"stance.confidence {conf} 与顶层 confidence {confidence} 不一致",
         )
     falsifier = str(stance.get("falsifier") or "").strip()
-    if len(falsifier) < MIN_FALSIFIER_CHARS:
+    if lang == "en":
+        if len(falsifier.split()) < MIN_FALSIFIER_WORDS_EN:
+            _add_error(
+                issues, "falsifier",
+                f"falsifier 少于 {MIN_FALSIFIER_WORDS_EN} 个词（要一句赛后可核验的作废条件）",
+            )
+    elif len(falsifier) < MIN_FALSIFIER_CHARS:
         _add_error(
             issues, "falsifier",
             f"falsifier 少于 {MIN_FALSIFIER_CHARS} 字（要一句赛后可核验的作废条件）",

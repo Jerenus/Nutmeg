@@ -8,6 +8,7 @@ from pathlib import Path
 from nutmeg.decision.face_status import FaceStatusError, attach_face_status
 from nutmeg.decision.overrides import effective_research
 from nutmeg.decision.research_intake import intake
+from nutmeg.decision.research_lang import lang_of
 from nutmeg.decision.stance import research_belief, validate_stance
 
 
@@ -71,6 +72,7 @@ def intake_board(*, day: str, jczq_dir: Path, write: bool) -> dict:
             research.get("stance"),
             confidence=research.get("confidence"),
             death_three_proofs=research.get("death_three_proofs") or {},
+            lang=lang_of(research),
         )
         if stance_issues:
             errors = [f"stance.{i.field}: {i.message}" for i in stance_issues]

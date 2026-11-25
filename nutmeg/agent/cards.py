@@ -19,6 +19,7 @@ from pathlib import Path
 from nutmeg.decision.bj_time import parse_bj
 from nutmeg.decision.fact_check import issue_research
 from nutmeg.decision.files import read_json
+from nutmeg.decision.labels_zh import EARLY_STOP as _EARLY_ZH
 
 ACTIVE_BEFORE = timedelta(days=4)
 ACTIVE_AFTER = timedelta(days=3)
@@ -510,9 +511,6 @@ def _exp_states(data_dir, *, now: datetime, only: str | None = None) -> list[dic
                 "label": evidence_label(e, v, d, g, f),
             })
     return out
-
-
-_EARLY_ZH = {"efficacy": "提前成立", "futility": "提前止损"}
 
 
 def _look_text(seq: dict) -> str:

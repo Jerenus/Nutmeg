@@ -18,6 +18,7 @@ _JCZQ_DIR = typer.Option(Path(".nutmeg-data/jczq"), "--jczq-dir")
 _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
 _S1_MODEL = typer.Option(None, "--model",
                          help="本地模型目录（如 .nutmeg-data/models/s1-t0-r3）：并排记模型概率")
+_TRIAL_OUT = typer.Option(None, "--out", help="对照报告同样的内容另存一份 JSON")
 
 
 def _board_matches(day: str, data_dir: Path) -> list[dict]:
@@ -124,10 +125,17 @@ def run(
     concurrency: int = typer.Option(2, "--concurrency", min=1),
     probe: bool = typer.Option(True, "--probe/--no-probe",
                                help="研究引用制：落盘前回抓来源 URL、核原句在页（只记录）"),
+    lang: str | None = typer.Option(
+        None, "--lang", help="深研用哪种语言写：zh｜en；缺省＝开关 NUTMEG_RESEARCH_LANG"),
+    trial: bool = typer.Option(
+        False, "--trial",
+        help="英文试跑通道（要配 --lang en）：产物只落 <data-dir>/trials/research-en/，"
+             "不刷新、不进 Read 与内核、不写画像库、不推送；开球后的比赛跳过"),
 ) -> None:
-    from nutmeg.decision.research_runner import RESEARCH_DAILY_BUDGET, run_day
+    from nutmeg.decision.research_runner import RESEARCH_DAILY_BUDGET, run_day, trial_root
     from nutmeg.decision.research_sources import fetch_pages, probe_sources
 
+    lang = _research_lang(lang, trial)
     report = run_day(
         day=day,
         jczq_dir=jczq_dir,
@@ -140,7 +148,12 @@ def run(
         concurrency=concurrency,
         probe=probe_sources if probe else None,
         pages=fetch_pages if probe else None,
+        lang=lang,
+        trial=trial,
     )
+    if trial:
+        typer.echo(f"英文试跑 → {trial_root(data_dir)}（现役目录不动；对照看 "
+                   "`nutmeg research trial-report`）")
     for row in report["matches"]:
         suffix = f" {row['seconds']}s" if "seconds" in row else ""
         if row.get("urls_cited") is not None:
@@ -150,9 +163,10 @@ def run(
     typer.echo(
         f"used_attempts={report['used_attempts']} written={report['written']}"
     )
-    if report["written"]:
+    if report["written"] and not trial:
         # 定时 sweep 只跑 `research run`：新研究落盘后若不重建 Read，F9 读不到该场、
         # 义务永远履约不了（2026-09-26 017–025 全漏）
+        # 试跑不刷新：刷新会重建 Read、交内核、投影比对、重写信号面板与损耗台账、叫读者 B
         _refresh(day, data_dir)
     if report.get("auth_failed"):
         # 环境问题不是「今天没场次」：exit 1 让状态页变红（2026-10-06 launchd 下 OAuth 过期）。
@@ -165,6 +179,47 @@ def run(
             typer.echo("⚠️ claude 额度用尽：本轮已停，未占预算、未记拒绝；"
                        "额度恢复后定时与路由会重跑", err=True)
         raise typer.Exit(code=1)
+
+
+def _research_lang(lang: str | None, trial: bool) -> str:
+    """`research run` 的语言：缺省跟开关。现役英文只在开关是 en 时放行；试跑只有英文。
+    不合就一行提示、退出码 2，什么都不跑。"""
+    from nutmeg.config.settings import AppSettings
+
+    setting = AppSettings().research_lang
+    chosen = (lang or setting).strip().lower()
+    if chosen not in ("zh", "en"):
+        typer.echo(f"--lang 只许 zh / en，实得 {lang!r}")
+        raise typer.Exit(2)
+    if trial and chosen != "en":
+        typer.echo("--trial 是英文试跑通道：要配 --lang en")
+        raise typer.Exit(2)
+    if chosen == "en" and not trial and setting != "en":
+        typer.echo("现役研究语言是 zh（开关 NUTMEG_RESEARCH_LANG，只由 Jun 改 .env）："
+                   "英文只能走试跑 `--lang en --trial`")
+        raise typer.Exit(2)
+    return chosen
+
+
+@research_app.command("trial-report")
+def trial_report(day: str | None = typer.Option(None, "--day"),
+                 issue: str | None = typer.Option(None, "--issue"),
+                 out: Path | None = _TRIAL_OUT,
+                 data_dir: Path = _DATA_DIR) -> None:
+    """英文试跑对照（只读，不调模型）：现役中文研究与 `trials/research-en/` 里的英文研究逐场比——
+    收拒份数、来源与原句（含原句语言）、覆盖缺项、轮数与秒数、结论字段与 rubric 各题两边一不一致。
+    一期 14 场分不出哪种语言判断得更好，这份报告只验流水线。"""
+    from nutmeg.decision.research_trial_report import build_report, render_report
+
+    if bool(day) == bool(issue):
+        typer.echo("--day 与 --issue 给且只给一个")
+        raise typer.Exit(2)
+    report = build_report(data_dir, day=day, issue=issue)
+    typer.echo(render_report(report))
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+        typer.echo(f"→ {out}")
 
 
 def _refresh(day: str, data_dir: Path) -> None:
@@ -622,6 +677,68 @@ def supplement(day: str | None = typer.Option(None, "--day"),
                         if doc["stance_changed"] else "")
                 typer.echo(f"  {path.name} {answers}{mark}")
     typer.echo(f"补充考虑 {done} 份，改表态 {changed} 份"
+               + (f"；失败 {failed} 份" if failed else ""))
+    if failed:
+        raise typer.Exit(code=1)
+
+
+@research_app.command("translate")
+def translate(day: str | None = typer.Option(None, "--day"),
+              issue: str | None = typer.Option(None, "--issue"),
+              concurrency: int = typer.Option(4, "--concurrency", min=1),
+              dry_run: bool = typer.Option(False, "--dry-run",
+                                           help="只列每份的语言、待译串数与旁车现状，不调模型"),
+              force: bool = typer.Option(False, "--force", help="已有最新旁车也重译"),
+              data_dir: Path = _DATA_DIR) -> None:
+    """展现层回译（第 ③ 块）：英文研究（`lang: en`）里给人看的自由文字译成中文，写旁车
+    `zh-<场次>.json` / `<期>-zh-m<N>.json`，逐条做机械核对；研究原件只读，译文不进任何判断。
+    中文研究不译。同一份研究、同一版词表只译一次。每份一次无联网调用（读者档模型），
+    开关 `NUTMEG_PRESENT_TRANSLATE` 默认关。
+    名字表（研究里的英文队名 → 库里的中文名）这里暂不传，接库是 ③-4 的事；没有名字表时
+    队名怎么写由译者定，机械核对里「队名已替换、人名没丢」那一项不查。"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from nutmeg.config.settings import AppSettings
+    from nutmeg.decision import present_zh
+
+    rows = [(path, present_zh.status(path))
+            for path in _supplement_paths(day=day, issue=issue, data_dir=data_dir)]
+    english = [(path, st) for path, st in rows if st["lang"] == "en"]
+    todo = [(path, st) for path, st in english if force or st["sidecar"] != "current"]
+    if dry_run:
+        marks = {"current": "最新", "stale": "过期", "missing": "无"}
+        for path, st in rows:
+            typer.echo(f"  {path.name} en 待译 {st['strings']} 串 旁车{marks[st['sidecar']]}"
+                       if st["lang"] == "en" else f"  {path.name} {st['lang']} 不译")
+        typer.echo(f"要回译 {len(todo)} 份、{sum(st['strings'] for _, st in todo)} 串"
+                   "（每份一次无联网调用）")
+        return
+    if not AppSettings().present_translate:
+        typer.echo("回译的开关关着（NUTMEG_PRESENT_TRANSLATE）；先看要译几份加 --dry-run")
+        raise typer.Exit(2)
+
+    def one(path):
+        try:
+            return path, present_zh.translate_file(path, names=None, force=force), None
+        except ValueError as exc:
+            return path, None, exc
+
+    done = strings = untranslated = failed = 0
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        for path, doc, exc in pool.map(one, [path for path, _ in todo]):
+            if exc is not None:
+                failed += 1
+                typer.echo(f"  ⚠️ {path.name}：{exc}")
+            elif doc is not None:
+                checks = doc["checks"]
+                done += 1
+                strings += checks["total"]
+                untranslated += checks["failed"]
+                typer.echo(f"  {path.name} 译 {checks['total']} 串，重译 {checks['retried']}，"
+                           f"未译 {checks['failed']}")
+    current = len(english) - len(todo)
+    typer.echo(f"回译 {done} 份，{strings} 串，未译 {untranslated} 串"
+               + (f"；已是最新 {current} 份" if current else "")
                + (f"；失败 {failed} 份" if failed else ""))
     if failed:
         raise typer.Exit(code=1)

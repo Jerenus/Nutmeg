@@ -1,0 +1,83 @@
+"""第 ② 块（深研改用英文写）的护栏：默认语言（中文）路径一个字节都不许变。
+
+金值取自 2026-11-25 加语言参数之前的代码；改中文提示词、契约、简报或问题表是另一件事，
+要改就连同这里的金值一起改，并说明为什么。"""
+import hashlib
+
+from nutmeg.decision.research_prompt import (
+    RESEARCH_JSON_CONTRACT,
+    render_brief,
+    rubric_contract,
+    system_prompt,
+)
+from nutmeg.decision.research_runner import RETRY_NOTE
+from nutmeg.decision.rubric_items import items_markdown, question_table
+
+SYSTEM_PROMPT_SHA = "8e1559c465895e02afbf63601e4a7da03b1ea9db6acc2eca2fa0bafa4ea23d5d"
+RUBRIC_CONTRACT_SHA = "8e43863efdaed81853ed034f5f82bc9efee7fbfdccff3ebc28bdbbd62b91eab3"
+CONTRACT_SHA = "c4685603ff01cb6c3bf887b84819e8063f766b32a30b3c050e8f558c776c51f8"
+QUESTION_TABLE_SHA = "41d91d14f2cac1a6a9f776d9c243bc09ca8acb19324c6ac05a693e857ab5dc47"
+ITEMS_MARKDOWN_SHA = "a88a53cda30381a2d57f7ab0ff1898538a5c8eb9cf18dc8f42b2734ba125d4cd"
+RETRY_NOTE_GOLDEN = (
+    "\n\n⚠️RETRY-AFTER-MAX-TURNS：上一次在 24 轮内没有产出 JSON。这次：最多 4 次检索，"
+    "然后必须输出契约 JSON；查不到的字段写「未证实」，不要继续搜。"
+)
+_TAIL = (
+    "必须独立核实（画像未提供或与你查到的事实相悖时以你查到的为准）：现任主帅、本窗实际名单与"
+    "官宣缺阵、联赛级别与位次、欧战/杯赛路径；不要按球队名气默认主力齐整。画像里被你证伪的前提，"
+    "在 summary 首句写「前提纠正：…」，持久事实同时写进 premise_corrections"
+    "（subject 用上面的 store id）。\n只研究这一场；按输出契约只回 JSON。"
+)
+JCZQ_LEG = {"name": "科莫-雅典AEK", "competition": "欧冠",
+            "kickoff_bj": "2026-11-25T04:00:00+08:00",
+            "fair": {"home": 0.743, "draw": 0.154, "away": 0.103}, "hhad_line": -1}
+JCZQ_NOTES = {"home": "高位逼抢；主帅法布雷加斯", "away": "", "home_id": "ita-como"}
+JCZQ_BRIEF_GOLDEN = (
+    "# 竞彩 周二006 · 科莫-雅典AEK（欧冠）\n开球（北京）2026-11-25T04:00:00+08:00\n"
+    "去水 fair 主/平/客 = 74.3% / 15.4% / 10.3%\n让球线 -1\n"
+    "主队画像：高位逼抢；主帅法布雷加斯\n客队画像：（无）\n"
+    "主队 store id：ita-como｜客队 store id：（store 无此队）\n" + _TAIL
+)
+ZUCAI_LEG = {"name": "朗斯-里尔", "competition": "法甲",
+             "kickoff_bj": "2026-10-10T02:45:00+08:00",
+             "fair": {"home": 0.39, "draw": 0.26, "away": 0.35}}
+ZUCAI_BRIEF_GOLDEN = (
+    "# 足彩26136-06 · 朗斯-里尔（法甲）\n开球（北京）2026-10-10T02:45:00+08:00\n"
+    "去水 fair 主/平/客 = 39.0% / 26.0% / 35.0%\n让球线 无\n"
+    "主队画像：（无）\n客队画像：（无）\n"
+    "主队 store id：（store 无此队）｜客队 store id：（store 无此队）\n" + _TAIL
+)
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def test_default_system_prompt_is_byte_identical_to_the_chinese_golden():
+    assert _sha(system_prompt()) == SYSTEM_PROMPT_SHA
+    assert _sha(RESEARCH_JSON_CONTRACT) == CONTRACT_SHA
+
+
+def test_default_rubric_contract_and_question_table_are_byte_identical_to_the_golden():
+    assert _sha(rubric_contract()) == RUBRIC_CONTRACT_SHA
+    assert _sha(question_table()) == QUESTION_TABLE_SHA
+    assert _sha(items_markdown()) == ITEMS_MARKDOWN_SHA
+
+
+def test_default_brief_is_byte_identical_to_the_chinese_golden_for_both_channels():
+    assert render_brief(code="周二006", leg=JCZQ_LEG, profile_notes=JCZQ_NOTES) \
+        == JCZQ_BRIEF_GOLDEN
+    assert render_brief(code="足彩26136-06", leg=ZUCAI_LEG, profile_notes={}) \
+        == ZUCAI_BRIEF_GOLDEN
+
+
+def test_retry_note_is_byte_identical_to_the_chinese_golden():
+    assert RETRY_NOTE == RETRY_NOTE_GOLDEN
+
+
+def test_explicit_zh_gives_the_same_bytes_as_the_default():
+    assert _sha(system_prompt(lang="zh")) == SYSTEM_PROMPT_SHA
+    assert _sha(rubric_contract(lang="zh")) == RUBRIC_CONTRACT_SHA
+    assert _sha(question_table(lang="zh")) == QUESTION_TABLE_SHA
+    assert render_brief(code="周二006", leg=JCZQ_LEG, profile_notes=JCZQ_NOTES, lang="zh") \
+        == JCZQ_BRIEF_GOLDEN

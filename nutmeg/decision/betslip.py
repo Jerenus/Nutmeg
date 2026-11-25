@@ -27,6 +27,7 @@ from functools import reduce
 from itertools import combinations
 from pathlib import Path
 
+from nutmeg.decision import labels_zh
 from nutmeg.decision.bj_time import BJ, aware
 from nutmeg.decision.faces import FACE_OF
 from nutmeg.decision.reconcile import normalize_selection, settle_ticket_leg
@@ -40,9 +41,9 @@ JQC_CHANNEL = "jinqiucai"
 JQC_SLOTS = 8                 # 4 场 × 主客两队；第 2k−1 格主队、第 2k 格客队
 JQC_SYMBOLS = "0123"          # 3＝3 球及以上
 CHANNELS = ("jczq", *ZUCAI_CHANNELS, JQC_CHANNEL)
-ZUCAI_CHANNEL_ZH = {"renjiu": "任九", "shengfucai": "胜负彩"}
-CHANNEL_ZH = {"jczq": "竞彩", **ZUCAI_CHANNEL_ZH, JQC_CHANNEL: "进球彩"}
-"""渠道中文名（唯一定义）。"""
+ZUCAI_CHANNEL_ZH = labels_zh.ZUCAI_CHANNEL_ZH
+CHANNEL_ZH = labels_zh.CHANNEL_ZH
+"""渠道中文名（定义在 `labels_zh`，这里按原名留着）。"""
 PRICE_PER_NOTE = 2
 RENJIU_PICK = 9
 SFC_MATCHES = 14

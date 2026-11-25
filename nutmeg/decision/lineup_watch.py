@@ -46,6 +46,23 @@ _ABSENT_WORDS = ("缺", "伤", "停赛", "存疑", "骨折", "不在", "无法",
                  "out", "injur", "suspend", "doubt")
 _LATIN_NAME = re.compile(r"[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’\-]{2,}(?:\s[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’\-]{2,})?")
 _CLAUSE_SPLIT = re.compile(r"[，。；、;,.()（）]")
+# 英文研究（`lang: "en"`，2026-11-25 第 ② 块）：缺阵词按整词——子串 `out` 会命中 without、about、
+# route；「no doubt / without doubt」是成语不是存疑。按英文标点先分句再分子句。
+_ABSENT_EN = re.compile(
+    r"\bruled\s+out\b|\bout\b|\binjur\w*|\bsuspend\w*"
+    r"|(?<!without )(?<!no )(?<!beyond )\bdoubt\w*"
+    r"|\bunavailable\b|\bsidelined\b|\bmiss(?:es|ing)?\b",
+    re.IGNORECASE,
+)
+_SENTENCE_SPLIT_EN = re.compile(r"(?<=[.!?;])\s+|\n+")
+_CLAUSE_SPLIT_EN = re.compile(r"[,:()]|\s[—–-]\s")
+_SENTENCE_HEAD_EN = re.compile(r"^(\W*)(\w)")
+_LIST_GLUE_EN = re.compile(r"\b(?:and|or)\b|&", re.IGNORECASE)
+# 英文路径的人名多认一段拉丁扩展 A（ć č š ž ł ğ ş …）：Jović、Šeško 不被截成 Jovi、eško。
+# 这一段大小写交错，所以匹配后再核每个词确是大写开头
+_NAME_WORD_EN = "[A-ZÀ-ÖØ-Þ\u0100-\u017f][a-zà-öø-ÿ\u0100-\u017f'’\\-]{2,}"
+_NAME_EN = re.compile(rf"{_NAME_WORD_EN}(?:\s{_NAME_WORD_EN})?")
+_ENDS_WITH_NAME_EN = re.compile(rf"{_NAME_WORD_EN}\W*$")
 _DIFF_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*([^|]+)\|\s*([+\-−]?[\d.]+)\s*\|\s*([+\-−]?[\d.]+)\s*\|"
                        r"\s*([+\-−]?[\d.]+)\s*\|")
 
@@ -201,8 +218,61 @@ def _texts(research: dict) -> list[str]:
     return out
 
 
+def _leaves(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _leaves(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _leaves(v)]
+    return []
+
+
+def _key_names_en(research: dict) -> tuple[set[str], set[str]]:
+    """英文研究的 (研究记在阵, 研究记缺阵)。候选人名＝不在句首的大写词（句首词本来就大写）；
+    子句里有整词缺阵词 → 缺阵。只有人名的子句是名单的延续（「missing Kean, Diao and Addai」
+    「Kean, Diao and Addai are out」）：前一子句以人名收尾就跟前一子句，否则跟后一子句。
+    队名、地名也会被当成候选，由 `compare` 里「公布的名单上对不上就丢」那条规则滤掉。"""
+    hole = research.get("hole_location") or {}
+    texts = [str(research.get("summary") or ""),
+             str(hole.get("detail") or "") if isinstance(hole, dict) else "",
+             *_leaves(research.get("strength_balance") or {})]
+    present: set[str] = set()
+    absent: set[str] = set()
+    for text in texts:
+        for sentence in _SENTENCE_SPLIT_EN.split(text):
+            sentence = _SENTENCE_HEAD_EN.sub(lambda m: m.group(1) + m.group(2).lower(),
+                                             sentence)
+            last: set[str] | None = None
+            last_ends_with_name = False
+            pending: set[str] = set()
+            for clause in _CLAUSE_SPLIT_EN.split(sentence):
+                if not clause.strip():
+                    continue
+                names = {n for n in _NAME_EN.findall(clause)
+                         if all(word[0].isupper() for word in n.split())}
+                if names and not _LIST_GLUE_EN.sub(" ", _NAME_EN.sub(" ", clause)).strip():
+                    if last is not None and last_ends_with_name:
+                        last.update(names)
+                    else:
+                        pending.update(names)
+                    continue
+                last = absent if _ABSENT_EN.search(clause) else present
+                last.update(names | pending)
+                pending = set()
+                last_ends_with_name = bool(_ENDS_WITH_NAME_EN.search(clause))
+            (last if last is not None else present).update(pending)
+    present -= absent
+    return present, absent
+
+
 def key_names(research: dict) -> tuple[set[str], set[str]]:
-    """→ (研究记在阵, 研究记缺阵)。按子句上下文分组：子句含缺/伤/停赛等词 → 缺阵。"""
+    """→ (研究记在阵, 研究记缺阵)。按子句上下文分组：子句含缺/伤/停赛等词 → 缺阵。
+    英文研究（`lang: "en"`）走 `_key_names_en`；其余照旧。"""
+    from nutmeg.decision.research_lang import lang_of
+
+    if lang_of(research) == "en":
+        return _key_names_en(research)
     present: set[str] = set()
     absent: set[str] = set()
     for text in _texts(research):

@@ -11,6 +11,8 @@ S5_DEFAULTS = {"NUTMEG_AGENT_PACKET_DRAFTER": "off", "NUTMEG_AGENT_NOMINATE": "f
                "NUTMEG_MODEL_PACKET": "", "NUTMEG_PACKET_DRAFT_EFFORT": "",
                "NUTMEG_PACKET_DRAFT_ROW_USD": "0.60", "NUTMEG_PACKET_DRAFT_COMPOSE_USD": "1.50",
                "NUTMEG_PACKET_DRAFT_MAX_RUNS": "2"}
+# 深研语言（2026-11-25 第 ② 块）同样钉成默认值：Jun 本机切到 en 之后测试结果也不变。
+S5_DEFAULTS["NUTMEG_RESEARCH_LANG"] = "zh"
 os.environ.update(S5_DEFAULTS)
 
 from nutmeg.config.settings import get_settings  # noqa: E402

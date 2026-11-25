@@ -20,6 +20,7 @@ from pathlib import Path
 from nutmeg.decision.bj_time import aware
 from nutmeg.decision.overrides import effective_research
 from nutmeg.decision.read_builder import build
+from nutmeg.decision.research_lang import lang_of
 from nutmeg.decision.stance import research_belief, validate_stance
 from nutmeg.decision.zucai_identity import load_channel_map
 
@@ -61,6 +62,7 @@ def _from_research(research: dict, prior: dict, kickoff: str) -> dict | None:
     norm, issues = validate_stance(
         research.get("stance"), confidence=research.get("confidence"),
         death_three_proofs=research.get("death_three_proofs") or {},
+        lang=lang_of(research),
     )
     if any(issue.level == "ERROR" for issue in issues):
         return None

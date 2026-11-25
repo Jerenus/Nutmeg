@@ -40,6 +40,7 @@ from nutmeg.decision.legs_audit import (
     TRACKING_TAG_LEXICON,
 )
 from nutmeg.decision.read_builder import NONDIRECTIONAL_LEXICON
+from nutmeg.decision.research_lang import lang_of
 
 FACE_KEYS = ("home", "draw", "away")
 LICENSE_KEYS = (
@@ -68,6 +69,24 @@ _PROSE_MARKERS = {
 }
 _AFFIRM = ("成立", "为真", "＝true", "=true", "答案是『在』", "答案是「在」", "判是", "true")
 _DENY = ("不成立", "为假", "＝false", "=false", "判否", "判不成立", "false")
+
+# 英文研究（`lang: "en"`，2026-11-25 第 ② 块）：标记按整词、不分大小写；窗口按词数，到句末为止。
+# 否定先认——「does not hold」里有 hold，认完否定把它从窗口里拿掉再找肯定。
+_PROSE_MARKERS_EN = {
+    "q3a_opponent_scores": ("q3a", "3a"),
+    "q3b_opponent_takes_points": ("q3b", "3b"),
+    "q1_spine": ("q1", "spine"),
+    "q2_route": ("q2", "main line", "main route"),
+}
+PROSE_WINDOW_WORDS_EN = 8
+_SENTENCE_END_EN = re.compile(r"[.;!?\n]")
+_DENY_EN = re.compile(
+    r"\b(?:does\s+not|doesn['’]t|do\s+not|don['’]t|did\s+not|didn['’]t|no\s+longer|cannot"
+    r"|can['’]t|will\s+not|won['’]t|not|never)\s+holds?\b"
+    r"|\bnot\s+intact\b|\bbroken\b|\bfails\b|=\s*false\b|\bfalse\b",
+    re.IGNORECASE,
+)
+_AFFIRM_EN = re.compile(r"\bholds?\b|\bintact\b|=\s*true\b|\btrue\b", re.IGNORECASE)
 
 
 INTAKE_CODES: dict[str, str] = {
@@ -350,6 +369,7 @@ def _check_license(
     match_no: int,
     issues: list[IntakeIssue],
     crash: list | None = None,
+    lang: str = "zh",
 ) -> None:
     """④ 只数**情境旗**。
 
@@ -375,6 +395,9 @@ def _check_license(
                 "④判 false 却零旗；若依据是 C9 机理请写进 note，否则四问会被低估",
             )
         )
+    if lang == "en":
+        _check_license_prose_en(license_questions, prose, match_no=match_no, issues=issues)
+        return
     for key, markers in _PROSE_MARKERS.items():
         coded = license_questions.get(key)
         if coded is None:
@@ -396,6 +419,44 @@ def _check_license(
                     issues.append(
                         _issue("license_prose_mismatch", match_no, "license_questions",
                             f"{key} 编码 true，正文却写「{marker}{window.strip()[:16]}」"
+                            " —— 编码与正文可能相反，人工复核",
+                        )
+                    )
+                    return
+
+
+def _prose_window_en(prose: str, start: int) -> str:
+    """标记之后、到句末为止的前 `PROSE_WINDOW_WORDS_EN` 个词。"""
+    rest = prose[start:]
+    end = _SENTENCE_END_EN.search(rest)
+    words = (rest[: end.start()] if end else rest).split()
+    return " ".join(words[:PROSE_WINDOW_WORDS_EN])
+
+
+def _check_license_prose_en(
+    license_questions: dict,
+    prose: str,
+    *,
+    match_no: int,
+    issues: list[IntakeIssue],
+) -> None:
+    """英文研究的「编码与正文相反」嗅探；与中文版一样只报第一处、只警告。"""
+    for key, markers in _PROSE_MARKERS_EN.items():
+        coded = license_questions.get(key)
+        if coded is None:
+            continue
+        for marker in markers:
+            pattern = rf"\b{re.escape(marker)}\b"
+            for hit in re.finditer(pattern, prose, flags=re.IGNORECASE):
+                window = _prose_window_en(prose, hit.end())
+                denied = bool(_DENY_EN.search(window))
+                affirmed = bool(_AFFIRM_EN.search(_DENY_EN.sub(" ", window)))
+                if (affirmed and not denied and coded is False) or (
+                    denied and not affirmed and coded is True
+                ):
+                    issues.append(
+                        _issue("license_prose_mismatch", match_no, "license_questions",
+                            f"{key} 编码 {str(coded).lower()}，正文却写「{marker} {window[:40]}」"
                             " —— 编码与正文可能相反，人工复核",
                         )
                     )
@@ -449,10 +510,27 @@ _NO_PRECEDENT_PROSE = (
 （"2021 欧联,格拉茨风暴 1-1 平摩纳哥"），不会命中这些词。"""
 
 
+_NO_PRECEDENT_PROSE_EN = ("no precedent", "none found", "not found", "no comparable")
+"""英文研究的「查无先例」措辞（契约固定句式是 `No precedent found`）；比对前转小写。"""
+
 _MATCH_EVIDENCE = re.compile(r"\d{4}[-年./]\d{1,2}")
 """一场**发生过的**比赛至少带得出年月。"""
 
 _SCORE_EVIDENCE = re.compile(r"\d+\s*[-:：]\s*\d+")
+
+_MONTH_EN = re.compile(
+    r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", re.IGNORECASE)
+_YEAR_EN = re.compile(r"\b(?:19|20)\d{2}\b")
+"""英文日期常写成「30 August 2022」：月份名 + 年份也算带得出年月。"""
+
+
+def _reads_as_absent_en(desc: str) -> bool:
+    """`_reads_as_absent` 的英文版：同一条判据（先看有没有一场真发生过的比赛），英文措辞表。"""
+    dated = _MATCH_EVIDENCE.search(desc) or (_MONTH_EN.search(desc) and _YEAR_EN.search(desc))
+    if dated and _SCORE_EVIDENCE.search(desc):
+        return False
+    low = desc.lower()
+    return any(k in low for k in _NO_PRECEDENT_PROSE_EN)
 
 
 def _reads_as_absent(desc: str) -> bool:
@@ -478,6 +556,7 @@ def _check_precedents(
     *,
     match_no: int,
     issues: list[IntakeIssue],
+    lang: str = "zh",
 ) -> list[list]:
     """先例三元组 (面, 描述, 状态)。**「查无先例」必须记 `none`，不是 `dead`。**
 
@@ -504,7 +583,8 @@ def _check_precedents(
                 f"状态 `{status}` 不在词典（alive/dead/none）",
             ))
             continue
-        if status == "dead" and _reads_as_absent(desc):
+        if status == "dead" and (_reads_as_absent_en(desc) if lang == "en"
+                                 else _reads_as_absent(desc)):
             issues.append(_issue("precedents_absent_as_dead", match_no, "precedents",
                 f"「{desc[:28]}…」读起来是**查无先例**却记成 `dead`。"
                 "死亡三证(b) 要的是「载体已不在阵」这个积极证据；"
@@ -553,6 +633,7 @@ def intake(research: dict, leg: dict, *, match_no: int | None = None) -> IntakeR
             issues=[_issue("research_not_object", no, "research", "研究不是 JSON 对象")],
         )
     match_no = int(research.get("match_no") or leg.get("match_no") or match_no or 0)
+    lang = lang_of(research)      # 散文嗅探按研究的语言分支；没有 `lang` 的旧文件按中文
     issues: list[IntakeIssue] = []
     stripped: list[str] = []
     _check_core(research, match_no=match_no, issues=issues)
@@ -622,7 +703,7 @@ def intake(research: dict, leg: dict, *, match_no: int | None = None) -> IntakeR
     ) + " " + str(license_questions.get("notes", "") or "")
     _check_license(
         license_questions, dflags, ndflags, prose,
-        match_no=match_no, issues=issues, crash=crash,
+        match_no=match_no, issues=issues, crash=crash, lang=lang,
     )
 
     proofs = normalize_proofs(research.get("death_three_proofs"))
@@ -652,7 +733,7 @@ def intake(research: dict, leg: dict, *, match_no: int | None = None) -> IntakeR
         "tracking_tags": tracking,
         "team_tags": team_tags,
         "precedents": _check_precedents(
-            research.get("precedents"), match_no=match_no, issues=issues
+            research.get("precedents"), match_no=match_no, issues=issues, lang=lang
         ),
         "license_questions": {key: license_questions.get(key) for key in LICENSE_KEYS},
         "note": note,

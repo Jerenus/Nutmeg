@@ -19,6 +19,7 @@ from nutmeg.decision.claude_models import (
     research_model,
     run_claude_json,
 )
+from nutmeg.decision.research_lang import CJK_SHARE_MAX, check_lang, cjk_share, lang_of
 from nutmeg.decision.research_ledger import ResearchRunLedger, _atomic_json_write
 from nutmeg.decision.research_prompt import render_brief, system_prompt
 from nutmeg.decision.research_sources import Pages, Probe, attach_sources, research_coverage
@@ -38,6 +39,35 @@ RETRY_NOTE = (
     "这次：最多 4 次检索，然后必须输出契约 JSON；"
     "查不到的字段写「未证实」，不要继续搜。"
 )
+
+
+def retry_note(lang: str = "zh") -> str:
+    """撞轮数上限后追加在简报末尾的话；两种语言都带 `RETRY_MARKER`（`_claude_cli` 靠它放宽轮数）"""
+    if lang == "en":
+        from nutmeg.decision.research_prompt_en import RETRY_NOTE_EN
+
+        return RETRY_NOTE_EN
+    return RETRY_NOTE
+
+
+# 英文试跑通道（2026-11-25 第 ② 块 4.4）：产物、拒收件、运行账都落在这里。现役的发现规则只扫
+# `jczq/daily/<日>/research-*.json` 与 `zucai/<期>-research-m*.json`，谁都扫不到这个目录。
+TRIAL_NAME = "research-en"
+KICKED_OFF = "kicked_off"
+
+
+def trial_root(data_dir: Path | str) -> Path:
+    return Path(data_dir) / "trials" / TRIAL_NAME
+
+
+def trial_path(data_dir: Path | str, live_path: Path | str) -> Path:
+    """一份现役研究文件（或它的拒收件）在试跑通道里对应的位置：竞彩场按日
+    `<日>/research-<场次>.json`，足彩独有场次按期 `<期>/<期>-research-m<N>.json`。"""
+    live_path = Path(live_path)
+    name = live_path.name
+    if "-research-m" in name:
+        return trial_root(data_dir) / name.split("-research-m")[0] / name
+    return trial_root(data_dir) / live_path.parent.name / name
 
 # (退出码, 文本) 或 (退出码, 文本, 遥测 dict)——真 CLI 走 `run_claude_json` 带遥测，
 # 测试里的假回调仍可只回两元（2026-10-26 Tier 1 #4）
@@ -160,7 +190,26 @@ def _empty_profile(_match_id: str) -> dict:
     return {}
 
 
-def _validate(text: str, leg: dict, *, retried: bool = False) -> dict:
+def _check_english(doc: dict) -> None:
+    """英文那一轮多出来的三条（第 ② 块 4.1）：`lang`、`names_en`、正文确实是英文。
+    不合就按契约违例拒收（与缺字段同一条路：重试一次，再不合落拒收件）。"""
+    if lang_of(doc) != "en":
+        raise ValueError(f'英文研究必须写 "lang": "en"，实得 {doc.get("lang")!r}')
+    doc["lang"] = "en"
+    names = doc.get("names_en")
+    blank = [key for key in ("home", "away", "league")
+             if not (isinstance(names, dict) and isinstance(names.get(key), str)
+                     and names[key].strip())]
+    if blank:
+        raise ValueError(f"names_en 缺 {blank}（要 home / away / league 三个非空的英文名）")
+    share = cjk_share(doc.get("summary"))
+    if share > CJK_SHARE_MAX:
+        raise ValueError(
+            f"English run answered in Chinese：summary 的字母里中日韩文字占 {share:.0%}"
+            f"（上限 {CJK_SHARE_MAX:.0%}）")
+
+
+def _validate(text: str, leg: dict, *, retried: bool = False, lang: str = "zh") -> dict:
     from nutmeg.decision.research_intake import intake
 
     # 模型会在 JSON 前后加说明、围栏，偶尔输出两份（周六007/010/014 因此整份被拒）：
@@ -175,6 +224,8 @@ def _validate(text: str, leg: dict, *, retried: bool = False) -> dict:
     missing = [key for key in _REQUIRED if key not in doc]
     if missing:
         raise ValueError(f"缺字段 {missing}")
+    if lang == "en":
+        _check_english(doc)
     # 覆盖门要数「研究员真正答了几题」：归一后缺项与弃权分不开，所以在 soften 前记下
     raw_rubric = doc.get("rubric") if isinstance(doc.get("rubric"), dict) else {}
     raw_item_map = raw_rubric.get("items") if isinstance(raw_rubric.get("items"), dict) else {}
@@ -216,6 +267,7 @@ def _validate(text: str, leg: dict, *, retried: bool = False) -> dict:
         doc.get("stance"),
         confidence=doc.get("confidence"),
         death_three_proofs=doc.get("death_three_proofs") or {},
+        lang=lang_of(doc),
     )
     if stance_issues:
         raise ValueError("stance: " + "; ".join(i.message for i in stance_issues))
@@ -244,6 +296,7 @@ def _research_one(
     claude: Claude,
     claim_attempt: Callable[[], bool],
     max_attempts: int = MAX_ATTEMPTS,
+    lang: str = "zh",
 ) -> dict:
     started = time.monotonic()
     last_text = ""
@@ -271,7 +324,7 @@ def _research_one(
                 }
             if return_code != 0:
                 raise ValueError(f"claude 退出码 {return_code}")
-            research = _validate(text, leg, retried=RETRY_MARKER in brief)
+            research = _validate(text, leg, retried=RETRY_MARKER in brief, lang=lang)
         except Exception as exc:  # noqa: BLE001
             last_error = str(exc)
             error_signatures.append(f"{last_error}\n{last_text.strip()}")
@@ -281,7 +334,7 @@ def _research_one(
                     permanent = True
                     break
                 # 第一次撞 max turns：带标记、放宽轮数再试一次
-                brief = brief + RETRY_NOTE
+                brief = brief + retry_note(lang)
                 continue
             if (
                 len(error_signatures) >= 2
@@ -434,11 +487,22 @@ def run_day(
     now: Now | None = None,
     probe: Probe | None = None,
     pages: Pages | None = None,
+    lang: str = "zh",
+    trial: bool = False,
 ) -> dict:
     """`probe`：研究引用制的回抓（2026-10-27 P1）。None＝不回抓（测试与离线）；CLI 传
     `research_sources.probe_sources`。回抓结果只写进原件 `evidence_sources.probe`，不影响入库。
     `pages`（2026-11-16）：原句在页核验的正文抓取器，CLI 传 `research_sources.fetch_pages`；
-    同样只记录。"""
+    同样只记录。
+    `lang`（2026-11-25 第 ② 块）：提示词、简报、重试提示、校验用哪种语言；默认 `zh`＝照旧。
+    `trial`：英文试跑通道（只许 `lang="en"`）。同一份板面、同一份简报内容，产物、拒收件、运行账、
+    锁全部落在 `<data-dir>/trials/research-en/`，现役目录只读不写：不认现役研究为「已研究」、
+    不复用足彩研究（也就不补落对号表）、不记事件账、不登记 RSI 义务、不给竞彩板标
+    deep_research、不占现役当天的预算账。开球后的比赛一律跳过并记 `kicked_off`——轮到这场时、
+    每次重试前、结果回来时各看一次钟。"""
+    check_lang(lang)
+    if trial and lang != "en":
+        raise ValueError('试跑通道（trial）只有英文：trial=True 必须配 lang="en"')
     current_time = now or (lambda: datetime.now(BJ))
     started_at = current_time()
     resolved_run_id = run_id or f"rr-{uuid4().hex}"
@@ -465,9 +529,10 @@ def run_day(
     )
 
     # 竞彩板晚开售时对号表要在这里补生成，足彩池才能去掉重叠场次（2026-09-28）
+    # 试跑不复用：`reusable_zucai_research` 会就地补落 `.auto` 对号表（写现役目录）
     reusable = (reusable_zucai_research(day=day, data_dir=Path(data_dir),
                                         jczq_dir=Path(jczq_dir))
-                if board is not None else {})
+                if board is not None and not trial else {})
     overlap = zucai_overlap_match_ids(day=day, data_dir=Path(data_dir)) if board else set()
     for entry in entries:
         entry["zucai_overlap"] = str(entry["leg"].get("match_id")) in overlap
@@ -481,9 +546,16 @@ def run_day(
         if code is None or entry["key"] == code
     ]
 
+    run_dir = day_dir
+    if trial:
+        for entry in entries:
+            entry["output"] = trial_path(data_dir, entry["output"])
+            entry["rejected"] = trial_path(data_dir, entry["rejected"])
+        run_dir = trial_root(data_dir) / day
+
     if concurrency < 1:
         raise ValueError("concurrency 必须 >= 1")
-    day_lock = _acquire_day_lock(day_dir)
+    day_lock = _acquire_day_lock(run_dir)
     if day_lock is None:
         return {
             "run_id": resolved_run_id, "day": day, "budget": budget,
@@ -493,8 +565,8 @@ def run_day(
             "finished_at": current_time().isoformat(timespec="seconds"),
             "matches": [{"code": entry["key"], "status": "skipped_busy"} for entry in entries],
         }
-    prompt = system_prompt()
-    ledger = ResearchRunLedger(day_dir)
+    prompt = system_prompt(lang)
+    ledger = ResearchRunLedger(run_dir)
     prior_used_attempts = max(0, sum(_used_attempts(run) for run in ledger.runs())
                               - sum(_auth_refund(entry["rejected"]) for entry in entries))
     available_attempts = max(0, budget - prior_used_attempts)
@@ -570,10 +642,12 @@ def run_day(
                 }
                 continue
         if datetime.fromisoformat(leg["kickoff_bj"]) <= started_at:
-            rows_by_code[board_code] = {
-                "code": board_code,
-                "status": "skipped_past_kickoff",
-            }
+            rows_by_code[board_code] = (
+                {"code": board_code, "status": f"skipped_{KICKED_OFF}", "reason": KICKED_OFF}
+                if trial else {
+                    "code": board_code,
+                    "status": "skipped_past_kickoff",
+                })
             continue
         if available_attempts <= 0:
             rows_by_code[board_code] = {"code": board_code, "status": "skipped_budget"}
@@ -583,6 +657,7 @@ def run_day(
             code=board_code,
             leg=leg,
             profile_notes=profile(leg["match_id"]),
+            lang=lang,
         )
         pending.append((board_code, leg, brief, attempts_total, entry))
 
@@ -614,16 +689,35 @@ def run_day(
 
         return claim
 
+    def research_before_kickoff(*, leg: dict, claim_attempt: Callable[[], bool],
+                                **kwargs) -> dict:
+        """试跑通道的开球闸（硬规矩：绝不给过去的比赛补深研）。一轮研究要排队几十分钟，
+        开跑时没开球不等于轮到时没开球：轮到这场时、每次重试前、结果回来时各看一次钟；
+        过了开球就不调模型，已经回来的结果也不落盘（开球后写完的研究可能已经看到了比赛）。"""
+        kickoff = datetime.fromisoformat(leg["kickoff_bj"])
+        skipped = {"status": f"skipped_{KICKED_OFF}", "seconds": 0.0, "attempts": 0,
+                   "telemetry": {}}
+        if kickoff <= current_time():
+            return skipped
+        result = _research_one(
+            leg=leg, claim_attempt=lambda: kickoff > current_time() and claim_attempt(),
+            **kwargs)
+        if kickoff <= current_time() and result["status"] in ("done", "skipped_budget"):
+            return {**skipped, **{key: result[key] for key in ("seconds", "attempts",
+                                                                "telemetry")}}
+        return result
+
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         futures = [
             pool.submit(
-                _research_one,
+                research_before_kickoff if trial else _research_one,
                 prompt=prompt,
                 brief=brief,
                 leg=leg,
                 claude=watched_claude,
                 claim_attempt=reserved_claim(),
                 max_attempts=min(MAX_ATTEMPTS, 3 - attempts_total),
+                lang=lang,
             )
             for _board_code, leg, brief, attempts_total, _entry in runnable
         ]
@@ -668,23 +762,28 @@ def run_day(
                 "quotes_checked": quotes.get("checked"), "quotes_found": quotes.get("found"),
                 "quotes_missing": quotes.get("missing"),
             }
+            if trial:
+                output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(
                 json.dumps(research, ensure_ascii=False, indent=1), encoding="utf-8"
             )
-            from nutmeg.agent.emitters import research_done
+            # 试跑到此为止：不记事件账（也就没有推送）、不标竞彩板、不登记 RSI 义务
+            if not trial:
+                from nutmeg.agent.emitters import research_done
 
-            research_done(data_dir, output, research, day=day,
-                          also=_overlap_threads(data_dir, day) if entry.get("zucai_overlap")
-                          else ())
-            if not entry["zucai"]:
-                researched[board_code] = leg["match_id"]
-            # R0 冻结只量竞彩；R1 量并集池（足彩独有场次只有 R1）
-            targets = [("R1", "pooled")] if entry["zucai"] else [("R0", "jczq"), ("R1", "pooled")]
-            for exp, stratum in targets:
-                _fulfill_research(fulfill, exp=exp, stratum=stratum, day=day,
-                                  match_id=leg["match_id"], artifact=output,
-                                  data_dir=data_dir,
-                                  issue=entry["issue"] if entry["zucai"] else None)
+                research_done(data_dir, output, research, day=day,
+                              also=_overlap_threads(data_dir, day)
+                              if entry.get("zucai_overlap") else ())
+                if not entry["zucai"]:
+                    researched[board_code] = leg["match_id"]
+                # R0 冻结只量竞彩；R1 量并集池（足彩独有场次只有 R1）
+                targets = ([("R1", "pooled")] if entry["zucai"]
+                           else [("R0", "jczq"), ("R1", "pooled")])
+                for exp, stratum in targets:
+                    _fulfill_research(fulfill, exp=exp, stratum=stratum, day=day,
+                                      match_id=leg["match_id"], artifact=output,
+                                      data_dir=data_dir,
+                                      issue=entry["issue"] if entry["zucai"] else None)
         elif result["status"] == "rejected":
             last_attempt_at = current_time()
             attempts_total = previous_attempts + result["attempts"]
@@ -726,6 +825,8 @@ def run_day(
                 "raw_output": result["raw_output"],
                 **({"auth_refund": auth_refund} if auth_refund else {}),
             }
+            if trial:
+                rejected_path.parent.mkdir(parents=True, exist_ok=True)
             rejected_path.write_text(
                 json.dumps(rejected, ensure_ascii=False, indent=1), encoding="utf-8"
             )
@@ -733,6 +834,7 @@ def run_day(
         rows_by_code[board_code] = {
             "code": board_code,
             "status": result["status"],
+            **({"reason": KICKED_OFF} if result["status"] == f"skipped_{KICKED_OFF}" else {}),
             "seconds": result["seconds"],
             "attempts": result["attempts"],
             "model": telemetry.get("model") or model_used,
@@ -767,9 +869,12 @@ def run_day(
         "started_at": started_at.isoformat(timespec="seconds"),
         "finished_at": current_time().isoformat(timespec="seconds"),
         "matches": [rows_by_code[entry["key"]] for entry in entries],
+        # 现役中文那一轮的运行账不多一个键；英文与试跑才标
+        **({"lang": lang} if lang != "zh" else {}),
+        **({"trial": True} if trial else {}),
     }
     ledger.append(report)
-    projection = day_dir / f"research-run-{day}.json"
+    projection = run_dir / f"research-run-{day}.json"
     ledger.write_daily_projection(projection)
     _attach_telemetry(projection)
     day_lock.close()

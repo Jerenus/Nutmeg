@@ -1,11 +1,18 @@
-"""Prompt and input brief for one headless JCZQ match investigation."""
+"""Prompt and input brief for one headless JCZQ match investigation.
+
+语言参数 `lang`（2026-11-25 第 ② 块）：默认 `zh`，输出与加参数之前逐字相同；`en` 走
+`research_prompt_en` 的英文契约与 `.claude/agents/jczq-match-analyst-en.md`。"""
 from __future__ import annotations
 
 from pathlib import Path
 
-_AGENT_MD = (
-    Path(__file__).resolve().parents[2] / ".claude" / "agents" / "jczq-match-analyst.md"
-)
+from nutmeg.decision.research_lang import check_lang
+
+_AGENTS_DIR = Path(__file__).resolve().parents[2] / ".claude" / "agents"
+_AGENT_MD = _AGENTS_DIR / "jczq-match-analyst.md"
+_AGENT_MD_EN = _AGENTS_DIR / "jczq-match-analyst-en.md"
+# 英文定义文件顶上给 Jun 看的那行草稿标记：只留在文件里，不进发给模型的提示词
+_DRAFT_MARK = "Draft for Jun's review"
 
 RESEARCH_JSON_CONTRACT = """
 ## 输出契约（硬约束）
@@ -68,9 +75,14 @@ field 纠正已有笔记就沿用它的 key，否则新建带日期的 key（如
 """.strip()
 
 
-def rubric_contract() -> str:
+def rubric_contract(lang: str = "zh") -> str:
     """判断 rubric r1（2026-10-02）：问题表从注册表生成，契约与代码不会漂移。"""
     from nutmeg.decision.rubric_items import RUBRIC_VERSION, question_table
+
+    if check_lang(lang) == "en":
+        from nutmeg.decision.research_prompt_en import rubric_contract_en
+
+        return rubric_contract_en()
 
     return f"""
 ## ★判断 rubric（必答，version "{RUBRIC_VERSION}"）——Jev 形状：类型化问题、概率、可弃权、不解释
@@ -89,12 +101,22 @@ S_anchor_side=none（均势）→ 不拨动；⑤belief 是你自己对 3/1/0 �
 """.strip()
 
 
-def system_prompt() -> str:
+def system_prompt(lang: str = "zh") -> str:
+    if check_lang(lang) == "en":
+        from nutmeg.decision.research_prompt_en import RESEARCH_JSON_CONTRACT_EN
+
+        body = _AGENT_MD_EN.read_text(encoding="utf-8").split("---", 2)[-1]
+        body = "\n".join(line for line in body.splitlines() if _DRAFT_MARK not in line)
+        return f"{body.strip()}\n\n{RESEARCH_JSON_CONTRACT_EN}\n\n{rubric_contract('en')}"
     body = _AGENT_MD.read_text(encoding="utf-8").split("---", 2)[-1]
     return f"{body.strip()}\n\n{RESEARCH_JSON_CONTRACT}\n\n{rubric_contract()}"
 
 
-def render_brief(*, code: str, leg: dict, profile_notes: dict) -> str:
+def render_brief(*, code: str, leg: dict, profile_notes: dict, lang: str = "zh") -> str:
+    if check_lang(lang) == "en":
+        from nutmeg.decision.research_prompt_en import render_brief_en
+
+        return render_brief_en(code=code, leg=leg, profile_notes=profile_notes)
     fair = leg["fair"]
     line = leg.get("hhad_line")
     lines = [

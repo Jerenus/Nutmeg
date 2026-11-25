@@ -6,10 +6,12 @@
 """
 from __future__ import annotations
 
+from nutmeg.decision import labels_zh
+
 FACES = ("home", "draw", "away")
 CODE_OF = {"home": "3", "draw": "1", "away": "0"}
 """面 → 竞彩胜平负码。"""
 FACE_OF = {"3": "home", "1": "draw", "0": "away"}
 """竞彩胜平负码 → 面。"""
-SHORT_ZH = {"home": "主", "draw": "平", "away": "客"}
+SHORT_ZH = labels_zh.SHORT_ZH
 RESULT_ZH = {"3": "主胜", "1": "平", "0": "客胜"}

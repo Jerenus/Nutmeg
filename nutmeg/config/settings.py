@@ -37,6 +37,13 @@ class AppSettings(BaseSettings):
     # 深研第二段「补充考虑」（2026-11-23 试行）：系统一点到的场再答几条封闭追问，每场一次
     # 无联网调用（逻辑层模型）。默认关闭，开启由 Jun 本人改 .env；`research types` 零模型不受此限。
     research_supplement: bool = False
+    # 展现层回译（第 ③ 块，2026-11-25）：英文研究里给人看的自由文字译成中文存旁车，每份研究一次
+    # 无联网调用（读者档模型）。默认关闭，开启由 Jun 本人改 .env；`research translate --dry-run`
+    # 零模型不受此限。研究是中文时本块什么都不做。
+    present_translate: bool = False
+    # 深研用哪种语言写（2026-11-25 第 ② 块）：zh｜en，决定现役研究的语言。只由 Jun 本人改 .env。
+    # 英文试跑（`research run --lang en --trial`）不看这个开关，产物也不进现役目录。
+    research_lang: str = 'zh'
     # 类 Super-agent S5（2026-11-17 计划）：一律默认关闭，开启由 Jun 本人改 .env 并当次重启路由。
     # 分析包起草员：off｜shadow（只起草、停售前对谁都不可见、只记事件）｜live（卡片显示草稿）。
     # off 时任何入口（路由、CLI、--manual、Python 直调）都不真调模型。
@@ -69,6 +76,14 @@ class AppSettings(BaseSettings):
         if mode not in ('off', 'shadow', 'live'):
             raise ValueError('agent_packet_drafter 只许 off / shadow / live')
         return mode
+
+    @field_validator('research_lang', mode='before')
+    @classmethod
+    def _research_lang(cls, value) -> str:
+        lang = str(value or 'zh').strip().lower()
+        if lang not in ('zh', 'en'):
+            raise ValueError('research_lang 只许 zh / en')
+        return lang
 
     @field_validator('production_data_dir')
     @classmethod

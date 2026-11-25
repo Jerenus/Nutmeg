@@ -6,9 +6,8 @@
 """
 from __future__ import annotations
 
+from nutmeg.decision.labels_zh import WORKBENCH_VERDICT as _VERDICT_ZH
 from nutmeg.decision.workbench import read_events
-
-_VERDICT_ZH = {"rejected": "已否决", "chosen": "已选", "considered": "考虑过"}
 
 
 def events_to_markdown(output_dir, date: str, *, events=None) -> str:
