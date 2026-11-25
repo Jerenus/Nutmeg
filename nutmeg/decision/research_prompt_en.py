@@ -197,7 +197,7 @@ def render_brief_en(*, code: str, leg: dict, profile_notes: dict) -> str:
     lines = [
         (f"# Zucai {code.removeprefix('足彩')}" if code.startswith("足彩")
          else f"# Jingcai {code}")
-        + f" · {leg['name']} ({leg.get('competition')})",
+        + f" · {leg['name']}" + (f" ({leg['competition']})" if leg.get("competition") else ""),
         f"Kick-off (Beijing time) {leg['kickoff_bj']}",
         (
             "De-vigged fair home/draw/away = "

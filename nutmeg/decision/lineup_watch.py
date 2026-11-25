@@ -44,7 +44,6 @@ Notify = Callable[..., object]
 
 _ABSENT_WORDS = ("缺", "伤", "停赛", "存疑", "骨折", "不在", "无法", "手术", "禁赛", "缺席",
                  "out", "injur", "suspend", "doubt")
-_LATIN_NAME = re.compile(r"[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’\-]{2,}(?:\s[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’\-]{2,})?")
 _CLAUSE_SPLIT = re.compile(r"[，。；、;,.()（）]")
 # 英文研究（`lang: "en"`，2026-11-25 第 ② 块）：缺阵词按整词——子串 `out` 会命中 without、about、
 # route；「no doubt / without doubt」是成语不是存疑。按英文标点先分句再分子句。
@@ -58,8 +57,9 @@ _SENTENCE_SPLIT_EN = re.compile(r"(?<=[.!?;])\s+|\n+")
 _CLAUSE_SPLIT_EN = re.compile(r"[,:()]|\s[—–-]\s")
 _SENTENCE_HEAD_EN = re.compile(r"^(\W*)(\w)")
 _LIST_GLUE_EN = re.compile(r"\b(?:and|or)\b|&", re.IGNORECASE)
-# 英文路径的人名多认一段拉丁扩展 A（ć č š ž ł ğ ş …）：Jović、Šeško 不被截成 Jovi、eško。
-# 这一段大小写交错，所以匹配后再核每个词确是大写开头
+# 人名多认一段拉丁扩展 A（ć č š ž ł ğ ş …）：Jović 不被截成 Jovi、Šeško 不被整个漏掉。
+# 这一段大小写交错，所以匹配后再核每个词确是大写开头（`_names`）。英文路径 2026-11-25 先用，
+# 同日中文路径也改用这一条（原来的 `_LATIN_NAME` 只认到西欧重音字母）
 _NAME_WORD_EN = "[A-ZÀ-ÖØ-Þ\u0100-\u017f][a-zà-öø-ÿ\u0100-\u017f'’\\-]{2,}"
 _NAME_EN = re.compile(rf"{_NAME_WORD_EN}(?:\s{_NAME_WORD_EN})?")
 _ENDS_WITH_NAME_EN = re.compile(rf"{_NAME_WORD_EN}\W*$")
@@ -228,6 +228,11 @@ def _leaves(value: object) -> list[str]:
     return []
 
 
+def _names(clause: str) -> set[str]:
+    """一个子句里的拉丁字母人名（一到两个词，每个词大写开头）。"""
+    return {n for n in _NAME_EN.findall(clause) if all(word[0].isupper() for word in n.split())}
+
+
 def _key_names_en(research: dict) -> tuple[set[str], set[str]]:
     """英文研究的 (研究记在阵, 研究记缺阵)。候选人名＝不在句首的大写词（句首词本来就大写）；
     子句里有整词缺阵词 → 缺阵。只有人名的子句是名单的延续（「missing Kean, Diao and Addai」
@@ -249,8 +254,7 @@ def _key_names_en(research: dict) -> tuple[set[str], set[str]]:
             for clause in _CLAUSE_SPLIT_EN.split(sentence):
                 if not clause.strip():
                     continue
-                names = {n for n in _NAME_EN.findall(clause)
-                         if all(word[0].isupper() for word in n.split())}
+                names = _names(clause)
                 if names and not _LIST_GLUE_EN.sub(" ", _NAME_EN.sub(" ", clause)).strip():
                     if last is not None and last_ends_with_name:
                         last.update(names)
@@ -277,7 +281,7 @@ def key_names(research: dict) -> tuple[set[str], set[str]]:
     absent: set[str] = set()
     for text in _texts(research):
         for clause in _CLAUSE_SPLIT.split(text):
-            names = {n.strip() for n in _LATIN_NAME.findall(clause)}
+            names = _names(clause)
             if not names:
                 continue
             low = clause.lower()

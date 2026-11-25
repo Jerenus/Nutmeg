@@ -51,6 +51,21 @@ def test_brief_contains_fair_line_and_kickoff_only_from_inputs():
     assert "高位逼抢" in brief
 
 
+def test_brief_heading_leaves_out_a_competition_the_board_does_not_have():
+    """板面没有赛事名时标题不写括号：此前读成「A-B（None）」。"""
+    leg = {"name": "A-B", "competition": None, "kickoff_bj": "2026-10-10T02:45:00+08:00",
+           "fair": {"home": 0.39, "draw": 0.26, "away": 0.35}}
+    for code, head in (("周三001", "# 竞彩 周三001 · A-B"),
+                       ("足彩26136-06", "# 足彩26136-06 · A-B")):
+        assert render_brief(code=code, leg=leg, profile_notes={}).splitlines()[0] == head
+    for code, head in (("周三001", "# Jingcai 周三001 · A-B"),
+                       ("足彩26136-06", "# Zucai 26136-06 · A-B")):
+        brief = render_brief(code=code, leg=leg, profile_notes={}, lang="en")
+        assert brief.splitlines()[0] == head
+    named = render_brief(code="周三001", leg={**leg, "competition": "法甲"}, profile_notes={})
+    assert named.splitlines()[0] == "# 竞彩 周三001 · A-B（法甲）"
+
+
 def test_brief_gives_store_ids_so_premise_corrections_can_land():
     """2026-10-08：26136 十四场查出的主帅更替全留在散文里，回写一条都收不到。"""
     leg = {"name": "A-B", "competition": "法甲", "kickoff_bj": "2026-10-10T02:45:00+08:00",

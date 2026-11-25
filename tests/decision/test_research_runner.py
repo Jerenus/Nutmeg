@@ -1115,3 +1115,87 @@ def test_a_code_renumbered_during_the_run_is_not_marked_researched(tmp_path):
 
     legs = json.loads(board_path.read_text(encoding="utf-8"))["legs"]
     assert legs["周五001"]["judgment_tier"] == "price_only"
+
+
+# —— 开球闸（2026-11-25）：现役路径在排队、重试、结果回来时都看钟，不只在开跑时看一次 ————
+
+def _staggered_board(tmp_path, hours):
+    day_dir = tmp_path / "daily" / "2026-09-19"
+    day_dir.mkdir(parents=True)
+    now = datetime.now(BJ)
+    legs = {
+        f"周五00{i}": {
+            "match_id": f"m-{i}", "name": f"T{i}-U{i}", "competition": "x",
+            "kickoff_bj": (now + timedelta(hours=h)).isoformat(timespec="seconds"),
+            "fair": {"home": 0.5, "draw": 0.3, "away": 0.2}, "hhad_line": None,
+            "judgment_tier": "price_only", "faces": "310",
+        }
+        for i, h in enumerate(hours, start=1)
+    }
+    (day_dir / "jczq-legs-base.json").write_text(
+        json.dumps({"day": "2026-09-19", "legs": legs}), encoding="utf-8")
+    return tmp_path, now
+
+
+def _gated_run(root, claude, clock, fulfills):
+    return run_day(
+        day="2026-09-19", jczq_dir=root, data_dir=root, claude=claude,
+        fulfill=lambda argv: fulfills.append(argv) or (0, ""),
+        profile=lambda match_id: {}, budget=10, concurrency=1, now=lambda: clock[0],
+    )
+
+
+def test_a_match_that_kicks_off_while_it_waits_in_the_queue_is_not_researched(tmp_path):
+    root, now = _staggered_board(tmp_path, hours=(1, 1.5))
+    clock, calls, fulfills = [now], [], []
+
+    def fake(system, brief):
+        calls.append(brief.splitlines()[0])
+        clock[0] += timedelta(minutes=55)              # 第一场 55 分钟回来，没过它自己的开球
+        return 0, GOOD
+
+    def claude(system, brief):
+        out = fake(system, brief)
+        clock[0] += timedelta(minutes=40)              # 再过 40 分钟轮到第二场，它已经开球
+        return out
+
+    # 第一场的结果在它开球后才回来，也不落盘；这里只看第二场：轮到时已开球，不调模型
+    report = _gated_run(root, claude, clock, fulfills)
+    status = {row["code"]: row for row in report["matches"]}
+    assert len(calls) == 1 and "周五001" in calls[0]
+    assert status["周五002"]["status"] == "skipped_past_kickoff"
+    assert status["周五002"]["attempts"] == 0
+    assert not (root / "daily" / "2026-09-19" / "research-周五002.json").exists()
+    assert all("m-2" not in argv for argv in fulfills)
+
+
+def test_a_result_that_comes_back_after_kickoff_is_not_written(tmp_path):
+    root, now = _staggered_board(tmp_path, hours=(1,))
+    clock, fulfills = [now], []
+
+    def fake(system, brief):
+        clock[0] += timedelta(hours=2)                 # 研究途中开球
+        return 0, GOOD
+
+    report = _gated_run(root, fake, clock, fulfills)
+    assert report["matches"][0]["status"] == "skipped_past_kickoff"
+    assert report["matches"][0]["attempts"] == 1       # 调用花掉了，照实记
+    assert report["written"] == 0 and fulfills == []
+    day_dir = root / "daily" / "2026-09-19"
+    assert not (day_dir / "research-周五001.json").exists()
+    board = json.loads((day_dir / "jczq-legs-base.json").read_text(encoding="utf-8"))
+    assert board["legs"]["周五001"]["judgment_tier"] == "price_only"
+
+
+def test_a_failed_attempt_is_not_retried_once_the_match_has_kicked_off(tmp_path):
+    root, now = _staggered_board(tmp_path, hours=(1,))
+    clock, calls, fulfills = [now], [], []
+
+    def fake(system, brief):
+        calls.append(1)
+        clock[0] += timedelta(hours=2)
+        return 0, "不是 JSON"
+
+    report = _gated_run(root, fake, clock, fulfills)
+    assert len(calls) == 1
+    assert report["matches"][0]["status"] == "rejected"

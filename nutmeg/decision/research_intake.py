@@ -70,6 +70,16 @@ _PROSE_MARKERS = {
 _AFFIRM = ("成立", "为真", "＝true", "=true", "答案是『在』", "答案是「在」", "判是", "true")
 _DENY = ("不成立", "为假", "＝false", "=false", "判否", "判不成立", "false")
 
+
+
+def _without_denials(window: str) -> str:
+    """否定先认，认完从窗口里拿掉再找肯定：「不成立」里含「成立」，不拿掉的话每句否定都会
+    同时算成肯定，「正文否定、编码肯定」这一面就永远标不出来（2026-11-25 修）。"""
+    for word in sorted(_DENY, key=len, reverse=True):
+        window = window.replace(word, " ")
+    return window
+
+
 # 英文研究（`lang: "en"`，2026-11-25 第 ② 块）：标记按整词、不分大小写；窗口按词数，到句末为止。
 # 否定先认——「does not hold」里有 hold，认完否定把它从窗口里拿掉再找肯定。
 _PROSE_MARKERS_EN = {
@@ -405,8 +415,8 @@ def _check_license(
         for marker in markers:
             for hit in re.finditer(re.escape(marker), prose):
                 window = prose[hit.end(): hit.end() + 24]
-                affirmed = any(word in window for word in _AFFIRM)
                 denied = any(word in window for word in _DENY)
+                affirmed = any(word in _without_denials(window) for word in _AFFIRM)
                 if affirmed and not denied and coded is False:
                     issues.append(
                         _issue("license_prose_mismatch", match_no, "license_questions",

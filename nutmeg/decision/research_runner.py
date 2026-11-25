@@ -54,6 +54,8 @@ def retry_note(lang: str = "zh") -> str:
 # `jczq/daily/<日>/research-*.json` 与 `zucai/<期>-research-m*.json`，谁都扫不到这个目录。
 TRIAL_NAME = "research-en"
 KICKED_OFF = "kicked_off"
+# 已开球而跳过的状态名：现役沿用 2026-09-19 的旧名，试跑通道用自己的（带 reason）
+PAST_KICKOFF = {False: "skipped_past_kickoff", True: f"skipped_{KICKED_OFF}"}
 
 
 def trial_root(data_dir: Path | str) -> Path:
@@ -642,12 +644,9 @@ def run_day(
                 }
                 continue
         if datetime.fromisoformat(leg["kickoff_bj"]) <= started_at:
-            rows_by_code[board_code] = (
-                {"code": board_code, "status": f"skipped_{KICKED_OFF}", "reason": KICKED_OFF}
-                if trial else {
-                    "code": board_code,
-                    "status": "skipped_past_kickoff",
-                })
+            rows_by_code[board_code] = {
+                "code": board_code, "status": PAST_KICKOFF[trial],
+                **({"reason": KICKED_OFF} if trial else {})}
             continue
         if available_attempts <= 0:
             rows_by_code[board_code] = {"code": board_code, "status": "skipped_budget"}
@@ -691,11 +690,12 @@ def run_day(
 
     def research_before_kickoff(*, leg: dict, claim_attempt: Callable[[], bool],
                                 **kwargs) -> dict:
-        """试跑通道的开球闸（硬规矩：绝不给过去的比赛补深研）。一轮研究要排队几十分钟，
-        开跑时没开球不等于轮到时没开球：轮到这场时、每次重试前、结果回来时各看一次钟；
-        过了开球就不调模型，已经回来的结果也不落盘（开球后写完的研究可能已经看到了比赛）。"""
+        """开球闸（硬规矩：绝不给过去的比赛补深研）。一轮研究要排队几十分钟，开跑时没开球
+        不等于轮到时没开球：轮到这场时、每次重试前、结果回来时各看一次钟；过了开球就不调
+        模型，已经回来的结果也不落盘（开球后写完的研究可能已经看到了比赛）。试跑通道先有
+        这道闸，2026-11-25 起现役路径同用（此前现役只在开跑时看一次）。"""
         kickoff = datetime.fromisoformat(leg["kickoff_bj"])
-        skipped = {"status": f"skipped_{KICKED_OFF}", "seconds": 0.0, "attempts": 0,
+        skipped = {"status": PAST_KICKOFF[trial], "seconds": 0.0, "attempts": 0,
                    "telemetry": {}}
         if kickoff <= current_time():
             return skipped
@@ -710,7 +710,7 @@ def run_day(
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         futures = [
             pool.submit(
-                research_before_kickoff if trial else _research_one,
+                research_before_kickoff,
                 prompt=prompt,
                 brief=brief,
                 leg=leg,

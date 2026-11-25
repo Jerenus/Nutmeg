@@ -35,6 +35,7 @@ def _board_matches(day: str, data_dir: Path) -> list[dict]:
     market_path = data_dir / "jczq" / "daily" / day / "sporttery_markets.json"
     market_doc = json.loads(market_path.read_text(encoding="utf-8"))
     code_by_match: dict[str, str] = {}
+    league_by_match: dict[str, str] = {}
     with OntologyUnitOfWork(kernel.engine) as uow:
         for parsed in parse_sporttery_markets(market_doc, business_date=day):
             match_id = uow.identity.entity_by_external_id(
@@ -44,6 +45,7 @@ def _board_matches(day: str, data_dir: Path) -> list[dict]:
             )
             if match_id:
                 code_by_match[match_id] = parsed.match_no
+                league_by_match[match_id] = parsed.league_name
 
     start = datetime.fromisoformat(f"{day}T00:00:00+08:00").astimezone(UTC)
     rows = ProductReadRepository(kernel.engine).board_matches(
@@ -51,10 +53,17 @@ def _board_matches(day: str, data_dir: Path) -> list[dict]:
         (start + timedelta(days=2)).isoformat(),
         as_of=datetime.now(UTC).isoformat(),
     )
+    return _board_rows(rows, codes=code_by_match, leagues=league_by_match)
+
+
+def _board_rows(rows: list[dict], *, codes: dict[str, str], leagues: dict[str, str]) -> list[dict]:
+    """内核的比赛行 → 板面行（只留销售表上有编号的场）。赛事名以内核为准；内核没给这场挂上
+    赛事（多是欧冠、亚冠这类杯赛）时用体彩销售表自带的联赛简称，两边都没有就空着（2026-11-25）。"""
     return [
-        {**row, "board_code": code_by_match[row["match_id"]]}
+        {**row, "board_code": codes[row["match_id"]],
+         "competition": row.get("competition") or leagues.get(row["match_id"]) or None}
         for row in rows
-        if row["match_id"] in code_by_match
+        if row["match_id"] in codes
     ]
 
 

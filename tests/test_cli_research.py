@@ -248,3 +248,21 @@ def test_research_run_exits_nonzero_and_says_so_when_claude_is_logged_out(tmp_pa
                                       "--jczq-dir", str(tmp_path), "--data-dir", str(tmp_path)])
     assert result.exit_code == 1
     assert "认证失败" in result.output and "claude" in result.output
+
+
+def test_board_rows_take_the_competition_from_the_sale_feed_when_the_kernel_has_none():
+    """内核没给杯赛挂上赛事（欧冠、亚冠等），板面的 competition 就是空的，深研简报的标题读成
+    「（None）」。9–11 月 840 条腿里 312 条如此（2026-11-25 量）。体彩销售表自带联赛简称，
+    缺时用它。"""
+    from nutmeg.interfaces.cli.research import _board_rows
+
+    rows = [{"match_id": "m-1", "competition": None, "home_team": "里尔", "away_team": "拜仁"},
+            {"match_id": "m-2", "competition": "Allsvenskan", "home_team": "甲", "away_team": "乙"},
+            {"match_id": "m-3", "competition": "", "home_team": "丙", "away_team": "丁"},
+            {"match_id": "m-9", "competition": "x", "home_team": "不在", "away_team": "销售表"}]
+    out = _board_rows(rows, codes={"m-1": "周三010", "m-2": "周三011", "m-3": "周三012"},
+                      leagues={"m-1": "欧冠", "m-2": "瑞超", "m-3": ""})
+    assert [(row["board_code"], row["competition"]) for row in out] == [
+        ("周三010", "欧冠"),            # 内核没有 → 用销售表的
+        ("周三011", "Allsvenskan"),     # 内核有 → 不动
+        ("周三012", None)]              # 两边都没有 → 空着，不编

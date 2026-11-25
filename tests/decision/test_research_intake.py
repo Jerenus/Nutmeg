@@ -364,6 +364,27 @@ def test_prose_agreeing_with_the_coding_is_silent():
     assert not any("正文" in i.message for i in result.issues)
 
 
+def test_prose_denying_what_the_coding_affirms_is_flagged():
+    """「不成立」里含「成立」：2026-11-25 之前这一面永远标不出来。"""
+    questions = {"q1_spine": True, "q2_route": True, "q3a_opponent_scores": True,
+                 "q3b_opponent_takes_points": True, "q4_no_context_flag": True}
+    for summary in ("③b 不成立：对手队史欧战客场从未赢过五大联赛球队。",
+                    "③a 判不成立，对手近六个客场只进一球。"):
+        result = intake(_research(summary=summary, license_questions=questions), _leg())
+        assert result.blocked is False
+        assert any(i.code == "license_prose_mismatch" for i in result.issues), summary
+
+
+def test_prose_that_affirms_one_question_and_denies_the_next_is_left_alone():
+    """窗口里两种说法都有：分不清是在说哪一问，不标。"""
+    questions = {"q1_spine": True, "q2_route": True, "q3a_opponent_scores": False,
+                 "q3b_opponent_takes_points": False, "q4_no_context_flag": True}
+    result = intake(_research(summary="③a 成立，③b 不成立。", license_questions=questions),
+                    _leg())
+    assert not any(i.code == "license_prose_mismatch" and "q3a" in i.message
+                   for i in result.issues)
+
+
 def test_prose_scan_never_blocks():
     """编码/正文分歧是人工复核项，不是机器可裁的事实。"""
     result = intake(_research(summary="③b 成立，对手能取分。"), _leg())

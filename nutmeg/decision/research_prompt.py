@@ -121,7 +121,7 @@ def render_brief(*, code: str, leg: dict, profile_notes: dict, lang: str = "zh")
     line = leg.get("hhad_line")
     lines = [
         (f"# {code}" if code.startswith("足彩") else f"# 竞彩 {code}")
-        + f" · {leg['name']}（{leg.get('competition')}）",
+        + f" · {leg['name']}" + (f"（{leg['competition']}）" if leg.get("competition") else ""),
         f"开球（北京）{leg['kickoff_bj']}",
         (
             "去水 fair 主/平/客 = "

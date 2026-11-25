@@ -91,6 +91,17 @@ def test_key_names_split_by_absence_context():
     assert {"Zabarnyi", "Vitinha"} <= present
 
 
+def test_names_with_letters_beyond_western_european_accents_are_read_whole():
+    """Jović 曾被截成 Jovi、Šeško 整个漏掉（2026-11-25 修）：截断的名字对不上名单。"""
+    research = {"summary": "主队锋线 Jović 伤缺，Šeško 顶上；"
+                           "后腰 Kovačić 在，kovačić 小写不算人名。"}
+    present, absent = key_names(research)
+    assert absent == {"Jović"} and present == {"Šeško", "Kovačić"}
+    lineups = [{"team": "H", "xi": ["L. Jović", "M. Kovačić"], "bench": ["B. Šeško"]}]
+    v = compare(research, lineups)
+    assert v.absent_but_starting == ["Jović"] and v.present_but_bench == ["Šeško"]
+
+
 def test_compare_only_flags_contradictions_on_sheet():
     lineups = [{"team": "H", "xi": ["Marquinhos", "K. Mbappé"], "bench": ["Vitinha"]}]
     v = compare(RESEARCH, lineups)
