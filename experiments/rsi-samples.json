@@ -29887,6 +29887,294 @@
    "identity": "t:3109630",
    "key": "26165-1",
    "kind": "changed"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:2912335",
+   "key": "2026-11-23-周一002",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3068889",
+   "key": "2026-11-24-周二001",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3068891",
+   "key": "2026-11-24-周二002",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3073193",
+   "key": "2026-11-24-周二005",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3073213",
+   "key": "2026-11-24-周二006",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3073195",
+   "key": "2026-11-24-周二007",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3073123",
+   "key": "2026-11-24-周二008",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3073088",
+   "key": "2026-11-24-周二009",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:33+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3073163",
+   "key": "2026-11-24-周二010",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:34+08:00",
+   "detail": null,
+   "exp": "F14b",
+   "identity": "t:3003951",
+   "key": "2026-11-23-周一005",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:34+08:00",
+   "detail": null,
+   "exp": "F14b",
+   "identity": "t:2910980",
+   "key": "2026-11-23-周一007",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:34+08:00",
+   "detail": null,
+   "exp": "F14b",
+   "identity": "t:3068891",
+   "key": "2026-11-24-周二002",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:34+08:00",
+   "detail": null,
+   "exp": "F14b",
+   "identity": "t:3068894",
+   "key": "2026-11-24-周二003",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:34+08:00",
+   "detail": null,
+   "exp": "F14b",
+   "identity": "t:3073154",
+   "key": "2026-11-24-周二011",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:34+08:00",
+   "detail": null,
+   "exp": "F17",
+   "identity": "t:3073123",
+   "key": "2026-11-24-周二008",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:34+08:00",
+   "detail": null,
+   "exp": "F17",
+   "identity": "t:3073088",
+   "key": "2026-11-24-周二009",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:2912335",
+   "key": "2026-11-23-周一002",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3068889",
+   "key": "2026-11-24-周二001",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3068891",
+   "key": "2026-11-24-周二002",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3073193",
+   "key": "2026-11-24-周二005",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3073213",
+   "key": "2026-11-24-周二006",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3073195",
+   "key": "2026-11-24-周二007",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3073123",
+   "key": "2026-11-24-周二008",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3073088",
+   "key": "2026-11-24-周二009",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:35+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3073163",
+   "key": "2026-11-24-周二010",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:36+08:00",
+   "detail": null,
+   "exp": "K2",
+   "identity": "t:2993871",
+   "key": "2026-11-23-周一003",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:36+08:00",
+   "detail": null,
+   "exp": "K2",
+   "identity": "t:3068894",
+   "key": "2026-11-24-周二003",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:36+08:00",
+   "detail": null,
+   "exp": "K2",
+   "identity": "t:3073163",
+   "key": "2026-11-24-周二010",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:36+08:00",
+   "detail": null,
+   "exp": "K2",
+   "identity": "t:3073154",
+   "key": "2026-11-24-周二011",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:38+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3068889",
+   "key": "2026-11-24-周二001",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:38+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3068891",
+   "key": "2026-11-24-周二002",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:38+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3073213",
+   "key": "2026-11-24-周二006",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:38+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3073195",
+   "key": "2026-11-24-周二007",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:38+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3073123",
+   "key": "2026-11-24-周二008",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:38+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3073088",
+   "key": "2026-11-24-周二009",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-11-25T10:45:38+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3073163",
+   "key": "2026-11-24-周二010",
+   "kind": "admitted"
   }
  ],
  "experiments": {
@@ -30035,6 +30323,16 @@
      ],
      "key": "26160-14",
      "row": "45cbad10ffab44bd",
+     "source": "grade"
+    },
+    "t:2912335": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-23-周一002",
+      "t:2912335"
+     ],
+     "key": "2026-11-23-周一002",
+     "row": "1608d48fedb71cd9",
      "source": "grade"
     },
     "t:2912825": {
@@ -31518,6 +31816,26 @@
      "row": "fb7697a6c5eb09de",
      "source": "grade"
     },
+    "t:3068889": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-24-周二001",
+      "t:3068889"
+     ],
+     "key": "2026-11-24-周二001",
+     "row": "b2953fb0514738b1",
+     "source": "grade"
+    },
+    "t:3068891": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-24-周二002",
+      "t:3068891"
+     ],
+     "key": "2026-11-24-周二002",
+     "row": "c9a3b977e6b66608",
+     "source": "grade"
+    },
     "t:3068936": {
      "admitted_at": "2026-10-14T10:45:19+08:00",
      "aliases": [
@@ -31549,6 +31867,16 @@
      ],
      "key": "26146-14",
      "row": "fcec27b1696b165a",
+     "source": "grade"
+    },
+    "t:3073088": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-24-周二009",
+      "t:3073088"
+     ],
+     "key": "2026-11-24-周二009",
+     "row": "86b53c46085fa5dd",
      "source": "grade"
     },
     "t:3073091": {
@@ -31628,6 +31956,16 @@
      "row": "153331d767bb3feb",
      "source": "grade"
     },
+    "t:3073123": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-24-周二008",
+      "t:3073123"
+     ],
+     "key": "2026-11-24-周二008",
+     "row": "27cc027c95a6ba77",
+     "source": "grade"
+    },
     "t:3073124": {
      "admitted_at": "2026-10-14T10:45:19+08:00",
      "aliases": [
@@ -31695,6 +32033,16 @@
      "row": "bb79af4fcf377453",
      "source": "grade"
     },
+    "t:3073163": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-24-周二010",
+      "t:3073163"
+     ],
+     "key": "2026-11-24-周二010",
+     "row": "a6d699fb0266c39f",
+     "source": "grade"
+    },
     "t:3073165": {
      "admitted_at": "2026-10-23T10:45:26+08:00",
      "aliases": [
@@ -31729,6 +32077,26 @@
      "row": "2f266e8c070ab8f5",
      "source": "grade"
     },
+    "t:3073193": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-24-周二005",
+      "t:3073193"
+     ],
+     "key": "2026-11-24-周二005",
+     "row": "dac4d4f9767c1674",
+     "source": "grade"
+    },
+    "t:3073195": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-24-周二007",
+      "t:3073195"
+     ],
+     "key": "2026-11-24-周二007",
+     "row": "795c1d97626f01c3",
+     "source": "grade"
+    },
     "t:3073197": {
      "admitted_at": "2026-10-21T10:45:55+08:00",
      "aliases": [
@@ -31760,6 +32128,16 @@
      ],
      "key": "26141-8",
      "row": "6fbe3b137ed3b0b3",
+     "source": "grade"
+    },
+    "t:3073213": {
+     "admitted_at": "2026-11-25T10:45:33+08:00",
+     "aliases": [
+      "k:2026-11-24-周二006",
+      "t:3073213"
+     ],
+     "key": "2026-11-24-周二006",
+     "row": "a954c03a565730be",
      "source": "grade"
     },
     "t:3073214": {
@@ -35623,6 +36001,16 @@
      "row": "ce26d75b6e6aa544",
      "source": "grade"
     },
+    "t:2910980": {
+     "admitted_at": "2026-11-25T10:45:34+08:00",
+     "aliases": [
+      "k:2026-11-23-周一007",
+      "t:2910980"
+     ],
+     "key": "2026-11-23-周一007",
+     "row": "3c01581ee02503fd",
+     "source": "grade"
+    },
     "t:2912300": {
      "admitted_at": "2026-10-24T10:45:29+08:00",
      "aliases": [
@@ -36025,6 +36413,16 @@
      "row": "26e2bc7b0947a7b5",
      "source": "grade"
     },
+    "t:3003951": {
+     "admitted_at": "2026-11-25T10:45:34+08:00",
+     "aliases": [
+      "k:2026-11-23-周一005",
+      "t:3003951"
+     ],
+     "key": "2026-11-23-周一005",
+     "row": "e0d7bf8e1a292844",
+     "source": "grade"
+    },
     "t:3008284": {
      "admitted_at": "2026-10-24T10:45:29+08:00",
      "aliases": [
@@ -36297,6 +36695,26 @@
      "row": "c00afb2333712cec",
      "source": "grade"
     },
+    "t:3068891": {
+     "admitted_at": "2026-11-25T10:45:34+08:00",
+     "aliases": [
+      "k:2026-11-24-周二002",
+      "t:3068891"
+     ],
+     "key": "2026-11-24-周二002",
+     "row": "c9a3b977e6b66608",
+     "source": "grade"
+    },
+    "t:3068894": {
+     "admitted_at": "2026-11-25T10:45:34+08:00",
+     "aliases": [
+      "k:2026-11-24-周二003",
+      "t:3068894"
+     ],
+     "key": "2026-11-24-周二003",
+     "row": "9855e0013742d969",
+     "source": "grade"
+    },
     "t:3073078": {
      "admitted_at": "2026-11-04T10:45:15+08:00",
      "aliases": [
@@ -36359,6 +36777,16 @@
      ],
      "key": "2026-11-04-周三008",
      "row": "f46a9fe96106a95b",
+     "source": "grade"
+    },
+    "t:3073154": {
+     "admitted_at": "2026-11-25T10:45:34+08:00",
+     "aliases": [
+      "k:2026-11-24-周二011",
+      "t:3073154"
+     ],
+     "key": "2026-11-24-周二011",
+     "row": "d42856cc154ee102",
      "source": "grade"
     },
     "t:3073188": {
@@ -37186,6 +37614,16 @@
      "row": "01a962596fada5a6",
      "source": "grade"
     },
+    "t:3073088": {
+     "admitted_at": "2026-11-25T10:45:34+08:00",
+     "aliases": [
+      "k:2026-11-24-周二009",
+      "t:3073088"
+     ],
+     "key": "2026-11-24-周二009",
+     "row": "86b53c46085fa5dd",
+     "source": "grade"
+    },
     "t:3073099": {
      "admitted_at": "2026-11-04T10:45:16+08:00",
      "aliases": [
@@ -37215,6 +37653,16 @@
      ],
      "key": "2026-11-04-周三004",
      "row": "3b6f63e42cc0b11b",
+     "source": "grade"
+    },
+    "t:3073123": {
+     "admitted_at": "2026-11-25T10:45:34+08:00",
+     "aliases": [
+      "k:2026-11-24-周二008",
+      "t:3073123"
+     ],
+     "key": "2026-11-24-周二008",
+     "row": "27cc027c95a6ba77",
      "source": "grade"
     },
     "t:3073124": {
@@ -37402,6 +37850,16 @@
      ],
      "key": "26160-14",
      "row": "45cbad10ffab44bd",
+     "source": "grade"
+    },
+    "t:2912335": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-23-周一002",
+      "t:2912335"
+     ],
+     "key": "2026-11-23-周一002",
+     "row": "1608d48fedb71cd9",
      "source": "grade"
     },
     "t:2912818": {
@@ -38744,6 +39202,26 @@
      "row": "fb7697a6c5eb09de",
      "source": "grade"
     },
+    "t:3068889": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-24-周二001",
+      "t:3068889"
+     ],
+     "key": "2026-11-24-周二001",
+     "row": "b2953fb0514738b1",
+     "source": "grade"
+    },
+    "t:3068891": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-24-周二002",
+      "t:3068891"
+     ],
+     "key": "2026-11-24-周二002",
+     "row": "c9a3b977e6b66608",
+     "source": "grade"
+    },
     "t:3069064": {
      "admitted_at": "2026-11-06T10:45:26+08:00",
      "aliases": [
@@ -38764,6 +39242,16 @@
      ],
      "key": "26146-14",
      "row": "fcec27b1696b165a",
+     "source": "grade"
+    },
+    "t:3073088": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-24-周二009",
+      "t:3073088"
+     ],
+     "key": "2026-11-24-周二009",
+     "row": "86b53c46085fa5dd",
      "source": "grade"
     },
     "t:3073089": {
@@ -38829,6 +39317,16 @@
      "row": "ae5daade11cc8421",
      "source": "grade"
     },
+    "t:3073123": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-24-周二008",
+      "t:3073123"
+     ],
+     "key": "2026-11-24-周二008",
+     "row": "27cc027c95a6ba77",
+     "source": "grade"
+    },
     "t:3073128": {
      "admitted_at": "2026-11-05T10:45:27+08:00",
      "aliases": [
@@ -38883,6 +39381,16 @@
      "row": "bb79af4fcf377453",
      "source": "grade"
     },
+    "t:3073163": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-24-周二010",
+      "t:3073163"
+     ],
+     "key": "2026-11-24-周二010",
+     "row": "a6d699fb0266c39f",
+     "source": "grade"
+    },
     "t:3073165": {
      "admitted_at": "2026-10-21T10:45:56+08:00",
      "aliases": [
@@ -38901,6 +39409,26 @@
      ],
      "key": "2026-10-21-周三011",
      "row": "6af835e6b4b4ed55",
+     "source": "grade"
+    },
+    "t:3073193": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-24-周二005",
+      "t:3073193"
+     ],
+     "key": "2026-11-24-周二005",
+     "row": "dac4d4f9767c1674",
+     "source": "grade"
+    },
+    "t:3073195": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-24-周二007",
+      "t:3073195"
+     ],
+     "key": "2026-11-24-周二007",
+     "row": "795c1d97626f01c3",
      "source": "grade"
     },
     "t:3073197": {
@@ -38933,6 +39461,16 @@
      ],
      "key": "26141-8",
      "row": "eb79fe49cdffc0d7",
+     "source": "grade"
+    },
+    "t:3073213": {
+     "admitted_at": "2026-11-25T10:45:35+08:00",
+     "aliases": [
+      "k:2026-11-24-周二006",
+      "t:3073213"
+     ],
+     "key": "2026-11-24-周二006",
+     "row": "a954c03a565730be",
      "source": "grade"
     },
     "t:3073214": {
@@ -39904,6 +40442,81 @@
      ],
      "key": "26147-7",
      "row": "df288c294a9f5f6b",
+     "source": "grade"
+    }
+   },
+   "retracted": {}
+  },
+  "F20": {
+   "members": {
+    "t:3068889": {
+     "admitted_at": "2026-11-25T10:45:38+08:00",
+     "aliases": [
+      "k:2026-11-24-周二001",
+      "t:3068889"
+     ],
+     "key": "2026-11-24-周二001",
+     "row": "b2953fb0514738b1",
+     "source": "grade"
+    },
+    "t:3068891": {
+     "admitted_at": "2026-11-25T10:45:38+08:00",
+     "aliases": [
+      "k:2026-11-24-周二002",
+      "t:3068891"
+     ],
+     "key": "2026-11-24-周二002",
+     "row": "c9a3b977e6b66608",
+     "source": "grade"
+    },
+    "t:3073088": {
+     "admitted_at": "2026-11-25T10:45:38+08:00",
+     "aliases": [
+      "k:2026-11-24-周二009",
+      "t:3073088"
+     ],
+     "key": "2026-11-24-周二009",
+     "row": "86b53c46085fa5dd",
+     "source": "grade"
+    },
+    "t:3073123": {
+     "admitted_at": "2026-11-25T10:45:38+08:00",
+     "aliases": [
+      "k:2026-11-24-周二008",
+      "t:3073123"
+     ],
+     "key": "2026-11-24-周二008",
+     "row": "27cc027c95a6ba77",
+     "source": "grade"
+    },
+    "t:3073163": {
+     "admitted_at": "2026-11-25T10:45:38+08:00",
+     "aliases": [
+      "k:2026-11-24-周二010",
+      "t:3073163"
+     ],
+     "key": "2026-11-24-周二010",
+     "row": "a6d699fb0266c39f",
+     "source": "grade"
+    },
+    "t:3073195": {
+     "admitted_at": "2026-11-25T10:45:38+08:00",
+     "aliases": [
+      "k:2026-11-24-周二007",
+      "t:3073195"
+     ],
+     "key": "2026-11-24-周二007",
+     "row": "795c1d97626f01c3",
+     "source": "grade"
+    },
+    "t:3073213": {
+     "admitted_at": "2026-11-25T10:45:38+08:00",
+     "aliases": [
+      "k:2026-11-24-周二006",
+      "t:3073213"
+     ],
+     "key": "2026-11-24-周二006",
+     "row": "a954c03a565730be",
      "source": "grade"
     }
    },
@@ -46649,6 +47262,16 @@
      "row": "1d8d3298053f2b5e",
      "source": "grade"
     },
+    "t:2993871": {
+     "admitted_at": "2026-11-25T10:45:36+08:00",
+     "aliases": [
+      "k:2026-11-23-周一003",
+      "t:2993871"
+     ],
+     "key": "2026-11-23-周一003",
+     "row": "064a98b1ee3d4000",
+     "source": "grade"
+    },
     "t:2993874": {
      "admitted_at": "2026-11-23T10:45:23+08:00",
      "aliases": [
@@ -48705,6 +49328,16 @@
      "row": "3e0610b3d26f78cf",
      "source": "grade"
     },
+    "t:3068894": {
+     "admitted_at": "2026-11-25T10:45:36+08:00",
+     "aliases": [
+      "k:2026-11-24-周二003",
+      "t:3068894"
+     ],
+     "key": "2026-11-24-周二003",
+     "row": "9855e0013742d969",
+     "source": "grade"
+    },
     "t:3069063": {
      "admitted_at": "2026-10-31T10:45:29+08:00",
      "aliases": [
@@ -48933,6 +49566,16 @@
      "row": "913e85e20d37cfa3",
      "source": "grade"
     },
+    "t:3073154": {
+     "admitted_at": "2026-11-25T10:45:36+08:00",
+     "aliases": [
+      "k:2026-11-24-周二011",
+      "t:3073154"
+     ],
+     "key": "2026-11-24-周二011",
+     "row": "d42856cc154ee102",
+     "source": "grade"
+    },
     "t:3073157": {
      "admitted_at": "2026-10-23T10:45:28+08:00",
      "aliases": [
@@ -48955,6 +49598,16 @@
      ],
      "key": "26146-13",
      "row": "bb79af4fcf377453",
+     "source": "grade"
+    },
+    "t:3073163": {
+     "admitted_at": "2026-11-25T10:45:36+08:00",
+     "aliases": [
+      "k:2026-11-24-周二010",
+      "t:3073163"
+     ],
+     "key": "2026-11-24-周二010",
+     "row": "a6d699fb0266c39f",
      "source": "grade"
     },
     "t:3073165": {
@@ -55661,6 +56314,370 @@
    "twin_keys": [
     "2026-10-06-周二008"
    ]
+  },
+  "064a98b1ee3d4000": {
+   "actual": "3",
+   "belief": {
+    "away": 0.47610969772311135,
+    "draw": 0.2526559548595276,
+    "home": 0.27123434741736113
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 348,
+    "all_fair": {
+     "away": 0.491028,
+     "draw": 0.253526,
+     "home": 0.255446
+    },
+    "book_count": 351,
+    "fetched_at": "2026-11-25T02:45:07+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.484679,
+     "draw": 0.253696,
+     "home": 0.261625
+    },
+    "sharp_odds": {
+     "away": 1.9447,
+     "draw": 3.7153,
+     "home": 3.6027
+    },
+    "sharp_opening_odds": {
+     "away": 2.0047,
+     "draw": 3.6787,
+     "home": 3.34
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-23T19:45:00",
+    "updated_at_min": "2026-11-09T12:02:00"
+   },
+   "conf": 2,
+   "date": "2026-11-23",
+   "fair": {
+    "away": 0.47611,
+    "draw": 0.252656,
+    "home": 0.271234
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    3,
+    0
+   ],
+   "ht": [
+    1,
+    0
+   ],
+   "issue": null,
+   "jczq_no": "周一003",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-23-周一003",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "away",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "away",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": true,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "no",
+      "p": 0.45,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "no",
+      "p": 0.35,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.5,
+      "source_tier": "unknown"
+     },
+     "S_anchor_side": {
+      "answer": "away",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.25,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.75,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "yes",
+      "p": 0.55,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": {
+     "at": "2026-11-23T09:17:06+08:00",
+     "belief": {
+      "0": 0.29,
+      "1": 0.25,
+      "3": 0.46
+     },
+     "items": {
+      "M_facts_priced": {
+       "answer": "yes",
+       "p": 0.8,
+       "source_tier": "unknown"
+      },
+      "M_market_read": {
+       "answer": "agree",
+       "p": 0.6,
+       "source_tier": "unknown"
+      },
+      "S_anchor_side": {
+       "answer": "away",
+       "p": 0.6,
+       "source_tier": "unknown"
+      },
+      "S_crash_candidate": {
+       "answer": "no",
+       "p": 0.2,
+       "source_tier": "unknown"
+      },
+      "S_dead_face": {
+       "answer": "none",
+       "p": 0.9,
+       "source_tier": "unknown"
+      },
+      "S_draw_mode": {
+       "answer": "no",
+       "p": 0.05,
+       "source_tier": "unknown"
+      },
+      "S_spine_intact": {
+       "answer": "no",
+       "p": 0.4,
+       "source_tier": "unknown"
+      },
+      "S_underdog_path": {
+       "answer": "yes",
+       "p": 0.8,
+       "source_tier": "unknown"
+      }
+     },
+     "kappa": {
+      "agree": 0.875,
+      "items": {
+       "F_absence_away": null,
+       "F_absence_home": null,
+       "F_goalkeeper": null,
+       "F_rotation": null,
+       "F_suspension": null,
+       "F_venue": null,
+       "M_facts_priced": true,
+       "M_market_read": true,
+       "O_other_event": null,
+       "S_anchor_side": true,
+       "S_crash_candidate": true,
+       "S_dead_face": true,
+       "S_draw_mode": true,
+       "S_spine_intact": false,
+       "S_underdog_path": true
+      },
+      "kappa": 0.837,
+      "n": 8
+     },
+     "model": "haiku",
+     "prospective": true,
+     "version": "r3"
+    },
+    "rubric_belief": {
+     "0": 0.47,
+     "1": 0.25,
+     "3": 0.28
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": "3",
+    "stance_face": "0",
+    "stance_structure": "double",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "home",
+    "underdog_strength": "real"
+   },
+   "match_no": "周一003",
+   "name": null,
+   "note": "[周一003|蒙扎-佛罗伦萨|deep_research] 前提纠正：画像说佛罗伦萨「第8轮后第18、处降级区」，已过时。11轮战罢佛罗伦萨9分排第15，近三轮不败（主场平亚特兰大、主场2-2尤文、客胜萨索洛）。蒙扎7分排第18，联赛四连败。画像写的队长Pessina「赛季初报销」也已过时：他已合练两周，可能首发。两队实力差距不大，佛罗伦萨阵容更整，纸面质量更高（De Gea、Dragusin、Mastantuono），只缺中卫Pongracic和长伤的Parisi，Atta与Ranieri回归。蒙扎缺Maye、Folorunsho、Ngonge，Pessina和Ziolkowski复出。最可能的走势是开放对攻：两队11轮都失25球，佛罗伦萨连续9场双方进球、至今无零封。蒙扎有Varela这个真实的破门点，Juric人盯人高压也冲着佛罗伦萨的出球去。这场判不了小球，平局也不是低比分模态。状态和战意大致抵消：同是保级战，蒙扎连败但回到主场，佛罗伦萨走",
+   "opening_odds": {
+    "away": 2.0047,
+    "draw": 3.6787,
+    "home": 3.34
+   },
+   "polymarket": {
+    "event_id": "1352656",
+    "faces": {
+     "away": {
+      "ask": 0.5,
+      "bid": 0.49,
+      "condition_id": "0x60ed71484ea900745b7b524e74903fa3d54c3a366d76d6468f8032d46e147190",
+      "last_trade": 0.5,
+      "mid": 0.495,
+      "token": "12700427875018667045749060748266808518442476237837393531666988686067414703065",
+      "volume": 2213.527847,
+      "volume24hr": 1862.904709
+     },
+     "draw": {
+      "ask": 0.26,
+      "bid": 0.25,
+      "condition_id": "0x99a7d1812c4ecedb3fe8ec75f6b055a12db256f2893c53566cc933f100257788",
+      "last_trade": 0.25,
+      "mid": 0.255,
+      "token": "51135367506788382504058209856684924019686370978696008225290007542028404690314",
+      "volume": 2626.3079669999997,
+      "volume24hr": 2597.299872
+     },
+     "home": {
+      "ask": 0.26,
+      "bid": 0.25,
+      "condition_id": "0x4a81c44c316e5de3c25a14acb7649c7cb0bcdb4bbd9d07be74531c7026564829",
+      "last_trade": 0.26,
+      "mid": 0.255,
+      "token": "38857043373333459094866259962902466475680429924483029639366566497540264433837",
+      "volume": 1395.396655,
+      "volume24hr": 1361.954861
+     }
+    },
+    "fetched_at": "2026-11-23T17:15:02+08:00",
+    "kickoff": "2026-11-24T03:45:00+08:00",
+    "liquidity": 535161.2885,
+    "lopsided": false,
+    "probs": {
+     "away": 0.49253731343283585,
+     "draw": 0.2537313432835821,
+     "home": 0.2537313432835821
+    },
+    "rank": 4,
+    "title": "AC Monza vs. ACF Fiorentina",
+    "volume": 6235.232469,
+    "volume24hr": 5822.159442,
+    "vs_market_pp": {
+     "away": 1.6,
+     "draw": 0.1,
+     "home": -1.8
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-23-周一003-had-1715",
+   "read_made_at": "2026-11-23T17:15:02+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": []
+    },
+    "away": "佛罗伦萨",
+    "away_key": "ita-fiorentina",
+    "away_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 15
+    },
+    "captured_at": "2026-11-23T18:45:02+08:00",
+    "flags": [
+     "长歇:both"
+    ],
+    "home": "蒙扎",
+    "home_key": "ita-monza",
+    "home_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 16
+    },
+    "key": "2026-11-23-周一003",
+    "kickoff": "2026-11-24T03:45:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-4ed199a88452497eae3ba616564f1568",
+    "rest_diff": 1
+   },
+   "titan007_id": "2993871"
   },
   "06b84d126e52199e": {
    "actual": "3",
@@ -70483,6 +71500,297 @@
     "rest_diff": -4
    },
    "titan007_id": "3003932"
+  },
+  "1608d48fedb71cd9": {
+   "actual": "3",
+   "belief": {
+    "away": 0.07621514653480489,
+    "draw": 0.13143847395093786,
+    "home": 0.7923463795142573
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 317,
+    "all_fair": {
+     "away": 0.067041,
+     "draw": 0.119276,
+     "home": 0.813683
+    },
+    "book_count": 319,
+    "fetched_at": "2026-11-25T02:45:07+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.06729,
+     "draw": 0.115041,
+     "home": 0.817669
+    },
+    "sharp_odds": {
+     "away": 13.8527,
+     "draw": 8.1027,
+     "home": 1.14
+    },
+    "sharp_opening_odds": {
+     "away": 9.572,
+     "draw": 5.9507,
+     "home": 1.2287
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-23T18:00:00",
+    "updated_at_min": "2026-11-09T14:18:00"
+   },
+   "conf": 4,
+   "date": "2026-11-23",
+   "fair": {
+    "away": 0.076215,
+    "draw": 0.131438,
+    "home": 0.792347
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    3,
+    1
+   ],
+   "ht": [
+    1,
+    0
+   ],
+   "issue": null,
+   "jczq_no": "周一002",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-23-周一002",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": false,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "3",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "yes",
+      "p": 0.95,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "away",
+      "p": 0.95,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.75,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "away",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.1,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 1.0,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.25,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.08,
+     "1": 0.14,
+     "3": 0.78
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "3",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周一002",
+   "name": null,
+   "note": "[周一002|哈马比-哥德堡|deep_research] 前提纠正：哥德堡现任主帅是7月接手的Joachim Björklund（接替被解雇的Billborn）；客队画像里「主场0胜」与本场无关，因为哥德堡这场是客队。两队实力差距大。哈马比近5轮联赛全胜（最近一场4-1埃尔夫斯堡），除了已定价的长伤Boudri和Hagen以外阵容基本齐，预计沿用上一场首发。周日天狼星1-0胜尉迟园后，以61分领先哈马比3分，哈马比（58分，净胜球多14个）必须赢球，才能把争冠拖到最后一轮。哥德堡排第10（39分），本场已无战意，又缺队长Heintz与主力中卫Bager（停赛）、Sam Larsson（伤）、Bergmark Wiberg（脑震荡）、Erlingmark、Lundqvist，中轴明显残缺。最可能的走势是哈马比控球围攻、早早破门后扩大比分；最大的不确定性是哥德堡近5轮4平的低位拖平能力，以及哈马比争冠压力下久攻不下时的急躁。不过两边的状态和战意都指向",
+   "opening_odds": {
+    "away": 9.572,
+    "draw": 5.9507,
+    "home": 1.2287
+   },
+   "polymarket": {
+    "event_id": "1403726",
+    "faces": {
+     "away": {
+      "ask": 0.06,
+      "bid": 0.05,
+      "condition_id": "0x084909b4939c2cabf88cb1d75bf839f5fb9d7c796542eb85c13a9ab3a004f867",
+      "last_trade": 0.07,
+      "mid": 0.055,
+      "token": "104691948313894818905865176122114599221486183773497369133137491568965003472599",
+      "volume": 4994.393437,
+      "volume24hr": 4994.393437
+     },
+     "draw": {
+      "ask": 0.12,
+      "bid": 0.11,
+      "condition_id": "0x54d85fb40fcee5dbf86cf30ad99f4a00ce905dbaa2358bfab05427b6948b57b1",
+      "last_trade": null,
+      "mid": 0.11499999999999999,
+      "token": "10346533190874881060253393059686686764414104734960122171452083173478136561053",
+      "volume": null,
+      "volume24hr": null
+     },
+     "home": {
+      "ask": 0.84,
+      "bid": 0.83,
+      "condition_id": "0x5e5d51185cac79dd8fe971314305a32ff1b9d5da6a6152ee1bfd93a66da8e588",
+      "last_trade": 0.84,
+      "mid": 0.835,
+      "token": "39015887196675092502565058460406872612317504457658410462131446881368552108684",
+      "volume": 1611.7322950000002,
+      "volume24hr": 1589.386617
+     }
+    },
+    "fetched_at": "2026-11-23T17:15:02+08:00",
+    "kickoff": "2026-11-24T02:00:00+08:00",
+    "liquidity": 133079.0755,
+    "lopsided": false,
+    "probs": {
+     "away": 0.05472636815920398,
+     "draw": 0.1144278606965174,
+     "home": 0.8308457711442787
+    },
+    "rank": 3,
+    "title": "Hammarby IF vs. IFK Goteborg",
+    "volume": 6606.125732,
+    "volume24hr": 6583.780054,
+    "vs_market_pp": {
+     "away": -2.1,
+     "draw": -1.7,
+     "home": 3.8
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-23-周一002-had-1715",
+   "read_made_at": "2026-11-23T17:15:02+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "缺阵",
+      "停赛"
+     ],
+     "home": [
+      "缺阵"
+     ]
+    },
+    "away": "哥德堡",
+    "away_key": "swe-goteborg",
+    "away_load": {
+     "long_break": true,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 12
+    },
+    "captured_at": "2026-11-23T18:45:02+08:00",
+    "flags": [
+     "长歇:both"
+    ],
+    "home": "哈马比",
+    "home_key": "swe-hammarby",
+    "home_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 17
+    },
+    "key": "2026-11-23-周一002",
+    "kickoff": "2026-11-24T02:00:00+08:00",
+    "load_diff_14": -1,
+    "match_id": "match-1e2be627c3204a268c5bb3fca685baee",
+    "rest_diff": 5
+   },
+   "titan007_id": "2912335"
   },
   "1621591a361cfc4d": {
    "actual": "3",
@@ -96374,6 +97682,292 @@
    },
    "titan007_id": "3000474"
   },
+  "27cc027c95a6ba77": {
+   "actual": "1",
+   "belief": {
+    "away": 0.13673606584151377,
+    "draw": 0.20591392307444917,
+    "home": 0.657350011084037
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 352,
+    "all_fair": {
+     "away": 0.140563,
+     "draw": 0.20636,
+     "home": 0.653077
+    },
+    "book_count": 355,
+    "fetched_at": "2026-11-25T02:45:16+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.147529,
+     "draw": 0.20637,
+     "home": 0.646101
+    },
+    "sharp_odds": {
+     "away": 6.3853,
+     "draw": 4.5647,
+     "home": 1.458
+    },
+    "sharp_opening_odds": {
+     "away": 7.0153,
+     "draw": 4.78,
+     "home": 1.3887
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T20:00:00",
+    "updated_at_min": "2026-11-09T17:44:00"
+   },
+   "conf": 3,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.136736,
+    "draw": 0.205914,
+    "home": 0.65735
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    1,
+    1
+   ],
+   "ht": [
+    1,
+    0
+   ],
+   "issue": null,
+   "jczq_no": "周二008",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二008",
+   "labels": {
+    "anchor_integrity": "fail",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": false,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": false,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [
+     "anchor_shield_out"
+    ],
+    "hole_location_priced_in": true,
+    "hole_location_side": "home",
+    "hole_location_unit": "goalkeeper",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": false,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": true,
+     "q4_no_context_flag": false,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [],
+    "rest_days": "双方都约 3 天",
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "no",
+      "p": 0.35,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.95,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "home",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "none",
+      "p": 0.75,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.85,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.45,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "no",
+      "p": 0.3,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "yes",
+      "p": 0.5,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.15,
+     "1": 0.21,
+     "3": 0.64
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": "1",
+    "stance_face": "3",
+    "stance_structure": "double",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "real"
+   },
+   "match_no": "周二008",
+   "name": null,
+   "note": "[周二008|阿森纳-多特蒙德|deep_research] 前提纠正：多特已升至德甲榜首（10战7胜3平、不败、失球联赛最少），不是画像写的「8轮第2」；Raya 22日在纽卡斯尔肩伤离场，MRI 结果未官宣，多家预测阿森纳由 Kepa 首发。客观实力仍是阿森纳明显更强：主场欧冠小组/联赛阶段 12 连胜，欧冠 4 轮 10 分排第 3；但锚方三处缺口同时存在——门将换人、后腰屏障 Zubimendi（腿筋）缺、主攻手 Saka（股四头肌，约 8 周）缺，周日还有主场打曼城。多特 8 场不败，Guirassy 已参加最后一练并随队，3-4-2-1 低失球体系加上 Guirassy、Beier、Nmecha 的反击和远射，有真实的取分路径。最可能的走势是阿森纳控球、靠定位球和中路渗透取胜，比分不大；最大的不确定是替补门将加新后腰组合面对多特反击时的稳定性。市场 68% 主胜已吸收了 Raya 的伤情，我跟市场。",
+   "opening_odds": {
+    "away": 7.0153,
+    "draw": 4.78,
+    "home": 1.3887
+   },
+   "polymarket": {
+    "event_id": "1326293",
+    "faces": {
+     "away": {
+      "ask": 0.14,
+      "bid": 0.13,
+      "condition_id": "0xec0dd8ba6cbff1153c189f94874c2249b3fa0e49033e4dbc2802fa71495ec8c3",
+      "last_trade": 0.14,
+      "mid": 0.135,
+      "token": "91686507074001909497427381029925946917695675321797952244832694106485664379572",
+      "volume": 62050.442812999994,
+      "volume24hr": 49447.3481
+     },
+     "draw": {
+      "ask": 0.2,
+      "bid": 0.19,
+      "condition_id": "0x8a0752c458533fb80eb870e9e9e2a5840c7b1eef1e27b348ab2b63f71d9ca7f6",
+      "last_trade": 0.2,
+      "mid": 0.195,
+      "token": "20688966511180342262055611951364480251804278240914390942808979995947878169161",
+      "volume": 15549.539755999998,
+      "volume24hr": 9204.499838000002
+     },
+     "home": {
+      "ask": 0.68,
+      "bid": 0.67,
+      "condition_id": "0x6fe5c6020adfa1ac9a85e5ab7679103ba9215f3e6da367e15a5c9c2dd7a42705",
+      "last_trade": 0.67,
+      "mid": 0.675,
+      "token": "48785407426510507757153118342112246219144357041577840957197752950036912721064",
+      "volume": 158573.924249,
+      "volume24hr": 150037.58564600002
+     }
+    },
+    "fetched_at": "2026-11-24T18:30:12+08:00",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "liquidity": 1408920.3237,
+    "lopsided": false,
+    "probs": {
+     "away": 0.13432835820895522,
+     "draw": 0.19402985074626863,
+     "home": 0.6716417910447761
+    },
+    "rank": 1,
+    "title": "Arsenal FC vs. BV Borussia 09 Dortmund",
+    "trend_pp": {
+     "away": 1.0,
+     "draw": 0.5,
+     "home": -2.5
+    },
+    "volume": 236173.906818,
+    "volume24hr": 208689.433584,
+    "vs_market_pp": {
+     "away": -0.2,
+     "draw": -1.2,
+     "home": 1.4
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二008-had-1400",
+   "read_made_at": "2026-11-24T14:00:14+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": [
+      "缺阵",
+      "中轴缺"
+     ]
+    },
+    "away": "多特蒙德",
+    "away_key": "ger-borussia-dortmund",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "captured_at": "2026-11-24T18:45:05+08:00",
+    "flags": [],
+    "home": "阿森纳",
+    "home_key": "eng-arsenal",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 2,
+     "next_days": null,
+     "rest_days": 3
+    },
+    "key": "2026-11-24-周二008",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "load_diff_14": 1,
+    "match_id": "match-e0bda0912f9746ae92162adc3c355304",
+    "rest_diff": -1
+   },
+   "titan007_id": "3073123"
+  },
   "27e1b01a6a6461aa": {
    "actual": "3",
    "belief": {
@@ -120087,6 +121681,226 @@
     "rest_diff": 12
    },
    "titan007_id": "3073121"
+  },
+  "3c01581ee02503fd": {
+   "actual": "1",
+   "belief": {
+    "away": 0.30086756178614654,
+    "draw": 0.27823040609089417,
+    "home": 0.4209020321229593
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 321,
+    "all_fair": {
+     "away": 0.298344,
+     "draw": 0.283725,
+     "home": 0.417931
+    },
+    "book_count": 324,
+    "fetched_at": "2026-11-25T02:45:10+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.288322,
+     "draw": 0.287072,
+     "home": 0.424606
+    },
+    "sharp_odds": {
+     "away": 3.2153,
+     "draw": 3.2293,
+     "home": 2.1833
+    },
+    "sharp_opening_odds": {
+     "away": 2.92,
+     "draw": 3.3267,
+     "home": 2.2827
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-23T23:00:00",
+    "updated_at_min": "2026-11-19T03:23:00"
+   },
+   "conf": 2,
+   "date": "2026-11-23",
+   "fair": {
+    "away": 0.300868,
+    "draw": 0.27823,
+    "home": 0.420902
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    1,
+    1
+   ],
+   "ht": [
+    0,
+    1
+   ],
+   "issue": null,
+   "jczq_no": "周一007",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-23-周一007",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [
+     "self_made_tail"
+    ],
+    "hole_location_priced_in": true,
+    "hole_location_side": "home",
+    "hole_location_unit": "creation",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": false,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": true,
+     "q4_no_context_flag": false,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "1",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {},
+    "rubric_b": null,
+    "rubric_belief": null,
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": "1",
+    "stance_face": "3",
+    "stance_structure": "double",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": null,
+    "underdog_strength": null
+   },
+   "match_no": "周一007",
+   "name": null,
+   "note": "[周一007|博塔弗戈-圣保罗|deep_research] 两队实力接近，博塔弗戈只是主场小优：博塔弗戈第12–13位、42分，比降级区高4分；圣保罗第11–12位、44分，目标是南美杯资格，两队已连续4场不胜。两边进攻都弱，而且是长样本：博塔弗戈自8月以来15场只进12球（Opta称全联赛最差），上一轮0:4负科林蒂安，射正为0；圣保罗客场17场只拿10分，进14球、失26球。最可能的走势是博塔弗戈在合成草皮主场控球，但破门效率很低，比赛以低比分为主，1:0或平局概率高。阵容上两队都有损伤，可以大致相互抵消：主队缺创造端的于吉尼奥（累计三张黄牌停赛）和巴雷拉（脚踝伤）；客队缺托洛伊、多明戈斯·杜阿尔特、布塔等，内维斯要客串中卫，阿图尔受合同条款限制不能出场。战意上主队有保级压力，这只作微调。最大的不确定性是达尼洛伤愈后能否首发，以及卢卡斯·莫拉在合成草皮上会不会出场。",
+   "opening_odds": {
+    "away": 2.92,
+    "draw": 3.3267,
+    "home": 2.2827
+   },
+   "polymarket": {
+    "event_id": "1358776",
+    "faces": {
+     "away": {
+      "ask": 0.29,
+      "bid": 0.28,
+      "condition_id": "0x8c9de5a13e6285c1dd7351e77fe09054d5acf2e20cd18d7810ada7f1018c6d70",
+      "last_trade": 0.29,
+      "mid": 0.28500000000000003,
+      "token": "107499930591595481105244136194748064110857024648668803729484865250633916226758",
+      "volume": 176.705789,
+      "volume24hr": 314.636824
+     },
+     "draw": {
+      "ask": 0.28,
+      "bid": 0.27,
+      "condition_id": "0x6155c64f303a28eb03be2cf48ad8bb7291dc0328953959325fd3f18101d0cd08",
+      "last_trade": 0.28,
+      "mid": 0.275,
+      "token": "22167234816187233893910118142023830612258259417801586152092632661113574487087",
+      "volume": 41.565723,
+      "volume24hr": 38.232389
+     },
+     "home": {
+      "ask": 0.44,
+      "bid": 0.43,
+      "condition_id": "0x134aed5be0087645f241cd1ca51b360c3e10f8114575f4ae3d39abcbf5e770a4",
+      "last_trade": 0.44,
+      "mid": 0.435,
+      "token": "110355916631732931747026749280852511514829949822824083877295938610289769009431",
+      "volume": 62.31100599999999,
+      "volume24hr": 62.31100599999999
+     }
+    },
+    "fetched_at": "2026-11-23T17:15:02+08:00",
+    "kickoff": "2026-11-24T07:00:00+08:00",
+    "liquidity": 82149.9935,
+    "lopsided": false,
+    "probs": {
+     "away": 0.2864321608040201,
+     "draw": 0.27638190954773867,
+     "home": 0.4371859296482412
+    },
+    "rank": 6,
+    "title": "Botafogo FR vs. São Paulo FC",
+    "volume": 280.582518,
+    "volume24hr": 415.180219,
+    "vs_market_pp": {
+     "away": -1.4,
+     "draw": -0.2,
+     "home": 1.6
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-23-周一007-had-1715",
+   "read_made_at": "2026-11-23T17:15:02+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": []
+    },
+    "away": "圣保罗",
+    "away_key": "name:圣保罗",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "captured_at": "2026-11-23T18:45:02+08:00",
+    "flags": [],
+    "home": "博塔弗戈",
+    "home_key": "name:博塔弗戈",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 5
+    },
+    "key": "2026-11-23-周一007",
+    "kickoff": "2026-11-24T07:00:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-a10b6b56035c4d839da2c2c3301944ab",
+    "rest_diff": 1
+   },
+   "titan007_id": "2910980"
   },
   "3c3c022a6b81ffe7": {
    "actual": "3",
@@ -192404,6 +194218,296 @@
     "2026-10-18-周日017"
    ]
   },
+  "795c1d97626f01c3": {
+   "actual": "3",
+   "belief": {
+    "away": 0.1395414202916556,
+    "draw": 0.1710384403854301,
+    "home": 0.6894201393229145
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 345,
+    "all_fair": {
+     "away": 0.137239,
+     "draw": 0.172098,
+     "home": 0.690663
+    },
+    "book_count": 348,
+    "fetched_at": "2026-11-25T02:45:16+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.143456,
+     "draw": 0.171907,
+     "home": 0.684637
+    },
+    "sharp_odds": {
+     "away": 6.554,
+     "draw": 5.4693,
+     "home": 1.3733
+    },
+    "sharp_opening_odds": {
+     "away": 5.874,
+     "draw": 4.9387,
+     "home": 1.4347
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T20:00:00",
+    "updated_at_min": "2026-11-06T20:19:00"
+   },
+   "conf": 3,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.139541,
+    "draw": 0.171038,
+    "home": 0.689421
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    3,
+    1
+   ],
+   "ht": [
+    2,
+    0
+   ],
+   "issue": null,
+   "jczq_no": "周二007",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二007",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": false,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [
+     "dressing_room_turmoil"
+    ],
+    "override_reason": null,
+    "precedents": [
+     [
+      "0",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "away",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "away",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.85,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.1,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.3,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.13,
+     "1": 0.17,
+     "3": 0.7
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "3",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周二007",
+   "name": null,
+   "note": "[周二007|莱红牛-朗斯|deep_research] 前提纠正：朗斯现任主帅不是 Toppmöller。他 9 月中旬离任，接任的临时主帅 Cahuzac 在主场 1-9 负科莫后也被解职，现由 Didier Digard 执教，Digard 首秀 1-1 平图卢兹。朗斯法甲第 11。莱比锡德甲第 4（10 轮 21 分）、周末客场 5-1 胜柏林联合，主场已不是「全胜」。客观实力差距明显：莱比锡德甲 10 轮进 32 球，联赛 4 连胜，中轴门将、中卫、后腰（El Aynaoui 已伤愈）齐整，缺 Ouédraogo 和 Guiu 两名非核心。朗斯本季第三位主帅刚上任，欧冠 4 场失 16 球；Edouard 伤缺，Nawrocki 未报名欧冠，Ivanović（脑震荡）、Gradit、Bulatović 成疑，客队球迷禁止前往。最可能的走势是莱比锡控球压制、多球拿下。最大不确定性是莱比锡欧冠防线漏（4 场失 11 球），朗斯的 Thauv",
+   "opening_odds": {
+    "away": 5.874,
+    "draw": 4.9387,
+    "home": 1.4347
+   },
+   "polymarket": {
+    "event_id": "1326289",
+    "faces": {
+     "away": {
+      "ask": 0.13,
+      "bid": 0.12,
+      "condition_id": "0x3a68a8c2d069ac9412631b7a36ef21a982df0ebbe8ad9efa55b651def116dc1c",
+      "last_trade": 0.13,
+      "mid": 0.125,
+      "token": "100777230572261535546963456763939702508932797295332248895645837629842079554168",
+      "volume": 881.325186,
+      "volume24hr": 702.2998419999999
+     },
+     "draw": {
+      "ask": 0.17,
+      "bid": 0.16,
+      "condition_id": "0xcd959f359b1588d94bdcfa057afbb789ec31ed25256f4d2b4f148756dfe98fb0",
+      "last_trade": 0.17,
+      "mid": 0.165,
+      "token": "9578794387796169203675967937033093471556890971283300515473608964063279788121",
+      "volume": 567.1398740000001,
+      "volume24hr": 211.588237
+     },
+     "home": {
+      "ask": 0.72,
+      "bid": 0.71,
+      "condition_id": "0xb6fc0e7a26b716080294cddd199e5d54c5c511050b427ac936881a0ba5dca6ce",
+      "last_trade": 0.72,
+      "mid": 0.715,
+      "token": "114631693604299984425227785180243500666116392871645567947267417027343543412708",
+      "volume": 14834.724479,
+      "volume24hr": 12368.390901
+     }
+    },
+    "fetched_at": "2026-11-24T18:30:12+08:00",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "liquidity": 716554.9828,
+    "lopsided": false,
+    "probs": {
+     "away": 0.12437810945273634,
+     "draw": 0.16417910447761197,
+     "home": 0.7114427860696518
+    },
+    "rank": 5,
+    "title": "RB Leipzig vs. Racing Club de Lens",
+    "volume": 16283.189539,
+    "volume24hr": 13282.27898,
+    "vs_market_pp": {
+     "away": -1.5,
+     "draw": -0.7,
+     "home": 2.2
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二007-had-1400",
+   "read_made_at": "2026-11-24T14:00:14+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "缺阵"
+     ],
+     "home": []
+    },
+    "away": "朗斯",
+    "away_key": "fra-lens",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "captured_at": "2026-11-24T18:45:05+08:00",
+    "flags": [],
+    "home": "莱红牛",
+    "home_key": "ger-rb-leipzig",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "key": "2026-11-24-周二007",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-4ea5f7d25bf0494297475fd57c396e5d",
+    "rest_diff": 0
+   },
+   "titan007_id": "3073195"
+  },
   "79acd8a4026fcfd6": {
    "actual": "3",
    "belief": {
@@ -207169,6 +209273,309 @@
     "rest_diff": 0
    },
    "titan007_id": "3013744"
+  },
+  "86b53c46085fa5dd": {
+   "actual": "1",
+   "belief": {
+    "away": 0.11203803208568333,
+    "draw": 0.15312454446294252,
+    "home": 0.7348374234513743
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 343,
+    "all_fair": {
+     "away": 0.099563,
+     "draw": 0.148055,
+     "home": 0.752382
+    },
+    "book_count": 346,
+    "fetched_at": "2026-11-25T02:45:17+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.097604,
+     "draw": 0.143684,
+     "home": 0.758712
+    },
+    "sharp_odds": {
+     "away": 9.66,
+     "draw": 6.562,
+     "home": 1.2427
+    },
+    "sharp_opening_odds": {
+     "away": 8.74,
+     "draw": 5.79,
+     "home": 1.2787
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T20:00:00",
+    "updated_at_min": "2026-11-04T23:02:00"
+   },
+   "conf": 3,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.112038,
+    "draw": 0.153125,
+    "home": 0.734837
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    2,
+    2
+   ],
+   "ht": [
+    0,
+    0
+   ],
+   "issue": null,
+   "jczq_no": "周二009",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二009",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "home",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "3",
+      "none"
+     ]
+    ],
+    "rest_days": "双方都休3天，上一场都是联赛",
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "yes",
+      "p": 0.97,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "away",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "away",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.85,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.3,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.4,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.1,
+     "1": 0.14,
+     "3": 0.76
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "3",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "real"
+   },
+   "match_no": "周二009",
+   "name": null,
+   "note": "[周二009|曼城-那不勒斯|deep_research] 前提纠正：曼城已不是画像写的「英超7轮21分榜首」。他们英超4轮不胜，上周六1-1平富勒姆后排第3；那不勒斯意甲排第8（18分），欧冠4轮仅3分、排第27。纸面实力和本场阵容都是曼城明显占优：曼城只缺 Semenyo，Nunes 已复出；那不勒斯缺11人，包括门将 Meret、队长 Di Lorenzo、Lobotka、Buongiorno 和 Badiashile，Rafa Marín 停赛，中卫只剩 Beukema 和 Rrahmani 两名正选，要把 Olivera 临时改打中卫。最可能的走势是曼城控球压制，从边路一对一打穿临时拼凑的三中卫，那不勒斯靠 De Bruyne、McTominay、Højlund 打转换反击。最大的不确定是曼城自己防线漏：近11场有7场至少丢2球，所以那不勒斯能进球，但从这里推不出平局。周日还有对阿森纳的英超强强对话，Maresca 公开讲过轮换理念，本场",
+   "opening_odds": {
+    "away": 8.74,
+    "draw": 5.79,
+    "home": 1.2787
+   },
+   "polymarket": {
+    "event_id": "1326285",
+    "faces": {
+     "away": {
+      "ask": 0.11,
+      "bid": 0.1,
+      "condition_id": "0xce2f264176d415edc7e1f58e7941c415f05f8878f2b46f2ef0b20f69e67baeec",
+      "last_trade": 0.11,
+      "mid": 0.10500000000000001,
+      "token": "114227473349594023387278183150813819989329943596938732249437327437825543106822",
+      "volume": 15126.278142,
+      "volume24hr": 12743.778519000001
+     },
+     "draw": {
+      "ask": 0.15,
+      "bid": 0.14,
+      "condition_id": "0x1150cf295974954c9aaca1d712a3b774255d48a9620f4d7e7aa21fb86f8bd400",
+      "last_trade": 0.15,
+      "mid": 0.14500000000000002,
+      "token": "96054811867810408006898095533417896611067403834386785618027862157430420323991",
+      "volume": 34377.38692999999,
+      "volume24hr": 34234.053594000005
+     },
+     "home": {
+      "ask": 0.76,
+      "bid": 0.75,
+      "condition_id": "0xed1aad0f9312682e1e9786a5884c3f36f4b5bdd85cf834cb87f441e479708c4e",
+      "last_trade": 0.76,
+      "mid": 0.755,
+      "token": "314326261030492189895710397634893163553361249548743169884129718576146359113",
+      "volume": 17223.354421,
+      "volume24hr": 14344.752601
+     }
+    },
+    "fetched_at": "2026-11-24T18:30:12+08:00",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "liquidity": 1308892.3826,
+    "lopsided": false,
+    "probs": {
+     "away": 0.10447761194029852,
+     "draw": 0.14427860696517417,
+     "home": 0.7512437810945274
+    },
+    "rank": 3,
+    "title": "Manchester City FC vs. SSC Napoli",
+    "trend_pp": {
+     "away": 1.5,
+     "draw": 0.5,
+     "home": -2.0
+    },
+    "volume": 66727.01949299999,
+    "volume24hr": 61322.584714000004,
+    "vs_market_pp": {
+     "away": -0.8,
+     "draw": -0.9,
+     "home": 1.6
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二009-had-1400",
+   "read_made_at": "2026-11-24T14:00:14+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "缺阵",
+      "停赛"
+     ],
+     "home": [
+      "缺阵"
+     ]
+    },
+    "away": "那不勒斯",
+    "away_key": "ita-napoli",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "captured_at": "2026-11-24T18:45:05+08:00",
+    "flags": [],
+    "home": "曼城",
+    "home_key": "eng-manchester-city",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "key": "2026-11-24-周二009",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-5b9254a22b0846ad99aeeb92f57b3c9c",
+    "rest_diff": 0
+   },
+   "titan007_id": "3073088"
   },
   "86ddc9ac96bbc304": {
    "actual": "1",
@@ -224383,6 +226790,320 @@
    },
    "titan007_id": "2995357"
   },
+  "9855e0013742d969": {
+   "actual": "3",
+   "belief": {
+    "away": 0.25563548117337465,
+    "draw": 0.24826902203432627,
+    "home": 0.496095496792299
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 307,
+    "all_fair": {
+     "away": 0.252756,
+     "draw": 0.249673,
+     "home": 0.497571
+    },
+    "book_count": 310,
+    "fetched_at": "2026-11-25T02:45:13+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.274375,
+     "draw": 0.258194,
+     "home": 0.467431
+    },
+    "sharp_odds": {
+     "away": 3.3413,
+     "draw": 3.5507,
+     "home": 1.9613
+    },
+    "sharp_opening_odds": {
+     "away": 4.0367,
+     "draw": 3.7867,
+     "home": 1.724
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T12:15:00",
+    "updated_at_min": "2026-11-22T06:31:00"
+   },
+   "conf": 2,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.255635,
+    "draw": 0.248269,
+    "home": 0.496096
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    3,
+    1
+   ],
+   "ht": [
+    1,
+    1
+   ],
+   "issue": null,
+   "jczq_no": "周二003",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二003",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": true,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": false
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "0",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "no",
+      "p": 0.1,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "no",
+      "p": 0.1,
+      "source_tier": "aggregator"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.65,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "aggregator"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.55,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.75,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.25,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.3,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "aggregator"
+     },
+     "S_underdog_path": {
+      "answer": "yes",
+      "p": 0.5,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": {
+     "at": "2026-11-24T14:09:56+08:00",
+     "belief": {
+      "0": 0.23,
+      "1": 0.27,
+      "3": 0.5
+     },
+     "items": {
+      "F_absence_home": {
+       "answer": "no",
+       "p": 0.02,
+       "source_tier": "unknown"
+      },
+      "O_other_event": {
+       "answer": "home",
+       "p": 0.8,
+       "source_tier": "press"
+      },
+      "S_anchor_side": {
+       "answer": "home",
+       "p": 0.7,
+       "source_tier": "unknown"
+      },
+      "S_crash_candidate": {
+       "answer": "yes",
+       "p": 0.5,
+       "source_tier": "unknown"
+      },
+      "S_dead_face": {
+       "answer": "none",
+       "p": 0.9,
+       "source_tier": "unknown"
+      },
+      "S_draw_mode": {
+       "answer": "no",
+       "p": 0.3,
+       "source_tier": "unknown"
+      },
+      "S_spine_intact": {
+       "answer": "yes",
+       "p": 0.8,
+       "source_tier": "press"
+      },
+      "S_underdog_path": {
+       "answer": "yes",
+       "p": 0.75,
+       "source_tier": "unknown"
+      }
+     },
+     "kappa": {
+      "agree": 0.75,
+      "items": {
+       "F_absence_away": null,
+       "F_absence_home": true,
+       "F_goalkeeper": null,
+       "F_rotation": null,
+       "F_suspension": null,
+       "F_venue": null,
+       "M_facts_priced": null,
+       "M_market_read": null,
+       "O_other_event": false,
+       "S_anchor_side": true,
+       "S_crash_candidate": false,
+       "S_dead_face": true,
+       "S_draw_mode": true,
+       "S_spine_intact": true,
+       "S_underdog_path": true
+      },
+      "kappa": 0.667,
+      "n": 8
+     },
+     "model": "haiku",
+     "prospective": true,
+     "version": "r3"
+    },
+    "rubric_belief": {
+     "0": 0.24,
+     "1": 0.26,
+     "3": 0.5
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": "1",
+    "stance_face": "3",
+    "stance_structure": "double",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "real"
+   },
+   "match_no": "周二003",
+   "name": null,
+   "note": "[周二003|上海海港-布里兰|deep_research] 前提纠正：画像为空，以下为本次查到的事实。海港由穆斯卡特执教，亚冠精英东亚区前4轮2胜1平1负积7分、排第5；武里南联由卡内达执教，3平1负积3分、排第12，亚冠仅进2球但丢球很少（3球）。两队实力有差距，但不悬殊：海港锋线火热（安佩姆亚冠6球，各项赛事连续8场进球），据报阵容齐整，武磊、莱昂纳多、维塔尔都在足协杯半决赛首发；但海港本季亚冠主场未胜（1:1大田、2:3河内公安），而且4天前刚在北京客场踢完足协杯半决赛。最可能的走势是海港控球压制、武里南联低位反击；海港先进球就大概率拿下，久攻不下则平局和反击失分都是真实风险。战意上双方都要分：海港要稳第5，卡内达称这是武里南联晋级的最后机会，属于中性略偏客队顽强。最大不确定性有三：武里南联的出场名单未见报道；两份来源对海港进失球的统计不一致（13-10 与 7-6）；海港赛前4天打过杯赛，名单在停售前不可见。",
+   "opening_odds": {
+    "away": 4.0367,
+    "draw": 3.7867,
+    "home": 1.724
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二003-had-1409",
+   "read_made_at": "2026-11-24T14:09:55+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": []
+    },
+    "away": "布里兰",
+    "away_key": "name:布里兰",
+    "away_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 20
+    },
+    "captured_at": "2026-11-24T18:45:05+08:00",
+    "flags": [
+     "长歇:both"
+    ],
+    "home": "上海海港",
+    "home_key": "name:上海海港",
+    "home_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 70
+    },
+    "key": "2026-11-24-周二003",
+    "kickoff": "2026-11-24T20:15:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-deb742bfbf0341e5a066aefcc8356bce",
+    "rest_diff": 50
+   },
+   "titan007_id": "3068894"
+  },
   "9893cc35897077ca": {
    "actual": "3",
    "belief": {
@@ -235457,6 +238178,388 @@
     "2026-10-30-周五008"
    ]
   },
+  "a6d699fb0266c39f": {
+   "actual": "0",
+   "belief": {
+    "away": 0.7548161629971909,
+    "draw": 0.14906922717832272,
+    "home": 0.09611460982448629
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 353,
+    "all_fair": {
+     "away": 0.723127,
+     "draw": 0.163962,
+     "home": 0.112911
+    },
+    "book_count": 356,
+    "fetched_at": "2026-11-25T02:45:17+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.67985,
+     "draw": 0.177464,
+     "home": 0.142686
+    },
+    "sharp_odds": {
+     "away": 1.3887,
+     "draw": 5.32,
+     "home": 6.6167
+    },
+    "sharp_opening_odds": {
+     "away": 1.274,
+     "draw": 5.8347,
+     "home": 8.85
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T20:00:00",
+    "updated_at_min": "2026-11-09T21:12:00"
+   },
+   "conf": 3,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.754816,
+    "draw": 0.149069,
+    "home": 0.096115
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    0,
+    2
+   ],
+   "ht": [
+    0,
+    1
+   ],
+   "issue": null,
+   "jczq_no": "周二010",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二010",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "away",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "0",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "no",
+      "p": 0.4,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "no",
+      "p": 0.3,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "away",
+      "p": 0.4,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 1.0,
+      "source_tier": "unknown"
+     },
+     "S_anchor_side": {
+      "answer": "away",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 1.0,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.1,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": {
+     "at": "2026-11-23T21:34:11+08:00",
+     "belief": {
+      "0": 0.08,
+      "1": 0.14,
+      "3": 0.78
+     },
+     "items": {
+      "M_facts_priced": {
+       "answer": "yes",
+       "p": 0.85,
+       "source_tier": "unknown"
+      },
+      "M_market_read": {
+       "answer": "agree",
+       "p": 0.6,
+       "source_tier": "unknown"
+      },
+      "S_anchor_side": {
+       "answer": "away",
+       "p": 0.9,
+       "source_tier": "unknown"
+      },
+      "S_crash_candidate": {
+       "answer": "no",
+       "p": 0.25,
+       "source_tier": "unknown"
+      },
+      "S_dead_face": {
+       "answer": "none",
+       "p": 0.9,
+       "source_tier": "unknown"
+      },
+      "S_draw_mode": {
+       "answer": "no",
+       "p": 0.1,
+       "source_tier": "unknown"
+      },
+      "S_spine_intact": {
+       "answer": "yes",
+       "p": 0.7,
+       "source_tier": "press"
+      },
+      "S_underdog_path": {
+       "answer": "yes",
+       "p": 0.6,
+       "source_tier": "aggregator"
+      }
+     },
+     "kappa": {
+      "agree": 0.875,
+      "items": {
+       "F_absence_away": null,
+       "F_absence_home": null,
+       "F_goalkeeper": null,
+       "F_rotation": null,
+       "F_suspension": null,
+       "F_venue": null,
+       "M_facts_priced": true,
+       "M_market_read": true,
+       "O_other_event": null,
+       "S_anchor_side": true,
+       "S_crash_candidate": true,
+       "S_dead_face": true,
+       "S_draw_mode": true,
+       "S_spine_intact": true,
+       "S_underdog_path": false
+      },
+      "kappa": 0.837,
+      "n": 8
+     },
+     "model": "haiku",
+     "prospective": true,
+     "version": "r3"
+    },
+    "rubric_belief": {
+     "0": 0.76,
+     "1": 0.15,
+     "3": 0.09
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "0",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "home",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周二010",
+   "name": null,
+   "note": "[周二010|布拉迪斯-贝蒂斯|deep_research] 前提纠正：画像称 Cucho Hernández 国家队窗口前难回归、Junior Firpo 缺阵，最新报道两人都已在 24 人名单内。贝蒂斯本季欧冠 3 胜 1 负（第 4 轮客场 1-2 负多特），西甲稳居前四；斯洛文欧冠 4 战 4 负、进 1 球失 17 球，联赛级别上的实力差距很大。本场缺阵的是 Ceballos（肌肉不适）、Morante（髋伤），Losada 不在名单。三天前同城德比 1-1，EFE 预计首发「有竞争力、但会做调整」，中场核心可能由 Bernal/Deossa 搭档、Lo Celso 顶替 Isco，贝蒂斯板凳够深，结构没有缺口。最可能的走势是贝蒂斯控球、多点破门，斯洛文靠反击和定位球偷一球。最大的不确定是贝蒂斯轮换幅度和赢球心态下放松，但都不足以翻面。",
+   "opening_odds": {
+    "away": 1.274,
+    "draw": 5.8347,
+    "home": 8.85
+   },
+   "polymarket": {
+    "event_id": "1326280",
+    "faces": {
+     "away": {
+      "ask": 0.77,
+      "bid": 0.76,
+      "condition_id": "0x5623b1f6aa9617f54cb6a8d6f699ac4f89fccf55e8e0158188f4135a9285296f",
+      "last_trade": 0.77,
+      "mid": 0.765,
+      "token": "107184604417766591921727273715012819411321897961104217502642684017980480651258",
+      "volume": 26583.972110999995,
+      "volume24hr": 22632.965323999997
+     },
+     "draw": {
+      "ask": 0.15,
+      "bid": 0.14,
+      "condition_id": "0xdf4da69c91a90afe8da9f2eb4189afb7f26f3a1f117bbfa67786fa90b9fd87ac",
+      "last_trade": 0.14,
+      "mid": 0.14500000000000002,
+      "token": "108531019717923228978376882460211355102388220342731192051932133912931835490973",
+      "volume": 2077.4483470000005,
+      "volume24hr": 1976.5780650000002
+     },
+     "home": {
+      "ask": 0.09,
+      "bid": 0.08,
+      "condition_id": "0x3f74738968ca3843ae05e0e8fbb64db7f775265340e94acd29903d47442a0562",
+      "last_trade": 0.09,
+      "mid": 0.08499999999999999,
+      "token": "113702421534930009131596699751148747344867455849181138043049502246527379495368",
+      "volume": 17654.158203000003,
+      "volume24hr": 16164.269326
+     }
+    },
+    "fetched_at": "2026-11-24T18:30:12+08:00",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "liquidity": 888143.1805,
+    "lopsided": false,
+    "probs": {
+     "away": 0.7688442211055276,
+     "draw": 0.14572864321608042,
+     "home": 0.08542713567839195
+    },
+    "rank": 4,
+    "title": "ŠK Slovan Bratislava vs. Real Betis Balompié",
+    "trend_pp": {
+     "away": 0.5,
+     "draw": 0.0,
+     "home": -0.5
+    },
+    "volume": 46315.578661,
+    "volume24hr": 40773.812715,
+    "vs_market_pp": {
+     "away": 1.4,
+     "draw": -0.3,
+     "home": -1.1
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二010-had-1400",
+   "read_made_at": "2026-11-24T14:00:14+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "轮换"
+     ],
+     "home": []
+    },
+    "away": "贝蒂斯",
+    "away_key": "esp-real-betis",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 3,
+     "next_days": null,
+     "rest_days": 3
+    },
+    "captured_at": "2026-11-24T18:45:05+08:00",
+    "flags": [
+     "负荷差≥2:away",
+     "长歇:home"
+    ],
+    "home": "布拉迪斯",
+    "home_key": "name:布拉迪斯",
+    "home_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 21
+    },
+    "key": "2026-11-24-周二010",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "load_diff_14": -3,
+    "match_id": "match-976298eee56d452191eee4f5298b87cd",
+    "rest_diff": 18
+   },
+   "titan007_id": "3073163"
+  },
   "a6e784dd0df3ef4f": {
    "actual": "1",
    "belief": {
@@ -239492,6 +242595,243 @@
     "rest_diff": 35
    },
    "titan007_id": "3008274"
+  },
+  "a954c03a565730be": {
+   "actual": "3",
+   "belief": {
+    "away": 0.09541497775735601,
+    "draw": 0.14692534555571607,
+    "home": 0.7576596766869279
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 349,
+    "all_fair": {
+     "away": 0.099285,
+     "draw": 0.151107,
+     "home": 0.749608
+    },
+    "book_count": 352,
+    "fetched_at": "2026-11-25T02:45:15+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.098187,
+     "draw": 0.149305,
+     "home": 0.752508
+    },
+    "sharp_odds": {
+     "away": 9.5647,
+     "draw": 6.29,
+     "home": 1.248
+    },
+    "sharp_opening_odds": {
+     "away": 7.924,
+     "draw": 5.4347,
+     "home": 1.3187
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T20:00:00",
+    "updated_at_min": "2026-11-07T15:42:00"
+   },
+   "conf": 3,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.095415,
+    "draw": 0.146925,
+    "home": 0.75766
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    1,
+    0
+   ],
+   "ht": [
+    0,
+    0
+   ],
+   "issue": null,
+   "jczq_no": "周二006",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二006",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "home",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "yes",
+      "p": 0.95,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.95,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "away",
+      "p": 0.95,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 1.0,
+      "source_tier": "unknown"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 1.0,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.3,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.11,
+     "1": 0.15,
+     "3": 0.74
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "3",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周二006",
+   "name": null,
+   "note": "[周二006|科莫-雅典AEK|deep_research] 简报没有给 AEK 的画像。经核实，AEK 现任主帅为塞尔维亚人 Marko Nikolić，联赛阶段排第 29、积 3 分，上一场欧冠主场 2-3 负皇马。科莫排第 4、积 9 分，近 8 场赢 7 场，唯一一场输在 0-2 负国米；欧冠两个主场都是 4-1（莱比锡、曼联），客场 9-1 胜朗斯，纸面实力和当下状态都明显强于 AEK。科莫前场缺人较多：Kean 骨伤要缺几个月，Jesús Rodríguez、Diao、Addai 也都缺席，Caqueret 小肌肉伤大概率赶不上。不过中轴 Chalobah、Ramón、Perrone、Paz 都在，锋线由已在欧冠打进 6 球的 Douvikas 负责，结构上没有洞。AEK 方面，Koïta 吃红牌停赛，Arriaga 伤后手术，Zubkov 伤后移出欧战名单；这支球队在欧冠正赛客场从没赢过（5 平 12 负），本季客场丢了曼城 5 球、顿",
+   "opening_odds": {
+    "away": 7.924,
+    "draw": 5.4347,
+    "home": 1.3187
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二006-had-1400",
+   "read_made_at": "2026-11-24T14:00:14+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "缺阵",
+      "停赛"
+     ],
+     "home": [
+      "缺阵"
+     ]
+    },
+    "away": "雅典AEK",
+    "away_key": "name:雅典aek",
+    "away_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 35
+    },
+    "captured_at": "2026-11-24T18:45:05+08:00",
+    "flags": [
+     "长歇:away"
+    ],
+    "home": "科莫",
+    "home_key": "ita-como",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "key": "2026-11-24-周二006",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "load_diff_14": 1,
+    "match_id": "match-b75d3771201b46529670c7a2c226520b",
+    "rest_diff": -31
+   },
+   "titan007_id": "3073213"
   },
   "a9844b0be7e5902e": {
    "actual": "3",
@@ -250409,6 +253749,252 @@
     "rest_diff": null
    },
    "titan007_id": "2996527"
+  },
+  "b2953fb0514738b1": {
+   "actual": "0",
+   "belief": {
+    "away": 0.7160158702033329,
+    "draw": 0.15675633158380112,
+    "home": 0.12722779821286603
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 309,
+    "all_fair": {
+     "away": 0.747802,
+     "draw": 0.144538,
+     "home": 0.10766
+    },
+    "book_count": 312,
+    "fetched_at": "2026-11-25T02:45:12+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.759801,
+     "draw": 0.136076,
+     "home": 0.104123
+    },
+    "sharp_odds": {
+     "away": 1.2127,
+     "draw": 6.7713,
+     "home": 8.8493
+    },
+    "sharp_opening_odds": {
+     "away": 1.3693,
+     "draw": 5.0333,
+     "home": 5.96
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T07:45:00",
+    "updated_at_min": "2026-11-22T01:40:00"
+   },
+   "conf": 3,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.716016,
+    "draw": 0.156756,
+    "home": 0.127228
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    1,
+    2
+   ],
+   "ht": [
+    1,
+    1
+   ],
+   "issue": null,
+   "jczq_no": "周二001",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二001",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "away",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "0",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "no",
+      "p": 0.4,
+      "source_tier": "aggregator"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.95,
+      "source_tier": "league_official"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "home",
+      "p": 0.95,
+      "source_tier": "club_official"
+     },
+     "F_venue": {
+      "answer": "home",
+      "p": 0.5,
+      "source_tier": "league_official"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "home",
+      "p": 0.6,
+      "source_tier": "league_official"
+     },
+     "S_anchor_side": {
+      "answer": "away",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 1.0,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.1,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.73,
+     "1": 0.15,
+     "3": 0.12
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "0",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "home",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周二001",
+   "name": null,
+   "note": "[周二001|纽喷气机-柏太阳神|deep_research] 前提纠正：画像写柏太阳神“2026 综合第15”，那是上半年百年构想联赛的名次。柏现在是 J1 2026-27 第3（15场31分），刚打进联赛杯四强，ACLE 东区 7 分排第4，正处在上升期，画像说的“控球强、结果差”已经过时。实力差距很大：纽喷气机 ACLE 4 战全负、丢 19 球（全赛事最多），联赛垫底区，全赛事 11 场不胜；队内本届亚冠头号射手 Patrick Wood 累积黄牌停赛；本场主场又从纽卡斯尔移到戈斯福德。最可能的走势是柏控球压制，主队在低位防守里撑不住，柏一边倒取胜。双方战意都在：柏要守住前八，主队已接近出局，没有可以把实力排序翻过来的状态或战意因素。最大的不确定性是柏的首发：上周五联赛主场 0-1 输给千葉后，长途客场是否会轮换没有官宣。另外柏的防守在高比分比赛里也丢过不少球（联赛杯 5-4 赢川崎），主队有进球可能，但很难拿分。",
+   "opening_odds": {
+    "away": 1.3693,
+    "draw": 5.0333,
+    "home": 5.96
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二001-had-1419",
+   "read_made_at": "2026-11-24T14:19:44+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": [
+      "缺阵",
+      "停赛"
+     ]
+    },
+    "away": "柏太阳神",
+    "away_key": "jpn-kashiwa",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 3,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "captured_at": "2026-11-24T14:23:42+08:00",
+    "flags": [
+     "负荷差≥2:away",
+     "长歇:home"
+    ],
+    "home": "纽喷气机",
+    "home_key": "name:纽喷气机",
+    "home_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 17
+    },
+    "key": "2026-11-24-周二001",
+    "kickoff": "2026-11-24T15:45:00+08:00",
+    "load_diff_14": -3,
+    "match_id": "match-6fcbfa225647405a8b70a74fe66b4ec9",
+    "rest_diff": 13
+   },
+   "titan007_id": "3068889"
   },
   "b2fabb268b51f63c": {
    "actual": "0",
@@ -278920,6 +282506,240 @@
     "2026-10-17-周六021"
    ]
   },
+  "c9a3b977e6b66608": {
+   "actual": "3",
+   "belief": {
+    "away": 0.17509718459157997,
+    "draw": 0.22486250604758412,
+    "home": 0.600040309360836
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 303,
+    "all_fair": {
+     "away": 0.155014,
+     "draw": 0.209228,
+     "home": 0.635758
+    },
+    "book_count": 306,
+    "fetched_at": "2026-11-25T02:45:12+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.154349,
+     "draw": 0.206927,
+     "home": 0.638724
+    },
+    "sharp_odds": {
+     "away": 5.9507,
+     "draw": 4.4387,
+     "home": 1.438
+    },
+    "sharp_opening_odds": {
+     "away": 3.0133,
+     "draw": 3.492,
+     "home": 2.2073
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T10:00:00",
+    "updated_at_min": "2026-11-22T06:53:00"
+   },
+   "conf": 2,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.175097,
+    "draw": 0.224863,
+    "home": 0.60004
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    3,
+    2
+   ],
+   "ht": [
+    3,
+    1
+   ],
+   "issue": null,
+   "jczq_no": "周二002",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二002",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": true,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "yes",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "no",
+      "p": 0.05,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.5,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "away",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.65,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "yes",
+      "p": 0.65,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.2,
+     "1": 0.23,
+     "3": 0.57
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": "0",
+    "stance_face": "3",
+    "stance_structure": "double",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "real"
+   },
+   "match_no": "周二002",
+   "name": null,
+   "note": "[周二002|大田市民-北京国安|deep_research] 前提纠正：画像为空，以下均为本次查到的事实。国安现任主帅是蒙哥马利，亚足联注册名为北京FC。国安中超第3名收官，足协杯半决赛0:2负海港出局，国内赛季已结束。国安亚冠前4轮积7分，排第9，上轮客场4:7负泰港。大田是K联赛前4（Final A），亚冠1胜1平2负积4分排第10，近两场亚冠0:1负神户、0:2负柏太阳神，都没进球。客观实力大田略占上风：主场作战，国内不败10场，马沙和Bobsin伤愈归队，主帅黄善洪明说不轮换、全力争胜。国安方面，法比奥赛季报销，张玉宁和中卫斯帕吉奇缺阵，赛前周日飞首尔再坐大巴到大田，几乎没有休整。不过达万、恩科洛洛等四名外援都能出场，锋线火力是真的。最可能的走势是大田主导控球、边路传中找迪奥戈的高点，国安靠外援反击和高位逼抢偷分。比赛偏开放，不是低比分磨局。最大的不确定性有两处：一是国安防线（上轮丢7球、中卫缺人）面对大田的空中冲击能撑多久，二是大田近两场亚",
+   "opening_odds": {
+    "away": 3.0133,
+    "draw": 3.492,
+    "home": 2.2073
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二002-had-1423",
+   "read_made_at": "2026-11-24T14:23:42+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "缺阵"
+     ],
+     "home": []
+    },
+    "away": "北京国安",
+    "away_key": "name:北京国安",
+    "away_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 21
+    },
+    "captured_at": "2026-11-24T17:15:02+08:00",
+    "flags": [
+     "长歇:both"
+    ],
+    "home": "大田市民",
+    "home_key": "name:大田市民",
+    "home_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 28
+    },
+    "key": "2026-11-24-周二002",
+    "kickoff": "2026-11-24T18:00:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-7813a57080224040b4e252e3f3aa50b6",
+    "rest_diff": 7
+   },
+   "titan007_id": "3068891"
+  },
   "cb5b79c342ba725c": {
    "actual": "3",
    "belief": {
@@ -285554,6 +289374,385 @@
    "read_made_at": "2026-09-27T01:11:59+08:00",
    "src": "jczq",
    "titan007_id": "2908809"
+  },
+  "d42856cc154ee102": {
+   "actual": "0",
+   "belief": {
+    "away": 0.4285947216144193,
+    "draw": 0.26140072254803215,
+    "home": 0.31000455583754855
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 355,
+    "all_fair": {
+     "away": 0.460257,
+     "draw": 0.261995,
+     "home": 0.277748
+    },
+    "book_count": 358,
+    "fetched_at": "2026-11-25T02:45:18+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.481614,
+     "draw": 0.255855,
+     "home": 0.262531
+    },
+    "sharp_odds": {
+     "away": 1.9493,
+     "draw": 3.6693,
+     "home": 3.576
+    },
+    "sharp_opening_odds": {
+     "away": 2.2013,
+     "draw": 3.702,
+     "home": 2.8993
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T20:00:00",
+    "updated_at_min": "2026-11-09T17:46:00"
+   },
+   "conf": 2,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.428594,
+    "draw": 0.261401,
+    "home": 0.310005
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    0,
+    1
+   ],
+   "ht": [
+    0,
+    1
+   ],
+   "issue": null,
+   "jczq_no": "周二011",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二011",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "away",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": true,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": false
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "0",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.65,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.5,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "S_anchor_side": {
+      "answer": "away",
+      "p": 0.65,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.25,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "yes",
+      "p": 0.6,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": {
+     "at": "2026-11-23T21:34:11+08:00",
+     "belief": {
+      "0": 0.3,
+      "1": 0.25,
+      "3": 0.45
+     },
+     "items": {
+      "M_facts_priced": {
+       "answer": "yes",
+       "p": 0.7,
+       "source_tier": "unknown"
+      },
+      "M_market_read": {
+       "answer": "agree",
+       "p": 0.5,
+       "source_tier": "unknown"
+      },
+      "O_other_event": {
+       "answer": "home",
+       "p": 0.7,
+       "source_tier": "press"
+      },
+      "S_anchor_side": {
+       "answer": "away",
+       "p": 0.8,
+       "source_tier": "unknown"
+      },
+      "S_crash_candidate": {
+       "answer": "no",
+       "p": 0.2,
+       "source_tier": "unknown"
+      },
+      "S_dead_face": {
+       "answer": "none",
+       "p": 0.9,
+       "source_tier": "unknown"
+      },
+      "S_draw_mode": {
+       "answer": "no",
+       "p": 0.15,
+       "source_tier": "unknown"
+      },
+      "S_spine_intact": {
+       "answer": "yes",
+       "p": 0.8,
+       "source_tier": "press"
+      },
+      "S_underdog_path": {
+       "answer": "yes",
+       "p": 0.85,
+       "source_tier": "unknown"
+      }
+     },
+     "kappa": {
+      "agree": 0.889,
+      "items": {
+       "F_absence_away": null,
+       "F_absence_home": null,
+       "F_goalkeeper": null,
+       "F_rotation": null,
+       "F_suspension": null,
+       "F_venue": null,
+       "M_facts_priced": true,
+       "M_market_read": true,
+       "O_other_event": false,
+       "S_anchor_side": true,
+       "S_crash_candidate": true,
+       "S_dead_face": true,
+       "S_draw_mode": true,
+       "S_spine_intact": true,
+       "S_underdog_path": true
+      },
+      "kappa": 0.859,
+      "n": 9
+     },
+     "model": "haiku",
+     "prospective": true,
+     "version": "r3"
+    },
+    "rubric_belief": {
+     "0": 0.44,
+     "1": 0.26,
+     "3": 0.3
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": "1",
+    "stance_face": "0",
+    "stance_structure": "double",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "home",
+    "underdog_strength": "real"
+   },
+   "match_no": "周二011",
+   "name": null,
+   "note": "[周二011|费耶诺德-波尔图|deep_research] 前提纠正：两份画像的赛程信息都过期了。费耶诺德本届欧冠是 1-5 巴萨、3-2 科莫、0-1 客负皇家贝蒂斯、0-3 主负国米，4 轮 3 分，排第 32；波尔图是 0-2 曼城、2-3 客负贝蒂斯、0-1 主负 PSV、4-1 胜那不勒斯，4 轮 3 分，排第 26。波尔图葡超已经 11 战 11 胜（画像写的是 8 战 8 胜），领先本菲卡 5 分。实力和状态都是波尔图占优：波尔图联赛全胜、防守中轴完整；费耶诺德各项赛事 6 场不胜，最近两场是 3-5 客负海伦芬、2-3 主负 Excelsior，联赛跌到第 5，后防 St. Juste、Beelen、Bos、Nieuwkoop 伤缺，Watanabe 存疑。最可能的走势是开放对攻：费耶诺德在主场有 Read、Ferri 和（如果复出的）Hadj Moussa 能进球，但缺员的后防挡不住波尔图的转换和定位球。我不判小球。状态和战意的净",
+   "opening_odds": {
+    "away": 2.2013,
+    "draw": 3.702,
+    "home": 2.8993
+   },
+   "polymarket": {
+    "event_id": "1326306",
+    "faces": {
+     "away": {
+      "ask": 0.45,
+      "bid": 0.44,
+      "condition_id": "0x621e71e0493d99c1d1bb1c55faea8b7ad3f46f8695eab52b53532095160279b7",
+      "last_trade": 0.45,
+      "mid": 0.445,
+      "token": "9027821018034522796806681784817519893150782582101235886194145802710339320990",
+      "volume": 98166.932592,
+      "volume24hr": 91464.99502900001
+     },
+     "draw": {
+      "ask": 0.26,
+      "bid": 0.25,
+      "condition_id": "0x3490b98df7090439b0fc5ab7930e98b04e3d02cad02e01b24053d7082a64524e",
+      "last_trade": 0.26,
+      "mid": 0.255,
+      "token": "7200036370218298719556480206763947704879784278456244796035325322900003950817",
+      "volume": 1162.1882939999998,
+      "volume24hr": 1056.728833
+     },
+     "home": {
+      "ask": 0.3,
+      "bid": 0.29,
+      "condition_id": "0xbb80a79f453b365d3bc8783d0af8dab4850e6a1a29762ecb7fb856218711c65b",
+      "last_trade": 0.31,
+      "mid": 0.295,
+      "token": "31891313521431533944630560157579588289755308978216838602384385712614990785276",
+      "volume": 4871.412295,
+      "volume24hr": 1627.948132
+     }
+    },
+    "fetched_at": "2026-11-24T18:30:12+08:00",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "liquidity": 897692.7216,
+    "lopsided": false,
+    "probs": {
+     "away": 0.4472361809045226,
+     "draw": 0.25628140703517593,
+     "home": 0.2964824120603015
+    },
+    "rank": 2,
+    "title": "Feyenoord Rotterdam vs. FC Porto",
+    "trend_pp": {
+     "away": 4.0,
+     "draw": -0.5,
+     "home": -6.0
+    },
+    "volume": 104200.533181,
+    "volume24hr": 94149.671994,
+    "vs_market_pp": {
+     "away": 1.9,
+     "draw": -0.5,
+     "home": -1.4
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二011-had-1400",
+   "read_made_at": "2026-11-24T14:00:14+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": [
+      "缺阵"
+     ]
+    },
+    "away": "波尔图",
+    "away_key": "por-porto",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 5
+    },
+    "captured_at": "2026-11-24T18:45:05+08:00",
+    "flags": [],
+    "home": "费耶诺德",
+    "home_key": "ned-feyenoord",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 4
+    },
+    "key": "2026-11-24-周二011",
+    "kickoff": "2026-11-25T04:00:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-96b6b6c738be47e7bf0597908fd538e4",
+    "rest_diff": -1
+   },
+   "titan007_id": "3073154"
   },
   "d4894312b17f13dc": {
    "actual": "3",
@@ -296951,6 +301150,177 @@
    },
    "titan007_id": "2996205"
   },
+  "dac4d4f9767c1674": {
+   "actual": "3",
+   "belief": {
+    "away": 0.17636924315835367,
+    "draw": 0.18667933750320403,
+    "home": 0.6369514193384423
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 348,
+    "all_fair": {
+     "away": 0.1405,
+     "draw": 0.164497,
+     "home": 0.695003
+    },
+    "book_count": 351,
+    "fetched_at": "2026-11-25T02:45:14+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.131198,
+     "draw": 0.159115,
+     "home": 0.709687
+    },
+    "sharp_odds": {
+     "away": 7.1473,
+     "draw": 5.8933,
+     "home": 1.3213
+    },
+    "sharp_opening_odds": {
+     "away": 4.7073,
+     "draw": 4.5173,
+     "home": 1.57
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-24T17:45:00",
+    "updated_at_min": "2026-11-09T17:43:00"
+   },
+   "conf": 3,
+   "date": "2026-11-24",
+   "fair": {
+    "away": 0.176369,
+    "draw": 0.186679,
+    "home": 0.636952
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    1,
+    0
+   ],
+   "ht": [
+    0,
+    0
+   ],
+   "issue": null,
+   "jczq_no": "周二005",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-24-周二005",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": true,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "3",
+      "none"
+     ],
+     [
+      "1",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {},
+    "rubric_b": null,
+    "rubric_belief": null,
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "3",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": null,
+    "underdog_strength": null
+   },
+   "match_no": "周二005",
+   "name": null,
+   "note": "[周二005|博德闪耀-LASK林茨|deep_research] 博德闪耀主场打奥地利联赛第3的LASK，客观实力是主队明显占优。博德主场人造草，赛日预报约 -3°C，本季欧冠主场 1-0 胜多特、0-0 平里尔，积 4 分排第 25，需要拿分冲前 24。LASK 积 6 分排第 16，各项赛事 5 连胜，但欧冠已丢 9 球，对利物浦 3-6。最可能的走势是博德控球、用两翼持续施压，LASK 3-5-2 退守打反击。LASK 后防核心兼副队长 Andrade（踝韧带伤）大概率缺阵，三中卫被削弱；左后卫 Bello 也伤缺。主队的 Evjen 与 Mikkelsen 是长期伤缺，已在价内，中轴 Haikin/Bjørtuft/Berg 齐整。最大不确定性在 LASK 的反击：Adeniran、Ljubičić、Flecker 欧冠各进 3 球。另外博德联赛只领先 Viking 3 分、还剩 3 轮，周末还要客战奥勒松，有轻度分心可能。",
+   "opening_odds": {
+    "away": 4.7073,
+    "draw": 4.5173,
+    "home": 1.57
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-24-周二005-had-1400",
+   "read_made_at": "2026-11-24T14:00:14+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": []
+    },
+    "away": "LASK林茨",
+    "away_key": "name:lask林茨",
+    "away_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 21
+    },
+    "captured_at": "2026-11-24T18:45:05+08:00",
+    "flags": [
+     "长歇:both"
+    ],
+    "home": "博德闪耀",
+    "home_key": "name:博德闪耀",
+    "home_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 17
+    },
+    "key": "2026-11-24-周二005",
+    "kickoff": "2026-11-25T01:45:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-0632781036e048c09e4dd4c6edd98c5d",
+    "rest_diff": -4
+   },
+   "titan007_id": "3073193"
+  },
   "db5ab1985dd48574": {
    "actual": "3",
    "belief": {
@@ -304124,6 +308494,322 @@
     "rest_diff": -16
    },
    "titan007_id": "3008314"
+  },
+  "e0d7bf8e1a292844": {
+   "actual": "3",
+   "belief": {
+    "away": 0.30850483057387473,
+    "draw": 0.27402435168899103,
+    "home": 0.4174708177371341
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 352,
+    "all_fair": {
+     "away": 0.28246,
+     "draw": 0.276452,
+     "home": 0.441088
+    },
+    "book_count": 355,
+    "fetched_at": "2026-11-25T02:45:09+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.280272,
+     "draw": 0.276237,
+     "home": 0.443491
+    },
+    "sharp_odds": {
+     "away": 3.3747,
+     "draw": 3.424,
+     "home": 2.1327
+    },
+    "sharp_opening_odds": {
+     "away": 3.6547,
+     "draw": 3.674,
+     "home": 1.912
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-11-23T20:00:00",
+    "updated_at_min": "2026-11-10T12:36:00"
+   },
+   "conf": 2,
+   "date": "2026-11-23",
+   "fair": {
+    "away": 0.308505,
+    "draw": 0.274024,
+    "home": 0.417471
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    4,
+    0
+   ],
+   "ht": [
+    2,
+    0
+   ],
+   "issue": null,
+   "jczq_no": "周一005",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-11-23-周一005",
+   "labels": {
+    "anchor_integrity": "fail",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": false,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": false,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": true,
+      "c": false,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [
+     "anchor_shield_out"
+    ],
+    "hole_location_priced_in": true,
+    "hole_location_side": "home",
+    "hole_location_unit": "both",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": false,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": true,
+     "q4_no_context_flag": false,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [
+     "two_way_instability"
+    ],
+    "override_reason": null,
+    "precedents": [
+     [
+      "1",
+      "alive"
+     ],
+     [
+      "3",
+      "dead"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "no",
+      "p": 0.03,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.97,
+      "source_tier": "club_official"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "home",
+      "p": 0.98,
+      "source_tier": "club_official"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "club_official"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.7,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "overpriced_fav",
+      "p": 0.45,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 1.0,
+      "source_tier": "unknown"
+     },
+     "S_anchor_side": {
+      "answer": "none",
+      "p": 0.5,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "yes",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.3,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "club_official"
+     },
+     "S_underdog_path": {
+      "answer": "yes",
+      "p": 0.75,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.35,
+     "1": 0.29,
+     "3": 0.36
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": "1",
+    "stance_face": "0",
+    "stance_structure": "double",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "strong"
+   },
+   "match_no": "周一005",
+   "name": null,
+   "note": "[周一005|布伦特-埃弗顿|deep_research] 前提纠正：画像里 8/19 的伤停（Branthwaite、Garner）和「第 9 轮后约第 11、10 分」都已过时。现在埃弗顿全队无伤，排第 6、积 16 分。布伦特福德积 14 分排第 8，缺阵有 7 人：头号射手 Igor Thiago 停赛三场首场、中卫 Collins 和右后卫 Hickey 在国家队受伤、Henry 和 Furo 仍伤、Milambo 和 Dasilva 在 B 队找状态。客观实力差距很小，市场让主队 41.2% 小热门，靠的主要是主场。但锚方（布伦特福德）攻防两端同时缺人：锋线要靠 Callum Wilson 首次英超首发，防线中轴少了 Collins。埃弗顿这边，各项赛事三连胜，近 10 轮联赛只丢 10 球，Barry 的 xG 9.53 联赛最高，攻防两端都不弱。最可能的剧本：布伦特福德主场靠定位球和直传打出势头；埃弗顿中低位防守，用 Barry 打",
+   "opening_odds": {
+    "away": 3.6547,
+    "draw": 3.674,
+    "home": 1.912
+   },
+   "polymarket": {
+    "event_id": "1354164",
+    "faces": {
+     "away": {
+      "ask": 0.31,
+      "bid": 0.3,
+      "condition_id": "0x1e27ee2ab2865d6abc31d28246d3c13637f572b4153390d55e94f592bafd647e",
+      "last_trade": 0.31,
+      "mid": 0.305,
+      "token": "41312137763373648902476236554993618791302826835435822193067273665464450556226",
+      "volume": 9059.507103,
+      "volume24hr": 5806.543657
+     },
+     "draw": {
+      "ask": 0.28,
+      "bid": 0.27,
+      "condition_id": "0xb7c83dfd17389fb479fda9b760b119c9a42ac106d82aec949e0fb3bd863d283a",
+      "last_trade": 0.28,
+      "mid": 0.275,
+      "token": "80611142631662602647030351177751868915892611190093001427976734273981719571074",
+      "volume": 2447.1078309999994,
+      "volume24hr": 1513.780493
+     },
+     "home": {
+      "ask": 0.43,
+      "bid": 0.42,
+      "condition_id": "0x9c183fba1441c3917b7e3a99c0103626285576b0d6b8e1bcabf3e10cb8e3a239",
+      "last_trade": 0.43,
+      "mid": 0.425,
+      "token": "74187729370603471522604787793194741911431483561219452936153080558051564641212",
+      "volume": 34812.498070999995,
+      "volume24hr": 32676.753497
+     }
+    },
+    "fetched_at": "2026-11-23T17:15:02+08:00",
+    "kickoff": "2026-11-24T04:00:00+08:00",
+    "liquidity": 986524.8983,
+    "lopsided": false,
+    "probs": {
+     "away": 0.3034825870646766,
+     "draw": 0.27363184079601993,
+     "home": 0.4228855721393035
+    },
+    "rank": 1,
+    "title": "Brentford FC vs. Everton FC",
+    "trend_pp": {
+     "away": 2.5,
+     "draw": 1.0,
+     "home": -4.0
+    },
+    "volume": 46319.11300499999,
+    "volume24hr": 39997.077647,
+    "vs_market_pp": {
+     "away": -0.5,
+     "draw": -0.0,
+     "home": 0.5
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-11-23-周一005-had-1715",
+   "read_made_at": "2026-11-23T17:15:02+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": [
+      "缺阵",
+      "停赛"
+     ]
+    },
+    "away": "埃弗顿",
+    "away_key": "eng-everton",
+    "away_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 17
+    },
+    "captured_at": "2026-11-23T18:45:02+08:00",
+    "flags": [
+     "长歇:both"
+    ],
+    "home": "布伦特",
+    "home_key": "eng-brentford",
+    "home_load": {
+     "long_break": true,
+     "matches_14d": 0,
+     "next_days": null,
+     "rest_days": 16
+    },
+    "key": "2026-11-23-周一005",
+    "kickoff": "2026-11-24T04:00:00+08:00",
+    "load_diff_14": 0,
+    "match_id": "match-eac1c81397ee49e3ad0ce3e7eee537a8",
+    "rest_diff": -1
+   },
+   "titan007_id": "3003951"
   },
   "e0f828af89c0bd91": {
    "actual": "3",
