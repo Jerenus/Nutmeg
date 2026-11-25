@@ -172,3 +172,9 @@ def test_two_sets_of_predictions_are_compared_row_by_row_on_the_matches_both_sco
     assert out["_pooled_star"]["n_rows"] == 299                     # 合并只算带追问的类
     back = r4.compare(rows, base, good, flat)
     assert back["rout"]["b_vs_a"][1] > 0
+
+
+def test_fine_tuning_can_start_from_the_plain_base_to_read_what_pretraining_adds(tmp_path):
+    assert r4.tune_start(tmp_path, 0, scratch=False) == tmp_path / "pretrain" / "final"
+    assert r4.tune_start(tmp_path, 4, scratch=False) == tmp_path / "pretrain-s4" / "final"
+    assert r4.tune_start(tmp_path, 4, scratch=True) is None        # 不打底：只用深研场

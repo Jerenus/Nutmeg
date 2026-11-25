@@ -111,6 +111,12 @@ def stage_dir(work: Path, stage: int) -> Path:
     return work / ("pretrain" if not stage else f"pretrain-s{stage}")
 
 
+def tune_start(work: Path, stage: int, *, scratch: bool) -> Path | None:
+    """接着练从哪里起：第 `stage` 批打底的适配器；`scratch`＝不打底，从底座起只用深研场练
+    （2026-11-25 Jun：深研场是训练的重点——量一量外部场打底到底是帮忙还是稀释）。"""
+    return None if scratch else stage_dir(work, stage) / "final"
+
+
 def collapsed(preds: dict) -> bool:
     """模型是不是塌了：对所有场给出的概率几乎一样（每个类型在各场之间的取值不到 10 种）。"""
     types = next(iter(preds.values()))["mask"].keys()
@@ -288,15 +294,16 @@ def cmd_cv(args) -> None:
             and r["input"].get("research_en")][:args.limit or None]
     built = _examples(fit, masked=False)
     print(f"第 {args.fold} 折：深研 {len(fit)} 场 → {len(built)} 段", flush=True)
-    extractor, secs = _train(built, args.work / f"fold{args.fold}", args, epochs=TUNE_EPOCHS,
-                             start=stage_dir(args.work, args.stage) / "final")
+    epochs = args.tune_epochs or TUNE_EPOCHS
+    extractor, secs = _train(built, args.work / f"fold{args.fold}", args, epochs=epochs,
+                             start=tune_start(args.work, args.stage, scratch=args.scratch))
     preds = score_rows(_scorer(extractor, args.device), held)
     if not args.limit and collapsed(preds):
         raise SystemExit(f"第 {args.fold} 折训练后模型塌了（对所有场给同样的概率），不落盘。")
     path.write_text(json.dumps({"fold": args.fold, "reading": READING, "base": r3.current_base(),
-                                "pretrain_stage": args.stage,
+                                "pretrain_stage": None if args.scratch else args.stage,
                                 "train_own": len(fit), "segments": len(built),
-                                "seconds": round(secs), "hp": r3.HP, "epochs": TUNE_EPOCHS,
+                                "seconds": round(secs), "hp": r3.HP, "epochs": epochs,
                                 "batch": args.batch, "accum": args.accum, "preds": preds}),
                     encoding="utf-8")
     print(f"第 {args.fold} 折：{secs / 60:.1f} 分钟，预测 {len(preds)} 场", flush=True)
@@ -666,6 +673,8 @@ def main() -> None:
     ap.add_argument("--stage", type=int, default=0,
                     help="pretrain：打第几批；cv / final：从第几批打底的适配器接着练")
     ap.add_argument("--other", type=Path, help="compare：另一个工作目录（作 a）")
+    ap.add_argument("--scratch", action="store_true", help="cv：不打底，从底座起只用深研场练")
+    ap.add_argument("--tune-epochs", type=int, default=0, help="cv：深研场过几遍（默认 1）")
     ap.add_argument("--device", default="mps", choices=("mps", "cpu"))
     ap.add_argument("--batch", type=int)
     ap.add_argument("--accum", type=int)
