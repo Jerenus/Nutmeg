@@ -16,6 +16,8 @@ _cli.app.add_typer(research_app, name="research")
 _DAY = typer.Option(..., "--day")
 _JCZQ_DIR = typer.Option(Path(".nutmeg-data/jczq"), "--jczq-dir")
 _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
+_S1_MODEL = typer.Option(None, "--model",
+                         help="本地模型目录（如 .nutmeg-data/models/s1-t0-r3）：并排记模型概率")
 
 
 def _board_matches(day: str, data_dir: Path) -> list[dict]:
@@ -504,6 +506,125 @@ def fact_flags(day: str | None = typer.Option(None, "--day"),
                 if hit["published"] else ""
             typer.echo(f"    · {hit['where']}「{hit['claim'][:40]}」← {hit['url'][:70]}"
                        f"「{hit['quote'][:60]}」{when}")
+
+
+def _supplement_paths(*, day: str | None, issue: str | None, data_dir: Path) -> list[Path]:
+    from nutmeg.decision.fact_check import issue_research
+    from nutmeg.decision.rubric_reader import research_files
+
+    if bool(day) == bool(issue):
+        typer.echo("--day 与 --issue 给且只给一个")
+        raise typer.Exit(2)
+    return issue_research(data_dir, issue) if issue else research_files(data_dir, day=day)
+
+
+@research_app.command("types")
+def types(day: str | None = typer.Option(None, "--day"),
+          issue: str | None = typer.Option(None, "--issue"),
+          model: Path | None = _S1_MODEL,
+          data_dir: Path = _DATA_DIR) -> None:
+    """系统一的类型卡：每份研究按它当时看到的市场价，算各比赛类型的市场隐含概率，过门槛的类
+    记为「点到」，写 `s1-<场次>.json`。只决定补充考虑问什么，不动 belief、不拦票。
+    `--model`：再用本地模型读一遍深研文字，卡里并排记 `model` 一栏（影子：不改「点到」）。
+    模型要 torch 与 gliner2：`uv run --with "gliner2[train]==2.2.0" nutmeg research types …`。"""
+    from nutmeg.decision import match_types as mt
+    from nutmeg.decision import s1_market, s1_model
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.research_supplement import fair_of, write_card
+
+    paths = _supplement_paths(day=day, issue=issue, data_dir=data_dir)
+    add = None
+    if model is not None:
+        try:
+            scorer = s1_model.load_scorer(model)
+        except s1_model.S1ModelUnavailable as exc:
+            typer.echo(str(exc))
+            raise typer.Exit(2) from exc
+        loaded = s1_model.load(model)
+
+        def add(research, probs, path):
+            return s1_model.model_block(loaded, research, probs, scorer=scorer,
+                                        fair=fair_of(research),
+                                        over25=s1_market.card_over25(path))
+
+    now = datetime.now(BJ).isoformat(timespec="seconds")
+    names = {t.id: t.name for t in mt.TYPES}
+    hit = 0
+    for path in paths:
+        card = write_card(path, now=now,
+                          model=(lambda r, p, _path=path: add(r, p, _path)) if add else None)
+        hit += bool(card["flagged"])
+        probs = card["probs"]
+        shown = "、".join(f"{names[i]} {round(100 * probs[i])}%" for i in card["flagged"])
+        extra = ""
+        if card.get("model"):
+            extra = s1_model.model_line(card["model"]["probs"], names)
+        typer.echo(f"  {path.name} {shown or '—'}{extra}")
+    typer.echo(f"系统一 {len(paths)} 份，点到 {hit} 份（类型表 {mt.VERSION}，{len(mt.TYPES)} 类）"
+               + (f"；模型 {loaded.version}（影子）" if model is not None else ""))
+
+
+@research_app.command("supplement")
+def supplement(day: str | None = typer.Option(None, "--day"),
+               issue: str | None = typer.Option(None, "--issue"),
+               code: str | None = typer.Option(None, "--code", help="只补这一场（文件名里的场次）"),
+               concurrency: int = typer.Option(4, "--concurrency", min=1),
+               dry_run: bool = typer.Option(False, "--dry-run", help="只数要补问几份，不调模型"),
+               data_dir: Path = _DATA_DIR) -> None:
+    """深研第二段「补充考虑」：系统一点到的场，对着研究里已写下的证据答该类型的封闭追问，
+    并记追问之后表态改不改。写 `supplement-<场次>.json`；研究原件只读，不进 belief。
+    没有类型卡的研究先补一张（零模型）。同一份研究只问一次；售日重研后才再问。
+    每场一次无联网调用，开关 `NUTMEG_RESEARCH_SUPPLEMENT` 默认关。"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from nutmeg.config.settings import AppSettings
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.research_supplement import (
+        card_path,
+        needs_supplement,
+        run_file,
+        write_card,
+    )
+
+    now = datetime.now(BJ).isoformat(timespec="seconds")
+    todo = []
+    for path in _supplement_paths(day=day, issue=issue, data_dir=data_dir):
+        if code is not None and code not in path.name:
+            continue
+        card = (json.loads(card_path(path).read_text(encoding="utf-8"))
+                if card_path(path).exists() else write_card(path, now=now))
+        if card["flagged"] and needs_supplement(path):
+            todo.append(path)
+    if dry_run:
+        typer.echo(f"要补问 {len(todo)} 份（每份一次无联网调用）")
+        return
+    if not AppSettings().research_supplement:
+        typer.echo("补充考虑的开关关着（NUTMEG_RESEARCH_SUPPLEMENT）；先看要问几份加 --dry-run")
+        raise typer.Exit(2)
+
+    def one(path):
+        try:
+            return path, run_file(path, now=now), None
+        except ValueError as exc:
+            return path, None, exc
+
+    done = changed = failed = 0
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        for path, doc, exc in pool.map(one, todo):
+            if exc is not None:
+                failed += 1
+                typer.echo(f"  ⚠️ {path.name}：{exc}")
+            elif doc is not None:
+                done += 1
+                changed += doc["stance_changed"]
+                answers = "；".join(f"{a['id']}={a['answer']}" for a in doc["answers"])
+                mark = (f" → 改 {doc['changed_to']}（{doc['reason']}）"
+                        if doc["stance_changed"] else "")
+                typer.echo(f"  {path.name} {answers}{mark}")
+    typer.echo(f"补充考虑 {done} 份，改表态 {changed} 份"
+               + (f"；失败 {failed} 份" if failed else ""))
+    if failed:
+        raise typer.Exit(code=1)
 
 
 @research_app.command("verdict")

@@ -34,6 +34,9 @@ class AppSettings(BaseSettings):
     # 系统一读者（2026-10-02 判断 rubric）：只读研究文本、只回类型化问题的概率、不解释——
     # Jev 形状的任务，便宜模型即可；两读 kappa 与历史重打分都走它。
     model_reader: str = 'haiku'
+    # 深研第二段「补充考虑」（2026-11-23 试行）：系统一点到的场再答几条封闭追问，每场一次
+    # 无联网调用（逻辑层模型）。默认关闭，开启由 Jun 本人改 .env；`research types` 零模型不受此限。
+    research_supplement: bool = False
     # 类 Super-agent S5（2026-11-17 计划）：一律默认关闭，开启由 Jun 本人改 .env 并当次重启路由。
     # 分析包起草员：off｜shadow（只起草、停售前对谁都不可见、只记事件）｜live（卡片显示草稿）。
     # off 时任何入口（路由、CLI、--manual、Python 直调）都不真调模型。

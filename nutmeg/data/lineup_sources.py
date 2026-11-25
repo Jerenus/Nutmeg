@@ -54,6 +54,48 @@ def public_fixtures(day: date, *, get: Get = get_json) -> list[dict]:
     return list(out.values())
 
 
+def _goals(value) -> int | None:
+    try:
+        return int(str(value))
+    except ValueError:
+        return None
+
+
+def public_scores(day: date, *, get: Get = get_json) -> list[dict]:
+    """同 `public_fixtures`，另带全场比分 `ft`（[主, 客]）；没踢完或比分读不出的是 None。
+    只用于赛后给样本补标签（2026-11-24）：足彩独有场官方只给胜平负，没有比分。"""
+    out: dict[str, dict] = {}
+    for us_day in (day - timedelta(days=1), day):
+        doc = get(f"{PUBLIC_BASE}/scoreboard?dates={us_day:%Y%m%d}&limit=1000") or {}
+        for ev in doc.get("events") or []:
+            comp = (ev.get("competitions") or [{}])[0]
+            sides = {c.get("homeAway"): c for c in comp.get("competitors") or []}
+            names = {k: (c.get("team") or {}).get("displayName") for k, c in sides.items()}
+            kickoff = _utc(str(ev.get("date"))).astimezone(BJ)
+            if kickoff.date() != day or not names.get("home") or not names.get("away"):
+                continue
+            done = bool(((comp.get("status") or {}).get("type") or {}).get("completed"))
+            ft = [_goals(sides["home"].get("score")), _goals(sides["away"].get("score"))]
+            out.setdefault(str(ev["id"]), {
+                "fixture_id": str(ev["id"]), "home": names["home"], "away": names["away"],
+                "league": str((ev.get("season") or {}).get("slug") or ""), "kickoff": kickoff,
+                "ft": ft if done and None not in ft else None})
+    return list(out.values())
+
+
+def public_half_time(fixture_id: str, *, get: Get = get_json) -> list[int] | None:
+    """一场比赛的半场比分（[主, 客]）：赛事详情里每队逐节比分的第一节。读不出 → None。"""
+    doc = get(f"{PUBLIC_BASE}/summary?event={fixture_id}") or {}
+    comps = (doc.get("header") or {}).get("competitions") or [{}]
+    first = {}
+    for side in comps[0].get("competitors") or []:
+        lines = side.get("linescores") or []
+        value = (lines[0] or {}).get("displayValue") if lines else None
+        first[side.get("homeAway")] = _goals(value)
+    half = [first.get("home"), first.get("away")]
+    return None if None in half else half
+
+
 def public_lineups(fixture_id: str, *, get: Get = get_json) -> list[dict]:
     doc = get(f"{PUBLIC_BASE}/summary?event={fixture_id}") or {}
     teams = []

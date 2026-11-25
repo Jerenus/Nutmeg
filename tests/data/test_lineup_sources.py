@@ -99,3 +99,34 @@ def test_default_order_is_uefa_then_public_then_api_football():
     names = [s.name for s in ls.default_sources(api_football=(lambda d: [], lambda f: []))]
     assert names == ["欧足联", "公开赛事接口", "API-Football"]
     assert [s.name for s in ls.default_sources(api_football=None)] == ["欧足联", "公开赛事接口"]
+
+
+def _final(eid, when, home, away, hs, as_, *, done=True):
+    ev = _event(eid, when, home, away)
+    comp = ev["competitions"][0]
+    comp["status"] = {"type": {"completed": done}}
+    comp["competitors"][0]["score"] = str(hs)
+    comp["competitors"][1]["score"] = str(as_)
+    return ev
+
+
+def test_public_scores_give_the_final_score_only_for_finished_matches():
+    def get(url):
+        if "dates=20260909" in url:
+            return {"events": [_final("1", "2026-09-09T16:45Z", "Barcelona", "Feyenoord", 5, 1),
+                               _final("2", "2026-09-09T19:00Z", "A", "B", 1, 0, done=False)]}
+        return {"events": []}
+
+    rows = {r["fixture_id"]: r for r in ls.public_scores(date(2026, 9, 10), get=get)}
+    assert rows["1"]["ft"] == [5, 1] and rows["1"]["home"] == "Barcelona"
+    assert rows["1"]["kickoff"] == datetime(2026, 9, 10, 0, 45, tzinfo=BJ)
+    assert rows["2"]["ft"] is None                       # 没踢完的不给比分
+
+
+def test_public_half_time_reads_the_first_period_of_each_side():
+    doc = {"header": {"competitions": [{"competitors": [
+        {"homeAway": "away", "linescores": [{"displayValue": "0"}, {"displayValue": "1"}]},
+        {"homeAway": "home", "linescores": [{"displayValue": "2"}, {"displayValue": "3"}]}]}]}}
+    assert ls.public_half_time("1", get=lambda url: doc) == [2, 0]
+    assert ls.public_half_time("1", get=lambda url: {"header": {"competitions": [{}]}}) is None
+    assert ls.public_half_time("1", get=lambda url: None) is None
