@@ -51,3 +51,42 @@ def test_samples_and_scoring_share_one_lookup():
     s1 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s1)
     assert s1.lottery_ttg is sm.lottery_ttg
+
+
+PRIOR = {"home": 0.70, "draw": 0.18, "away": 0.12}
+
+
+def _read(folder, name, code, *, made="2026-11-22T12:30:00+08:00", prior=PRIOR):
+    (folder / name).write_text(json.dumps([{"code": code, "prior": prior, "made_at": made}]),
+                               encoding="utf-8")
+
+
+def test_the_systems_own_pre_match_price_for_a_jczq_research(tmp_path):
+    path = _board(tmp_path)                                   # 周日003，19:15 开球
+    _read(path.parent, "reads.json", "周日003")
+    assert sm.read_prior(path) == {"3": 0.70, "1": 0.18, "0": 0.12}
+
+
+def test_no_system_price_when_the_read_is_not_before_kick_off_or_incomplete(tmp_path):
+    path = _board(tmp_path)
+    _read(path.parent, "reads.json", "周日003", made="2026-11-22T19:20:00+08:00")
+    assert sm.read_prior(path) is None                        # Read 落笔不早于开球
+    _read(path.parent, "reads.json", "周日009")
+    assert sm.read_prior(path) is None                        # 没有这一场
+    _read(path.parent, "reads.json", "周日003", prior={"home": 0.7, "draw": None, "away": 0.3})
+    assert sm.read_prior(path) is None                        # 三面不全
+    (path.parent / "reads.json").unlink()
+    assert sm.read_prior(path) is None                        # 没有 Read 文件
+
+
+def test_the_systems_own_pre_match_price_for_a_zucai_only_research(tmp_path):
+    folder = tmp_path / "zucai"
+    folder.mkdir()
+    path = folder / "26171-research-m5.json"
+    path.write_text("{}", encoding="utf-8")
+    (folder / "26171-issue.json").write_text(json.dumps({"matches": [
+        {"match_no": 5, "kickoff_bj": "2026-11-27 01:45"}]}), encoding="utf-8")
+    _read(folder, "26171-reads.json", "5", made="2026-11-26T18:45:06+08:00")
+    assert sm.read_prior(path) == {"3": 0.70, "1": 0.18, "0": 0.12}
+    _read(folder, "26171-reads.json", "5", made="2026-11-27T02:00:00+08:00")
+    assert sm.read_prior(path) is None

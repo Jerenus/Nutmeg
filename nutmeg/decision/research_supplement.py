@@ -18,6 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from nutmeg.decision import match_types as mt
+from nutmeg.decision import s1_market
 from nutmeg.decision.claude_models import logic_model, run_claude
 from nutmeg.decision.rubric_reader import state_text
 
@@ -65,6 +66,16 @@ def fair_of(research: dict) -> dict | None:
     return {k: float(v) for k, v in faces.items()}
 
 
+def card_fair(research: dict, research_path: Path) -> tuple[dict | None, str | None]:
+    """类型卡用的市场价与它的出处：先用研究按约定回抄的价（`research`），认不出来就用系统给这一场
+    的赛前价（`read_prior`，`s1_market.read_prior`）；两头都没有是 (None, None)。"""
+    fair = fair_of(research)
+    if fair:
+        return fair, "research"
+    fair = s1_market.read_prior(research_path)
+    return (fair, "read_prior") if fair else (None, None)
+
+
 def write_card(research_path: Path, *, now: str,
                types: tuple[mt.MatchType, ...] | None = None,
                model: Callable[[dict, dict], dict] | None = None) -> dict:
@@ -72,9 +83,10 @@ def write_card(research_path: Path, *, now: str,
     `model`：本地模型（`s1_model.model_block`）——给了就在卡里并排记一栏 `model`（影子），
     不改 `probs` 与 `flagged`。"""
     research = json.loads(research_path.read_text(encoding="utf-8"))
-    card = mt.classify(fair_of(research), at=now, types=types)
+    fair, src = card_fair(research, research_path)
+    card = mt.classify(fair, at=now, types=types)
     card = {"research": research_path.name, "research_captured_at": research.get("captured_at"),
-            **card}
+            **card, "fair_src": src}
     if model is not None:
         card["model"] = model(research, card["probs"])
     card_path(research_path).write_text(json.dumps(card, ensure_ascii=False, indent=1),

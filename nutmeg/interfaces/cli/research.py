@@ -594,7 +594,7 @@ def types(day: str | None = typer.Option(None, "--day"),
     from nutmeg.decision import match_types as mt
     from nutmeg.decision import s1_market, s1_model
     from nutmeg.decision.bj_time import BJ
-    from nutmeg.decision.research_supplement import fair_of, write_card
+    from nutmeg.decision.research_supplement import card_fair, write_card
 
     paths = _supplement_paths(day=day, issue=issue, data_dir=data_dir)
     add = None
@@ -608,7 +608,7 @@ def types(day: str | None = typer.Option(None, "--day"),
 
         def add(research, probs, path):
             return s1_model.model_block(loaded, research, probs, scorer=scorer,
-                                        fair=fair_of(research),
+                                        fair=card_fair(research, path)[0],
                                         over25=s1_market.card_over25(path))
 
     now = datetime.now(BJ).isoformat(timespec="seconds")

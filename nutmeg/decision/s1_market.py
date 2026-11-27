@@ -92,3 +92,54 @@ def card_over25(research_path: Path) -> float | None:
     kickoff = _kickoff(path.parent / "sporttery_markets.json", day, code)
     ttg = lottery_ttg(data_dir, day, code, kickoff)
     return sum(v for k, v in ttg.items() if int(k[-1]) >= 3) if ttg else None
+
+
+_ZUCAI = re.compile(r"(?P<issue>\d{5})-research-m(?P<n>\d+)\.json$")
+_FACE_OF = {"3": "home", "1": "draw", "0": "away"}
+
+
+def _load(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _zucai_kickoff(issue_path: Path, match_no: int) -> str | None:
+    doc = _load(issue_path)
+    for match in (doc.get("matches") if isinstance(doc, dict) else None) or []:
+        if match.get("match_no") == match_no:
+            return match.get("kickoff_bj")
+    return None
+
+
+def read_prior(research_path: Path) -> dict | None:
+    """系统给这一场的赛前市场价（Read 的 `prior`，写成 3/1/0 三面）。研究里的 `market_snapshot`
+    是分析员自己回抄的，字段名没有约定（2026-11-27 数过四十多种写法），认不出来时用这个价——它也是
+    训练样本在没有读判时价时用的那一个（`belief.market`）。Read 的落笔时刻必须能证明早于开球；
+    找不到这一场、三面不全、时刻对不上，都是 None。"""
+    path = Path(research_path)
+    zucai = _ZUCAI.search(path.name)
+    if zucai and path.parent.name == "zucai":
+        issue, code = zucai.group("issue"), str(int(zucai.group("n")))
+        reads = path.parent / f"{issue}-reads.json"
+        kickoff = _zucai_kickoff(path.parent / f"{issue}-issue.json", int(code))
+    else:
+        hit = _RESEARCH.search(path.name)
+        daily = path.parent.parent
+        if not hit or daily.name != "daily" or daily.parent.name != "jczq":
+            return None
+        code, reads = hit.group("code"), path.parent / "reads.json"
+        kickoff = _kickoff(path.parent / "sporttery_markets.json", path.parent.name, code)
+    rows = _load(reads)
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or str(row.get("code")) != code:
+            continue
+        prior = row.get("prior") if isinstance(row.get("prior"), dict) else {}
+        fair = {face: prior.get(name) for face, name in _FACE_OF.items()}
+        if not all(isinstance(v, (int, float)) and v > 0 for v in fair.values()):
+            return None
+        if not before(row.get("made_at"), kickoff):
+            return None
+        return {face: float(v) for face, v in fair.items()}
+    return None

@@ -151,6 +151,39 @@ def test_write_card_without_a_price_still_writes_an_empty_card(tmp_path):
     path.write_text(json.dumps(RESEARCH, ensure_ascii=False), encoding="utf-8")
     card = rs.write_card(path, now="x", types=TYPES)
     assert card["flagged"] == [] and card["probs"] == {"upset": None, "dull": None}
+    assert card["fair_src"] is None
+
+
+def _zucai_with_read(tmp_path, snapshot):
+    """足彩独有场：研究没按约定回抄价格（或回抄了），系统给这一场的 Read 里有赛前价。"""
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    path = zdir / "26171-research-m5.json"
+    path.write_text(json.dumps({**RESEARCH, "market_snapshot": snapshot}, ensure_ascii=False),
+                    encoding="utf-8")
+    (zdir / "26171-issue.json").write_text(json.dumps({"matches": [
+        {"match_no": 5, "kickoff_bj": "2026-11-27 01:45"}]}), encoding="utf-8")
+    (zdir / "26171-reads.json").write_text(json.dumps([
+        {"code": "5", "made_at": "2026-11-26T18:45:06+08:00",
+         "prior": {"home": 0.66, "draw": 0.2, "away": 0.14}}]), encoding="utf-8")
+    return path
+
+
+def test_a_research_that_echoed_the_price_in_its_own_words_still_gets_a_card(tmp_path):
+    # 26171 场 5 的原样：分析员把简报的价写成 brief_fair，卡曾经因此是空的
+    path = _zucai_with_read(tmp_path, {"brief_fair": {"3": 0.701, "1": 0.175, "0": 0.124},
+                                       "movement": "未查到"})
+    card = rs.write_card(path, now="2026-11-26T21:21:21+08:00", types=TYPES)
+    assert card["fair_src"] == "read_prior"
+    assert card["probs"]["upset"] is not None and card["flagged"] == ["upset"]
+
+
+def test_the_price_the_research_wrote_down_still_comes_first(tmp_path):
+    path = _zucai_with_read(tmp_path, {"fair_home": 0.80, "fair_draw": 0.13, "fair_away": 0.07})
+    card = rs.write_card(path, now="x", types=TYPES)
+    assert card["fair_src"] == "research" and card["flagged"] == []
+    assert rs.card_fair(json.loads(path.read_text(encoding="utf-8")), path) == (
+        {"3": 0.80, "1": 0.13, "0": 0.07}, "research")
 
 
 def _issue(tmp_path, monkeypatch):
