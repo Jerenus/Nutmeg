@@ -673,6 +673,24 @@ def test_missing_channel_map_is_built_from_the_live_board_before_reuse(tmp_path)
     assert calls == []
 
 
+def test_the_price_handed_to_the_analyst_is_stamped_on_the_research(tmp_path):
+    """研究里的 market_snapshot 是分析员自由回抄的，字段名不固定（11-24 至 11-26 有 15 张类型卡
+    因此是空的）；系统把它交给分析员的那份去水价自己盖在 price_given 上，
+    分析员写了同名字段也不算数。"""
+    root = _board(tmp_path, n=1)
+    doc = {**json.loads(GOOD), "price_given": {"home": 0.9, "draw": 0.05, "away": 0.05},
+           "market_snapshot": {"brief_fair": "50/30/20"}}
+
+    run_day(day="2026-09-19", jczq_dir=root, data_dir=tmp_path,
+            claude=lambda system, brief: (0, json.dumps(doc, ensure_ascii=False)),
+            fulfill=lambda argv: (0, ""), profile=lambda match_id: {}, budget=1)
+
+    written = json.loads((root / "daily" / "2026-09-19" / "research-周五001.json")
+                         .read_text(encoding="utf-8"))
+    assert written["price_given"] == {"home": 0.5, "draw": 0.3, "away": 0.2}
+    assert written["market_snapshot"] == {"brief_fair": "50/30/20"}
+
+
 def test_evidence_timestamps_are_stamped_by_the_system(tmp_path, monkeypatch):
     """派生 tilt 的 evidence 与 rubric 项都由系统盖章；分析员自填的时刻只留 *_declared。"""
     import functools

@@ -186,6 +186,23 @@ def test_the_price_the_research_wrote_down_still_comes_first(tmp_path):
         {"3": 0.80, "1": 0.13, "0": 0.07}, "research")
 
 
+def test_the_price_the_system_stamped_on_the_research_comes_before_everything(tmp_path):
+    # 落盘时系统盖的 price_given 是它交给分析员的那份价：不靠分析员回抄，也不用再去翻 Read
+    path = _zucai_with_read(tmp_path, {"fair_home": 0.80, "fair_draw": 0.13, "fair_away": 0.07})
+    research = {**json.loads(path.read_text(encoding="utf-8")),
+                "price_given": {"home": 0.5, "draw": 0.3, "away": 0.2}}
+    path.write_text(json.dumps(research, ensure_ascii=False), encoding="utf-8")
+    assert rs.card_fair(research, path) == ({"3": 0.5, "1": 0.3, "0": 0.2}, "given")
+    assert rs.write_card(path, now="x", types=TYPES)["fair_src"] == "given"
+
+
+def test_an_incomplete_stamp_is_ignored(tmp_path):
+    path = _zucai_with_read(tmp_path, {"fair_home": 0.80, "fair_draw": 0.13, "fair_away": 0.07})
+    for bad in ({"home": 0.5, "draw": 0.3}, {"home": 0.5, "draw": 0, "away": 0.5}, "0.5/0.3/0.2"):
+        research = {**json.loads(path.read_text(encoding="utf-8")), "price_given": bad}
+        assert rs.card_fair(research, path)[1] == "research"
+
+
 def _issue(tmp_path, monkeypatch):
     zdir = tmp_path / "zucai"
     zdir.mkdir()

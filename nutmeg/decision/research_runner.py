@@ -750,6 +750,11 @@ def run_day(
                     item["captured_at_declared"] = item.get("captured_at")
                     item["captured_at"] = research["captured_at"]
             research["model"] = model_used
+            # 交给分析员的那份去水价由系统盖（2026-11-28）：`market_snapshot` 是分析员自由回抄的，
+            # 字段名不固定，系统一的类型卡因此出过空卡；分析员自己写的同名字段不算数
+            research.pop("price_given", None)
+            if isinstance(leg.get("fair"), dict):
+                research["price_given"] = {k: leg["fair"].get(k) for k in ("home", "draw", "away")}
             # 研究引用制（2026-10-27 P1）：来源账 + 可选回抓，落原件；行上留读数给日报
             sources = attach_sources(research, probe=probe, pages=pages)
             coverage = research.get("coverage") or {}

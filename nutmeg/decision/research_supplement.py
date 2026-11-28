@@ -56,22 +56,35 @@ def card_path(research_path: Path) -> Path:
     return _swap(research_path, "s1")
 
 
-def fair_of(research: dict) -> dict | None:
-    """研究写下时看到的去水价（`market_snapshot`）→ 3/1/0 三面；缺任何一面就是 None。"""
-    snap = research.get("market_snapshot")
-    snap = snap if isinstance(snap, dict) else {}
-    faces = {"3": snap.get("fair_home"), "1": snap.get("fair_draw"), "0": snap.get("fair_away")}
-    if not all(isinstance(v, (int, float)) and v > 0 for v in faces.values()):
+def _faces(home, draw, away) -> dict | None:
+    faces = {"3": home, "1": draw, "0": away}
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+               for v in faces.values()):
         return None
     return {k: float(v) for k, v in faces.items()}
 
 
+def fair_of(research: dict) -> dict | None:
+    """研究写下时看到的去水价（`market_snapshot`）→ 3/1/0 三面；缺任何一面就是 None。"""
+    snap = research.get("market_snapshot")
+    snap = snap if isinstance(snap, dict) else {}
+    return _faces(snap.get("fair_home"), snap.get("fair_draw"), snap.get("fair_away"))
+
+
+def given_of(research: dict) -> dict | None:
+    """系统落盘时盖在研究上的那份价（`price_given`：它交给分析员的去水价）→ 3/1/0 三面。"""
+    given = research.get("price_given")
+    given = given if isinstance(given, dict) else {}
+    return _faces(given.get("home"), given.get("draw"), given.get("away"))
+
+
 def card_fair(research: dict, research_path: Path) -> tuple[dict | None, str | None]:
-    """类型卡用的市场价与它的出处：先用研究按约定回抄的价（`research`），认不出来就用系统给这一场
-    的赛前价（`read_prior`，`s1_market.read_prior`）；两头都没有是 (None, None)。"""
-    fair = fair_of(research)
-    if fair:
-        return fair, "research"
+    """类型卡用的市场价与它的出处，依次是：系统落盘时盖的那份（`given`，2026-11-28 起的研究才有）、
+    研究按约定回抄的价（`research`）、系统给这一场的赛前价（`read_prior`，`s1_market.read_prior`）；
+    都没有是 (None, None)。"""
+    for fair, src in ((given_of(research), "given"), (fair_of(research), "research")):
+        if fair:
+            return fair, src
     fair = s1_market.read_prior(research_path)
     return (fair, "read_prior") if fair else (None, None)
 
