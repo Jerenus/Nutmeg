@@ -1,0 +1,232 @@
+"""分析包报告页：只排版——正文一段不少、决策表与系统一从结构化文件来、缺什么写什么。"""
+import json
+
+from typer.testing import CliRunner
+
+from nutmeg.decision import packet_page as pp
+from nutmeg.interfaces.cli import app
+
+ISSUE = "26999"
+MD = """# 足彩 26999 分析包 · 德甲 2（V1）
+
+**V1（11-28 09:00）**：草稿。
+
+## §0 结论屏
+
+**停售 2026-11-28 22:00**｜研究到齐 2/2
+
+**三句结论**
+
+1. **机器默认空仓。** 许可单 0 条。
+2. **参考形一张。** 没有许可。
+
+**帽与刹车**：照常。
+
+## §1 决策表
+
+**档·条件**＝按系统最大面归档。
+
+| 场·对阵 | 市场 3/1/0 | 档·条件 | 默认动作 |
+|---|---|---|---|
+| [1 甲-乙](#m1) | 70/18/12 | B 1/5 | **双 31** |
+| [2 丙-丁](#m2) | 36/28/36 | D — | **丢** |
+
+**翻车面与标签**：标真实 1 场。
+
+## §2 胆与票
+
+| 形 | 票面 | 价 | 死法清单 |
+|---|---|---|---|
+| **主形** | `1·3` | ¥2 | 1开10 30%；前5联合通过 70% |
+
+## 进球彩（只作阅读）
+
+本期没有问。
+
+## 逐场卡（m1–m14）
+
+每张卡的字段顺序固定。
+
+<details id="m1" open><summary><b>1 甲-乙</b>｜德甲 11-28 22:30｜市场 70.2/17.6/12.2</summary>
+
+**1 读法与默认动作**｜甲明显占优。｜研究 3+保 1。
+
+**4 许可条件（五条）**｜许可条件 **1/5**（③）：① ✗ 零封少 ② ✗ 能进球 ③ ✓ 标弱 ④ ? 未出 ⑤ ✗ 中性
+
+**5 反证矩阵（本场的行，机器底稿）**｜场 1 甲-乙
+
+| 证据 | H1 | H2 |
+|---|---|---|
+| 甲中锋缺阵 | − | + |
+
+**12 系统一类型（试行）**｜五类的市场隐含概率：翻车 30%；点到：一边倒。补充考虑卡：没有
+
+</details>
+
+<details id="m2"><summary><b>2 丙-丁</b>｜德乙 11-28 22:30｜市场 36.0/28.0/36.0｜D —</summary>
+
+**1 读法与默认动作**｜两队接近，丙丁原文在此。
+
+</details>
+
+## §3 桥（Jun 出票前，只走一次）
+
+桥还没有走。
+
+## 页尾 · 跨场原表
+
+<details><summary><b>§1b 人群地图</b></summary>
+
+| 场 | PM |
+|---|---|
+| 1 甲-乙 | 59.4 |
+
+</details>
+"""
+ROWS = [
+    {"no": "1", "tier": "B", "k": 1, "n": 5, "default": "31",
+     "marks": {"1": "✗", "2": "✗", "3": "✓", "4": "?", "5": "✗"},
+     "cond": "① ✗ ② ✗ ③ ✓ ④ ? ⑤ ✗", "flip": "乙·弱·价内·定位球 → 1(18)", "dead": "排0 12",
+     "watch": "甲谁打中锋", "lineup_at": "21:30", "lineup_before_close": True,
+     "cover_if_double": {"keep": "31", "drop": "0", "drop_p": 12.2}, "flags": ["热门带 F10"],
+     "draft_kept": True, "converged": True},
+    {"no": "2", "tier": "D", "k": None, "n": None, "default": "丢", "dead": "SFC 排1 28",
+     "flip": "丁·真实·价内·反击 → 0(36)", "watch": "丁后腰", "lineup_at": "00:30",
+     "lineup_before_close": False, "converged": True},
+]
+PACKET = {"issue": ISSUE, "built_at": "2026-11-28T09:00:00+08:00",
+          "default": {"action": "空仓", "reason": "许可单 0 条"}, "rows": ROWS,
+          "main_shape": {"label": "主形", "faces": {"1": "3"}, "price": 2, "p": 0.702,
+                         "licensed": False},
+          "alternatives": []}
+RESEARCH = {"name": "甲-乙", "captured_at": "2026-11-28T08:57:00+08:00",
+            "price_given": {"home": 0.80, "draw": 0.13, "away": 0.07}}
+
+
+def _issue(tmp_path, *, cards=True):
+    from nutmeg.decision.research_supplement import write_card
+
+    z = tmp_path / "zucai"
+    z.mkdir(parents=True)
+    (z / f"{ISSUE}-packet.md").write_text(MD, encoding="utf-8")
+    (z / f"{ISSUE}-packet.json").write_text(json.dumps(PACKET, ensure_ascii=False), "utf-8")
+    (z / f"{ISSUE}-issue.json").write_text(json.dumps({
+        "issue_id": ISSUE, "sale_deadline": "2026-11-28 22:00", "matches": [
+            {"match_no": 1, "competition": "德甲", "home_team": "甲", "away_team": "乙",
+             "kickoff_bj": "2026-11-28 22:30"},
+            {"match_no": 2, "competition": "德乙", "home_team": "丙", "away_team": "丁",
+             "kickoff_bj": "2026-11-28 22:30"}]}, ensure_ascii=False), "utf-8")
+    research = z / f"{ISSUE}-research-m1.json"
+    research.write_text(json.dumps(RESEARCH, ensure_ascii=False), encoding="utf-8")
+    if cards:
+        write_card(research, now="2026-11-28T08:59:00+08:00")
+    return tmp_path
+
+
+def test_the_packet_text_is_split_into_sections_and_cards():
+    parts = pp.split_packet(MD)
+    assert parts["title"].startswith("足彩 26999 分析包") and parts["lead"].startswith("**V1")
+    assert [s["heading"][:3] for s in parts["sections"]] == [
+        "§0 ", "§1 ", "§2 ", "进球彩", "逐场卡", "§3 ", "页尾 "]
+    intro, cards = pp.split_cards(parts["sections"][4]["body"])
+    assert intro == "每张卡的字段顺序固定。" and sorted(cards) == [1, 2]
+    assert [(n, t) for n, t, _ in cards[1]["items"]] == [
+        (1, "读法与默认动作"), (4, "许可条件（五条）"), (5, "反证矩阵（本场的行，机器底稿）"),
+        (12, "系统一类型（试行）")]
+    assert "| 甲中锋缺阵 | − | + |" in cards[1]["items"][2][2]
+
+
+def test_the_page_keeps_every_part_of_the_text_and_the_fixed_anchors(tmp_path):
+    page = pp.render(pp.load(_issue(tmp_path), ISSUE), now="11-28 09:10")
+    for anchor in ('id="s0"', 'id="s1"', 'id="s1x"', 'id="s2"', 'id="s3"', 'id="m1"', 'id="m2"'):
+        assert anchor in page, anchor
+    # 正文的每一段都在：结论、表后说明、Jun 临时问的一节、卡里的每一格、桥、页尾底稿
+    for text in ("机器默认空仓。", "帽与刹车", "标真实 1 场", "本期没有问。", "甲明显占优。",
+                 "研究 3+保 1。", "甲中锋缺阵", "两队接近，丙丁原文在此。", "桥还没有走。", "59.4",
+                 "补充考虑卡：没有", "按系统最大面归档"):
+        assert text in page, text
+    assert page.count('class="card"') == 2 and "<details open" in page
+    # 结论先于其余头部；逐场卡排在桥之后；Jun 临时问的一节留在原来的相对位置
+    assert page.index("机器默认空仓。") < page.index("帽与刹车")
+    assert page.index('id="s2"') < page.index("本期没有问。") < page.index('id="s3"')
+    assert page.index('id="s3"') < page.index('id="cards"') < page.index("§1b 人群地图")
+
+
+def test_the_board_comes_from_the_sidecar_not_from_the_text_table(tmp_path):
+    page = pp.render(pp.load(_issue(tmp_path), ISSUE))
+    board = page[page.index('id="s1"'):page.index('id="s1x"')]
+    assert "| 70/18/12 |" not in page and "[1 甲-乙](#m1)" not in page      # 正文的主表被一览取代
+    assert board.index("可单选档") < board.index("D 档") and "本期许可单 0 条" in board
+    assert '<span class="act dbl">双 31</span>' in board
+    assert '<span class="act drop">丢</span>' in board
+    assert 'class="seg keep" style="flex:70.2"' in board
+    assert 'class="seg cut" style="flex:12.2"' in board
+    assert 'class="dot on">③' in board and 'class="dot ask">④' in board and ">1/5<" in board
+    assert "乙·弱·价内·定位球 → 1(18)" in board and "初稿留" in board and "热门带 F10" in board
+    assert "首发 21:30 · 停售前可见" in board and "首发 00:30 · 停售后才出" in board
+    assert "排 0（12%）" in board
+
+
+def test_system_one_shows_all_three_readings_and_marks_the_flagged_types(tmp_path):
+    view = pp.load(_issue(tmp_path), ISSUE)
+    card = view["s1"]["1"]
+    assert card["flagged"], "夹具里这场应当有被点到的类"
+    page = pp.render(view)
+    table = page[page.index('id="s1x"'):page.index('id="s2"')]
+    top = f"热门兑现 {card['probs']['hot_win'] * 100:.0f}"
+    assert top in table and 'class="mt on"' in table and "缺类型卡" in table       # 场 2 没有卡
+    assert "不是独立于价格的判断" in table
+    assert top in page[page.index('id="s1"'):page.index('id="s1x"')]                # 一览里的画像
+    m1 = page[page.index('id="m1"'):page.index('id="m2"')]
+    assert 'class="meters"' in m1 and "补充考虑卡：没有" in m1
+
+
+def test_the_totals_price_is_shown_as_a_market_price_of_its_own(tmp_path, monkeypatch):
+    from nutmeg.decision import s1_market
+
+    root = _issue(tmp_path)
+    before = pp.load(root, ISSUE)["s1"]["1"]
+    assert before["over25"] is None                       # 足彩独有场没有体彩总进球盘
+    monkeypatch.setattr(s1_market, "card_over25", lambda path: 0.61)
+    view = pp.load(root, ISSUE)
+    assert view["s1"]["1"]["probs"] == before["probs"]    # 只展示，不进类型概率
+    table = pp.render(view)
+    table = table[table.index('id="s1x"'):table.index('id="s2"')]
+    assert "大 2.5 球" in table and '<td class="mv">61</td>' in table
+
+
+def test_conditions_are_listed_one_per_line_with_their_marks(tmp_path):
+    page = pp.render(pp.load(_issue(tmp_path), ISSUE))
+    m1 = page[page.index('id="m1"'):page.index('id="m2"')]
+    assert m1.count("<li>") >= 5 and '<span class="y">③ ✓</span>' in m1
+    assert '<span class="q">④ ?</span>' in m1 and '<span class="n">① ✗</span>' in m1
+
+
+def test_the_ticket_copies_price_probability_and_the_death_list(tmp_path):
+    page = pp.render(pp.load(_issue(tmp_path), ISSUE))
+    ticket = page[page.index('id="s2"'):page.index("本期没有问。")]
+    assert "单未获许可" in ticket and "¥2" in ticket and "70.2%" in ticket
+    assert "1 开 10" in ticket and ">30%<" in ticket
+    assert "机器默认是空仓" in ticket
+
+
+def test_missing_inputs_are_named_on_the_page_not_raised(tmp_path):
+    (tmp_path / "zucai").mkdir()
+    page = pp.render(pp.load(tmp_path, ISSUE))
+    assert "缺 26999-packet.json" in page and "缺正文 26999-packet.md" in page
+    page = pp.render(pp.load(_issue(tmp_path / "x", cards=False), ISSUE))
+    assert "这一期没有类型卡" in page and "系统一：缺" in page
+
+
+def test_cli_writes_the_page_and_refuses_an_issue_with_nothing(tmp_path):
+    root = _issue(tmp_path)
+    out = tmp_path / "page.html"
+    r = CliRunner().invoke(app, ["judgment", "packet-page", "--issue", ISSUE, "--out", str(out),
+                                 "--data-dir", str(root)])
+    assert r.exit_code == 0, r.output
+    assert "决策表 2 行，类型卡 1 张" in r.output
+    assert out.read_text("utf-8").startswith("<!DOCTYPE html>")
+    r = CliRunner().invoke(app, ["judgment", "packet-page", "--issue", "26000",
+                                 "--data-dir", str(root)])
+    assert r.exit_code == 1 and "不出页" in r.output
+    assert not (root / "zucai" / "26000-packet.html").exists()
