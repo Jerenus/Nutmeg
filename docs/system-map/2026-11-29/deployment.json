@@ -1,0 +1,13 @@
+{
+  "space_id": "48e06fef-6ea6-4a51-a2fe-53fff64ec556",
+  "url": "https://spacesheep.dev/@jerenus/nutmeg-system-map",
+  "version": "25c92ea86116",
+  "parent_version": "5a2b1c98db1c",
+  "version_name": "第 4 版：时间线标题更正",
+  "deployed_at": "2026-11-29T14:54:10Z",
+  "visibility": "private",
+  "published_files": [
+    "index.html"
+  ],
+  "note": "在 11-17 第 3 版上加「11-23 → 11-29」一节：系统一类型表与本地模型（影子）、分析包改由命令出页与正文瘦身、初稿换单计数与单胆因子回测、接下来六件；页头数字与快照按 ops-snapshot 11-29 更新，其余各节保留第 3 版原文。"
+}
