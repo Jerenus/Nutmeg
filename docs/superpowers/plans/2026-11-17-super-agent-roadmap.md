@@ -98,14 +98,14 @@ S1（现在可开工）→ 门 A → S2 / S3 并行 → 稳定两周 → 门 B �
 | S2 业务日历 + 规则路由 | ✅ 代码合入；`com.nutmeg.agent` **未装载** | bd75a32a |
 | S3 看门狗 / 钱包 / 周清单 / 线程页 | ✅ 代码合入；`com.nutmeg.agent.watchdog` **未装载**；钱包等你第一次报余额 | bd75a32a 7026820d |
 | S4 慢路径 | ✅ 代码合入，**默认关闭**（Task 1–13） | 7ff9ea52 |
-| S5 执行者 | ✅ P0–P2 合入，起草员默认 off；P3 待签；S5.2 暂缓 | fd3d815b |
+| S5 执行者 | ✅ P0–P2 合入，起草员默认 off；P3（Task 26–30）2026-11-30 代码合入、开关默认 off，冻结目录要 P-a6e20cec 由 Jun 本人签过；S5.2 暂缓 | fd3d815b e7a5b5a2 |
 
-**装载前演练（2026-11-17）**：路由与看门狗在生产数据沙盒副本上重放 95 条生产事件并走完 26165 全期时间线（含时限两档、心跳、卡住的作业），42/42 项符合预期（假作业、假推送）；顺带修了三处：重试前复核现状、同时卡住的作业合成一条推送、门 B「重复副作用」的数法；证据 `docs/superpowers/evidence/2026-11-17-router-rehearsal.md`，脚本 `scripts/agent_router_rehearsal.py`。
+**装载前演练（2026-11-17）**：路由与看门狗在生产数据沙盒副本上重放 95 条生产事件并走完 26165 全期时间线（含时限两档、心跳、卡住的作业），42/42 项符合预期（假作业、假推送）；顺带修了三处：重试前复核现状、同时卡住的作业合成一条推送、门 B「重复副作用」的数法；证据 `docs/superpowers/evidence/2026-11-17-router-rehearsal.md`，脚本 `scripts/agent_router_rehearsal.py`。**2026-11-30 重跑**（新沙盒，代码到 e7a5b5a2，含 P3 的周定时器与白名单改动，开关 off）：55/55 项符合预期，起作业 25 个、路由推 4 条、看门狗推 5 条，全是假的；门 B 四条机器能读的在演练周里都过（心跳缺口 0、日均推送 2.6）。门 A 的事件账前提此时已满足：`agent timeline zucai:26174` 从 11-29 09:24 早备料、研究、核验、预审一直记到 22:24 / 22:25 两张实票登记。门 A 只差 Jun 当次同意装载。
 
 **只能 Jun 做的（按顺序）**：
 1. 门 A：S1 生产跑满 3 天后（最早 11-20）、且有一期足彩从备料到停售都记在事件账里（26165 的备料早于上线，要等下一期），当次同意装载 `com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog`（plist 在 `ops/launchd/`）。
 2. 钱包：`nutmeg wallet snapshot --balance <500 app 余额>`，之后每次大额变动后再报一次。
 3. 门 B（装载后稳定两周）之后：S4 Task 14 沙盒真调用 + 登录失效演练（会真调一次模型）、Task 15 启用（`agent slow propose` → 在 /inbox 签 → `agent slow enable`）。
 4. S5 起草员：Task 21 沙盒真调用校准后，改 `.env` 的 `NUTMEG_AGENT_PACKET_DRAFTER=shadow` 并重启路由；shadow 期结束再签 live。
-5. S5 P3：签或否提案 P-a6e20cec（预筛批量族口径）；签了才开工 Task 26–30。
+5. S5 P3：签或否提案 P-a6e20cec（预筛批量族口径，12-01 到期默认不做）。签了之后：`rsi nominate run --dry-run` 看一眼候选 → `rsi nominate freeze --by jun --proposal P-a6e20cec` → `.env` 设 `NUTMEG_AGENT_NOMINATE=true`；手动 `rsi nominate run` 不用等门 B，每周一 03:00 自动跑要路由装载、按本表还要过门 B。
 6. S5.2 混合投注探索员：恢复条件见 S5 计划文末（赛季机制、门 B、至少一个可表达的存活因子）。
