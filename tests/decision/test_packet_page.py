@@ -387,3 +387,22 @@ def test_sub_sections_like_1c_are_not_mistaken_for_the_decision_table(tmp_path):
     page = pp.render(pp.load(root, ISSUE))
     assert page.count('id="s1"') == 1 and page.count('id="s1x"') == 1
     assert page.count("14 场一览") == 1 and "矩阵原文。" in page and "对准原文。" in page
+
+
+def test_board_shows_the_trial_licence_reading_without_changing_the_licence_count(tmp_path):
+    """F22（2026-11-30）：B/b 档 k=2–3 标「新读法可单·试行」，许可单条数仍按 ≥4/5 数。"""
+    import copy
+
+    root = _issue(tmp_path)
+    packet = copy.deepcopy(PACKET)
+    packet["rows"][0] |= {"k": 3, "marks": {"1": "✓", "2": "✓", "3": "✓", "4": "?", "5": "✗"}}
+    (root / "zucai" / f"{ISSUE}-packet.json").write_text(json.dumps(packet, ensure_ascii=False),
+                                                         "utf-8")
+    page = pp.render(pp.load(root, ISSUE))
+    board = page[page.index('id="s1"'):page.index('id="s1x"')]
+    assert "本期许可单 0 条" in board and "另有 1 场按新读法" in board
+    assert 'class="rd rd-trial"' in board and "新读法可单·试行" in page[page.index('id="m1"'):]
+    packet["rows"][0] |= {"tier": "b", "edge_down": True}          # 边线场按低一档：b → C，不读
+    (root / "zucai" / f"{ISSUE}-packet.json").write_text(json.dumps(packet, ensure_ascii=False),
+                                                         "utf-8")
+    assert 'class="rd rd-trial"' not in pp.render(pp.load(root, ISSUE))

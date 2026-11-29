@@ -218,6 +218,19 @@ def test_licensed_single_reads_both_count_conventions():
     assert not licensed_single("B", None, 5)
 
 
+
+def test_licence_reading_is_display_only_and_only_for_b_tiers_on_five_conditions():
+    """2026-11-30 Jun「丰富许可单的读法」：B/b 档 k/5 分五种读法（F22 试行）；现行许可不变。"""
+    from nutmeg.decision.packet_doc import licence_reading
+
+    keys = {k: licence_reading("B", k, 5)["key"] for k in range(6)}
+    assert keys == {0: "bottom", 1: "weak", 2: "trial", 3: "trial", 4: "current", 5: "strong"}
+    trial = licence_reading("b", 3, 5)
+    assert trial["licensed_now"] is False and "F22" in trial["note"]
+    assert licence_reading("b", 4, 5)["licensed_now"] is True
+    assert licence_reading("A", 5, 5) is None and licence_reading("C", 5, 5) is None
+    assert licence_reading("B", 5, 6) is None and licence_reading("B", None, 5) is None
+
 def test_marks_must_cover_every_condition_and_agree_with_k(tmp_path):
     good = {"no": "1", "tier": "B", "k": 3, "n": 5, "default": "31",
             "marks": {"1": "✓", "2": "✗", "3": "✓", "4": "?", "5": "✓"}}

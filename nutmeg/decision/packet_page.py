@@ -200,6 +200,23 @@ def _dots(r: dict) -> str:
             f'</span><span class="kn">{r["k"]}/{r["n"]}</span>')
 
 
+def _reading_of(r: dict) -> dict | None:
+    """许可单读法（F22 试行，只展示）：边线场按低一档读（b 档线上方降成 C 就不读）。"""
+    from nutmeg.decision.packet_doc import licence_reading
+
+    tier = r.get("tier")
+    if r.get("edge_down") and tier == "b":
+        return None
+    return licence_reading(tier, r.get("k"), r.get("n"))
+
+
+def _reading(r: dict) -> str:
+    rd = _reading_of(r)
+    if rd is None:
+        return ""
+    return f'<span class="rd rd-{rd["key"]}" title="{e(rd["note"])}">{e(rd["label"])}</span>'
+
+
 def _action(default: str | None) -> str:
     if not default:
         return '<span class="act drop">缺</span>'
@@ -321,7 +338,7 @@ def _board_row(view: dict, r: dict) -> str:
   <div class="c-name"><span class="no">{r["no"]}</span><div><div class="vs">{e(home)} <i>对</i> {e(away)}</div>
     <div class="sub">{e(m["meta"])}</div></div></div>
   <div class="c-faces">{_faces(m["p"], r.get("default"))}<div class="sub">{cut}</div></div>
-  <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}{edge}</span>{_dots(r)}</div>
+  <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}{edge}</span>{_dots(r)}{_reading(r)}</div>
   <div class="c-act">{_action(r.get("default"))}</div>
   <div class="c-s1">{_s1_line(view["s1"].get(r["no"]), view["types"])}</div>
   <div class="c-watch"><div>{e(str(r.get("watch") or ""))}</div>{_lineup(r)}</div>
@@ -336,9 +353,13 @@ def _board(view: dict) -> str:
     if not rows:
         return '<p class="notice">旁车里没有决策表的行，一览出不来。</p>'
     licensed = sum(1 for r in rows if licensed_single(r.get("tier"), r.get("k"), r.get("n")))
+    trial = sum(1 for r in rows if (_reading_of(r) or {}).get("key") == "trial")
+    trial_note = (f"另有 {trial} 场按新读法（B/b 档成立 2–3 条，试行）可单，只展示，"
+                  "现行门槛不变。" if trial else "")
     groups = (
         ("可单选档", "A、B、b 档。许可条件成立 4 条以上才许可单；"
-                     f"本期许可单 {licensed} 条。", lambda r: r.get("tier") in ("A", "B", "b")),
+                     f"本期许可单 {licensed} 条。{trial_note}",
+         lambda r: r.get("tier") in ("A", "B", "b")),
         ("C 档", "默认放双，排掉概率最小的一面；博胆另看五条件。", lambda r: r.get("tier") == "C"),
         ("D 档", "任九默认丢；不够九场才拉进来当双。", lambda r: r.get("tier") == "D"),
     )
@@ -665,7 +686,7 @@ def _card(view: dict, r: dict) -> str:
   <div class="c-name"><span class="no">{no}</span><div><div class="vs">{e(home)} <i>对</i> {e(away)}</div>
     <div class="sub">{e(m["meta"])}</div></div></div>
   <div class="c-faces">{_faces(m["p"], r.get("default"))}</div>
-  <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}</div>
+  <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}{_reading(r)}</div>
   <div class="c-act">{_action(r.get("default"))}</div>
 </summary>{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
 

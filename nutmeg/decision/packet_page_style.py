@@ -115,6 +115,9 @@ a.row:hover{background:var(--panel)}
 .dot.ask{color:var(--warn);opacity:1}
 .kn{font:600 14px var(--num);color:var(--muted)}
 .nodots{font-size:12px;color:var(--muted)}
+.rd{font-size:12px;font-weight:600;padding:2px 6px;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}
+.rd-strong{background:var(--ok);color:var(--bg);box-shadow:none} .rd-current{color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.rd-trial{color:var(--accent);background:var(--accent-soft);box-shadow:none} .rd-bottom{background:var(--hit-soft);color:var(--hit);box-shadow:none}
 .act{font:700 15px/1 var(--num);padding:6px 8px;white-space:nowrap;display:inline-block}
 .act.one{background:var(--accent);color:var(--on-accent)}
 .act.dbl{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}

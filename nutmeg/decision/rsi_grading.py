@@ -922,4 +922,44 @@ def grade_f21_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
 
 PROSPECTIVE_ADAPTERS.update({"F20": grade_f20_prospective, "S2": grade_s2_prospective,
                              "F21": grade_f21_prospective})
+
+
+def grade_f22_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
+                          boots: int = 4000) -> GradeResult:
+    """F22「许可单新读法」（2026-11-30 登记 experiments/registry/F22.json）。
+
+    窗内足彩行、分析包 B/b 档、逐条标记齐全（语料行 `licence_passed` 非空）里 ①–⑤ 成立 2–3 条
+    的场＝目标组：现行门槛 ≥4/5 不许可、新读法许可的那一格。指标＝目标组模态面『开出 − 市场 P』
+    （pp，主张为正：这一格单了不吃价格的亏）；CI 按期整簇重抽。n_cum 记目标组。
+    cost_axis_pp 放旁读：目标组残差 − 同窗 ≥4/5 组残差（只作点估计，不进判决）。"""
+    def resid(row: dict) -> float:
+        modal = _modal(row["fair"])
+        return (1.0 if row["actual"] == CODE_OF[modal] else 0.0) - float(row["fair"][modal])
+
+    target: list[dict] = []
+    licensed: list[dict] = []
+    for r in _priced(rows):
+        passed = r.get("licence_passed")
+        if not _in_date_window(r, window) or passed is None or not r.get("issue"):
+            continue
+        if passed in (2, 3):
+            target.append(r)
+        elif passed >= 4:
+            licensed.append(r)
+    kwargs = dict(stratum="zucai", as_of_policy="registry_window_date",
+                  inputs_hash=_rows_hash(target), selected_keys=_keys(target),
+                  computed_by="nutmeg.decision.rsi_grading.grade_f22_prospective")
+    if not target:
+        return GradeResult(n_cum=0, metric_value_pp=0.0, ci_low_pp=0.0, ci_high_pp=0.0,
+                           cost_axis_pp=None, **kwargs)
+    groups: dict[str, list[float]] = {}
+    for r in target:
+        groups.setdefault(str(r["issue"]), []).append(resid(r))
+    point, lo, hi = _cluster_boot_ci(groups, seed=seed, boots=boots)
+    side = (point - statistics.fmean(resid(r) for r in licensed)) * 100 if licensed else None
+    return GradeResult(n_cum=len(target), metric_value_pp=point * 100, ci_low_pp=lo * 100,
+                       ci_high_pp=hi * 100, cost_axis_pp=side, **kwargs)
+
+
+PROSPECTIVE_ADAPTERS["F22"] = grade_f22_prospective      # 2026-11-30 登记
 PROOF_GATED = PROOF_GATED | {"F20"}

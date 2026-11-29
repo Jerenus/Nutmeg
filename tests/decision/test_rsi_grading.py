@@ -350,3 +350,27 @@ def test_f21_compares_the_all_conditions_failed_cell_against_the_rest_of_the_tie
     assert abs(g.metric_value_pp - (rest - bottom) * 100) < 1e-9
     assert abs(g.cost_axis_pp - bottom * 100) < 1e-9
     assert g.stratum == "zucai" and PROSPECTIVE_ADAPTERS["F21"] is grade_f21_prospective
+
+
+def test_f22_reads_the_two_or_three_conditions_cell_on_its_own():
+    """F22（2026-11-30 登记）：B/b 档 ①–⑤ 成立 2–3 条（现行不许可、新读法许可）的模态残差。"""
+    from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS, grade_f22_prospective
+
+    def row(issue, no, actual, passed, day="2026-12-01"):
+        return {**_draft_row(issue, no, actual, None, fav=0.70, day=day), "licence_passed": passed}
+
+    rows = [
+        row("26175", 1, "3", 2), row("26175", 2, "1", 3),            # 目标格：一开一翻
+        row("26175", 3, "3", 4), row("26175", 4, "3", 5),            # 现行许可：都开
+        row("26176", 1, "3", 3, day="2026-12-03"),
+        row("26176", 2, "0", 0, day="2026-12-03"),                   # 底部格不算
+        row("26176", 3, "3", None, day="2026-12-03"),                # 没有逐条标记
+        row("26174", 1, "1", 2, day="2026-11-29"),                   # 窗外
+    ]
+    g = grade_f22_prospective(rows, window={"date_from": "2026-12-01"}, boots=200)
+    target = (0.3 - 0.7 + 0.3) / 3
+    assert g.n_cum == 3 and len(g.selected_keys) == 3
+    assert abs(g.metric_value_pp - target * 100) < 1e-9
+    assert abs(g.cost_axis_pp - (target - 0.3) * 100) < 1e-9
+    assert g.stratum == "zucai" and PROSPECTIVE_ADAPTERS["F22"] is grade_f22_prospective
+    assert grade_f22_prospective(rows[3:4], window={"date_from": "2026-12-01"}).n_cum == 0

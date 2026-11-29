@@ -84,6 +84,30 @@ def licensed_single(tier, k, n) -> bool:
     return tier in LICENCE_TIERS and k is not None and need is not None and k >= need
 
 
+TRIAL_READING_EXP = "F22"
+# 许可单的新读法（2026-11-30 Jun「丰富许可单的读法」，证据
+# docs/superpowers/evidence/2026-11-29-draft-flips-and-single-factors.md）：只展示，不改
+# licensed_single、默认动作与票面；现行门槛仍是 ≥4/5，F22 前瞻成立后由 Jun 另签才改 RULEBOOK。
+_READING = {
+    5: ("strong", "强·5/5", "五条全成立：回测两段都高（26 场开 96%）"),
+    4: ("current", "可单·现行", "现行门槛 ≥4/5"),
+    3: ("trial", "新读法可单·试行", "回测 k=2–3 与 k=4 开得一样好；F22 前瞻中，只展示"),
+    2: ("trial", "新读法可单·试行", "回测 k=2–3 与 k=4 开得一样好；F22 前瞻中，只展示"),
+    1: ("weak", "不许可", "只成立一条：回测两段方向相反，n 小"),
+    0: ("bottom", "底部格", "①–⑤ 全不成立：F21 监测中"),
+}
+
+
+def licence_reading(tier, k, n) -> dict | None:
+    """B/b 档 k/5 的读法（展示用）→ {key, label, note, licensed_now}；别的档、旧包（n=6）、
+    没数条件 → None。key：strong / current / trial / weak / bottom。"""
+    if tier not in ("B", "b") or n != LICENCE_CONDITIONS or k not in _READING:
+        return None
+    key, label, note = _READING[k]
+    return {"key": key, "label": label, "note": note,
+            "licensed_now": licensed_single(tier, k, n)}
+
+
 def parse_marks(cond, n: int) -> dict[str, str]:
     """旧包的条件格文字（「① ✗ 近 2 场失 7 ② ✓ …」）→ {条件号: 标记}；写不满 n 条 → {}（不猜）。"""
     found: dict[str, str] = {}
