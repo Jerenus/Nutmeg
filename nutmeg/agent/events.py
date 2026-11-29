@@ -52,7 +52,7 @@ TOPICS: dict[str, str] = {
                     "路由据此起竞彩研究 / 出判决页",
     "match.result": "赛果写入内核（内核桥）",
     "agent.timer": "业务日历定时器到点（payload.kind＝factcheck_due / deadline_soon；"
-                   "起草员开着时还有 packet_draft_due）",
+                   "起草员开着时还有 packet_draft_due；提名开着时还有每周一的 nominate_due）",
     "agent.job.started": "路由起了一个作业",
     "agent.job.ok": "路由起的作业跑完（退出码 0；payload.recovered＝路由重启后按 runs.jsonl 找回）",
     "agent.job.failed": "路由起的作业失败（含进程没起来：payload.exit 为空、带 error）",

@@ -155,7 +155,7 @@ def test_fd_cells_carry_rest_over_under_and_price_spread(tmp_path):
     assert first[0].facts["spread_pp"] == pytest.approx(100 * (1 / 2.0 - 1 / 2.2), abs=0.01)
 
 
-def test_register_from_trial_fills_external_evidence_from_the_ledger(tmp_path):
+def test_register_from_trial_fills_external_evidence_from_the_ledger(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
     from nutmeg.interfaces.cli import app
@@ -173,8 +173,9 @@ def test_register_from_trial_fills_external_evidence_from_the_ledger(tmp_path):
            "min_tier": "price_only"}
     path = tmp_path / "F40.json"
     path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr("nutmeg.decision.prescreen.LEDGER", ledger)
     base = ["rsi", "register", str(path), "--by", "jun", "--dry-run", "--data-dir",
-            str(tmp_path / "data"), "--ledger", str(ledger)]
+            str(tmp_path / "data")]
     r = CliRunner().invoke(app, [*base, "--from-trial", "abc123"])
     assert r.exit_code == 0 and '"trial": "abc123"' in r.output, r.output
     r = CliRunner().invoke(app, [*base, "--from-trial", "def456"])
@@ -282,3 +283,30 @@ def test_fd_cells_carry_recent_form_and_elo_edge(tmp_path, monkeypatch):
     assert sixth["0"].facts["elo_edge_pp"] == pytest.approx(
         100 * ((1 - e_home) - (fair[2] + fair[1] / 2)), abs=0.01)
     assert {"form_pts", "form_diff", "elo_edge_pp"} <= prescreen.FIELDS
+
+
+def test_register_has_no_ledger_option():
+    """S5.3（2026-11-30 开工）：登记只认手工族的试验账，批量族不能经 --ledger 换进来。"""
+    from typer.testing import CliRunner
+
+    from nutmeg.interfaces.cli import app
+
+    r = CliRunner().invoke(app, ["rsi", "register", "x.json", "--by", "jun", "--ledger", "y"])
+    assert r.exit_code != 0 and "No such option" in r.output
+
+
+def test_manual_prescreen_refuses_a_factor_the_batch_already_revealed(tmp_path):
+    from typer.testing import CliRunner
+
+    from nutmeg.decision.prescreen import trial_hash
+    from nutmeg.interfaces.cli import app
+
+    factor = {"field": "face", "op": "==", "v": "1"}
+    batch = tmp_path / "data" / "rsi" / "nominate" / "trials.jsonl"
+    batch.parent.mkdir(parents=True)
+    batch.write_text(json.dumps({"hash": trial_hash("fd", factor, "pos"), "revealed": True,
+                                 "id": "nom-x"}) + "\n", "utf-8")
+    r = CliRunner().invoke(app, ["rsi", "prescreen", "run", "--factor", json.dumps(factor),
+                                 "--direction", "pos", "--id", "t", "--data-dir",
+                                 str(tmp_path / "data"), "--ledger", str(tmp_path / "m.jsonl")])
+    assert r.exit_code == 2 and "批量账已揭过" in r.output

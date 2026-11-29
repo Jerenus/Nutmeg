@@ -43,6 +43,9 @@ ARG_SCHEMA: dict[tuple[str, str], tuple[str, ...]] = {
                                     r"/.+"),
     ("retro", "encode"): ("retro", "encode", "--issue", _ISSUE_RE, "--prize-per-note",
                           _PRIZE_RE, "--data-dir", r"/.+"),
+    # S5.3（2026-11-30）：批量提名只许跑本周；freeze 与 --by jun 的补跑永不进白名单
+    ("rsi", "nominate"): ("rsi", "nominate", "run", "--week", r"\d{4}-W\d{2}", "--data-dir",
+                          r"/.+"),
 }
 PACKET_DRAFT_HORIZON = timedelta(hours=3)
 RESEARCH_HORIZON = timedelta(hours=36)
@@ -371,16 +374,33 @@ def draft_packet_when_ready(e: Event, card: Card | None, ctx: Context) -> list[A
                      ctx.data_dir),))]
 
 
+def nominate_weekly(e: Event, card: Card | None, ctx: Context) -> list[Action]:
+    """S5.3：周一 03:00 的业务日历定时器 → 跑本周一批预筛提名（只在提名开关开着时注册）。
+    CLI 再查一次 `--week` 等于运行时的本周，路由时钟跨周也补跑不了别的周。"""
+    if e.topic != "agent.timer" or e.payload.get("kind") != "nominate_due":
+        return []
+    if "nominate_weekly" in ctx.busy:
+        return []
+    year, week, _ = ctx.now.isocalendar()
+    tag = f"{year}-W{week:02d}"
+    return [Action("nominate_weekly", e.thread, f"nominate:{tag}",
+                   (("rsi", "nominate", "run", "--week", tag, "--data-dir", ctx.data_dir),))]
+
+
 BASE_RULES = (research_when_priced, refresh_after_research, factcheck_when_due,
               alert_anchor_contradiction, settle_when_prized, retro_ready, retry_after_watchdog,
               jczq_research_when_board, jczq_verdict_when_ready, triage_when_queued,
               dispatch_requested)
 
 
-def registry(drafter_on: bool) -> tuple[frozenset, tuple]:
-    """白名单与规则表：起草员开关不为 off 才多 `packet draft` 与 `draft_packet_when_ready`。"""
-    allowed = BASE_ALLOWED | ({("packet", "draft")} if drafter_on else frozenset())
-    return frozenset(allowed), BASE_RULES + ((draft_packet_when_ready,) if drafter_on else ())
+def registry(drafter_on: bool, nominate_on: bool = False) -> tuple[frozenset, tuple]:
+    """白名单与规则表：起草员开关不为 off 才多 `packet draft` 与 `draft_packet_when_ready`；
+    提名开关开着才多 `rsi nominate`（只认 run 本周的精确 argv）与 `nominate_weekly`。"""
+    allowed = (BASE_ALLOWED | ({("packet", "draft")} if drafter_on else frozenset())
+               | ({("rsi", "nominate")} if nominate_on else frozenset()))
+    table = (BASE_RULES + ((draft_packet_when_ready,) if drafter_on else ())
+             + ((nominate_weekly,) if nominate_on else ()))
+    return frozenset(allowed), table
 
 
 def _drafter_on() -> bool:
@@ -390,7 +410,13 @@ def _drafter_on() -> bool:
     return AppSettings().agent_packet_drafter != "off"
 
 
-ALLOWED, RULES = registry(_drafter_on())
+def _nominate_on() -> bool:
+    from nutmeg.config.settings import AppSettings
+
+    return bool(AppSettings().agent_nominate)
+
+
+ALLOWED, RULES = registry(_drafter_on(), _nominate_on())
 RULE_NAMES = frozenset(rule.__name__ for rule in RULES)
 
 

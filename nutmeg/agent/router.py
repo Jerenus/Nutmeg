@@ -174,7 +174,7 @@ def _dry_tick(root: Path, *, now: datetime, limit: int) -> TickReport:
         start = events.latest(root) if current is None else current
     rows = events.after(root, start, limit=limit)
     report.events = len(rows)
-    timers = calendar.due(root, calendar.zucai_timers(root, now=now), now=now)
+    timers = calendar.due(root, calendar.all_timers(root, now=now), now=now)
     report.timers = len(timers)
     report.started += [f"[dry] timer {t.kind} {t.thread}" for t in timers]
     rows += [events.Event(0, "dry-run", "agent.timer", t.thread, "calendar", calendar.payload(t))
@@ -213,7 +213,7 @@ def tick(data_dir, *, now: datetime, spawner=None, notifier=push, sync: bool = T
         start = events.latest(root)
         events.advance(root, CONSUMER, start)
     try:
-        report.timers = calendar.fire(root, calendar.zucai_timers(root, now=now), now=now)
+        report.timers = calendar.fire(root, calendar.all_timers(root, now=now), now=now)
     except Exception as exc:  # noqa: BLE001 —— 日历算不出不挡已有事件
         report.errors.append(_err("calendar", exc))
     try:

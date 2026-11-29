@@ -464,3 +464,29 @@ def test_job_keys_of_the_new_rules():
         "verdict:jczq:2026-11-17:2026-11-17T13"
     assert rules.job_key("settle_when_prized", "zucai:26999", NOW) == "settle:zucai:26999"
 
+
+
+
+# —— S5.3 批量提名（2026-11-30）：开关开着才注册；argv 精确；freeze 与补跑永不进白名单 ——————
+def test_nominate_rule_absent_when_flag_off():
+    assert "nominate_weekly" not in rules.RULE_NAMES and ("rsi", "nominate") not in rules.ALLOWED
+    assert rules.registry(False, False) == (rules.BASE_ALLOWED, rules.BASE_RULES)
+
+
+def test_nominate_rule_exact_argv_and_freeze_never_allowed(monkeypatch):
+    allowed, table = rules.registry(False, True)
+    monkeypatch.setattr(rules, "ALLOWED", allowed)
+    monkeypatch.setattr(rules, "RULES", table)
+    monday = rules.Context("/data", datetime(2026, 11, 23, 4, 0, tzinfo=BJ), frozenset())
+    (a,) = rules.evaluate(_event("agent.timer", thread="ops", kind="nominate_due"), None, monday)
+    assert a.commands == (("rsi", "nominate", "run", "--week", "2026-W48", "--data-dir",
+                           "/data"),)
+    assert a.key == "nominate:2026-W48"
+    parse_cli(a.commands[0])
+    for bad in (("rsi", "nominate", "freeze", "--by", "jun", "--proposal", "P-0123abcd"),
+                ("rsi", "nominate", "run", "--week", "2026-W01", "--by", "jun",
+                 "--data-dir", "/data")):
+        with pytest.raises(ValueError, match="白名单"):
+            rules._check(rules.Action("x", "t", "k", (bad,)))
+    busy = rules.Context("/data", monday.now, frozenset({"nominate_weekly"}))
+    assert not rules.evaluate(_event("agent.timer", thread="ops", kind="nominate_due"), None, busy)

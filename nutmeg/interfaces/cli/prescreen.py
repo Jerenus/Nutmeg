@@ -84,6 +84,13 @@ def run_cmd(factor: str = typer.Option(..., "--factor",
 
     try:
         node = json.loads(factor)
+        from nutmeg.decision.prescreen import read_trials, trial_hash
+
+        digest = trial_hash(table, node, direction)
+        batch = data_dir / "rsi" / "nominate" / "trials.jsonl"
+        if any(r.get("hash") == digest and r.get("revealed") for r in read_trials(batch)):
+            typer.echo(f"批量账已揭过这个因子（{digest}）的留出段：手工重跑等于换族洗白，拒跑")
+            raise typer.Exit(2)
         result = run(node, _cells(table, fd_root, data_dir), direction=direction, table=table,
                      trial_id=trial_id)
     except ValueError as exc:

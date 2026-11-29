@@ -52,6 +52,25 @@ def zucai_timers(data_dir, *, now: datetime) -> list[Timer]:
     return out
 
 
+NOMINATE_WEEKDAY, NOMINATE_HOUR = 0, 3          # 周一 03:00（北京时间），避开交互时段
+
+
+def weekly_timers(*, now: datetime) -> list[Timer]:
+    """S5.3 批量提名的周定时器：提名开关开着才排（每次现读设置）；去重键带 ISO 周。"""
+    from nutmeg.config.settings import AppSettings
+
+    if not AppSettings().agent_nominate:
+        return []
+    monday = (now - timedelta(days=now.weekday())).replace(hour=NOMINATE_HOUR, minute=0,
+                                                            second=0, microsecond=0)
+    year, week, _ = monday.isocalendar()
+    return [Timer("nominate_due", "ops", monday, f"timer:nominate_due:{year}-W{week:02d}")]
+
+
+def all_timers(data_dir, *, now: datetime) -> list[Timer]:
+    return zucai_timers(data_dir, now=now) + weekly_timers(now=now)
+
+
 def payload(timer: Timer) -> dict:
     return {"kind": timer.kind, "at": timer.at.isoformat(timespec="minutes")}
 

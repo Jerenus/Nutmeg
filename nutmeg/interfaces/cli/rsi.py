@@ -68,7 +68,6 @@ _N_MIN_OVERRIDE = typer.Option(None, "--n-min", help="与 --prescreen 同用，�
 _DRY_RUN_REG = typer.Option(False, "--dry-run", help="只打印改写后的原件 / 将发生的动作，不登记")
 _FROM_TRIAL = typer.Option(None, "--from-trial",
                            help="能回溯的因子：从预筛试验账取 external_prescreen（试验 hash）")
-_TRIAL_LEDGER = typer.Option(Path("experiments/prescreen/trials.jsonl"), "--ledger")
 _HUMAN = dict(actor_id="operator:rsi", actor_role=ActorRole.JUDGE_OPERATOR)
 _SYSTEM = dict(actor_id="system:rsi", actor_role=ActorRole.DETERMINISTIC_SYSTEM)
 
@@ -413,7 +412,6 @@ def register(
     n_min: int | None = _N_MIN_OVERRIDE,
     dry_run: bool = _DRY_RUN_REG,
     from_trial: str | None = _FROM_TRIAL,
-    ledger: Path = _TRIAL_LEDGER,
 ) -> None:
     """摄入登记原件（人）。同一 exp_id 二次登记拒绝。
 
@@ -448,9 +446,10 @@ def register(
         doc = load_registry_doc(doc_path)
         if from_trial is not None:
             # 2026-11-16 Jun「能回溯的因子全部走大样本回溯」：外部证据只认试验账里揭过、过族级校正的
-            from nutmeg.decision.prescreen import evidence_from_trial
+            from nutmeg.decision import prescreen as _ps
 
-            doc["external_prescreen"] = evidence_from_trial(ledger, from_trial)
+            # 登记只认手工族的账（2026-11-17 S5.3：批量族不得经此登记，口径另签）
+            doc["external_prescreen"] = _ps.evidence_from_trial(_ps.LEDGER, from_trial)
             if not dry_run:
                 _write_registry_doc(doc_path, doc)
         if fork_from is None:      # 分人群的 fork 不是新主张
@@ -1420,6 +1419,10 @@ rsi_app.add_typer(weights_app, name="weights")
 from nutmeg.interfaces.cli.prescreen import prescreen_app  # noqa: E402
 
 rsi_app.add_typer(prescreen_app, name="prescreen")
+
+from nutmeg.interfaces.cli.nominate import nominate_app  # noqa: E402
+
+rsi_app.add_typer(nominate_app, name="nominate")
 
 
 def _factor_registry():

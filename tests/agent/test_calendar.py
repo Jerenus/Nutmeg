@@ -49,3 +49,16 @@ def test_packet_timer_only_when_the_drafter_is_on(tmp_path, monkeypatch):
     timers = {t.kind: t for t in calendar.zucai_timers(tmp_path, now=now)}
     assert timers["packet_draft_due"].at.strftime("%H:%M") == "13:00"
     assert timers["packet_draft_due"].key == "timer:packet_draft_due:26999"
+
+
+
+def test_weekly_nominate_timer_only_when_enabled(monkeypatch):
+    """S5.3（2026-11-30）：提名开关开着才排周一 03:00 的定时器，去重键带 ISO 周。"""
+    monday = datetime(2026, 11, 23, 4, 0, tzinfo=BJ)
+    assert calendar.weekly_timers(now=monday) == []
+    monkeypatch.setenv("NUTMEG_AGENT_NOMINATE", "true")
+    (t,) = calendar.weekly_timers(now=monday)
+    assert (t.kind, t.thread, t.key) == ("nominate_due", "ops", "timer:nominate_due:2026-W48")
+    assert t.at.strftime("%a %H:%M") == "Mon 03:00"
+    thursday = datetime(2026, 11, 26, 12, 0, tzinfo=BJ)
+    assert calendar.weekly_timers(now=thursday)[0].key == t.key

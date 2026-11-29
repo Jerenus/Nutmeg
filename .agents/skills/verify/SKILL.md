@@ -84,6 +84,10 @@ uv run nutmeg decision-settle --run-date $D --output-dir "$SB/jczq"     # 默认
 uv run nutmeg rsi status --data-dir "$SB"          # n 与判决同源（grade 的 n_cum）
 uv run nutmeg rsi loop --dry-run --data-dir "$SB"  # 只打印每步命令
 uv run nutmeg gym verify --data-dir "$SB"          # 必须复现记分牌：差 +0
+# 预筛批量提名（S5.3，改 nominate / prescreen 时）：dry-run 只算开发段、一个字不写
+uv run nutmeg rsi prescreen ledger > /tmp/ledger-before.txt
+uv run nutmeg rsi nominate run --dry-run --data-dir "$SB"
+test ! -e "$SB/rsi/nominate" && uv run nutmeg rsi prescreen ledger | diff - /tmp/ledger-before.txt
 ```
 
 ## 8. S5 分析包起草员（改 `nutmeg/agent/workers/` 时）
