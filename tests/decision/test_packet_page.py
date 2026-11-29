@@ -230,3 +230,160 @@ def test_cli_writes_the_page_and_refuses_an_issue_with_nothing(tmp_path):
                                  "--data-dir", str(root)])
     assert r.exit_code == 1 and "不出页" in r.output
     assert not (root / "zucai" / "26000-packet.html").exists()
+
+
+# ---------- 瘦身后的正文：逐场卡与页尾底稿由页面从机器文件组装 ----------
+
+SLIM_MD = MD[:MD.index("## 逐场卡")] + MD[MD.index("## §3 桥"):MD.index("## 页尾")]
+MATRIX = """## §1c 反证矩阵 · 足彩 26999
+
+### 场 1 甲-乙·31｜H1 锚方面 3 vs H2 翻车面 1｜研究收敛 ✓
+
+| 证据 | 类 | H1 3 | H2 1 |
+|---|---|---|---|
+| 甲队长停赛（机器底稿） | 事件·major | − | + |
+
+不一致数：H1 1 · H2 0
+
+### 场 2 丙-丁·30｜H1 锚方面 3 vs H2 翻车面 0｜研究收敛 ✓
+
+| 证据 | 类 | H1 3 | H2 0 |
+|---|---|---|---|
+| 丁门将复出（机器底稿） | 事件·minor | − | + |
+"""
+ALIGN = """## §1d 结构对准表 · 26999（样本表前瞻行，n_min=20）
+
+| 场 | 格 | n |
+|---|---|---|
+| 1 甲-乙·31 | B65–79·fav·价内·weak·结构 | 28 |
+| 2 丙-丁·30 | D<45·none·价内·real·无 | 41 |
+"""
+DEAD = """## §1e 近期死亡场同构对位 · 26999（近 7 期）
+
+口径：近 7 期 98 行。
+
+| 场 | 结构键 | 近期同格 |
+|---|---|---|
+| 1 甲-乙 | B65–79·fail·fav | ✓ 26168-8 巴萨-比利亚雷 78% 票3 开3 |
+| 2 丙-丁 | D<45·pass·none | 近期无同格 |
+"""
+SLIM_RESEARCH = {
+    **RESEARCH, "confidence": 3, "summary": "研究摘要原文：甲占优。",
+    "hole_location": {"unit": "attack", "side": "home", "priced_in": True, "detail": "甲缺中锋"},
+    "strength_balance": {
+        "home_state": "甲缺队长。", "away_state": "乙全员可用。",
+        "style_matchup": "甲压迫，乙反击。",
+        "tactical_scenarios": ["甲早进球后控场"],
+        "underdog_path": {"side": "away", "strength": "weak", "routes": ["定位球", "反击"]},
+        "events": [{"event": "甲队长停赛", "side": "home", "direction": "down", "grade": "major",
+                    "priced_in": True, "source": "https://example.org/a ｜ captain is suspended"}]},
+    "schedule": {"home_prev": "甲周中踢了杯赛"},
+    "stance": {"face": "3", "structure": "double", "cover": "1", "market_read": "agree",
+               "falsifier": "甲 90 分钟内没有领先"},
+    "sources_consulted": [{"url": "https://example.org/a", "site": "Example"}],
+}
+
+
+def _slim(tmp_path, *, md=SLIM_MD, results=None):
+    root = _issue(tmp_path)
+    z = root / "zucai"
+    rows = [{**ROWS[0], "read": "旁车里的读法：甲占优。", "anchor": "fail：甲缺中锋", "story": "无",
+             "default_note": "排 0 12；B 档 1/5，不生胆",
+             "hole": "锚方·进攻·价内", "consistency": "中性", "unknowable": "首发 21:30 出",
+             "market": {"3": 70.2, "1": 17.6, "0": 12.2}, "crowd": "PM $59k，钱→甲",
+             "c1": {"move": "定位球（兑现数缺）", "q3a": "✓ 乙能进球", "fav": "甲近 6 场零封 1 次"},
+             "d1": {"cell": "B65–79·fav·价内·weak·结构", "layer": "档×洞位", "n": 28,
+                    "open": "23/3/2", "hot_pct": 82, "p1": 74, "diff": 8}},
+            {**ROWS[1], "read": "旁车里的读法：两队接近。", "load": "丙周中踢了欧战，休 2.8 天"}]
+    (z / f"{ISSUE}-packet.md").write_text(md, encoding="utf-8")
+    (z / f"{ISSUE}-packet.json").write_text(
+        json.dumps({**PACKET, "rows": rows, **({"results": results} if results else {})},
+                   ensure_ascii=False), "utf-8")
+    (z / f"{ISSUE}-counter-matrix.md").write_text(MATRIX, encoding="utf-8")
+    (z / f"{ISSUE}-structure-align.md").write_text(ALIGN, encoding="utf-8")
+    (z / f"{ISSUE}-dead-align.md").write_text(DEAD, encoding="utf-8")
+    (z / f"{ISSUE}-team-load.json").write_text(json.dumps({"rows": [
+        {"key": f"{ISSUE}-1", "home_load": {"rest_days": 5, "matches_14d": 2},
+         "away_load": {"rest_days": 2, "matches_14d": 4}}]}), encoding="utf-8")
+    (z / f"{ISSUE}-research-m1.json").write_text(
+        json.dumps(SLIM_RESEARCH, ensure_ascii=False), encoding="utf-8")
+    return root
+
+
+def _between(page, start, end):
+    return page[page.index(start):page.index(end)]
+
+
+def test_a_slim_packet_gets_its_cards_from_the_sidecar_and_the_machine_files(tmp_path):
+    page = pp.render(pp.load(_slim(tmp_path), ISSUE))
+    assert page.count('class="card"') == 2
+    m1 = _between(page, 'id="m1"', 'id="m2"')
+    for text in ("旁车里的读法：甲占优。", "fail：甲缺中锋", "锚方·进攻·价内",          # 1、2
+                 "乙·弱·价内·定位球 → 1(18)", "崩塌故事：无", "一致性：中性",             # 3
+                 "弱方固定招——定位球（兑现数缺）", "热门零封/失球——甲近 6 场零封 1 次",
+                 '<span class="y">③ ✓</span>',                                            # 4
+                 "甲队长停赛（机器底稿）", "不一致数：H1 1 · H2 0",                       # 5
+                 "B65–79·fav·价内·weak·结构", "n=28", "热门开出 82% 对市场 74%（差 +8pp",  # 6
+                 "26168-8 巴萨-比利亚雷",
+                 "休息天数 主/客 5 / 2", "近 14 天场次 主/客 2 / 4",                      # 7
+                 "PM $59k，钱→甲", "首发 21:30 出", "赛前看：甲谁打中锋",                 # 9、10
+                 "研究摘要原文：甲占优。", "甲缺队长。", "乙全员可用。", "甲压迫，乙反击。",  # 11
+                 "甲早进球后控场", "客队·弱·定位球、反击", 'href="https://example.org/a"',
+                 "captain is suspended", "甲周中踢了杯赛", "甲 90 分钟内没有领先", "Example",
+                 'class="meters"', "（门槛 ", "补充考虑：没有跑。",                        # 12
+                 "默认 31（排 0 12；B 档 1/5，不生胆）"):
+        assert text in m1, text
+    assert "丁门将复出" not in m1                           # 只取本场的矩阵
+    assert m1.count("<dt>") == 12 and "<dt><b>8</b>平局排序</dt><dd>缺</dd>" in m1
+    assert 'class="seg keep" style="flex:70.2"' in m1       # 卡头的市场价取旁车 market
+    m2 = page[page.index('id="m2"'):]
+    assert "旁车里的读法：两队接近。" in m2 and "丁门将复出（机器底稿）" in m2
+    assert "丙周中踢了欧战，休 2.8 天" in m2 and "D 档不数条件" in m2
+    assert "没有研究文件" in m2                             # 场 2 没有研究：取证写明缺什么
+
+
+def test_what_the_author_wrote_in_a_card_wins_over_the_machine_copy(tmp_path):
+    card = ('## 逐场卡\n\n<details id="m1"><summary><b>1 甲-乙</b>｜德甲｜'
+            '市场 60.0/25.0/15.0</summary>'
+            "\n\n**1 读法与默认动作**｜出包的人手写的读法。\n\n</details>\n\n")
+    md = SLIM_MD[:SLIM_MD.index("## §3 桥")] + card + SLIM_MD[SLIM_MD.index("## §3 桥"):]
+    m1 = _between(pp.render(pp.load(_slim(tmp_path, md=md), ISSUE)), 'id="m1"', 'id="m2"')
+    assert "出包的人手写的读法。" in m1 and "旁车里的读法：甲占优。" not in m1
+    assert 'style="flex:60.0"' in m1                        # 卡头写了价就用卡头的
+    assert "甲队长停赛（机器底稿）" in m1 and m1.count("<dt>") == 12   # 没写的格照样补齐
+
+
+def test_the_cross_match_tables_are_appended_once_from_the_machine_files(tmp_path):
+    page = pp.render(pp.load(_slim(tmp_path), ISSUE))
+    tail = page[page.index('id="tail"'):]
+    assert "D&lt;45·none·价内·real·无" in tail and "口径：近 7 期 98 行。" in tail
+    assert "丁门将复出" not in tail                         # 反证矩阵已在各场卡里，不再整份贴一遍
+    md = SLIM_MD + "\n## 页尾 · 跨场原表\n\n#### §1d 结构对准表 · 26999\n\n出包的人贴的那一份。\n"
+    page = pp.render(pp.load(_slim(tmp_path / "b", md=md), ISSUE))
+    assert page.count("§1d 结构对准表") == 1 and "出包的人贴的那一份。" in page
+    assert "口径：近 7 期 98 行。" in page                  # 没贴的那一张照样补
+
+
+def test_the_result_strip_shows_what_opened_against_the_default_action(tmp_path):
+    root = _slim(tmp_path)
+    page = pp.render(pp.load(root, ISSUE))
+    assert 'class="results"' in page and "赛果：未开奖" in page
+    (root / "zucai" / "official-results.json").write_text(json.dumps({ISSUE: "0 1"}), "utf-8")
+    strip = _between(pp.render(pp.load(root, ISSUE)), 'class="results"', "</section>")
+    assert "赛果（官方开奖）" in strip and "默认动作盖住 0 / 1 场" in strip
+    assert '<div class="rc miss"><span>1</span><b>0</b></div>' in strip       # 双 31 开了 0
+    assert '<div class="rc skip"><span>2</span><b>1</b></div>' in strip       # 丢的场不计
+    page = pp.render(pp.load(_slim(tmp_path / "b", results={"1": "3"}), ISSUE))
+    strip = _between(page, 'class="results"', "</section>")
+    assert "赛果（媒体赛报，官方未开奖）" in strip and "默认动作盖住 1 / 1 场" in strip
+    assert '<div class="rc ok"><span>1</span><b>3</b></div>' in strip
+    assert '<div class="rc wait"><span>2</span><b>·</b></div>' in strip
+
+
+def test_sub_sections_like_1c_are_not_mistaken_for_the_decision_table(tmp_path):
+    md = MD + "\n## §1c 反证矩阵 · 26999\n\n矩阵原文。\n\n## §1d 结构对准表\n\n对准原文。\n"
+    root = _issue(tmp_path)
+    (root / "zucai" / f"{ISSUE}-packet.md").write_text(md, encoding="utf-8")
+    page = pp.render(pp.load(root, ISSUE))
+    assert page.count('id="s1"') == 1 and page.count('id="s1x"') == 1
+    assert page.count("14 场一览") == 1 and "矩阵原文。" in page and "对准原文。" in page

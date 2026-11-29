@@ -5,6 +5,11 @@
 都还在页面上，只是换了摆法——结论卡、按处理方式分组的 14 场一览、系统一 28 类形态表、一张票、
 逐场卡（默认全部展开）。缺哪样就在页上写出来，不抛。
 
+2026-11-29 正文瘦身：逐场卡里凡是旁车或机器文件里本来就有的格（读法、中轴与洞、翻车面、条件、
+反证矩阵、同格历史、取证、系统一），出包的人不用再抄进正文——卡里没写的格由本模块从出处组装；
+卡里写了的以写的为准。跨场底稿（结构对准、死亡同构）正文没贴就从机器文件补在页尾。页首有 14 格
+赛果条。
+
 页内锚点沿用 `s0…s5` 与 `m1…m14`。命令：`nutmeg judgment packet-page --issue <期>`。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
@@ -26,7 +31,6 @@ _CARD = re.compile(r'<details id="m(\d+)"[^>]*>\s*<summary>(.*?)</summary>(.*?)<
 _ITEM = re.compile(r"^\*\*(\d+) ([^*\n]+)\*\*", re.M)
 _MARKET = re.compile(r"市场 ([\d.]+)/([\d.]+)/([\d.]+)")
 _DEATH = re.compile(r"(\d+)开(\d+) (\d+(?:\.\d+)?)%")
-_KNOWN = (("§0", "s0"), ("§1", "s1"), ("§2", "s2"), ("§3", "s3"), ("§4", "s4"), ("§5", "s5"))
 e = html.escape
 
 
@@ -66,12 +70,13 @@ def split_cards(body: str) -> tuple[str, dict[int, dict]]:
     return ((body or "")[:first].strip() if first is not None else (body or "").strip()), cards
 
 
-def _s1_cards(data_dir: Path, issue: str, nos: list[str], issue_doc: dict) -> dict[str, dict]:
-    """每场的系统一类型卡：研究文件的定位与 `fact_check.issue_research` 相同，卡在研究旁边。
+def _per_match(data_dir: Path, issue: str, nos: list[str],
+               issue_doc: dict) -> tuple[dict[str, dict], dict[str, dict]]:
+    """每场的系统一类型卡与研究原件：研究文件的定位与 `fact_check.issue_research` 相同，卡在研究旁边。
     顺手带上这一场体彩总进球盘的大 2.5 球去水概率（`over25`，只有对到竞彩的场才有）——它是
     市场价本身，不进类型概率（2026-11-28 量过：接进去在 805 场上看不出更准，证据第 21 节）。"""
     from nutmeg.decision import s1_market
-    from nutmeg.decision.research_supplement import card_path
+    from nutmeg.decision.research_supplement import card_path, sidecar_path
     from nutmeg.decision.zucai_auto_judgment import _jczq_research_by_match_id, _research_path
     from nutmeg.decision.zucai_identity import load_channel_map
 
@@ -82,9 +87,13 @@ def _s1_cards(data_dir: Path, issue: str, nos: list[str], issue_doc: dict) -> di
         jczq = _jczq_research_by_match_id(Path(data_dir), day) if day else {}
     except (OSError, ValueError):
         mapped, jczq = {}, {}
-    out = {}
+    out, studies = {}, {}
     for no in nos:
         research = _research_path(zdir, issue, no, mapped, jczq)
+        doc = read_json(research, None) if research is not None else None
+        if isinstance(doc, dict):
+            studies[no] = {"doc": doc, "file": research.name,
+                           "supplement": sidecar_path(research).exists()}
         card = read_json(card_path(research), None) if research is not None else None
         if isinstance(card, dict) and isinstance(card.get("probs"), dict):
             try:
@@ -92,7 +101,27 @@ def _s1_cards(data_dir: Path, issue: str, nos: list[str], issue_doc: dict) -> di
             except (OSError, ValueError):
                 over25 = None
             out[no] = {**card, "over25": over25}
-    return out
+    return out, studies
+
+
+def _text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def _results(zdir: Path, issue: str, nos: list[str], sidecar: dict) -> dict:
+    """赛果：官方开奖（`official-results.json`，按场次顺序的一串面）优先；没有就用旁车 `results`
+    （出包的人按媒体赛报填的 {场号: 面}）；都没有就是未开奖。"""
+    official = (read_json(zdir / "official-results.json", {}) or {}).get(str(issue))
+    if isinstance(official, str) and official.split():
+        return {"label": "赛果（官方开奖）", "faces": dict(zip(nos, official.split(), strict=False))}
+    media = sidecar.get("results")
+    if isinstance(media, dict) and media:
+        return {"label": "赛果（媒体赛报，官方未开奖）",
+                "faces": {str(k): str(v) for k, v in media.items()}}
+    return {"label": "赛果：未开奖", "faces": {}}
 
 
 def load(data_dir: Path | str, issue: str) -> dict:
@@ -108,10 +137,17 @@ def load(data_dir: Path | str, issue: str) -> dict:
     issue_doc = read_json(zdir / f"{issue}-issue.json", {}) or {}
     legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
     nos = [r["no"] for r in packet["rows"]]
-    return {"issue": issue, "md": md, "packet": packet,
-            "status": (read_json(zdir / f"{issue}-packet.json", {}) or {}).get("workflow_status"),
-            "issue_doc": issue_doc, "legs": legs,
-            "s1": _s1_cards(Path(data_dir), issue, nos, issue_doc),
+    sidecar = read_json(zdir / f"{issue}-packet.json", {}) or {}
+    s1, research = _per_match(Path(data_dir), issue, nos, issue_doc)
+    load_rows = {str(r.get("key", "")).rpartition("-")[2]: r for r in
+                 (read_json(zdir / f"{issue}-team-load.json", {}) or {}).get("rows") or []
+                 if isinstance(r, dict)}
+    return {"issue": issue, "md": md, "packet": packet, "status": sidecar.get("workflow_status"),
+            "issue_doc": issue_doc, "legs": legs, "s1": s1, "research": research,
+            "matrix": _text(zdir / f"{issue}-counter-matrix.md"),
+            "align": _text(zdir / f"{issue}-structure-align.md"),
+            "dead": _text(zdir / f"{issue}-dead-align.md"), "load_rows": load_rows,
+            "results": _results(zdir, issue, nos, sidecar),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
 
@@ -243,8 +279,8 @@ def _axis_text(card: dict, types: list[dict], axis: str) -> str:
 # ---------- 各屏 ----------
 
 def _match(view: dict, no: str) -> dict:
-    """一场的名字、联赛、开球与市场价：名字与开球取期次文件，市场价取卡头那一行（正文写的价），
-    卡头没有再退到 legs-base。"""
+    """一场的名字、联赛、开球与市场价：名字与开球取期次文件；市场价先取卡头那一行（正文写的价），
+    再取旁车这一行的 `market`（出包时的报价），都没有才退到 legs-base。"""
     doc = next((m for m in view["issue_doc"].get("matches") or []
                 if str(m.get("match_no")) == no), {})
     card = view["cards"].get(int(no)) or {}
@@ -253,9 +289,15 @@ def _match(view: dict, no: str) -> dict:
             else re.sub(r"^\d+\s*", "", head[0]) if head and head[0] else f"场 {no}")
     hit = _MARKET.search(card.get("summary") or "")
     fair = (view["legs"].get(no) or {}).get("fair") or {}
-    p = ([float(x) for x in hit.groups()] if hit else
-         [fair[k] * 100 for k in ("home", "draw", "away")]
-         if all(isinstance(fair.get(k), (int, float)) for k in ("home", "draw", "away")) else None)
+    quoted = (view["packet"]["by_no"].get(no) or {}).get("market") or {}
+    if hit:
+        p = [float(x) for x in hit.groups()]
+    elif all(isinstance(quoted.get(f), (int, float)) for f in "310"):
+        p = [float(quoted[f]) for f in "310"]
+    elif all(isinstance(fair.get(k), (int, float)) for k in ("home", "draw", "away")):
+        p = [fair[k] * 100 for k in ("home", "draw", "away")]
+    else:
+        p = None
     when = str(doc.get("kickoff_bj") or "")[5:]
     return {"name": name, "meta": " · ".join(x for x in (doc.get("competition"), when) if x),
             "p": p}
@@ -448,33 +490,209 @@ def _item_body(text: str) -> str:
     return _prose("\n".join(lines))
 
 
+_TITLES = {1: "读法与默认动作", 2: "锚方中轴·洞·价态", 3: "翻车面与标签", 4: "许可条件",
+           5: "反证矩阵（本场的行，机器底稿）", 6: "同格历史与死亡同构", 7: "赛程损耗（只列事实）",
+           8: "平局排序", 9: "人群", 10: "停售前拿不到的信息", 11: "取证", 12: "系统一类型"}
+_SIDE = {"home": "主队", "away": "客队", "both": "两边", "none": "无"}
+_STRENGTH = {"none": "无", "weak": "弱", "real": "真实", "strong": "强"}
+_CITE = re.compile(r"(https?://\S+) ｜ ([^\n]+?)(?=$|[。；\n])")
+
+
+def _cited(text) -> str:
+    """研究引用制的「URL ｜ 原句」→ 可点的来源链接加原句。"""
+    return _CITE.sub(r"[来源](\1)「\2」", str(text or ""))
+
+
+def _table_row(md: str, no: str) -> str | None:
+    """机器底稿的跨场表里这一场的那一行，连表头一起返回。"""
+    lines = [x for x in (md or "").splitlines() if x.startswith("|")]
+    row = next((x for x in lines[2:] if re.match(rf"\|\s*{re.escape(no)}(?=[\s|])", x)), None)
+    return "\n".join([lines[0], lines[1], row]) if row and len(lines) >= 3 else None
+
+
+def _matrix_slice(md: str, no: str) -> str | None:
+    hit = re.search(rf"^### 场 {re.escape(no)} (.*?)\n(.*?)(?=^### 场 |\Z)", md or "", re.M | re.S)
+    return f"场 {no} {hit.group(1).strip()}\n\n{hit.group(2).strip()}" if hit else None
+
+
+def _research_md(study: dict | None) -> str:
+    """取证一格：研究原件里写下的观察、事件与来源，原样列出（不摘要、不改写）。"""
+    if not study:
+        return "没有研究文件，取证缺。"
+    doc = study["doc"]
+    sb = doc.get("strength_balance") if isinstance(doc.get("strength_balance"), dict) else {}
+    stance = doc.get("stance") if isinstance(doc.get("stance"), dict) else {}
+    sources = [x for x in doc.get("sources_consulted") or [] if isinstance(x, dict)]
+    cover = f"+保{stance['cover']}" if stance.get("cover") else ""
+    lines = [f"（研究 {str(doc.get('captured_at') or '缺')[:16].replace('T', ' ')}，{study['file']}，"
+             f"研究表态 {stance.get('face', '缺')}/{stance.get('structure', '缺')}{cover}，"
+             f"信心 {doc.get('confidence', '缺')}，读盘 {stance.get('market_read') or '缺'}，"
+             f"{len(sources)} 个来源）", ""]
+
+    def add(label: str, value) -> None:
+        if value not in (None, "", [], {}):
+            lines.append(f"- **{label}**：{_cited(value)}")
+
+    add("研究摘要", doc.get("summary"))
+    add("主队状态", sb.get("home_state"))
+    add("客队状态", sb.get("away_state"))
+    add("风格对位", sb.get("style_matchup"))
+    add("战术剧本", "；".join(str(x) for x in sb.get("tactical_scenarios") or []))
+    path = sb.get("underdog_path") if isinstance(sb.get("underdog_path"), dict) else {}
+    if path:
+        add("弱方路径", f"{_SIDE.get(path.get('side'), path.get('side'))}·"
+                        f"{_STRENGTH.get(path.get('strength'), path.get('strength'))}·"
+                        + "、".join(str(x) for x in path.get("routes") or []))
+    hole = doc.get("hole_location") if isinstance(doc.get("hole_location"), dict) else {}
+    if hole.get("detail"):
+        priced = {True: "价内", False: "未价"}.get(hole.get("priced_in"), "价态未写")
+        add("洞（研究原文）", f"{hole.get('side')}/{hole.get('unit')}，研究标{priced}——{hole['detail']}")
+    for ev in sb.get("events") or []:
+        if isinstance(ev, dict) and ev.get("event"):
+            tags = "·".join(str(x) for x in (
+                {"home": "主", "away": "客"}.get(ev.get("side"), ev.get("side")), ev.get("direction"),
+                ev.get("grade"), {True: "价内", False: "未价"}.get(ev.get("priced_in"))) if x)
+            lines.append(f"- 事件：{ev['event']}（{tags}）{_cited(ev.get('source'))}")
+    schedule = doc.get("schedule")
+    add("赛程与动机（研究原文）", "；".join(str(v) for v in schedule.values() if v)
+        if isinstance(schedule, dict) else schedule)
+    add("证伪条件", stance.get("falsifier"))
+    add("打开过的页面", " · ".join(f"[{x.get('site') or x['url']}]({x['url']})"
+                                  for x in sources if x.get("url")))
+    return "\n".join(lines)
+
+
+def _generated(view: dict, r: dict, n: int) -> str | None:
+    """卡里没写的一格，从旁车或机器文件里它的出处取；取不到是 None（页上写「缺」）。"""
+    no = r["no"]
+
+    def join(*parts) -> str | None:
+        return "｜".join(str(x) for x in parts if x) or None
+
+    if n == 1:
+        return join(r.get("read"), f"默认 {r['default']}（{r['default_note']}）"
+                    if r.get("default_note") and r.get("default") else r.get("default_note"))
+    if n == 2:
+        return join(r.get("anchor"), f"洞：{r['hole']}" if r.get("hole") else None)
+    if n == 3:
+        c1 = r.get("c1") if isinstance(r.get("c1"), dict) else {}
+        read = "；".join(f"{label}——{c1[k]}" for k, label in (
+            ("move", "弱方固定招"), ("q3a", "弱方能进球"), ("fav", "热门零封/失球"),
+            ("weak_check", "标弱三项加查")) if c1.get(k))
+        return join(r.get("flip"), f"崩塌故事：{r['story']}" if r.get("story") else None,
+                    f"一致性：{r['consistency']}" if r.get("consistency") else None,
+                    f"翻车面解读（§1c）：{read}" if read else None)
+    if n == 4:
+        return r.get("cond") or ("D 档不数条件。" if r.get("tier") == "D" else None)
+    if n == 5:
+        return _matrix_slice(view.get("matrix") or "", no)
+    if n == 6:
+        d1 = r.get("d1") if isinstance(r.get("d1"), dict) else {}
+        text = None
+        if d1.get("cell"):
+            diff = f"{d1['diff']:+d}" if isinstance(d1.get("diff"), int) else str(d1.get("diff"))
+            text = (f"§1d 格「{d1['cell']}」落到「{d1.get('layer')}」，n={d1.get('n')}，开 热/平/冷 "
+                    f"{d1.get('open')}，热门开出 {d1.get('hot_pct')}% 对市场 {d1.get('p1')}%（差 {diff}pp；"
+                    "差的大小没有延续性，只回答这场长得像哪一格）")
+        row = _table_row(view.get("dead") or "", no)
+        return "\n\n".join(x for x in (text, row) if x) or None
+    if n == 7:
+        if r.get("load"):
+            return str(r["load"])
+        row = (view.get("load_rows") or {}).get(no) or {}
+        h, a = row.get("home_load") or {}, row.get("away_load") or {}
+        if not (h or a):
+            return None
+        return (f"休息天数 主/客 {h.get('rest_days', '?')} / {a.get('rest_days', '?')}｜"
+                f"近 14 天场次 主/客 {h.get('matches_14d', '?')} / {a.get('matches_14d', '?')}")
+    if n == 8:
+        return r.get("draw_rank")
+    if n == 9:
+        return r.get("crowd")
+    if n == 10:
+        seen = {True: "停售前可见", False: "停售后才出"}.get(r.get("lineup_before_close"), "")
+        lineup = f"首发约 {r['lineup_at']}" + (f"（{seen}）" if seen else "") if r.get("lineup_at") else None
+        return join(r.get("unknowable"), lineup, f"赛前看：{r['watch']}" if r.get("watch") else None)
+    if n == 11:
+        return _research_md((view.get("research") or {}).get(no))
+    return None
+
+
+def _s1_note(view: dict, card: dict, study: dict) -> str:
+    """系统一一格的文字（卡里没写时）：五类的概率对门槛、点到了哪几类、补充考虑跑没跑。"""
+    names = {t["id"]: t["name"] for t in view["types"]}
+    at = {t["id"]: t["flag_at"] for t in view["types"]}
+    probs = card["probs"]
+    five = "、".join(f"{names[i]} {_pct(probs[i])}%（门槛 {_pct(at[i])}）" for i in _FLAG5
+                    if probs.get(i) is not None and at.get(i))
+    hit = "、".join(names.get(i, i) for i in card.get("flagged") or []) or "没有"
+    extra = "已答，见研究旁的 supplement 文件" if study.get("supplement") else "没有跑"
+    return f"五类的市场隐含概率：{five or '缺'}；点到：{hit}。补充考虑：{extra}。"
+
+
+def _item_html(view: dict, r: dict, n: int, title: str, body: str | None) -> str:
+    s1 = view["s1"].get(r["no"])
+    if "系统一" in title:
+        if s1 is None:
+            return _item_body(body) if body else "缺"
+        study = (view.get("research") or {}).get(r["no"]) or {}
+        note = body if body is not None else _s1_note(view, s1, study)
+        return (f'<div class="sub">结果轴　{_axis_text(s1, view["types"], "result")}</div>'
+                f'{_shape_bar(s1, view["types"])}<div class="meters">{_meters(s1, view["types"])}</div>'
+                + _item_body(note))
+    if not body:
+        return "缺"
+    if "条件" in title and (listed := _conditions(body)) is not None:
+        return listed
+    return _item_body(body)
+
+
 def _card(view: dict, r: dict) -> str:
     no = r["no"]
     m = _match(view, no)
-    card = view["cards"].get(int(no))
-    s1 = view["s1"].get(no)
+    card = view["cards"].get(int(no)) or {}
     home, _, away = m["name"].partition("-")
+    written = {n: (title, body) for n, title, body in card.get("items") or []}
     rows = []
-    for n, title, body in (card or {}).get("items") or []:
-        inner = None
-        if "条件" in title:
-            inner = _conditions(body)
-        if "系统一" in title and s1 is not None:
-            inner = (f'<div class="sub">结果轴　{_axis_text(s1, view["types"], "result")}</div>'
-                     f'{_shape_bar(s1, view["types"])}<div class="meters">{_meters(s1, view["types"])}</div>'
-                     + _item_body(body))
-        rows.append(f'<dt><b>{n}</b>{e(title)}</dt><dd>{inner if inner is not None else _item_body(body)}</dd>')
-    if card is None:
-        body = '<p class="notice">正文里没有这一场的卡。</p>'
-    else:
-        body = _prose(card["pre"]) + (f'<dl class="items">{"".join(rows)}</dl>' if rows else "")
+    for n in sorted(set(_TITLES) | set(written)):
+        if n in written:
+            title, body = written[n]
+        else:
+            title = "C 档五条件" if n == 4 and r.get("tier") == "C" else _TITLES[n]
+            body = _generated(view, r, n)
+        rows.append(f"<dt><b>{n}</b>{e(title)}</dt><dd>{_item_html(view, r, n, title, body)}</dd>")
     return f'''<details class="card" id="m{no}" open><summary>
   <div class="c-name"><span class="no">{no}</span><div><div class="vs">{e(home)} <i>对</i> {e(away)}</div>
     <div class="sub">{e(m["meta"])}</div></div></div>
   <div class="c-faces">{_faces(m["p"], r.get("default"))}</div>
   <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}</div>
   <div class="c-act">{_action(r.get("default"))}</div>
-</summary>{body}</details>'''
+</summary>{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
+
+
+def _result_strip(view: dict) -> str:
+    """页首 14 格赛果条：开了什么，默认动作盖住没有。只对照，不评判；丢的场不计。"""
+    result = view.get("results") or {"label": "赛果：未开奖", "faces": {}}
+    cells, kept, total = [], 0, 0
+    for r in view["packet"]["rows"]:
+        face = result["faces"].get(r["no"])
+        default = r.get("default") or ""
+        if not face:
+            cls = "wait"
+        elif face not in ("3", "1", "0"):
+            cls = "void"
+        elif not default or not set(default) <= set("310"):
+            cls = "skip"
+        else:
+            total += 1
+            kept += face in default
+            cls = "ok" if face in default else "miss"
+        cells.append(f'<div class="rc {cls}"><span>{r["no"]}</span><b>{e(face) if face else "·"}</b></div>')
+    if not cells:
+        return ""
+    count = f"　默认动作盖住 {kept} / {total} 场（丢的场不计）" if total else ""
+    return (f'<section class="results" aria-label="赛果"><small>{e(result["label"])}{count}</small>'
+            f'<div class="rstrip">{"".join(cells)}</div></section>')
 
 
 def _split_s0(body: str) -> tuple[str, str]:
@@ -510,10 +728,12 @@ def render(view: dict, *, now: str = "") -> str:
             cards_intro, view["cards"] = split_cards(sec["body"])
         else:
             sections.append(sec)
-    blocks, nav, after = [], [("s0", "结论")], None
+    blocks, nav, after, used = [], [("s0", "结论")], None, set()
     for i, sec in enumerate(sections):
         head, body = sec["heading"], sec["body"]
-        sid = next((sid for mark, sid in _KNOWN if head.startswith(mark)), f"x{i}")
+        hit = re.match(r"§(\d)(?=[\s（(]|$)", head)       # 「§1c 反证矩阵」不是 §1
+        sid = f"s{hit.group(1)}" if hit and f"s{hit.group(1)}" not in used else f"x{i}"
+        used.add(sid)
         if sid == "s0":
             verdict, rest = _split_s0(body)
             blocks.append(f'<section id="s0">{_verdict(view)}{_prose(verdict)}'
@@ -540,6 +760,14 @@ def render(view: dict, *, now: str = "") -> str:
     cards = ('<section id="cards"><h2>逐场卡</h2>' + _prose(cards_intro)
              + "".join(_card(view, r) for r in rows) + "</section>") if rows or view["cards"] else ""
     blocks.insert(after if after is not None else len(blocks), cards)
+    # 跨场底稿：正文没贴的从机器文件补（反证矩阵已在各场卡里，不再整份贴一遍）
+    extra = [re.sub(r"^## ", "#### ", view.get(key) or "", flags=re.M)
+             for key, mark in (("align", "§1d 结构对准"), ("dead", "§1e 近期死亡场"))
+             if (view.get(key) or "").strip() and mark not in view["md"]]
+    if extra:
+        blocks.append('<section id="tail"><h2>跨场底稿（机器文件原样）</h2>'
+                      + "".join(_prose(x) for x in extra) + "</section>")
+        nav.append(("tail", "底稿"))
     if not parts["sections"]:
         blocks.insert(0, f'<section id="s0">{_verdict(view)}</section><section id="s1"><h2>14 场一览</h2>'
                       f"{_board(view)}</section>{_s1_section(view)}")
@@ -562,7 +790,7 @@ def render(view: dict, *, now: str = "") -> str:
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>
 </header>
-{notices}<div class="status">{_prose(parts["lead"])}</div>
+{notices}{_result_strip(view)}<div class="status">{_prose(parts["lead"])}</div>
 <nav class="jump" aria-label="页内跳转">{links}<span class="nos">{nos}</span>
 <button type="button" id="fold">全部收起</button></nav>
 {"".join(blocks)}
