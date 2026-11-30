@@ -152,7 +152,7 @@ flowchart TB
 
 ### 2.1 定时任务
 
-launchd 仓里 **23 份作业定义**，**20 个已装载**，另 3 个只合入未装载（`com.nutmeg.agent` 常驻路由、`com.nutmeg.agent.watchdog` 看门狗——装载要 Jun 当次同意，阶段门 A；`com.nutmeg.ontology.snapshot` 内核库每周快照，2026-11-19 入库，装载同样要 Jun 当次同意）（plist 单一来源 `ops/launchd/`，装载副本在 `~/Library/LaunchAgents/`），OpenClaw **3 个**确定性任务仍在用。
+launchd 仓里 **24 份作业定义**（2026-12-01 新增 `s1.monthly`，Jun 当次要求装载；`jczq.research` / `research-pm` 末尾加局面卡段），**20 个已装载**，另 3 个只合入未装载（`com.nutmeg.agent` 常驻路由、`com.nutmeg.agent.watchdog` 看门狗——装载要 Jun 当次同意，阶段门 A；`com.nutmeg.ontology.snapshot` 内核库每周快照，2026-11-19 入库，装载同样要 Jun 当次同意）（plist 单一来源 `ops/launchd/`，装载副本在 `~/Library/LaunchAgents/`），OpenClaw **3 个**确定性任务仍在用。
 
 ```mermaid
 %%{init: {"theme": "base", "themeCSS": ".grid .tick line { stroke: #E2E8F0; } .grid path { stroke: none; } .sectionTitle { font-weight: 600; }", "themeVariables": {"fontSize": "14px", "taskBkgColor": "#F3E8FF", "taskBorderColor": "#9333EA", "doneTaskBkgColor": "#E0F2FE", "doneTaskBorderColor": "#0284C7", "activeTaskBkgColor": "#CCFBF1", "activeTaskBorderColor": "#0D9488", "critBkgColor": "#FFE4E6", "critBorderColor": "#E11D48", "taskTextColor": "#0F172A", "taskTextDarkColor": "#0F172A", "taskTextOutsideColor": "#0F172A", "taskTextLightColor": "#0F172A", "sectionBkgColor": "#F8FAFC", "altSectionBkgColor": "#FFFFFF", "sectionBkgColor2": "#F8FAFC", "gridColor": "#E2E8F0", "titleColor": "#0F172A", "todayLineColor": "transparent"}, "gantt": {"barHeight": 18, "barGap": 6, "topPadding": 40, "leftPadding": 96, "fontSize": 13, "sectionFontSize": 14}}}%%
@@ -197,9 +197,9 @@ gantt
 | `decision.am` | 08:00（失败等 30 分重试） | `nutmeg_scheduler_ops.py run-strict --stage am` → `decision-am` | 内核板面、深研、RSI 义务排程 | 当天没有板面；体彩**一场都没开售**（含完全为空）记为合法空盘 |
 | `jczq.results-backfill` | 09:30 / 15:30 | `scripts/jczq_result_backfill.py` | `jc-results.json` → 结算、语料、夜账 | 结算与语料停在旧日期（lag>2 天退出 2） |
 | `day.settle` | 09:45 / 15:45 | `day run --job results` + `--job settle` | 实票结算、记分牌复盘编码、处方预测记账、人群线索结算（`crowd settle --pending`）；09:45 时 jc-results 常未封存，15:45 赛果到了结算段重跑（2026-10-08 起） | 昨日票未结、账房缺数 |
-| `jczq.research` | 10:00 | `decision-am` → `research run` → `research refresh` | 研究文件、Read、内核 revision、足彩自动 legs-base | 判断层零产出；空盘日两步自动跳过 |
+| `jczq.research` | 10:00 | `decision-am` → `research run` → `research refresh` → `research situations --day`（系统一局面卡，影子；2026-12-01） | 研究文件、Read、内核 revision、足彩自动 legs-base、`situ-*.json` | 判断层零产出；空盘日两步自动跳过；局面卡缺当天份 |
 | `schedule.fixtures` | 10:05 | `load fetch-schedule --back 1 --ahead 1` | `schedule/apifootball/<日>.json`（API-Football 全联赛日程）→ 损耗台账的休息天数、六条件④机械判 | 台账覆盖变窄，休息天数缺或标「?」 |
-| `jczq.research-pm` | 16:30 | `research run` → `research refresh` | 上午没赶上的场（午后开售、加场）的研究文件与 Read；晚版判决页 | 这些场停在 `price_only`，晚版判决页没有它们的研究 |
+| `jczq.research-pm` | 16:30 | `research run` → `research refresh` → `research situations --day` | 上午没赶上的场（午后开售、加场）的研究文件与 Read；晚版判决页；局面卡补齐 | 这些场停在 `price_only`，晚版判决页没有它们的研究 |
 | `rsi.loop` | 10:45 | `rsi loop`（9 步，见 5.3；结账/判决含已签字的 CR 人群假说） | 实验结账、因子提案、实力指数、语料 | 判决与提案停在前一天 |
 | `zucai.prep-morning` / `prep` / `prep-revision` | 11:00 / 14:00 / 18:30 | `zucai-prep --slot … --dispatch-telegram` | 足彩期次、store-ids、位移复核；`after_prep` 末尾 `crowd fetch` + `crowd scan`（人群层快照与线索）；**截止日**再接 `research fact-check --issue`（承重事实独立核验，2026-11-16，只核可单选档 A/B/b，约 $1.3/期） | 足彩样本池与初稿没有输入 |
 | `day.brief` | 12:00 / 14:20 / 18:35 | `day run --job brief`（12:00 带模型解释）+ `day publish` | 当日报告、会话入口、站点、足彩初稿自动重建 | `/today` 会话入口与 `/day` 页读到旧报告 |
@@ -210,6 +210,7 @@ gantt
 | `arena.freeze` | 18:40 | `arena freeze` | 虚拟规则赛当日虚拟票与随机地板（`jczq/arena/`） | 当天没有虚拟票，不补；不进净值 |
 | `arena.settle` | 09:50 / 15:50 | `arena settle` + `arena board` | 虚拟票结算、当月榜单 `jczq/arena/board-<月>.md` | 榜单停在旧日期；不进净值 |
 | `account.month` | 每月 1 日 16:10 | `account month --previous --write` | 账房月报 | 月报缺席（可手跑） |
+| `s1.monthly` | 每月 1 日 10:20（2026-12-01） | `s1_scores.py` → `decision_samples_build.py` → `research s1-fit --cutoff <本月 1 日> --skip-existing` → `research s1-monthly --month <上月>` | 系统一工作版：样本表、局面校准模型 `models/s1-situ-<日>/`、月报与风格台账 `s1/monthly/<月>/`（10:45 rsi loop 提交样本表） | 局面卡沿用上月模型；月报缺席（可手跑） |
 | `ops.deadcode` | 每周一 09:20 | `python scripts/deadcode_report.py` → `analytics/deadcode/<日>.md` | 工程（`ops-status` 待办行） | 死代码又会攒到上千行才被看见（可手跑） |
 | `decision.web` | 常驻（KeepAlive，2026-10-13 起） | `decision-web --host 0.0.0.0 --port 8787`（2026-10-30 起对校园网开放，非本机访问先过密码页） | `/observe` `/betslips` `/day` `/verdict` `/runs` `/issue/{期}` 页面（期页数据 `/api/issue/{期}`、点格即审 `/api/precheck`） | 页面不可达；此前手工进程 10-08 起跑了 5 天旧代码 |
 | `agent`（未装载） | 常驻（KeepAlive；每 30 秒一轮） | `agent run`：内核桥 → 业务日历定时器 → 新事件过规则 → 起白名单作业（`ops-run agent.<规则>`）/ 推需要你动作的 → 收作业结局 → 写心跳 `agent/heartbeat.json` | 研究、刷新与初稿、核验提前到事件发生时 | 回到只有固定钟点；cron 作业照跑（路由与 cron 的动作都幂等） |

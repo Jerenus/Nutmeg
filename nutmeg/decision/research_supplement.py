@@ -56,6 +56,11 @@ def card_path(research_path: Path) -> Path:
     return _swap(research_path, "s1")
 
 
+def situ_path(research_path: Path) -> Path:
+    """系统一工作版的局面卡侧车（`s1_monthly.score_research`，影子）。"""
+    return _swap(research_path, "situ")
+
+
 def _faces(home, draw, away) -> dict | None:
     faces = {"3": home, "1": draw, "0": away}
     if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0

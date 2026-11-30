@@ -633,6 +633,116 @@ def types(day: str | None = typer.Option(None, "--day"),
                + (f"；模型 {loaded.version}（影子）" if model is not None else ""))
 
 
+_S1_SAMPLES = typer.Option(Path("experiments/decision-samples-v1.jsonl"), "--samples")
+_S1_SCORES = typer.Option(Path("experiments/s1-scores.json"), "--scores")
+_S1_MODEL_DIR = typer.Option(None, "--model-dir", help="缺省取截止日 ≤ 今天的最新模型")
+
+
+def _pp(x: float) -> str:
+    return f"{x * 100:+.2f}pp"
+
+
+@research_app.command("s1-fit")
+def s1_fit_cmd(cutoff: str = typer.Option(..., "--cutoff", help="只用这一天之前开球的样本"),
+               samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
+               boot: int = typer.Option(300, "--boot", min=0),
+               skip_existing: bool = typer.Option(False, "--skip-existing",
+                                                  help="模型目录已存在就跳过（月初定时作业用）"),
+               data_dir: Path = _DATA_DIR) -> None:
+    """系统一工作版：局面 × 目标的收缩校准（岭回归，按比赛日分组交叉验证选强度）。
+    写 `models/s1-situ-<cutoff>/model.json`（新目录，已存在就拒绝）。影子：不进 belief。"""
+    from nutmeg.decision import s1_monthly as sm
+    from nutmeg.decision.s1_situations import NAMES
+
+    if skip_existing and sm.model_dir_for(data_dir, cutoff).exists():
+        typer.echo(f"{sm.model_dir_for(data_dir, cutoff)} 已存在，跳过")
+        return
+    try:
+        out = sm.fit_and_save(data_dir, cutoff=cutoff, samples=samples, scores=scores, boot=boot)
+    except (FileExistsError, ValueError) as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(2) from exc
+    model = json.loads((out / "model.json").read_text(encoding="utf-8"))
+    typer.echo(f"系统一工作版 {out}（截止 {cutoff}，样本指纹 {model['fingerprint']}）")
+    for m in model["targets"].values():
+        if "beta" not in m:
+            typer.echo(f"  {m['name']}：跳过（{m['skipped']}）")
+            continue
+        top = sorted(m["beta"].items(), key=lambda kv: -abs(kv[1]))[:3]
+        tops = "、".join(f"{NAMES[f]} {_pp(b)}" for f, b in top if abs(b) >= 1e-4) or "全部收缩到 0"
+        d = m["oof_vs_market"]
+        mode = {"market": "照市场", "intercept": "只校准常数", "situations": "局面修正"}[m["mode"]]
+        if m["mode"] == "market":
+            fitted = "、".join(
+                f"{NAMES[f]} {_pp(b)}" for f, b in
+                sorted(m["beta_fit"].items(), key=lambda kv: -abs(kv[1]))[:3] if abs(b) >= 1e-4)
+            tops = "未启用；拟合值 " + (fitted or "全部 0")
+        typer.echo(f"  {m['name']}：{mode} n={m['n']} λ={m['lam']:g} 整体校准 {_pp(m['b0_fit'])}；"
+                   f"折外误差对市场 {d['rel_pct']:+.2f}% [{d['rel_ci'][0]:+.2f}, "
+                   f"{d['rel_ci'][1]:+.2f}]；局面 {tops}")
+
+
+@research_app.command("situations")
+def situations_cmd(day: str | None = typer.Option(None, "--day"),
+                   issue: str | None = typer.Option(None, "--issue"),
+                   model_dir: Path | None = _S1_MODEL_DIR,
+                   data_dir: Path = _DATA_DIR) -> None:
+    """系统一工作版·局面卡（影子）：每份研究写 `situ-<场次>.json`——触发了哪些局面、热门 / 平局 /
+    四类比分形态的修正、预期盘口走向。`--day` 连当天截止的足彩期一起出（深研定时作业的末段）。
+    研究原件与 `s1-` 类型卡不动；不进 belief、不改档位与许可。"""
+    from nutmeg.decision import s1_monthly as sm
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.s1_situations import NAMES
+
+    paths = _supplement_paths(day=day, issue=issue, data_dir=data_dir)
+    if day:  # 当天截止的足彩期一并出（并集池：足彩独有场的研究在 zucai/）
+        from nutmeg.decision.fact_check import issue_research
+        from nutmeg.decision.zucai_identity import closing_issues
+
+        for iss, doc in closing_issues(Path(data_dir) / "zucai", day):
+            paths += [p for p in issue_research(data_dir, iss, doc) if p not in paths]
+    now = datetime.now(BJ).isoformat(timespec="seconds")
+    model_dir = model_dir or sm.latest_model(data_dir, now[:10])
+    for path in paths:
+        doc = sm.score_research(path, data_dir=data_dir, model_dir=model_dir, now=now)
+        if doc.get("skipped"):
+            typer.echo(f"  {path.name}：没有价，只记局面缺失")
+            continue
+        on = "、".join(NAMES[k] for k in doc["on"]) or "—"
+        pr = doc.get("predictions") or {}
+        extra = ""
+        if pr:
+            fw, dr = pr.get("fav_win") or {}, pr.get("draw") or {}
+            cf, cd = pr.get("clv_fav") or {}, pr.get("clv_draw") or {}
+            extra = (f"｜热门 {fw.get('base', 0) * 100:.1f}→{fw.get('p', 0) * 100:.1f}"
+                     f" 平 {dr.get('base', 0) * 100:.1f}→{dr.get('p', 0) * 100:.1f}"
+                     f"｜预期走向 热门 {_pp(cf.get('adj', 0))} 平 {_pp(cd.get('adj', 0))}")
+        typer.echo(f"  {path.name} {on}{extra}")
+    used = model_dir.name if model_dir else "无（只记局面）"
+    typer.echo(f"局面卡 {len(paths)} 份（影子）；模型 {used}")
+
+
+@research_app.command("s1-monthly")
+def s1_monthly_cmd(month: str = typer.Option(..., "--month", help="YYYY-MM"),
+                   samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
+                   data_dir: Path = _DATA_DIR) -> None:
+    """系统一工作版·月报：用月初之前拟合给本月打分（样本外）、侧车预期走向结账、风格台账。
+    写 `s1/monthly/<月>/{report,style}.{md,json}`。"""
+    from nutmeg.decision import s1_monthly as sm
+
+    rep = sm.monthly(data_dir, month=month, samples=samples, scores=scores)
+    typer.echo(f"月报 {rep['dir']}/report.md、style.md（风格台账 {rep['style_rows']} 行）")
+    for r in rep["oos"].values():
+        if "vs_market" not in r:
+            typer.echo(f"  {r['name']}：{r.get('skipped')}（n={r['n']}）")
+            continue
+        m = r["vs_market"]
+        typer.echo(f"  {r['name']}：n={r['n']} 样本外误差对市场 {m['rel_pct']:+.2f}% "
+                   f"[{m['rel_ci'][0]:+.2f}, {m['rel_ci'][1]:+.2f}]")
+    g = rep["grade"]
+    typer.echo(f"  侧车 {g['sidecars']} 份（对不上终盘 {g['unmatched']}）")
+
+
 @research_app.command("supplement")
 def supplement(day: str | None = typer.Option(None, "--day"),
                issue: str | None = typer.Option(None, "--issue"),

@@ -52,7 +52,7 @@ Nutmeg 是 Jun 的足球投注研究系统。系统一是一个「快速分类�
 5. **接入（影子）**：`uv run --with "gliner2[train]==2.2.0" nutmeg research types --issue <期> --model .nutmeg-data/models/<版本>`。完成标准：类型卡里多出 `model` 一栏，`probs` 与 `flagged` 与不带模型时逐字相同。
 6. **记录**：把读数写进证据文档的新一节，更新 ARCHITECTURE 版本记录和项目记忆。
 
-月度节奏：每月第一天把上个月定为新的测试月，训练段随之后移一个月；先重建样本、重训、冻结，再读一次新测试月。
+月度节奏：每月第一天把上个月定为新的测试月，训练段随之后移一个月；先重建样本、重训、冻结，再读一次新测试月。第四轮的 `freeze` / `test` 带 `--test-month <月>`（默认 2026-11，沿用原文件名；新月份写 `experiments/s1-freeze-<月>-r4en.json`，2026-11-30 起）。月初在测试月还没开赛时冻结，冻结文件里的测试集名单是空的；到月末再读时样本表必然重建过，`test` 的样本指纹检查要怎么改，读之前另定、交 Jun。
 
 ## 五、不用问 Jun、直接做的事
 
@@ -94,6 +94,18 @@ Nutmeg 是 Jun 的足球投注研究系统。系统一是一个「快速分类�
 - 模型只读深研前 400 字（中位 1,339 字，摘要只在 150 / 603 场里进了视野）；只看文字时不比常数好。
 - 2026-11 已经读过两次（第三轮、第四轮各一次），不能再读。下一个测试月是 2026-12（12 月结束后）。任何新做法先在训练段轮换验证上看，不占测试月。
 - 后台长任务被系统因内存回收后，不自行重启，先告诉 Jun；训练日志不要经管道过滤（进度条靠回车刷新，过滤后看不到进度），事后用 `tr '\r' '\n'` 再筛。
+
+## 七之三、工作版：局面标签 + 收缩校准（2026-12-01，影子）
+
+旁路，不碰本地模型与它的测试月。设计稿 `docs/superpowers/specs/2026-12-01-s1-working-version-design.md`，读数在证据第 23 节。
+
+- 代码：`research_view.py`（研究块口径，建表脚本与打分共用）、`s1_situations.py`（23 条局面标签，改表升 `VIEW_VERSION`）、
+  `s1_calib.py`（8 个目标、岭回归、按比赛日 5 折、配对一倍标准误、第三端点「照市场」）、`s1_style.py`、`s1_monthly.py`。
+- 命令：`nutmeg research s1-fit --cutoff <日>`（写 `models/s1-situ-<日>/`，已存在就拒绝）、
+  `nutmeg research situations --issue <期> | --day <日>`（写 `situ-*.json` 侧车）、`nutmeg research s1-monthly --month <月>`
+  （样本外读数、侧车走向结账、风格台账，写 `s1/monthly/<月>/`）。
+- 定时（Jun 2026-12-01「提交，接进定时任务」）：`jczq.research`（10:00）与 `jczq.research-pm`（16:30）末段跑 `research situations --day <今天>`（连当天截止的足彩期）；`com.nutmeg.s1.monthly` 每月 1 日 10:20 依次 `s1_scores.py` → `decision_samples_build.py` → `s1-fit --cutoff <本月 1 日> --skip-existing` → `s1-monthly --month <上月>`。样本表最晚赛果早于截止日 7 天以上时 `s1-fit` 拒绝。
+- 要 Jun 当次同意的：分析包里展示局面卡（P-8b642a9f）、RSI 登记盘口走向实验。
 
 ## 八、遇到障碍时
 

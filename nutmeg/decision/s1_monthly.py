@@ -1,0 +1,308 @@
+"""系统一工作版·取样本、拟合存盘、局面卡侧车、月度报告（设计稿 §7、§9）。
+
+全部只写新文件：模型 `models/s1-situ-<截止日>/model.json`（目录已存在就拒绝），侧车
+`situ-<场次>.json`（研究原件与 `s1-` 类型卡不动），月报 `s1/monthly/<月>/`。
+侧车是影子账：不进 belief、不改档位、许可与默认动作；RSI 登记与分析包展示要 Jun 签（P-8b642a9f）。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+
+from nutmeg.decision import s1_style
+from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.files import read_json, write_text_atomic
+from nutmeg.decision.research_supplement import card_fair, situ_path
+from nutmeg.decision.s1_calib import (
+    FEATURES,
+    MIN_ROWS,
+    MODEL_VERSION,
+    TARGETS,
+    design,
+    fit,
+    fit_arrays,
+    predict,
+    rel_delta,
+    training_rows,
+)
+from nutmeg.decision.s1_situations import (
+    NAMES,
+    VIEW_VERSION,
+    MatchView,
+    competition_kind,
+    view_from_live,
+    view_from_sample,
+)
+
+SAMPLES = Path("experiments/decision-samples-v1.jsonl")
+SCORES = Path("experiments/s1-scores.json")
+MODEL_PREFIX = "s1-situ-"
+MODE = {"market": "照市场", "intercept": "只校准常数", "situations": "局面修正"}
+STALE_DAYS = 7
+SIGN_PP = 0.0025          # 预期走向分组：≤ −0.25pp / 中间 / ≥ +0.25pp
+_ZUCAI = re.compile(r"(?P<issue>\d{5})-research-m(?P<n>\d+)\.json$")
+_JCZQ = re.compile(r"^research-(?P<code>.+)\.json$")
+
+
+def fingerprint(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+
+
+def _richness(v: MatchView) -> tuple:
+    return (bool((v.research or {}).get("prospective")), v.face is not None, v.ft is not None,
+            v.closing is not None)
+
+
+def load_views(samples: Path = SAMPLES, scores: Path = SCORES
+               ) -> tuple[list[MatchView], dict[str, MatchView]]:
+    """样本表 → 视图（按 主、客、开球日 去重，留信息最全的一行）+ match_id → 视图 索引。
+    重复挂牌的影子行（同一场提前几天上板）指向同一个视图。"""
+    sc = read_json(scores, {}) or {}
+    groups: dict[tuple, list[tuple[dict, MatchView]]] = {}
+    with open(samples, encoding="utf-8") as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            v = view_from_sample(row, sc)
+            if v is None:
+                continue
+            key = ((row["home"], row["away"], v.day) if row.get("home") and row.get("away")
+                   else (row["key"],))
+            groups.setdefault(key, []).append((row, v))
+    views, index = [], {}
+    for members in groups.values():
+        keep = max((v for _, v in members), key=_richness)
+        views.append(keep)
+        for row, _ in members:
+            if row.get("match_id"):
+                index[row["match_id"]] = keep
+    views.sort(key=lambda v: (v.day or "", v.key))
+    return views, index
+
+
+def model_dir_for(data_dir: Path, cutoff: str) -> Path:
+    return Path(data_dir) / "models" / f"{MODEL_PREFIX}{cutoff}"
+
+
+def fit_and_save(data_dir: Path, *, cutoff: str, samples: Path = SAMPLES,
+                 scores: Path = SCORES, boot: int = 300) -> Path:
+    """截止日之前拟合，写 `models/s1-situ-<cutoff>/model.json`；目录已存在就拒绝（不覆盖）。
+    样本表最晚的赛果早于截止日 STALE_DAYS 天以上就拒绝：先重建样本表（月初定时作业的第二段）。"""
+    out = model_dir_for(data_dir, cutoff)
+    if out.exists():
+        raise FileExistsError(f"{out} 已存在（模型目录只新增不改）")
+    views, _ = load_views(samples, scores)
+    last = max((v.day for v in views if v.face is not None and v.day), default="")
+    floor = (date.fromisoformat(cutoff) - timedelta(days=STALE_DAYS)).isoformat()
+    if last < floor:
+        raise ValueError(f"样本表最晚赛果 {last or '无'}，"
+                         f"早于截止日 {cutoff} 超过 {STALE_DAYS} 天："
+                         "先重建样本表（experiments/decision_samples_build.py）")
+    model = fit(views, cutoff=cutoff, fingerprint=fingerprint(samples), boot=boot)
+    model["built_at"] = datetime.now(BJ).isoformat(timespec="seconds")
+    model["samples"] = str(samples)
+    out.mkdir(parents=True)
+    write_text_atomic(out / "model.json", json.dumps(model, ensure_ascii=False, indent=1))
+    return out
+
+
+def latest_model(data_dir: Path, day: str) -> Path | None:
+    """截止日 ≤ day 的最新模型目录。"""
+    base = Path(data_dir) / "models"
+    got = sorted(p for p in base.glob(f"{MODEL_PREFIX}*")
+                 if (p / "model.json").exists() and p.name[len(MODEL_PREFIX):] <= day)
+    return got[-1] if got else None
+
+
+def live_context(research_path: Path, data_dir: Path) -> dict:
+    """一份当天研究的开球、赛事、损耗台账行与 match_id。"""
+    path = Path(research_path)
+    zm = _ZUCAI.search(path.name)
+    if zm and path.parent.name == "zucai":
+        issue, n = zm["issue"], str(int(zm["n"]))
+        zdir = path.parent
+        iss = read_json(zdir / f"{issue}-issue.json", {}) or {}
+        match = next((m for m in iss.get("matches") or [] if str(m.get("match_no")) == n), {})
+        load = ((read_json(zdir / f"{issue}-team-load.json", {}) or {}).get("rows") or {}).get(n)
+        sid = (read_json(zdir / f"{issue}-store-ids.json", {}) or {}).get(n) or {}
+        return {"key": f"{issue}-{n}", "kickoff": match.get("kickoff_bj"),
+                "competition": match.get("competition"), "load_row": load,
+                "match_id": sid.get("match_id")}
+    jm = _JCZQ.search(path.name)
+    code = jm["code"] if jm else path.stem
+    day_dir = path.parent
+    leg = ((read_json(day_dir / "jczq-legs-base.json", {}) or {}).get("legs") or {}).get(code) or {}
+    load = ((read_json(day_dir / "team-load.json", {}) or {}).get("rows") or {}).get(code)
+    return {"key": f"{day_dir.name}|{code}", "kickoff": leg.get("kickoff_bj"),
+            "competition": leg.get("competition"), "load_row": load,
+            "match_id": leg.get("match_id")}
+
+
+def score_research(research_path: Path, *, data_dir: Path, model_dir: Path | None,
+                   now: str) -> dict:
+    """一份研究 → 局面卡侧车 `situ-*.json`（影子）。没有价只写局面缺失；没有模型只写局面。"""
+    path = Path(research_path)
+    research = read_json(path, {}) or {}
+    fair, src = card_fair(research, path)
+    ctx = live_context(path, data_dir)
+    v = view_from_live(key=ctx["key"], kickoff=ctx["kickoff"], fair=fair,
+                       price_src=src or "none", competition=ctx["competition"],
+                       research_raw=research, load_row=ctx["load_row"],
+                       match_id=ctx["match_id"])
+    doc = {"version": MODEL_VERSION, "view_version": VIEW_VERSION, "shadow": True,
+           "research": path.name, "research_captured_at": research.get("captured_at"),
+           "written_at": now, "key": ctx["key"], "match_id": ctx["match_id"],
+           "kickoff": v.kickoff if v else ctx["kickoff"], "competition": ctx["competition"],
+           "competition_kind": competition_kind(ctx["competition"]), "price_src": src,
+           "fair": None, "fair_c": None, "fav": None, "situations": None, "on": [],
+           "model": None, "predictions": None}
+    if v is None:
+        doc["skipped"] = "no_price"
+    else:
+        doc.update(fair=v.fair, fair_c={k: round(x, 4) for k, x in v.fair_c.items()}, fav=v.fav)
+        if model_dir is not None:
+            model = read_json(Path(model_dir) / "model.json", {}) or {}
+            pred = predict(model, v)
+            doc.update(situations=pred["situations"], on=pred["on"],
+                       predictions=pred["predictions"],
+                       model={"dir": Path(model_dir).name, "cutoff": model.get("cutoff"),
+                              "fingerprint": model.get("fingerprint")})
+        else:
+            from nutmeg.decision.s1_situations import situations
+            s = situations(v)
+            doc.update(situations=s, on=[k for k, on in s.items() if on])
+    write_text_atomic(situ_path(path), json.dumps(doc, ensure_ascii=False, indent=1))
+    return doc
+
+
+def oos_month(views: list[MatchView], month: str) -> dict:
+    """用月初之前的行拟合、给本月打分：逐目标报折外（样本外）对市场、对只拟合常数的差与日簇区间。"""
+    start = f"{month}-01"
+    out = {}
+    for t in TARGETS:
+        train = training_rows(views, t, cutoff=start)
+        test = training_rows(views, t, month=month)
+        if len(train) < MIN_ROWS or not test:
+            out[t.id] = {"name": t.name, "n": len(test), "n_train": len(train),
+                         "skipped": "样本不足"}
+            continue
+        res = fit_arrays(design([v for v, _ in train]), [x for _, x in train],
+                         [v.day for v, _ in train], FEATURES, boot=0)
+        beta = np.array([res["beta"][f] for f in FEATURES])   # market 模式下全是 0
+        r = np.array([x for _, x in test])
+        days = [v.day for v, _ in test]
+        p = res["b0"] + design([v for v, _ in test]) @ beta
+        p0 = res["b0_fit"] if res["mode"] != "market" else res["mean_resid"]
+        d_mkt = (r - p) ** 2 - r ** 2
+        d_int = (r - p) ** 2 - (r - p0) ** 2
+        out[t.id] = {"name": t.name, "kind": t.kind, "n": len(test), "n_train": len(train),
+                     "lam": res["lam"], "mode": res["mode"], "mean_resid": float(r.mean()),
+                     "pred_mean": float(p.mean()),
+                     "vs_market": rel_delta(d_mkt, r ** 2, days),
+                     "vs_intercept": rel_delta(d_int, (r - p0) ** 2, days)}
+    return out
+
+
+def _sidecars(data_dir: Path) -> list[Path]:
+    root = Path(data_dir)
+    return (sorted((root / "jczq" / "daily").glob("*/situ-*.json"))
+            + sorted((root / "zucai").glob("*-situ-m*.json")))
+
+
+def grade_sidecars(data_dir: Path, month: str, index: dict[str, MatchView]) -> dict:
+    """结账：本月开球的侧车，预期盘口走向 vs 实际（样本表终盘价 − 侧车记下的读判时价）。"""
+    rows, unmatched, seen = {"clv_fav": [], "clv_draw": []}, 0, 0
+    for p in _sidecars(data_dir):
+        doc = read_json(p, {}) or {}
+        if not str(doc.get("kickoff") or "").startswith(month) or not doc.get("predictions"):
+            continue
+        seen += 1
+        v = index.get(doc.get("match_id") or "")
+        if v is None or v.closing is None or not doc.get("fair"):
+            unmatched += 1
+            continue
+        for tid, face in (("clv_fav", doc["fav"]), ("clv_draw", "1")):
+            pred = (doc["predictions"].get(tid) or {}).get("adj")
+            if pred is not None:
+                rows[tid].append((str(doc["kickoff"])[:10], pred,
+                                  v.closing[face] - doc["fair"][face], doc.get("price_src")))
+    out = {"sidecars": seen, "unmatched": unmatched}
+    for tid, got in rows.items():
+        if len(got) < 2:
+            out[tid] = {"n": len(got)}
+            continue
+        days = [d for d, *_ in got]
+        pred = np.array([x for _, x, _, _ in got])
+        real = np.array([y for _, _, y, _ in got])
+        d = (real - pred) ** 2 - real ** 2
+        groups = {}
+        for lab, mask in (("预期降", pred <= -SIGN_PP), ("预期平", np.abs(pred) < SIGN_PP),
+                          ("预期升", pred >= SIGN_PP)):
+            groups[lab] = {"n": int(mask.sum()),
+                           "mean_real": float(real[mask].mean()) if mask.any() else None}
+        corr = float(np.corrcoef(pred, real)[0, 1]) if pred.std() > 0 and real.std() > 0 else None
+        out[tid] = {"n": len(got), "corr": corr, "groups": groups,
+                    "vs_zero": rel_delta(d, real ** 2, days),
+                    "price_src": sorted({s for *_, s in got if s})}
+    return out
+
+
+def _rel(d: dict) -> str:
+    return f"{d['rel_pct']:+.2f}% [{d['rel_ci'][0]:+.2f}, {d['rel_ci'][1]:+.2f}]"
+
+
+def render_report(month: str, oos: dict, grade: dict) -> str:
+    lines = [f"# 系统一工作版 月度读数 {month}", "",
+             "## 样本外（用月初之前拟合，给本月打分）", "",
+             "差＝修正后的均方误差相对对照的变化（%，负＝更准）；区间按比赛日整簇自助。", "",
+             "| 目标 | n | 训练 n | 模式 | λ | 对市场 | 对只拟合常数 |",
+             "|---|---|---|---|---|---|---|"]
+    for t in TARGETS:
+        r = oos.get(t.id) or {}
+        if "vs_market" not in r:
+            lines.append(f"| {t.name} | {r.get('n', 0)} | {r.get('n_train', 0)} | — | — | "
+                         f"{r.get('skipped', '—')} | — |")
+            continue
+        m, i = r["vs_market"], r["vs_intercept"]
+        lines.append(f"| {t.name} | {r['n']} | {r['n_train']} | {MODE[r['mode']]} | "
+                     f"{r['lam']:g} | "
+                     f"{_rel(m)} | {_rel(i)} |")
+    lines += ["", "## 侧车结账（预期盘口走向 vs 实际）", "",
+              f"本月开球的侧车 {grade.get('sidecars', 0)} 份，"
+              f"对不上终盘价 {grade.get('unmatched', 0)} 份。", ""]
+    for tid in ("clv_fav", "clv_draw"):
+        g = grade.get(tid) or {}
+        if "vs_zero" not in g:
+            lines.append(f"- {tid}：n={g.get('n', 0)}，不够结账")
+            continue
+        grp = "；".join(f"{k} n={v['n']} 实际均值 "
+                       + ("—" if v["mean_real"] is None else f"{v['mean_real'] * 100:+.2f}pp")
+                       for k, v in g["groups"].items())
+        corr = "—" if g["corr"] is None else round(g["corr"], 3)
+        lines.append(f"- {tid}：n={g['n']}，相关 {corr}，"
+                     f"对预测 0 {_rel(g['vs_zero'])}；{grp}")
+    return "\n".join(lines) + "\n"
+
+
+def monthly(data_dir: Path, *, month: str, samples: Path = SAMPLES, scores: Path = SCORES,
+            boot: int = 300) -> dict:
+    """月报：样本外读数 + 侧车结账 + 风格台账，写 `s1/monthly/<月>/`。"""
+    views, index = load_views(samples, scores)
+    oos = oos_month(views, month)
+    grade = grade_sidecars(data_dir, month, index)
+    style_rows = [r for r in s1_style.ledger(views) if r["month"] == month]
+    out = Path(data_dir) / "s1" / "monthly" / month
+    report = {"month": month, "built_at": datetime.now(BJ).isoformat(timespec="seconds"),
+              "samples": str(samples), "fingerprint": fingerprint(samples),
+              "oos": oos, "grade": grade, "situation_names": NAMES}
+    write_text_atomic(out / "report.json", json.dumps(report, ensure_ascii=False, indent=1))
+    write_text_atomic(out / "report.md", render_report(month, oos, grade))
+    write_text_atomic(out / "style.json", json.dumps(style_rows, ensure_ascii=False, indent=1))
+    write_text_atomic(out / "style.md", f"# 风格台账 {month}\n\n" + s1_style.render(style_rows))
+    return {"dir": str(out), "oos": oos, "grade": grade, "style_rows": len(style_rows)}
