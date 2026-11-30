@@ -370,3 +370,25 @@ def test_render_markdown_reports_source_coverage_next_to_cost():
                                    "quotes_checked": 66, "quotes_found": 56,
                                    "quotes_missing": 10}}})
     assert "原句在页 56/66（不在页 10）、荐彩赔率页 15/80；⚠️未检索 2 场" in md
+
+
+def test_exit_judged_outside_the_loop_still_reaches_the_inbox_until_answered(tmp_path):
+    """2026-11-23：出口待办只在闭环自己记下判决的那一轮产生。08:10 的结算钩子或人手
+    `rsi verdict` 先判了，闭环当天只读到「已结账」，改规则类出口就不进待签。
+    现在每轮另从内核判决与登记出口现算一遍（`standing`）；答复过或关过的不再冒出来。"""
+    from nutmeg.decision.rsi_loop import update_inbox
+
+    standing = [{"key": "exit:CR2:survived", "text": "CR2 判 survived → 登记出口 `rule:CR2`",
+                 "default": "按出口执行", "command": ""}]
+    first = update_inbox(tmp_path, "2026-11-24", [], standing=standing)
+    assert [i["key"] for i in first] == ["exit:CR2:survived"]
+    later = update_inbox(tmp_path, "2026-11-26", [], standing=standing)
+    assert later[0]["id"] == first[0]["id"] and later[0]["age_days"] == 2
+    # 闭环自己当天也判出同一条：不重复
+    both = update_inbox(tmp_path, "2026-11-27", [standing[0]], standing=standing)
+    assert len(both) == 1
+    answered = {f"{first[0]['id']}@{first[0]['first_seen']}"}
+    kw = {"answered": answered, "standing": standing}
+    assert update_inbox(tmp_path, "2026-11-28", [], **kw) == []
+    # 关掉之后内核里那条判决还在，但不再重开
+    assert update_inbox(tmp_path, "2026-11-29", [], **kw) == []

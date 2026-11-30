@@ -20,6 +20,7 @@ from nutmeg.decision.day_paths import PREVIEWS
 from nutmeg.decision.faces import CODE_OF, FACE_OF
 from nutmeg.decision.files import read_json
 from nutmeg.decision.match_results import board_outcomes
+from nutmeg.decision.scoreboard import update_scoreboard
 from nutmeg.decision.scoring import brier
 from nutmeg.decision.zucai_official import VOID, settle_results
 
@@ -123,7 +124,6 @@ def encode_jczq_day(data_dir: Path, date: str, *, scoreboard_path: Path | None =
     if not results:
         return None
     path = scoreboard_path or data_dir / "scoreboard.json"
-    sb = read_json(path, {}) or {}
     slips = [s for s in load_slips(data_dir, channel="jczq")
              if s.purchased and str(s.placed_at)[:10] == date]
     rows = settle_day_slips(slips, results)
@@ -135,12 +135,15 @@ def encode_jczq_day(data_dir: Path, date: str, *, scoreboard_path: Path | None =
         "net": round(sum(r["payout"] for r in settled) - sum(r["stake"] for r in settled), 2),
         "encoded_at": now or "",
     }
-    _merge(sb.setdefault("tickets", {}), jczq_key(date), facts)
     scores = board_brier(data_dir, date, results)
-    _merge(sb.setdefault("balance_ledger", {}), jczq_key(date),
-           {k: v for k, v in scores.items() if k != "per_match"} | {"encoded_at": now or ""})
-    sb["updated_at"] = now or sb.get("updated_at")
-    path.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def mutate(sb: dict) -> None:
+        _merge(sb.setdefault("tickets", {}), jczq_key(date), facts)
+        _merge(sb.setdefault("balance_ledger", {}), jczq_key(date),
+               {k: v for k, v in scores.items() if k != "per_match"} | {"encoded_at": now or ""})
+        sb["updated_at"] = now or sb.get("updated_at")
+
+    update_scoreboard(path, mutate)
     return {"date": date, "slips": len(rows), "stake": facts["stake"], "net": facts["net"],
             "n_matches": scores["n_matches"], "market_brier": scores["market_brier"],
             "final_brier": scores["final_brier"]}
@@ -157,10 +160,44 @@ def _sfc_prizes(data_dir: Path, issue: str) -> tuple[float, float] | None:
     return float(first), float((row.get("sfc_second") or {}).get("stake_amount") or 0.0)
 
 
+def renjiu_prize(data_dir: Path, issue: str) -> float | None:
+    """官方奖金缓存里这一期的任九单注（元）；没有、读不出或不是正数 → None。
+    记账与路由的结账规则都只认这份缓存，不靠人抄。"""
+    from nutmeg.gym.prizes import load_prizes
+
+    row = load_prizes(Path(data_dir) / "zucai").get(str(issue)) or {}
+    try:
+        amount = float((row.get("renjiu") or {}).get("stake_amount"))
+    except (TypeError, ValueError):
+        return None
+    return amount if amount == amount and 0 < amount < float("inf") else None
+
+
+def ensure_issue_prizes(data_dir: Path, issue: str) -> str | None:
+    """已开奖而官方奖金缓存里还没有这一期 → 先刷新一次；抓不到返回一句告警，照旧记账、票留待结。
+    （26168 按 official → encode 的顺序跑，任九结了、胜负彩票留在待结。）"""
+    from nutmeg.gym import prizes
+
+    zdir = Path(data_dir) / "zucai"
+    if str(issue) not in (read_json(zdir / "official-results.json", {}) or {}):
+        return None
+    if prizes.has_prizes(prizes.load_prizes(zdir).get(str(issue))):
+        return None
+    try:
+        prizes.build_prize_cache(zdir)
+    except Exception as exc:  # noqa: BLE001 — 抓取失败不该拦住记账
+        return f"官方奖金缓存刷新失败（{exc}）；票留待结"
+    return None
+
+
 def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | None = None,
                        scoreboard_path: Path | None = None, now: str | None = None) -> dict | None:
-    """期 issue 的开奖串、处方命中、实票结果 → scoreboard；无官方开奖串 → None。"""
+    """期 issue 的开奖串、处方命中、实票结果 → scoreboard；无官方开奖串 → None。
+    `prize_per_note`（任九单注）没给就取官方奖金缓存（2026-11-23：此前不给就把任九票留待结，
+    要人去官方页抄一个数）；缓存里也没有才留待结。"""
     data_dir = Path(data_dir)
+    if prize_per_note is None:
+        prize_per_note = renjiu_prize(data_dir, str(issue))
     draw = (read_json(data_dir / "zucai" / "official-results.json", {}) or {}).get(str(issue))
     if not draw:
         return None
@@ -178,7 +215,6 @@ def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | No
                             sfc_prizes=_sfc_prizes(data_dir, str(issue)))
     settled = [r for r in rows if r["payout"] is not None]
     path = scoreboard_path or data_dir / "scoreboard.json"
-    sb = read_json(path, {}) or {}
     facts = {
         "draw": str(draw),
         "prescription": f"{len(hits)}/{len(prescribed)}" if prescribed else None,
@@ -189,9 +225,12 @@ def encode_zucai_issue(data_dir: Path, issue: str, *, prize_per_note: float | No
         "prize_per_note": prize_per_note, "encoded_at": now or "",
     }
     facts["choices"] = choice_ledger(data_dir, str(issue), outcomes, slips)
-    _merge(sb.setdefault("tickets", {}), str(issue), facts)
-    sb["updated_at"] = now or sb.get("updated_at")
-    path.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def mutate(sb: dict) -> None:
+        _merge(sb.setdefault("tickets", {}), str(issue), facts)
+        sb["updated_at"] = now or sb.get("updated_at")
+
+    update_scoreboard(path, mutate)
     return {"issue": str(issue), "slips": len(rows), "prescription": facts["prescription"],
             "net": facts["net"], "choices": facts["choices"]}
 
@@ -202,10 +241,22 @@ def encode_jqc_issue(data_dir: Path, issue: str, *, draw: str, day: str,
     """进球彩一期的实票结果 → scoreboard `tickets["jqc-<期>"]`（P-08b2406b：只入账）。
     `day`＝停售日（归月用，写进条目）；`prize_per_note`＝官方一等奖单注，没中的票用不到它。
     这一期没有实购票 → None。"""
-    from nutmeg.decision.betslip import jqc_issue_key, settle_jqc_slip
+    from datetime import date as _date
+
+    from nutmeg.decision.betslip import (
+        JQC_CHANNEL,
+        BetslipError,
+        jqc_issue_key,
+        settle_jqc_slip,
+    )
 
     data_dir = Path(data_dir)
     key = jqc_issue_key(issue)
+    sale_day = str(day or "")[:10]
+    try:        # 归月只认这一格：写坏了这张票既不在已结净值也不在待结注金里
+        _date.fromisoformat(sale_day)
+    except ValueError:
+        raise BetslipError(f"进球彩停售日要写成 YYYY-MM-DD，实得「{day}」") from None
     slips = [s for s in load_slips(data_dir, issue=key) if s.purchased]
     if not slips:
         return None
@@ -219,19 +270,48 @@ def encode_jqc_issue(data_dir: Path, issue: str, *, draw: str, day: str,
                      "dead_legs": dead, "pending_legs": []})
     settled = [r for r in rows if r["payout"] is not None]
     path = scoreboard_path or data_dir / "scoreboard.json"
-    sb = read_json(path, {}) or {}
     facts = {
-        "draw": str(draw), "day": str(day)[:10], "channel": "jinqiucai", "slips": rows,
+        "draw": str(draw), "day": sale_day, "channel": JQC_CHANNEL, "slips": rows,
         "stake": sum(r["stake"] for r in rows),
         "payout": round(sum(r["payout"] for r in settled), 2) if settled else None,
         "net": (round(sum(r["payout"] for r in settled) - sum(r["stake"] for r in settled), 2)
                 if settled else None),
         "prize_per_note": prize_per_note, "encoded_at": now or "",
     }
-    _merge(sb.setdefault("tickets", {}), key, facts)
-    sb["updated_at"] = now or sb.get("updated_at")
-    path.write_text(json.dumps(sb, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def mutate(sb: dict) -> None:
+        _merge(sb.setdefault("tickets", {}), key, facts)
+        sb["updated_at"] = now or sb.get("updated_at")
+
+    update_scoreboard(path, mutate)
     return {"issue": key, "slips": len(rows), "net": facts["net"]}
+
+def encode_jqc_from_official(data_dir: Path, issue: str, *, draw: str | None = None,
+                             day: str | None = None, prize_per_note: float | None = None,
+                             now: str | None = None) -> dict:
+    """进球彩一期入账（P-08b2406b）的取数顺序：开奖串与停售日先用给的，没给全就抓官方
+    gameNo=94；奖金先用给的，没给用官方一等奖单注。结果总是一个带 `issue` 的 dict，
+    取不到或票面不合法时在 `status` 里说清缺什么。"""
+    from nutmeg.decision import zucai_official
+    from nutmeg.decision.betslip import BetslipError, jqc_issue_no
+
+    issue = jqc_issue_no(issue)                # `jqc-26242` 也收；官方接口只认裸期号
+    if not (draw and day):
+        official = zucai_official.fetch_jqc_official(issue)
+        if official is None and not draw:
+            return {"issue": issue, "status": "no_official_draw"}
+        if official is None:
+            return {"issue": issue, "status": "error: 官方取不到这一期，开奖串已给，"
+                                              "还缺停售日：加 --jqc-day YYYY-MM-DD"}
+        draw, day = draw or official["draw"], day or official["day"]
+        prize_per_note = prize_per_note if prize_per_note is not None \
+            else official["prize_per_note"]
+    try:
+        return (encode_jqc_issue(data_dir, issue, draw=draw, day=day,
+                                 prize_per_note=prize_per_note, now=now)
+                or {"issue": issue, "status": "no_slips"})
+    except BetslipError as exc:
+        return {"issue": issue, "status": f"error: {exc}"}
 
 
 def choice_ledger(data_dir: Path, issue: str, outcomes: list[str],

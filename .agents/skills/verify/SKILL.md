@@ -114,12 +114,30 @@ PY
 只多 `zucai/drafts/<期>/<run>/`。开关 off 时 `packet draft`（含 `--manual`）退 2。
 **红线**：真模型调用只在 Jun 当次同意后、只在沙盒跑一次 `--manual --confirm-usd`（开关临时开 shadow）。
 
+## 9. 改了账务、结算、审票、判决、计数：改前改后逐字比对
+
+这五条链路的重构只许改形状、不许改数。用 `scripts/chain_snapshot.py`：同一份沙盒母本，基线提交
+与改动后的代码各跑一遍，两个输出目录 `diff -r`（做法在脚本文首；**只在 git 工作区里跑**）。
+
+```bash
+OUT=$(mktemp -d)
+.venv/bin/python scripts/chain_snapshot.py --sandbox "$SB" --out "$OUT" new          # 改动后的工作区
+# 基线：git worktree add --detach <目录> <基线提交> → uv sync --extra dev → 同一条命令，名字写 base
+diff -r "$OUT/base" "$OUT/new"
+```
+
+**看点**：差异只该是时间戳（`encoded_at` / `updated_at` / `captured_at`、初稿 json 的哈希、样本表
+覆盖报告的构建时刻）与你有意改的行为。`rsi-samples.cmp` 里「冻结行被改写」「成员被移除」必须是空表、
+`old_events_prefix_intact` 为真；`issue-tallies.cmp` 两行哈希相同；`decision-samples.diff.json` 只该有
+最近一两天的行（数据在动）。先看各输出的 `exit=` 行再看差异：命令全在报错时「没有差异」不算证据
+（`docs/sop/INCIDENTS.md`「改前改后比对」）。
+
 ## 红线
 
 - 验证一律在沙盒里做；任何 `--dispatch-telegram --no-dry-run` 推送都是对外动作，必须用户明确
   要求才加。
 - 路由与看门狗对非生产数据根不推送（`nutmeg/agent/outbound.py`，2026-11-19）；其他推送入口
-  （备料、首发巡检、`asks`、`inbox digest`）没有这道判据，在沙盒里跑它们仍要避开会推送的参数。
+  （备料、首发巡检、`ask work`、`inbox digest`）经 `notify()` 时同样只对生产数据根发（`notify._real_send_allowed`，2026-11-19）；在沙盒里仍不要加会推送的参数。
 - 不在沙盒里跑 `research run`（每场一次 opus `claude -p`）与 `day run --with-logic`，除非改的
   就是它们。
 - `.nutmeg-data` 是生产数据：验证时只读，不手改（修数据要留 note 字段）。

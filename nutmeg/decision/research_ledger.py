@@ -3,24 +3,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import tempfile
 from pathlib import Path
+
+from nutmeg.decision.files import write_text_atomic
 
 
 def _atomic_json_write(path: Path, document: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        dir=path.parent,
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        delete=False,
-    ) as handle:
-        json.dump(document, handle, ensure_ascii=False, indent=1)
-        temporary = Path(handle.name)
-    os.replace(temporary, path)
+    write_text_atomic(path, json.dumps(document, ensure_ascii=False, indent=1))
 
 
 class ResearchRunLedger:

@@ -19,7 +19,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -30,6 +29,7 @@ from pathlib import Path
 from nutmeg.decision import labels_zh
 from nutmeg.decision.bj_time import BJ, aware
 from nutmeg.decision.faces import FACE_OF
+from nutmeg.decision.files import locked, write_text_atomic
 from nutmeg.decision.reconcile import normalize_selection, settle_ticket_leg
 
 ZUCAI_CHANNELS = ("renjiu", "shengfucai")
@@ -107,10 +107,21 @@ def format_faces_row(faces: dict[str, str], *, n_matches: int = SFC_MATCHES) -> 
     return " ".join(parse_faces(faces.get(str(i), "")) or "*" for i in range(1, n_matches + 1))
 
 
+JQC_KEY_PREFIX = "jqc-"        # 登记簿 issue 与记分牌键的前缀；判与拆只走下面三个函数
+
+
+def is_jqc_key(key: object) -> bool:
+    return str(key or "").startswith(JQC_KEY_PREFIX)
+
+
+def jqc_issue_no(issue: object) -> str:
+    """`jqc-26242` 或 `26242` → `26242`（问官方接口、起线程名用裸期号）。"""
+    return str(issue or "").strip().removeprefix(JQC_KEY_PREFIX)
+
+
 def jqc_issue_key(issue: object) -> str:
     """进球彩期号 → `jqc-<期>`（已带前缀的原样返回）。登记簿的 issue 与记分牌的键都用它。"""
-    text = str(issue or "").strip()
-    return text if text.startswith("jqc-") else f"jqc-{text}"
+    return f"{JQC_KEY_PREFIX}{jqc_issue_no(issue)}"
 
 
 def _goal_token(token: str) -> str:
@@ -568,30 +579,27 @@ def register_slip(data_dir, slip: BetSlip, *, now: datetime | None = None) -> st
     if slip.channel not in CHANNELS:
         raise BetslipError(f"未知渠道 {slip.channel}；只接受 {CHANNELS}")
     path = registry_path(data_dir)
-    rows = []
-    if path.exists():
-        rows = [json.loads(ln) for ln in path.read_text("utf-8").splitlines() if ln.strip()]
-    stamp = (now or datetime.now(BJ)).isoformat(timespec="seconds")
-    old = next((r for r in rows if r.get("slip_id") == slip.slip_id), None) or {}
-    slip.registered_at = old.get("registered_at") or ("" if old else stamp)
-    if slip.deviation:
-        # 同一理由：沿用当初的时刻（旧行没有时刻就保持未知，不拿现在冒充）
-        same = old.get("deviation") == slip.deviation
-        slip.deviation_at = str(old.get("deviation_at") or "") if same else stamp
-    else:
-        slip.deviation_at = ""
-    rows = [r for r in rows if r.get("slip_id") != slip.slip_id]
-    rows.append(slip.to_dict())
     path.parent.mkdir(parents=True, exist_ok=True)
-    # 整文件重写走「同目录临时文件 + os.replace」：写到一半失败，旧登记簿原样、不留半截文件
-    tmp = path.with_suffix(".jsonl.tmp")
-    try:
-        tmp.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
-                       encoding="utf-8")
-        os.replace(tmp, path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+    # 读-改-写整段在锁里：页面的截图登记、会话里的命令、桥后试玩票可能同时登记，
+    # 没有锁时后写的会用自己读到的旧表盖掉先写的那张票
+    with locked(path):
+        rows = []
+        if path.exists():
+            rows = [json.loads(ln) for ln in path.read_text("utf-8").splitlines() if ln.strip()]
+        stamp = (now or datetime.now(BJ)).isoformat(timespec="seconds")
+        old = next((r for r in rows if r.get("slip_id") == slip.slip_id), None) or {}
+        slip.registered_at = old.get("registered_at") or ("" if old else stamp)
+        if slip.deviation:
+            # 同一理由：沿用当初的时刻（旧行没有时刻就保持未知，不拿现在冒充）
+            same = old.get("deviation") == slip.deviation
+            slip.deviation_at = str(old.get("deviation_at") or "") if same else stamp
+        else:
+            slip.deviation_at = ""
+        rows = [r for r in rows if r.get("slip_id") != slip.slip_id]
+        rows.append(slip.to_dict())
+        # 整文件重写走原子写：写到一半失败，旧登记簿原样、不留半截文件
+        write_text_atomic(path,
+                          "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
     from nutmeg.agent.emitters import slip_registered
 
     slip_registered(data_dir, slip)

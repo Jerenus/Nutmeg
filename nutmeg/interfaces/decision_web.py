@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from nutmeg.decision.bj_time import today_bj, wall_bj
 from nutmeg.decision.observe_history import factor_history, rule_changes, run_git, trace_day
 from nutmeg.decision.workbench import read_events
 
@@ -113,13 +114,12 @@ def create_decision_app(*, output_dir, kernel_state=None,
 
     # `/` 是总台（decision_web_agent，2026-11-19）。旧判读工作台（`/` 旧页、`/api/workbench`、
     # `/thread`、`/events` 与 app.js）同日退役：追问改走各页的「问」与总台的输入框。
-    from datetime import date as _date
 
     from fastapi import Body
     from fastapi.responses import JSONResponse
 
     def _today() -> str:
-        return _date.today().isoformat()
+        return today_bj().isoformat()
 
     # ── 人写事件（阶段三）：手记与被考虑过的票面 ───────────────────────
     # 出生事故 2026-09-18 的 26129:SFC-B→C→D→E 四轮票面迭代与否决理由
@@ -297,7 +297,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
         return day_page_view(
             data_dir=app.state.data_dir, date=date,
             plists_dir=root / "ops" / "launchd", logs_dir=app.state.data_dir / "logs",
-            launchctl_text=app.state.launchctl(), today=_date.today(),
+            launchctl_text=app.state.launchctl(), today=today_bj(),
         )
 
     @app.get("/day")
@@ -375,7 +375,7 @@ def create_decision_app(*, output_dir, kernel_state=None,
     @app.get("/api/runs/{date}")
     def runs_api(date: str) -> dict:
         return day_runs(data_dir=app.state.data_dir, plists_dir=app.state.runs_plists,
-                        day=_check_date(date), now=datetime.now())
+                        day=_check_date(date), now=wall_bj())
 
     @app.get("/api/runs-file")
     def runs_file(path: str) -> dict:

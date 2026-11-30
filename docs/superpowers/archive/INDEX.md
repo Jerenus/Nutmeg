@@ -68,3 +68,7 @@
 | `evidence/2026-09-23-discovery-day-source.md` | 废止 | Dream 2026-10-04 退役 | 2026-11-18 |
 | `evidence/2026-09-28-dream-nightly-recording.md` | 废止 | Dream 2026-10-04 退役 | 2026-11-18 |
 | `evidence/m6/`（目录） | 废止 | 可靠性与发布治理 2026-10-08 删除 | 2026-11-18 |
+
+## 记忆目录归档（2026-11-23）
+
+Claude 项目记忆目录里 2026-11-23 之前的逐期分析包与复盘、按日复盘、旧引擎与工程阶段记录，共 241 个文件，原样（遮蔽局域网地址）放在 `archive/2026-11/claude-memory/`，索引见那里的 [`INDEX.md`](2026-11/claude-memory/INDEX.md)。它们是写下那天的事实，不是现行规则。

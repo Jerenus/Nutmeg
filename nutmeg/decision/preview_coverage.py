@@ -58,10 +58,11 @@ def summarize(slips: list, previews: list[dict]) -> dict:
 
 
 def month(data_dir: Path | str, month: str) -> dict:
-    from nutmeg.decision.betslip import load_slips
+    from nutmeg.decision.betslip import JQC_CHANNEL, load_slips
 
+    # 进球彩只入账不审票（P-08b2406b），不进「买前预审」的分母
     slips = [s for s in load_slips(data_dir)
-             if s.purchased and str(s.placed_at)[:7] == month]
+             if s.purchased and str(s.placed_at)[:7] == month and s.channel != JQC_CHANNEL]
     return summarize(slips, load_previews(data_dir))
 
 

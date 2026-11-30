@@ -263,3 +263,12 @@ def test_delivery_requires_marks_from_26169_on(tmp_path):
     assert old == []
     assert new == ["场 1 缺 marks（条件逐条 ✓/✗，26169 起必填）",
                    "场 2 缺 marks（条件逐条 ✓/✗，26169 起必填）"]
+
+
+def test_marks_with_a_condition_count_out_of_range_is_an_error_not_a_crash():
+    """2026-11-23：n 写成 8 或文字时 `_marks_error` 直接抛（状态卡在调它）。"""
+    from nutmeg.decision.packet_doc import _marks_error
+
+    for bad in (8, 0, "五", 5.0, True):
+        got = _marks_error({"n": bad, "k": 3, "marks": {"1": "✓"}})
+        assert got and "n 要写成" in got

@@ -10,6 +10,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from nutmeg.decision.files import write_text_atomic
 from nutmeg.decision.zucai_official import VALID_CODES, VOID, _num, fetch_history
 
 CACHE = "official-prizes.json"
@@ -70,13 +71,12 @@ def build_prize_cache(zucai_dir: Path, *, fetcher=None, page_size: int = 130) ->
         if parsed:
             issues[parsed[0]] = parsed[1]
     path = Path(zucai_dir) / CACHE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({
+    write_text_atomic(path, json.dumps({
         "source": f"sporttery gameNo=90 getHistoryPageListV1 (pageSize={page_size})",
         "fetched_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "note": "results 含 * 作废场；renjiu/sfc_* 为每注奖金(元)与中奖注数；sale_* 为销量(元)",
         "issues": dict(sorted(issues.items())),
-    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    }, ensure_ascii=False, indent=1))
     from nutmeg.agent.emitters import prizes_added
 
     prizes_added(zucai_dir, issues, before)

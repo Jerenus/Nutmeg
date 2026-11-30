@@ -14,7 +14,6 @@
 """
 from __future__ import annotations
 
-import math
 import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -273,14 +272,10 @@ def jczq_verdict_when_ready(e: Event, card: Card | None, ctx: Context) -> list[A
 def _renjiu_prize(data_dir: str, issue: str) -> str | None:
     """官方奖金缓存里这一期的任九单注（元）；读不出、不是正数 → None。
     结账的钱数只认这份缓存（与状态卡「官方奖金」同源），不认事件载荷。"""
-    from nutmeg.gym.prizes import load_prizes
+    from nutmeg.decision.retro_encoder import renjiu_prize
 
-    row = load_prizes(Path(data_dir) / "zucai").get(str(issue)) or {}
-    try:
-        amount = float((row.get("renjiu") or {}).get("stake_amount"))
-    except (TypeError, ValueError):
-        return None
-    text = repr(round(amount, 2)) if math.isfinite(amount) and amount > 0 else ""
+    amount = renjiu_prize(Path(data_dir), issue)
+    text = repr(round(amount, 2)) if amount is not None else ""
     return text if re.fullmatch(_PRIZE_RE, text) else None
 
 

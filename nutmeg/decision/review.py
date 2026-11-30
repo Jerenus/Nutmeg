@@ -23,7 +23,7 @@ import statistics
 from itertools import combinations
 from pathlib import Path
 
-from nutmeg.decision.betslip import RENJIU_PICK, BetSlip, SlipLeg
+from nutmeg.decision.betslip import RENJIU_PICK, ZUCAI_CHANNELS, BetSlip, SlipLeg
 from nutmeg.decision.faces import FACES
 from nutmeg.decision.pool_ev import TAX as PRIZE_TAX
 from nutmeg.decision.pool_ev import TAX_FLOOR_YUAN as PRIZE_TAX_FLOOR_YUAN
@@ -34,7 +34,7 @@ WARN_RATIO = 0.65
 WARN_MULTIPLIER = 10
 WARN_STAKE_SHARE = 0.5          # 单票 > 日帽一半
 BOARD_MATCHES = 14
-ZUCAI = ("renjiu", "shengfucai")
+ZUCAI = ZUCAI_CHANNELS
 PACK_MIN_FACE = 0.25            # 包只给三面都 ≥25% 的硬币场（票形字典 2026-10-12）
 BOLD_MODAL = 0.55               # 排掉 ≥55% 模态面＝博胆（§3a 第 3 条；26137–26147 n=5 全死）
 _CN = {"home": "3", "draw": "1", "away": "0"}

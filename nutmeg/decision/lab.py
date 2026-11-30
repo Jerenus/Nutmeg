@@ -82,9 +82,8 @@ def lab_board(data_dir: Path | str, registry_dir: Path | str) -> dict:
 
     settled＝已结账（协议 v2，含到期）或退役；其余 live。内核读不出 → 两表皆空，只进 errors。
     claim / window / source_doc 取内核冻结的登记文本（内核是唯一权威，原件只是登记时的文本）。"""
-    from nutmeg.config.settings import AppSettings
     from nutmeg.decision.account import experiment_board
-    from nutmeg.ontology import build_ontology_kernel
+    from nutmeg.decision.kernel_open import KernelMissing, open_kernel
     from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
     from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL, Falsifier
 
@@ -97,8 +96,10 @@ def lab_board(data_dir: Path | str, registry_dir: Path | str) -> dict:
     live: list[dict] = []
     settled: list[dict] = []
     try:
-        kernel = build_ontology_kernel(AppSettings(data_dir=data_dir))
-        kernel.initialize()
+        try:
+            kernel = open_kernel(data_dir, readonly=True)
+        except KernelMissing:
+            return {"live": [], "settled": [], "errors": errors}
         with OntologyUnitOfWork(kernel.engine) as uow:
             for e in uow.rsi.experiments():
                 f = Falsifier.from_dict(e.falsifier)

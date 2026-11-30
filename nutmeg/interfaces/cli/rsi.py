@@ -16,8 +16,58 @@ import typer
 
 import nutmeg.interfaces.cli as _cli
 from nutmeg.config.settings import AppSettings
-from nutmeg.decision.bj_time import BJ, bj_iso
-from nutmeg.decision.faces import FACE_OF
+from nutmeg.decision.rsi_duties import (
+    balance_reads_ready as _balance_reads_ready,
+)
+from nutmeg.decision.rsi_duties import (
+    business_day as _business_day,
+)
+from nutmeg.decision.rsi_duties import (
+    concluded_experiments as _concluded_experiments,
+)
+from nutmeg.decision.rsi_duties import (
+    doc_from_source as _doc_from_source,
+)
+from nutmeg.decision.rsi_duties import (
+    duty_ledger as _duty_ledger,
+)
+from nutmeg.decision.rsi_duties import (
+    earliest_kickoff as _earliest_kickoff,
+)
+from nutmeg.decision.rsi_duties import (
+    fork_registry_doc as _fork_registry_doc,
+)
+from nutmeg.decision.rsi_duties import (
+    is_balance_instrument as _is_balance_instrument,
+)
+from nutmeg.decision.rsi_duties import (
+    jczq_match_kickoffs as _jczq_match_kickoffs,
+)
+from nutmeg.decision.rsi_duties import (
+    official_zucai_outcomes as _official_zucai_outcomes,
+)
+from nutmeg.decision.rsi_duties import (
+    population_match_kickoffs as _population_match_kickoffs,
+)
+from nutmeg.decision.rsi_duties import (
+    research_deferred_count as _research_deferred_count,
+)
+from nutmeg.decision.rsi_duties import (
+    same_grade as _same_grade,
+)
+from nutmeg.decision.rsi_duties import (
+    scheduled_duty_identities as _scheduled_duty_identities,
+)
+from nutmeg.decision.rsi_duties import (
+    scheduled_zucai_alias as _scheduled_zucai_alias,
+)
+from nutmeg.decision.rsi_duties import (
+    write_registry_doc as _write_registry_doc,
+)
+from nutmeg.decision.rsi_duties import (
+    zucai_match_kickoffs as _zucai_match_kickoffs,
+)
+from nutmeg.decision.rsi_status import _n0_floor_note
 from nutmeg.ontology.actions.models import ActionStatus, ActorRole
 from nutmeg.ontology.actions.rsi_actions import (
     AmendExperimentRequest,
@@ -29,7 +79,7 @@ from nutmeg.ontology.actions.rsi_actions import (
     ScheduleDutiesRequest,
 )
 from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
-from nutmeg.ontology.rsi.models import Falsifier, project_status
+from nutmeg.ontology.rsi.models import Falsifier
 
 rsi_app = typer.Typer(help="RSI 实验对象：登记 / 义务 / 采样 / 结账 / 判决 / 上线")
 _cli.app.add_typer(rsi_app, name="rsi")
@@ -82,13 +132,6 @@ def _now() -> datetime:
     return datetime.now().astimezone()
 
 
-def _business_day(at: datetime) -> str:
-    local = at.astimezone(BJ)
-    if local.hour < 7:
-        local -= timedelta(days=1)
-    return local.date().isoformat()
-
-
 _CORPUS_V2 = Path(__file__).resolve().parents[3] / "experiments" / "corpus-v2.json"
 # 样本账（2026-10-05）：前瞻样本首次入选即冻结，语料重建只能加样本、不能换值或丢样本。
 _SAMPLES = Path(__file__).resolve().parents[3] / "experiments" / "rsi-samples.json"
@@ -116,154 +159,6 @@ def _run(fn, *args, **kwargs):
     if outcome.status is ActionStatus.REJECTED:
         _fail(f"权限拒绝：{outcome.error_detail}")
     return outcome
-
-
-def _earliest_kickoff(data_dir: Path, issue: str | None) -> str | None:
-    if not issue:
-        return None
-    p = data_dir / "zucai" / f"{issue}-issue.json"
-    if not p.exists():
-        return None
-    matches = json.loads(p.read_text("utf-8"))["matches"]
-    kos = [bj_iso(str(m["kickoff_bj"])) for m in matches if m.get("kickoff_bj")]
-    return min(kos) if kos else None
-
-
-def _jczq_match_kickoffs(data_dir: Path, day: str) -> dict[str, str]:
-    path = data_dir / "jczq" / "daily" / day / "jczq-legs-base.json"
-    if not path.exists():
-        return {}
-    legs = json.loads(path.read_text(encoding="utf-8")).get("legs") or {}
-    return {
-        str(leg["match_id"]): bj_iso(str(leg["kickoff_bj"]))
-        for leg in legs.values()
-        if leg.get("match_id") and leg.get("kickoff_bj")
-    }
-
-
-def _zucai_match_kickoffs(data_dir: Path, issue: str | None) -> dict[str, str]:
-    if issue is None:
-        return {}
-    issue_path = data_dir / "zucai" / f"{issue}-issue.json"
-    ids_path = data_dir / "zucai" / f"{issue}-store-ids.json"
-    if not issue_path.exists() or not ids_path.exists():
-        return {}
-    matches = json.loads(issue_path.read_text(encoding="utf-8")).get("matches") or []
-    kickoff_by_no = {
-        int(match["match_no"]): bj_iso(str(match["kickoff_bj"]))
-        for match in matches
-        if match.get("match_no") is not None and match.get("kickoff_bj")
-    }
-    payload = json.loads(ids_path.read_text(encoding="utf-8"))
-    rows = payload.values() if isinstance(payload, dict) else payload
-    return {
-        str(row["match_id"]): kickoff_by_no[int(row["match_no"])]
-        for row in rows
-        if row.get("match_id") and int(row["match_no"]) in kickoff_by_no
-    }
-
-
-def _population_match_kickoffs(
-    data_dir: Path,
-    *,
-    day: str,
-    issue: str | None,
-    populations: set[str],
-    kernel=None,
-) -> dict[str, dict[str, str]]:
-    from nutmeg.decision.rsi_population import matches_for_population
-
-    jczq = _jczq_match_kickoffs(data_dir, day)
-    zucai = _zucai_match_kickoffs(data_dir, issue)
-    kickoff_by_match = {**zucai, **jczq}
-    out = {
-        population: {
-            row["match_id"]: kickoff_by_match[row["match_id"]]
-            for row in matches_for_population(
-                population, day=day, issue=issue, data_dir=data_dir
-            )
-            if row["match_id"] in kickoff_by_match
-        }
-        for population in populations
-    }
-    if kernel is not None and "both" in out and issue:
-        out["both"] = _keep_scheduled_identity(kernel, data_dir, day=day, issue=issue,
-                                               kickoffs=out["both"])
-    return out
-
-
-def _scheduled_zucai_alias(kernel, data_dir: Path, *, day: str, issue: str) -> dict[str, str]:
-    """{竞彩侧 match_id: 这一天已按足彩侧 id 排过义务的 match_id}。
-
-    并集池里竞彩/足彩重叠的场在内核有两个 Match id（足彩 `<期>-store-ids` 一套、竞彩
-    legs-base 一套），对号靠 channel-map。只返回两侧 id 不同且足彩侧已排义务的场。"""
-    from nutmeg.decision.zucai_identity import load_channel_map
-
-    zdir = Path(data_dir) / "zucai"
-    mapping = load_channel_map(zdir, issue)
-    if not mapping:
-        return {}
-    store_path = zdir / f"{issue}-store-ids.json"
-    store = json.loads(store_path.read_text(encoding="utf-8")) if store_path.exists() else {}
-    with OntologyUnitOfWork(kernel.engine) as uow:
-        scheduled = {
-            row.match_id
-            for duty in uow.rsi.all_duties()
-            for row in uow.rsi.duty_instances_for_day(duty.duty_id, day)
-        }
-    out: dict[str, str] = {}
-    for jczq_id, match_no in mapping.items():
-        zucai_id = (store.get(str(match_no)) or {}).get("match_id")
-        if zucai_id and zucai_id != jczq_id and zucai_id in scheduled:
-            out[jczq_id] = zucai_id
-    return out
-
-
-def _channel_twins(data_dir: Path, issue: str) -> dict[str, str]:
-    """{竞彩侧 id: 足彩侧 id} ∪ {足彩侧 id: 竞彩侧 id}：同一场在内核的两个身份
-    （channel-map × store-ids）。"""
-    from nutmeg.decision.zucai_identity import load_channel_map
-
-    zdir = Path(data_dir) / "zucai"
-    store_path = zdir / f"{issue}-store-ids.json"
-    store = json.loads(store_path.read_text(encoding="utf-8")) if store_path.exists() else {}
-    out: dict[str, str] = {}
-    for jczq_id, match_no in load_channel_map(zdir, issue).items():
-        zucai_id = (store.get(str(match_no)) or {}).get("match_id")
-        if zucai_id and zucai_id != jczq_id:
-            out[jczq_id] = zucai_id
-            out[zucai_id] = jczq_id
-    return out
-
-
-def _scheduled_duty_identities(kernel, data_dir: Path, *, duty_id: str, day: str, match: str,
-                               issue: str | None) -> list[str]:
-    """履约认两侧身份（2026-10-14）。重叠场的义务可能按足彩侧 id 排（_keep_scheduled_identity）、
-    也可能两侧各一条；研究只按竞彩板的 id 履约 → 足彩侧那条到开球即过期：R1 自 10-10 起每天
-    5–7 个假缺口（26140 六场、26141 六场），同 F9 10-12 的死法。
-    返回这一天排过的身份（本 id、对上的另一侧 id），都没排过就原样返回让动作照旧报错。"""
-    with OntologyUnitOfWork(kernel.engine) as uow:
-        rows = uow.rsi.duty_instances_for_day(duty_id, day)
-    scheduled = {row.match_id for row in rows}
-    issues = {row.issue for row in rows if row.issue}
-    resolved = issue or (next(iter(issues)) if len(issues) == 1 else None)
-    twin = _channel_twins(data_dir, resolved).get(match) if resolved else None
-    found = [m for m in (match, twin) if m and m in scheduled]
-    return found or [match]
-
-
-def _keep_scheduled_identity(kernel, data_dir: Path, *, day: str, issue: str,
-                             kickoffs: dict[str, str]) -> dict[str, str]:
-    """并集池同一场比赛只排一条义务（2026-10-05）。channel-map 18:30 才落地：之前足彩场按
-    足彩侧 id 排过并已履约，对上竞彩后又按竞彩侧 id 排一条——永远空着，10-05 R1 七个假缺口。
-    这一天已按足彩侧 id 排过的场，继续用足彩侧 id。"""
-    out = dict(kickoffs)
-    for jczq_id, zucai_id in _scheduled_zucai_alias(
-        kernel, data_dir, day=day, issue=issue
-    ).items():
-        if jczq_id in out and zucai_id not in out:
-            out[zucai_id] = out.pop(jczq_id)
-    return out
 
 
 _SCHEDULE_SEMANTICS = "explicit-cross-channel-identity-v2"
@@ -320,84 +215,6 @@ def _duty_schedule_context(kernel) -> tuple[set[str], str]:
     ).hexdigest()[:12]
     return populations, fingerprint
 
-
-def _fork_registry_doc(
-    *,
-    kernel,
-    target_path: Path,
-    fork_from: str,
-    population: str,
-    window_from: str,
-) -> dict:
-    from nutmeg.ontology.rsi.models import Population
-
-    Population(population)
-    with OntologyUnitOfWork(kernel.engine) as uow:
-        source = uow.rsi.experiment(fork_from)
-        if source is None:
-            raise ValueError(f"{fork_from} 未登记")
-        if uow.rsi.latest_verdict(fork_from) is not None:
-            raise ValueError(f"{fork_from} 已结账，不得 fork")
-        duties = uow.rsi.duties(fork_from)
-    if target_path.exists():
-        raise ValueError(f"目标原件已存在：{target_path}")
-    try:
-        datetime.strptime(window_from, "%Y-%m-%d")
-    except ValueError as exc:
-        raise ValueError("--window-from 必须是 YYYY-MM-DD") from exc
-    falsifier = {**source.falsifier}
-    falsifier["stratum"] = "pooled" if population == "both" else population
-    doc = _doc_from_source(
-        source, duties, exp_id=target_path.stem, population=population,
-        window={"date_from": window_from, "n_min": falsifier["n_min"]}, falsifier=falsifier,
-        registered_at=source.registered_at, forked_from=fork_from)
-    _write_registry_doc(target_path, doc)
-    return doc
-
-
-def _doc_from_source(source, duties, *, exp_id: str, population: str, window: dict,
-                     falsifier: dict, registered_at: str, **extra) -> dict:
-    """内核里的实验 + 义务 → 一份登记原件（fork 与 epoch 共用；spec 字段原样复制）。"""
-    doc = {
-        "exp_id": exp_id,
-        "claim": source.claim,
-        "mechanism": source.mechanism,
-        "tier": source.tier,
-        "layer": source.layer,
-        "population": population,
-        "min_tier": source.min_tier,
-        "window": window,
-        "falsifier": falsifier,
-        "stop_rule": source.stop_rule,
-        "quota_slot": source.quota_slot,
-        "buckets": source.buckets,
-        "rule_ids": source.rule_ids,
-        "source_doc": source.source_doc,
-        "registered_at": registered_at,
-        **extra,
-        "duties": [
-            {
-                "name": duty.duty_id.split(":", 1)[1],
-                "scope": duty.scope,
-                "deadline_rule": duty.deadline_rule,
-                "instrument": duty.instrument,
-                "artifact_glob": duty.artifact_glob,
-                "description": duty.description,
-            }
-            for duty in duties
-        ],
-    }
-    for key in ("replay_spec", "dream_ref", "variants_tried"):
-        if getattr(source, key) is not None:
-            doc[key] = getattr(source, key)
-    return doc
-
-
-def _write_registry_doc(target_path: Path, doc: dict) -> None:
-    target_path.parent.mkdir(parents=True, exist_ok=True)
-    target_path.write_text(
-        json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
 
 
 @rsi_app.command("register")
@@ -642,70 +459,6 @@ def due(
         typer.echo(f"{p.due_at}  {p.duty_id}\n    $ {command}{note}")
 
 
-def _duty_ledger(kernel, day: str):
-    with OntologyUnitOfWork(kernel.engine) as uow:
-        duties = {duty.duty_id: duty for duty in uow.rsi.all_duties()}
-        instances = [
-            row
-            for duty_id in duties
-            for row in uow.rsi.duty_instances_for_day(duty_id, day)
-        ]
-    return duties, instances
-
-
-def _concluded_experiments(kernel) -> set[str]:
-    """已结账（协议 v2 单次判决）或已退役的实验——与 `rsi status` 同一口径。
-
-    它们的义务若仍 active，是 `--keep-duties` 留下的观察仪（F5 价格带 / F9 位移账 / F16 损耗
-    台账：day_brief 与分析包在读产物），sweep 照跑；但实验不再有前瞻资格要守，产物落了
-    却没登记到某条实例（该场 reads 未到、台账行缺 kickoff、排程占位将被清理）不再算失败。
-    2026-10-12→26 巡检 33 次红灯里 22 次是这一类 DUTY_NOT_FULFILLED / DUTY_EXPIRED。"""
-    from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL
-
-    out: set[str] = set()
-    with OntologyUnitOfWork(kernel.engine) as uow:
-        for e in uow.rsi.experiments():
-            v = uow.rsi.latest_verdict(e.exp_id)
-            d = uow.rsi.latest_deployment(e.exp_id)
-            settled = v is not None and v.criterion_snapshot.get("protocol") == VERDICT_PROTOCOL
-            if settled or (d is not None and d.decision == "retire"):
-                out.add(e.exp_id)
-    return out
-
-
-def _is_balance_instrument(argv: list[str]) -> bool:
-    return argv[:5] == ["uv", "run", "nutmeg", "rsi", "balance"]
-
-
-def _research_deferred_count(argv: list[str], stdout: str) -> int:
-    if argv[:5] != ["uv", "run", "nutmeg", "research", "run"]:
-        return 0
-    deferred = {
-        "skipped_backoff",
-        "skipped_permanent",
-        "skipped_retry_limit",
-        "skipped_budget",
-        # 同日另一轮研究正在跑（2026-10-07 加锁）：下一次 sweep 再看
-        "skipped_busy",
-        # 已研过 / 入库拒收：义务留作 gap，不该每小时报成命令失败（2026-09-30）
-        "skipped_done",
-        "rejected",
-    }
-    return sum(
-        len(parts) >= 2 and parts[1] in deferred
-        for line in stdout.splitlines()
-        if (parts := line.strip().split())
-    )
-
-
-def _balance_reads_ready(
-    data_dir: Path, *, day: str, issue: str | None
-) -> bool:
-    jczq_reads = data_dir / "jczq" / "daily" / day / "reads.json"
-    zucai_reads = data_dir / "zucai" / f"{issue}-reads.json" if issue else None
-    return jczq_reads.exists() or (zucai_reads is not None and zucai_reads.exists())
-
-
 @rsi_app.command("sweep")
 def sweep(
     day: str | None = _DAY_OPT,
@@ -896,31 +649,6 @@ def fulfill(exp: str = _EXP, duty: str = _DUTY, day: str = _DAY, artifact: Path 
     twin_note = f"（含另一侧身份 {len(identities) - 1} 条）" if len(identities) > 1 else ""
     typer.echo(f"已登记 {exp}/{duty}@{day}  n_rows={n_rows}  "
                f"{'前瞻' if prospective else '⚠️非前瞻（该日仍是 gap）'}{twin_note}")
-
-
-def _official_zucai_outcomes(data_dir: Path, issue: str, reads: list[dict]) -> dict | None:
-    path = data_dir / "zucai" / "official-results.json"
-    if not path.exists():
-        return None
-    result = json.loads(path.read_text(encoding="utf-8")).get(issue)
-    if not isinstance(result, str):
-        return None
-    face = FACE_OF
-    codes = result.split()
-    outcomes: dict[str, str] = {}
-    for index, read in enumerate(reads):
-        if index >= len(codes) or codes[index] not in face:
-            continue
-        actual = face[codes[index]]
-        for key in (
-            read.get("match_id"),
-            read.get("read_id"),
-            read.get("match_no"),
-            index + 1,
-        ):
-            if key is not None:
-                outcomes[str(key)] = actual
-    return outcomes or None
 
 
 @rsi_app.command("balance")
@@ -1288,27 +1016,6 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
                + floor_note)
 
 
-def _n0_floor_note(uow, exp: str) -> str:
-    """F14b 的结账文本并排 N0 噪音地板（2026-10-26）：N0 与 F14b 同窗同入选行，
-    metric = 观测 − 地板 p97.5，>0 才算过地板。只对 F14b 生效；N0 还没 grade 时不加。"""
-    if exp != "F14b":
-        return ""
-    n0 = uow.rsi.latest_grade("N0", mode="prospective", stratum="pooled")
-    if n0 is None:
-        return ""
-    passed = n0.metric_value_pp > 0
-    return (f"  ‖ N0 地板 CI[{n0.ci_low_pp:+.1f},{n0.ci_high_pp:+.1f}] "
-            f"{'过' if passed else '不过'}地板（n={n0.n_cum} 同窗）")
-
-
-def _same_grade(row, g) -> bool:
-    return (row.inputs_hash == g.inputs_hash and row.computed_by == g.computed_by
-            and row.n_cum == g.n_cum
-            and all(abs(float(a) - float(b)) < 1e-9 for a, b in (
-                (row.metric_value_pp, g.metric_value_pp), (row.ci_low_pp, g.ci_low_pp),
-                (row.ci_high_pp, g.ci_high_pp))))
-
-
 @rsi_app.command("samples")
 def samples_cmd(exp: str | None = _EXP_OPT, retract: str | None = _RETRACT,
                 reason: str | None = _REASON_OPT, by: str | None = _BY_OPT,
@@ -1557,84 +1264,12 @@ def columns(data_dir: Path = _DATA_DIR, registry_dir: Path = _REGISTRY_DIR) -> N
 def status(exp: str | None = _EXP_OPT, data_dir: Path = _DATA_DIR,
            registry_dir: Path = _REGISTRY_DIR) -> None:
     """一屏：状态 / n_cum / CI / 距 falsifier / gaps / 下一期义务。"""
-    from nutmeg.decision.rsi_loop import GRADED_EXPERIMENTS, UNGRADED
-    from nutmeg.decision.rsi_prereg import base_exp_id, registry_role
-    from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL
+    from nutmeg.decision.rsi_status import status_lines
 
-    k = _kernel(data_dir)
-    now_iso = _now().isoformat(timespec="seconds")
-    unplaced: list[str] = []
-    with OntologyUnitOfWork(k.engine) as uow:
-        exps = [uow.rsi.experiment(exp)] if exp else uow.rsi.experiments()
-        for e in exps:
-            if e is None:
-                _fail(f"{exp} 未登记")
-            f = Falsifier.from_dict(e.falsifier)
-            g = uow.rsi.latest_grade(e.exp_id, mode="prospective", stratum=f.stratum)
-            v = uow.rsi.latest_verdict(e.exp_id)
-            d = uow.rsi.latest_deployment(e.exp_id)
-            settled = v is not None and v.criterion_snapshot.get("protocol") == VERDICT_PROTOCOL
-            retired = d is not None and d.decision == "retire"
-            role = registry_role(registry_dir, e.exp_id)
-            if not (settled or retired or e.exp_id.startswith("CR") or role == "display_only"
-                    or base_exp_id(e.exp_id) in GRADED_EXPERIMENTS or e.exp_id in UNGRADED):
-                unplaced.append(e.exp_id)
-            st = project_status(n_observations=uow.rsi.count_observations(e.exp_id),
-                                latest_prospective_n=g.n_cum if g else 0, n_min=f.n_min,
-                                latest_verdict=v.verdict if v else None,
-                                latest_deployment=d.decision if d else None)
-            if retired and str(d.reason or "").startswith("epoch_closed"):
-                st = "epoch_closed"
-            elif role == "display_only" and st == "registered":
-                st = "展示中"
-            gaps = uow.rsi.gaps(e.exp_id, now=now_iso)
-            # n 与判决同源：有 grade 就显示 grade 的 n_cum（判决只认它）。2026-10-03 前
-            # F5/F9 显示的是观测行数——F5 显示 148/120 像已到期，判决却按 n_cum=37 拒绝。
-            # 没有 grade 的覆盖率实验（R0/R1）才按前瞻观测行数显示。
-            obs_n = uow.rsi.prospective_n_rows(e.exp_id, window=e.window, stratum=f.stratum)
-            display_n = g.n_cum if g else obs_n
-            line = f"{e.exp_id:6} {st:13} n={display_n:>4}/{f.n_min}"
-            if g and obs_n and obs_n != display_n:
-                line += f"（观测 {obs_n} 行，不计入 n）"
-            if g:
-                line += (f"  CI[{g.ci_low_pp:+.1f},{g.ci_high_pp:+.1f}]"
-                         f" 距falsifier {g.distance_to_falsifier_pp:+.1f}pp")
-            if settled:
-                sg = uow.rsi.grade(v.grade_id)
-                line += (f"  ‖ v2 结账 {v.verdict}：n={sg.n_cum} "
-                         f"CI[{sg.ci_low_pp:+.1f},{sg.ci_high_pp:+.1f}] @ {sg.graded_at[:10]}")
-            if e.exp_id in UNGRADED:
-                line += f"  ‖ 不结账：{UNGRADED[e.exp_id]}"
-            if role == "monitor":
-                line += "  ‖ 监测：只 grade 不判决"
-            elif role == "display_only":
-                line += "  ‖ 展示中：预筛过地板、|效应| <10pp，只做分析包列"
-            if retired and st == "epoch_closed":
-                line += f"  ‖ {d.reason}"
-            if g:
-                line += _n0_floor_note(uow, e.exp_id)
-            if gaps:
-                line += f"  gaps={gaps}"
-            typer.echo(line)
-            orphan_counts: dict[str, int] = {}
-            for observation in uow.rsi.observations(e.exp_id):
-                if observation.population_stratum == f.stratum:
-                    continue
-                actual = observation.population_stratum
-                orphan_counts[actual] = orphan_counts.get(actual, 0) + 1
-            for actual, count in sorted(orphan_counts.items()):
-                typer.echo(
-                    f"orphan: {e.exp_id} {count} 条观测 stratum={actual}，而 "
-                    f"falsifier.stratum={f.stratum}（不计入 n）"
-                )
-        pending = [
-            duty
-            for duty in uow.rsi.all_duties()
-            if duty.status == "pending_instrument"
-            and (exp is None or duty.exp_id == exp)
-        ]
-        for duty in pending:
-            typer.echo(f"pending: {duty.duty_id}（待实现采集器）")
-    for exp_id in unplaced:
-        typer.echo(f"⚠️未接结账：{exp_id} 未退役、未结账，却既不在结账清单也不在不结账清单"
-                   "（nutmeg/decision/rsi_loop.py）")
+    try:
+        lines = status_lines(_kernel(data_dir), registry_dir, exp=exp,
+                             now_iso=_now().isoformat(timespec="seconds"))
+    except LookupError as exc:
+        _fail(str(exc))
+    for line in lines:
+        typer.echo(line)

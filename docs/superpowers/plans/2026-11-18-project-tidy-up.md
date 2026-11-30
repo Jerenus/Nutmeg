@@ -21,39 +21,36 @@
 - [ ] 并回 main 后按新锁文件同步生产 `.venv`（89 个包会被卸掉），挑作业间隙做，做完跑一次全量测试
 - [ ] `scripts/jczq_history_backfill.py`、`scripts/renjiu_shape_backtest.py` 与 8 个一次性实验脚本归到 `experiments/archive/`（同步证据文档里的路径）
 - [ ] 根目录 38 个测试文件按主题归入 `tests/cli`、`tests/web`、`tests/data`、`tests/ops`（pre-commit 匹配规则同改）
-- [ ] 渠道常量的范围外副本改导入 `betslip.ZUCAI_CHANNELS`：`review.py:37`、`structure_space.py:118`、`zucai_draft.py:34,214`、`decision_web.py:499`、`cli/betslip.py:317`、`gym/policies/zucai.py:88`、`gym/policies/real.py:43`、`gym/run.py:163`，再给守卫加规则
-- [ ] decision 下半的重复与过期文字：`DEFAULT_CAP` 等手抄常量；`_iso_bj`、`_parse_timestamp`、原子写 JSON 六份；`retro_encoder` 的「处方命中」段（`judgment-v1` 自 26139 后不再产生）；`rubric.py` / `stance.py` 三个零引用常量；`prescreen.LEDGER`；C0 / C14 / C19、`zucai-ledger`、F16 等过期注释
-- [ ] 无时区的 `datetime.now()` / `date.today()` 剩余几处：`zucai_prep`、`zucai_gate`、`zucai_insale`、`precheck`、`day_runs.py:646`，以及接口层约 20 处；之后把守卫扩到禁无参 `datetime.now()`
-- [ ] 文档新发现的小处：ARCHITECTURE §8 的 F9 读数、§9 全量测试时长；RUNBOOK B5e 表格里的裸竖线；B8 首发窗口「45–75 分」与代码 `(20, 75)`
+- [ ] decision 下半的重复与过期文字：`DEFAULT_CAP` 等手抄常量；`_iso_bj`、`_parse_timestamp` 多份（原子写的七份 11-23 已收到 `files.write_text_atomic`）；`retro_encoder` 的「处方命中」段（`judgment-v1` 自 26139 后不再产生）；`rubric.py` / `stance.py` 三个零引用常量；`prescreen.LEDGER`；`structure_tiers` 的 `C14_*`、`HOT_TOP1`、`COLD_DRAW`；C0 / C14 / C19、`zucai-ledger`、F16 等过期注释
+- [ ] 文档新发现的小处：RUNBOOK B5e 表格里的裸竖线（ARCHITECTURE §8 的读数、§9 的时长、图 1 的数据源 11-23 已改；B8 首发窗口此前已改对）
 
 ### 影响面较大的修错（逐条沙盒前后对比）
 
 - [ ] 研究遇到未识别的环境故障：登录过期与额度用尽 11-17 已按停摆处理（审计数到的 33 份拒收都在 11-08 之前，11-19 复核）。剩下的是认不出原文的新故障——同一轮 ≥3 场以相同退出码失败按停摆处理
 - [ ] 改判账总计：配对场（与竞彩板重叠）的足彩侧改判不进面板（`signals.build_signals` 对配对场只用竞彩侧账本；`zucai/overrides.jsonl` 10 行里 4 行属此类）——要不要另记一行是口径问题。判决页上作废场与未开奖显示相同，没有「作废」字样
-- [ ] `jczq-legs-base.json` 三个写手（研究轮收尾、刷板、入板）没有共用锁：研究轮收尾 11-19 已改成重读再补字段，剩毫秒级窗口
 - [ ] `ontology/ingest/zucai_issue.py:151`：足彩场 `scheduled_at` 只有日期，内核里足彩身份的比赛永远没有赛果（756 场）
-- [ ] 读路径不该 `kernel.initialize()`（`account.py:263`、`lab.py:100`、`judgment_projection.py:106`）
+- [ ] 读路径不该 `kernel.initialize()`：只剩 `judgment_projection.py:106`（它在 `research refresh` 里紧跟写内核的步骤，单独改意义不大；`account.py`、`lab.py`、判决页 11-23 已改用 `kernel_open.open_kernel(readonly=True)`）
 - [ ] `decision-settle --dry-run` 照样写内核（名实不符），改名 `--push/--no-push` 并同步 OpenClaw 载荷与 verify 技能
 - [ ] 日报 `decision-report-v2` 里的「累计账户净额 ¥-340」来自 7 月冻结的内核票，删财务几行
 - [ ] 推送后看 CI 在 Linux 上是否全绿（本地以 `TZ=UTC GITHUB_ACTIONS=true` 跑全量已过）
 - [ ] 到期提案落账没有定时调用方，靠「今天页 / `/inbox` / `inbox list`」被读到时顺手落：导航角标与 `ops-snapshot` 11-19 已改成真只读，剩下三个入口保留。要不要给落账一个定时作业（装载要 Jun 当次同意）
-- [ ] `<期>-draft.md` 两个写手（CLI 追加人群地图、18:45 判决页作业重建时丢掉；26163–26165 终版都没有人群地图段）：最小修法是 `zucai_draft._write_outputs` 重写前把旧文件的 `## 人群地图` 段原样接回并标时刻，约 8 行；仓内没有代码读这份文件。竞彩组腿校验只在网页层，CLI 登记不过这些校验
-- [ ] `cli/rsi.py` 约 1,000 行业务逻辑搬进 decision 层（先解掉 `rsi_wiring` 用 `CliRunner` 反调 CLI、判决页解析 `rsi status` 文本两处）
+- [ ] 竞彩组腿校验只在网页层，CLI 登记不过这些校验（`<期>-draft.md` 两个写手 11-23 已修：重建时接回人群地图段）
+- [ ] `cli/rsi.py` 还剩 `schedule` / `sweep` / `balance` / `grade` 四个命令的主体（命令行输出与逻辑交织，要先把它们改成返回行再搬）与 `rsi_wiring` 用 `CliRunner` 反调 CLI（11-23 已搬：`status` → `rsi_status.py`；18 个助手函数 → `rsi_duties.py`；判决出口待办改从内核现算，不再只靠解析输出。现 1,272 行，升级前 1,637）
 - [ ] 旧工作台 `/`、`/thread`、`/events`、`/api/workbench` 与 378 行 `app.js`、无站内链接的 `/betslips` 页、`/api/observe/rules|factors|trace`，约 −700 行；四条一次性回填命令；`decision-web-ip-check`
 - [ ] 26127 两份数据不一致：`official-prizes.json` 记场 14 为 `*`，`official-results.json` 记的是 `1`（当时解析抛错后手填）。手动重跑 `zucai-official --issue 26127` 会把它改写成 `*`；改生产数据要 Jun 定
-- [ ] `scripts/zucai_f2_observe.py:162` 遇到作废场会 KeyError（F2 窗口已过，脚本归档时一并处理）；`crowd_model.py` / `crowd_clues.py` 的 `"*"` 字面量未换成 `zucai_official.VOID`
+- [ ] `scripts/zucai_f2_observe.py:162` 遇到作废场会 KeyError（F2 窗口已过，脚本归档时一并处理；`crowd_model.py` / `crowd_clues.py` 的 `"*"` 字面量 11-23 已换成 `zucai_official.VOID`）
 - [ ] 板面快照 `sporttery_markets.json` 被当天后来的刷新整份覆盖，早场会从快照里消失：回放结算 11-19 已从入板文件兜底，但策略回放的可选场仍缺这些早场（小偏差）。根治是快照按场累积
 
 ### 门 A 之前
 
-- [ ] 沙盒不推只盖住了路由与看门狗（`agent/outbound.py`）：`zucai_prep`、首发巡检、`asks`、`inbox digest` 等其他推送入口没有同样的判据；路由在沙盒上起的作业照样真跑（含会调模型的研究与核验）。生产数据若挪到软链后面必须明写 `NUTMEG_PRODUCTION_DATA_DIR`，否则推送会静默停掉
+- [ ] 路由在沙盒上起的作业照样真跑（含会调模型的研究与核验）。生产数据若挪到软链后面必须明写 `NUTMEG_PRODUCTION_DATA_DIR`，否则推送会静默停掉。（「其他推送入口没有同样的判据」这半句 11-23 核实已不成立：`notify._real_send_allowed` 在 11-19 并回时已覆盖全部入口）
 - [ ] 路由重启后找回作业结局（11-19 已做，按 `runs.jsonl` 逐段对）的已知边角：同规则、同命令的后一条作业的行可能被算给前一条没跑完的孤儿
 - [ ] 截止前每条 `research.done` 各起一个核验作业；运行中改起草员开关规则不现读；分诊进程中途崩了这条话永不重试；「在跑的期」三个定义
 
 ### 文档
 
 - [ ] 归档第二批（要同改权威层链接，清单在 11-18 归档回报里）：内核 package 2–5、workshop-ui、daily-operator-surface、rsi-closed-loop-automation、replay-gym、crowd-notebook 与 product-surface 两份计划；`plans/2026-10-26-iteration-design.md` 实为设计原件，改放 `specs/`
-- [ ] `.claude/commands/zucai-packet.md` 引用的 §1e / §1f / §1g 在命令文件里没有定义，只活在代码与 RULEBOOK 计数账里
+- [ ] 归档第三批：`plans/2026-11-17-open-decisions-and-worklist.md` 里已答复的条目（§1e / §1f / §1g 的定义 11-23 已写进 `.claude/commands/zucai-packet.md`）
 - [ ] 系统版图第 4 版：数字取 `ops-snapshot`，「优化建议」一节换成本计划的进展
 
 ## 三、要 Jun 定的事

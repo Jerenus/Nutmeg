@@ -22,6 +22,7 @@ from nutmeg.decision.betslip import (
     parse_goal_faces_row,
     register_slip,
 )
+from nutmeg.decision.bj_time import today_bj
 
 _SEL = {"3": "home", "1": "draw", "0": "away"}
 
@@ -164,7 +165,7 @@ def month_brake(data_dir: Path, placed_at: str) -> dict:
     try:
         when = _date.fromisoformat(str(placed_at)[:10])   # 登记簿里有带时刻的 placed_at
     except ValueError:
-        when = _date.today()
+        when = today_bj()
     try:   # 登记簿读不出就退回已结账口径
         pending = pending_ledger(data_dir, when.strftime("%Y-%m"))
     except Exception:  # noqa: BLE001

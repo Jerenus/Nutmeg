@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from nutmeg.decision.files import read_json
+from nutmeg.decision.files import locked, read_json, write_text_atomic
 from nutmeg.decision.packet_doc import (  # noqa: F401 - parse_marks 给复盘脚本从这里取
     LICENCE_CONDITIONS,
     parse_marks,
@@ -27,6 +27,7 @@ from nutmeg.decision.zucai_official import VOID
 
 LEDGER = Path("experiments/issue-tallies.jsonl")
 BASELINE = "≤26161"                      # RULEBOOK 旧账迁移来的累计（逐期明细在 RULEBOOK-archive）
+BASELINE_END = BASELINE.removeprefix("≤")
 _FACE = {"home": "3", "draw": "1", "away": "0"}
 _DRAFT_SHAPES = {"shape.d0": "初稿", "shape.drop_c": "参考·丢光C档形",
                  "shape.white_line": "参考·白防线形"}
@@ -100,15 +101,19 @@ def load(path: Path = LEDGER) -> list[dict]:
     return sorted(rows, key=_order)
 
 
+def _write(path: Path, rows: list[dict]) -> None:
+    write_text_atomic(path, "".join(json.dumps(r, ensure_ascii=False) + "\n"
+                                    for r in sorted(rows, key=_order)))
+
+
 def upsert(path: Path, *records: dict) -> None:
     """同一期同一计数项只留最新一条。"""
     path = Path(path)
-    rows = {(r["issue"], r["counter"]): r for r in load(path)}
-    for rec in records:
-        rows[(rec["issue"], rec["counter"])] = rec
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n"
-                            for r in sorted(rows.values(), key=_order)), encoding="utf-8")
+    with locked(path):
+        rows = {(r["issue"], r["counter"]): r for r in load(path)}
+        for rec in records:
+            rows[(rec["issue"], rec["counter"])] = rec
+        _write(path, list(rows.values()))
 
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.")
@@ -116,25 +121,35 @@ MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.")
 
 def replace_mechanical(path: Path, issue: str, records: list[dict]) -> None:
     """重算一期：先清掉这一期全部机械计数项（`mechanical` 出的那几族），再写新的。
-    只 upsert 的话，定义改了以后不再出现的格会留着旧记录（2026-11-23：底部格读成 8/13）。"""
+    只 upsert 的话，定义改了以后不再出现的格会留着旧记录（2026-11-23：底部格读成 8/13）。
+    清与写是同一次原子写（此前分两次写，中途被打断会丢掉这一期的机械计数）。"""
     path = Path(path)
-    keep = [r for r in load(path)
-            if not (r["issue"] == str(issue) and r["counter"].startswith(MECHANICAL_PREFIXES))]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in keep),
-                    encoding="utf-8")
-    upsert(path, *records)
+    with locked(path):
+        rows = {(r["issue"], r["counter"]): r for r in load(path)
+                if not (r["issue"] == str(issue)
+                        and r["counter"].startswith(MECHANICAL_PREFIXES))}
+        for rec in records:
+            rows[(rec["issue"], rec["counter"])] = rec
+        _write(path, list(rows.values()))
 
 
 def summary(rows: list[dict]) -> dict[str, dict]:
-    """每个计数项：累计 hits/total、计入的期数（不含迁移来的基线）、只有文字的记录数。"""
+    """每个计数项：累计 hits/total、计入的期数（不含迁移来的基线）、只有文字的记录数。
+
+    基线行（`≤26161`）带数的计数项，期号不晚于基线末期的逐期行已经在基线里，只留作明细
+    （`in_baseline`），不进累计——2026-11-23 回跑 `tally auto` 给 26152–26161 补了逐期的并排形行，
+    `shape.d0` 因此读成 10/30（应为 6/20）。"""
+    has_baseline = {r["counter"] for r in rows if r["issue"] == BASELINE and r["hits"] is not None}
     out: dict[str, dict] = {}
     for r in rows:
         s = out.setdefault(r["counter"], {"hits": 0, "total": 0, "issues": 0, "text_only": 0,
-                                          "rows": []})
+                                          "rows": [], "in_baseline": []})
         s["rows"].append(r)
         if r["hits"] is None:
             s["text_only"] += 1
+            continue
+        if r["counter"] in has_baseline and r["issue"] != BASELINE and r["issue"] <= BASELINE_END:
+            s["in_baseline"].append(r)
             continue
         s["hits"] += r["hits"]
         s["total"] += r["total"]
@@ -198,8 +213,9 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
                 cells.setdefault(f"cond.{letter}{i}.{group}", []).append(cell)
         if tier == "C":
             continue
-        cells.setdefault(f"licence5.k{k}" if row.get("n") == 5 else f"licence.k{k}",
-                         []).append(cell)
+        tier_key = f"licence5.k{k}" if row.get("n") == 5 else f"licence.k{k}"
+        if tier_key in COUNTERS:      # k 写坏的行不进分档账，也不带掉整期的重算
+            cells.setdefault(tier_key, []).append(cell)
         if (passed := passed_of_five(row)) is not None:
             cells.setdefault("licence.bottom" if passed == 0 else "licence.rest", []).append(cell)
     for counter, got in sorted(cells.items()):
@@ -222,7 +238,9 @@ def render(rows: list[dict], *, counter: str | None = None, issue: str | None = 
             head += f"；只有文字 {s['text_only']} 条"
         lines.append(head)
         if counter is not None or issue is not None:
+            covered = {id(r) for r in s["in_baseline"]}
             for r in s["rows"]:
                 num = "" if r["hits"] is None else f" {r['hits']}/{r['total']}"
-                lines.append(f"  {r['issue']}{num}  {r['note']}")
+                tail = "（已在基线内，不重复计）" if id(r) in covered else ""
+                lines.append(f"  {r['issue']}{num}  {r['note']}{tail}")
     return "\n".join(lines) if lines else "没有记录"

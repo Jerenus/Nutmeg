@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from nutmeg.decision.betslip import JQC_CHANNEL, BetSlip
+from nutmeg.decision.betslip import JQC_CHANNEL, ZUCAI_CHANNELS, BetSlip
 from nutmeg.gym.board import JczqBoard, ZucaiIssue
 from nutmeg.gym.policy import Ctx, register
 
@@ -41,5 +41,5 @@ class Real:
         slips = load_real_slips(Path(data_dir))
         if isinstance(board, JczqBoard):
             return [s for s in slips if s.channel == "jczq" and s.placed_at[:10] == board.day]
-        return [s for s in slips if s.channel in ("renjiu", "shengfucai")
+        return [s for s in slips if s.channel in ZUCAI_CHANNELS
                 and str(s.issue) == board.issue]

@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 文档 | 现役系统结构总图（权威） |
-| 版本 | v1.30 · 2026-11-19 |
+| 版本 | v1.40 · 2026-11-30 |
 | 范围 | 定位 · 系统总图 · 每日时序 · 判断层（含足彩人群层） · 出票审票与账务 · RSI 实验层 · 回放 gym · 数据对象 · 全量分析过程 · 工程流程 · 文档地图 · 术语表 |
 | 读者 | Jun（下注者与决策人）· Claude 主循环 · Codex / OpenClaw 会话 |
 | 权威关系 | 原则与规则以 SOP 三件套为准；数字以 `.nutmeg-data/scoreboard.json` 与内核为准；本文与它们冲突时以它们为准，并回来改本文 |
@@ -71,7 +71,7 @@ Nutmeg 是中国体彩**竞彩足球（JCZQ）**与**传统足彩（胜负彩 / 
 flowchart TB
   subgraph SRC["① 外部数据源"]
     direction LR
-    S1["体彩竞彩计算器<br/>500.com 备源"] ~~~ S2["titan007<br/>终盘 · 历史 SP"] ~~~ S3["API-Football<br/>国际欧赔"] ~~~ S4["足彩期次 · 官方开奖<br/>赛果 · 奖金 gameNo=90"] ~~~ S5["zgzcw<br/>足彩历史欧赔"]
+    S1["体彩竞彩计算器<br/>500.com 备源"] ~~~ S2["titan007<br/>国际欧赔 · 终盘 · 历史 SP"] ~~~ S3["API-Football<br/>日程 · 赛果 · 首发兜底"] ~~~ S4["足彩期次 · 官方开奖<br/>赛果 · 奖金 gameNo=90"] ~~~ S5["zgzcw<br/>足彩历史欧赔"]
   end
   subgraph ING["② 采集与入库 · 确定性脚本"]
     direction LR
@@ -136,7 +136,7 @@ flowchart TB
 | Polymarket 关注度（2026-10-09，只展示） | `data/polymarket.py`（只读公开接口）、`crowd_polymarket.py`（`nutmeg crowd polymarket [--flow]` / `polymarket-backfill`；备料链与入板旁支；`--flow` 2026-10-18：分市场量 + data-api 逐笔 → `money_to`/`lopsided`） | `zucai/<期>-polymarket.json`、`jczq/daily/<日>/polymarket.json` → 初判包「关注度」列、人群 DSL `pm_volume_k`/`pm_rank`、语料行 `polymarket` → F17 结账；CR2 用 `pm_rank` |
 | 损耗台账（2026-10-09，只展示） | `team_load.py`（`nutmeg load ledger`；`research refresh` 旁支自动写） | `jczq/daily/<日>/team-load.json`、`zucai/<期>-team-load.json` → 初判包「损耗」列（只列事实，机器旗标 2026-11-13 起不显示）、语料行 `team_load`；F16 已退役、逐场义务 2026-11-13 停，`rsi team-load` 随之删除 |
 | 审票与账务 | `review.py` `review_runner.py` `betslip.py` `betslip_diagnosis.py` `slip_group.py` `bankroll.py` `account.py` `retro_encoder.py` `white_line.py` | `betslips.jsonl` `scoreboard.json` `analytics/account/<月>.md` |
-| 实验 | `rsi_loop.py` `rsi_grading.py` `rsi_samples.py` `crowd_model.py` `experiments/*.py` `nutmeg/gym/` | 内核 rsi_* 表、`experiments/corpus-v2.json` `rsi-samples.json` `factors.json` `registry/`（含 `CR*.json`）`candidates/`、`analytics/rsi-loop/` |
+| 实验 | `rsi_loop.py` `rsi_grading.py` `rsi_samples.py` `rsi_status.py`（`rsi status` 的一屏文字，命令行与判决页共用）`rsi_duties.py`（排期与结账的取数、两侧身份对号、台账读数；2026-11-23 从命令行层搬来）`iteration_loop.py`（`retro loop`，回路状态只读）`issue_tallies.py`（期计数账）`crowd_model.py` `experiments/*.py` `nutmeg/gym/` | 内核 rsi_* 表、`experiments/corpus-v2.json` `rsi-samples.json` `factors.json` `registry/`（含 `CR*.json`）`candidates/`、`analytics/rsi-loop/` |
 | 运行 | `day_runner.py` `day_decisions.py` `day_broadcast.py` `day_ops.py` `day_runs.py` `ops_status.py`（launchd / plist / 日程只在这里解析一次）、`nutmeg/notifications/notify.py` | `daily/<日>/timeline.json` `decisions.json` `broadcasts.jsonl` `previews.jsonl`、`notifications/ledger.jsonl` |
 | 事件层与线程（类 Super-agent，2026-11-17，§2.4） | `nutmeg/agent/`：事件账、十个接缝、内核桥、线程状态卡、路由、看门狗、钱包对账；慢路径分诊与分析包起草员（`workers/`）默认关闭 | `agent/events.db`、`agent/heartbeat.json`、`zucai/drafts/<期>/` |
 | 通知 | `nutmeg/notifications/notify.py`：所有 Telegram 推送的唯一出口，按 kind + key + 指纹去重，发送失败留痕、下次同身份重试 | `notifications/ledger.jsonl` |
@@ -144,7 +144,7 @@ flowchart TB
 | 分析投影 | `nutmeg/analytics/`：内核结算（`decision-settle`）时从内核重算预测评分与评分卡等投影，可重算、不是事实源；`nutmeg/storage/duckdb_utils.py` 只放这份 DuckDB 的带锁连接 | `ontology/analytics.duckdb` |
 | 内核读侧与写入租约 | `nutmeg/product/`：`repository.py` 给 decision-web 观察台、工作台与 `research` 当日板面的只读查询；`operator_runtime.py` 是内核写入租约（平时共享，`ontology guarded-init` 独占） | 锁文件 `state/ontology-writer.lock` |
 | 领域类型 | `nutmeg/domain/`：两个数据类模块（`fixtures.py` 赛程与状态、`zucai.py` 足彩场次），供 `data/api_football.py` 与内核适配器用 | — |
-| 共享（各算一份已出过分歧的，只许在这里实现） | `match_results.py`（90' 赛果，唯一来源 `jc-results.json`）`board_rows.py`（每场一行）`faces.py`（面与标签）`bj_time.py` `files.py`、`nutmeg/data/prices.py`（去水；`devig_power` 是偏差修正口径，2026-11-16 起供预筛标定与边线场展示，belief 仍用比例去水）`http.py`（浏览器头与抓取）`sporttery_board.py`（体彩快照的在售 + 业务日遍历与摊平）、`zucai_identity.load_channel_map`（跨渠道对号表唯一读取处） | — |
+| 共享（各算一份已出过分歧的，只许在这里实现） | `match_results.py`（90' 赛果，唯一来源 `jc-results.json`）`board_rows.py`（每场一行）`faces.py`（面与标签）`bj_time.py`（`BJ`、`today_bj`、`wall_bj`；包内不许无参的 `datetime.now()` / `date.today()`）`files.py`（宽容读 JSON、原子写 `write_text_atomic`、读改写锁 `locked`）`scoreboard.py`（记分牌读改写的唯一入口）`kernel_open.py`（打开内核；读路径不建库、不跑迁移）`tier_edge.py`（档位线与边线读法）、`nutmeg/data/prices.py`（去水；`devig_power` 是偏差修正口径，2026-11-16 起供预筛标定与边线场展示，belief 仍用比例去水）`http.py`（浏览器头与抓取）`sporttery_board.py`（体彩快照的在售 + 业务日遍历与摊平）、`zucai_identity.load_channel_map`（跨渠道对号表唯一读取处） | — |
 
 ---
 
@@ -595,6 +595,23 @@ flowchart TB
 
 **样本账**（2026-10-05）：语料每天重建，同一场比赛的行会换泳道、换价格或消失，已结账的前瞻样本因此倒退过（F9 09-27 8→2、F5 10-01 39→37）。现在 `rsi grade` 经 `nutmeg/decision/rsi_samples.py` 结账：一场比赛第一次被某实验选中就整行冻结进 `experiments/rsi-samples.json`，之后只加新样本；换值、换泳道、消失、不再入选只记事件，赛果更正照改并记事件，剔除只能由人 `rsi samples --retract … --reason … --by …`。查看：`nutmeg rsi samples [--exp X]`。
 
+### 5.6 迭代回路：复盘 → 计数 → 提案 → 预筛 → 登记 → 展示 → 判决 → 进 SOP
+
+项目靠这条回路长东西：一期比赛的复盘产出计数，计数攒够了变成提案，提案过了预筛才登记成实验，实验先上展示列、到数才判决，判了才动 SOP。2026-11-23 逐步取证的结果是：八步里只有竞彩复盘与每日判决是定时自动的，其余靠人或会话按清单跑。`uv run nutmeg retro loop`（只读，`nutmeg/decision/iteration_loop.py`）把每一步「该做而没做的」从账上现算出来，回路不再靠人记。
+
+| 步 | 入口 | 读 | 写 | 怎么触发 | 下一步怎么接上 |
+|---|---|---|---|---|---|
+| 1 复盘 | 竞彩 `day run --job settle`；足彩 `zucai-official --issue` → `retro encode --issue`（任九单注与胜负彩两档自己取官方奖金缓存）；进球彩 `retro encode --jqc-issue`；分析包 §5；`correction add` | 赛果、官方开奖与奖金、登记簿、预审流水 | `scoreboard.json`（只经 `scoreboard.update_scoreboard`，带锁）、`corrections.jsonl`、`<期>-packet.md` §5 | 竞彩：`com.nutmeg.day.settle` 09:45 / 15:45。足彩与进球彩：人或会话（路由规则 `settle_when_prized` 未装载） | 记分牌被下一期刹车、月止损、账房读到；`retro loop` 第 1 段逐期列缺哪一步与下一条命令 |
+| 2 计数 | `retro tally auto --issue`（机械项整期重算）、`retro tally add`（其余）、`retro tally show` | 官方开奖、`<期>-draft.json`、`<期>-packet.json`、`<期>-legs-base.json` | `experiments/issue-tallies.jsonl`（仓内，原子写） | 人或会话，复盘时跑 | `retro loop` 第 2 段列出到「满 10 期才读」门槛的计数项与 Wilson 区间；升不升实验由 Jun 定 |
+| 3 提案 | `inbox propose / ask / answer / done / list`，页面 `/inbox` | `proposals.jsonl` | 同（只追加） | 机器起草，Jun 本人答复；14 天到期按默认动作落账（读收件箱时顺手落） | `retro loop` 第 3 段列已签未执行的、七天内到期的、已确认待回写的纠正 |
+| 4 预筛 | `rsi prescreen fetch / run / ledger`（外部样本）；`experiments/structure_align.py --indicator-json`（内部地板） | football-data 本地表、竞彩终盘、样本表 | `experiments/prescreen/trials.jsonl`（只追加） | 人或会话 | 试验账由 `rsi register --from-trial` 读；地板结果由 `--prescreen` 传 |
+| 5 登记 | `rsi register --by Jun <原件>`（外部样本门、地板门） | `experiments/registry/<ID>.json`、试验账 | 内核 `rsi_experiments`、`rsi_duties`（冻结指纹） | 只许人 | 还要把适配器接进 `rsi_grading.PROSPECTIVE_ADAPTERS` 与 `rsi_loop.GRADED_EXPERIMENTS`；守卫测试与 `rsi status` 的「未接结账」提示看住 |
+| 6 展示 | `rsi columns`（分析包 §0「列实证」原样抄）、`rsi status`、`/lab` | 内核最新结账、判决、部署；原件的 `exits` | 不写 | 按需读 | 标签随判决自动变；列本身由会话按 `.claude/commands/zucai-packet.md` 写 |
+| 7 判决 | `rsi grade`、`rsi verdict`、`rsi loop` | 语料、样本账、内核 | 内核 `rsi_grades`、`rsi_verdicts`；`experiments/rsi-samples.json`；闭环报告与待办 | `com.nutmeg.rsi.loop` 每天 10:45 | 改规则类出口进待签——闭环每轮另从内核判决与登记出口现算一遍（`rsi_loop.standing_exit_items`），别的写手先判了也不漏；`retro loop` 第 4–8 段从内核与登记出口现算「判了而出口没人处理」「已证伪仍挂着列」「到期前到不了样本量」 |
+| 8 进 SOP | `rsi deploy`（只许人）、`rsi epoch`；RULEBOOK 与分析包命令文件由 Jun 签后改 | 内核 | 内核 `rsi_deployments`；文档 | 只许人 | 归属账 `docs/sop/OWNERSHIP.md` 记下这条是谁、哪天、凭什么定的 |
+
+还没接上的断点（都要 Jun 定，见 `docs/superpowers/plans/2026-11-23-decisions-for-jun.md` L 组）：足彩记账没有已装载的触发；计数不随记账自动跑；样本表没有定时构建；`rsi deploy` 的部署记录除人群地图的记号外没有执行面；登记原件的 `exits` 与 `role` 不在冻结指纹里。
+
 ---
 
 ## 6. 回放 gym（Dream 已退役）
@@ -705,7 +722,7 @@ flowchart TB
 | 10-02 | 运行层体检：空盘日 Dream / 深研崩溃、因子提案会 KeyError、R1 显示为 0、播报内容过时、F2 不可能结账 | 空盘跳过、提案解析 rubric 因子、R1 按观测数、播报换内容、F2/F1c 退役、足彩 legs-base 自动化、早盘空盘不再报失败 | 同上 §7，`evidence/2026-10-02-ops-review.md` |
 
 > [!NOTE]
-> **当前判断力的诚实读数**：F9（程度判断）残差 −0.2pp、CI 含 0，即 belief≈市场；结构判断 F14 已按冻结原文证伪（2026-10-19），接替的 F14b 在途（85/120，尚不过 N0 地板）；热门带 F10 2026-11-04 前瞻结账 survived（n=150，CI[+3.1,+16.5]），未 deploy、只进分析包「热门带」列，F15 已退役并入 F10 分层；rubric 历史探查显示「公开信息已定价」。系统的产出是**少亏多少 + 证伪了几条**。
+> **当前判断力的诚实读数**（2026-11-23 快照，以 `nutmeg rsi status` 为准）：F9（程度判断）残差 −0.6pp、区间 [−1.1, +0.1]，即 belief≈市场，r3 之后已无拨动场；结构判断 F14 已按冻结原文证伪（2026-10-19），接替的 F14b 在途（98/120，+8.2 [−9.4, +23.0]，不过 N0 地板），按现速 12 月初到数；热门带 F10 2026-11-04 前瞻结账 survived（n=150，[+3.1, +16.5]），未 deploy、只进分析包「热门带」列；F17、CR2 已判证伪；许可证 F18 持证组 7/60，按现速到期前到不了。系统的产出是**少亏多少 + 证伪了几条**；这两个数现在各自从哪里读、读出来是多少，见 `docs/superpowers/evidence/2026-11-23-metrics-and-decision-points.md`。
 
 ---
 
@@ -739,7 +756,7 @@ flowchart TB
   4. **以验证收尾**：任务先改写成可检验的标准（测试先行）；行为改变在沙盒副本上做前后对比，数字写进提交信息；跑 `/verify` 再提交。
 - **死代码周报**：每周一 09:20 `scripts/deadcode_report.py` 从现役入口走 import 图，列出走不到的模块、无引用和只有测试在用的定义，只报告不拦截；有候选时 `ops-status` 待办里出现一行。
 - **版图快照**：`nutmeg ops-snapshot [--out <文件>] [--days 7]` 只读，一份 JSON 出齐结构数字（代码规模、内核表与空表、作业定义/安装/装载、近几天各作业成败、实验状态、待签积压）；每块独立取数，读不出的块只留 `_error`。不带票面、资金与账号。两次快照相比就是结构变化。
-- **验证**：`make verify`（ruff + compileall + pytest）；全量约 3 分钟；提交前看真实退出码，不用 `| tail` 吞掉它。
+- **验证**：`make verify`（ruff + compileall + pytest）；全量约 2.5 分钟；改了账务、结算、审票、判决、计数任何一条链路，另在生产数据的沙盒副本上做改前改后的输出比对（做法见 `docs/superpowers/evidence/2026-11-23-project-upgrade.md` 第 5 节）；提交前看真实退出码，不用 `| tail` 吞掉它。
 - **提交**：只用显式路径 `git add <path>`，绝不 `-A/-u`；实验输出文件由 10:45 闭环自动提交（`--no-verify`，只提交 `experiments/` 三个文件）。
 - **定时器**：plist 单一来源 `ops/launchd/`；新增或退役必须同一提交更新 `day_runs.JOBS`（运行记录页的证据来源）、本文 2.1 与 `docs/ops/2026-09-20-scheduled-dataflows.md`。
 - **数据**：`.nutmeg-data/` 不进 git；研究原件只读，改判走 `research override`。
@@ -755,6 +772,10 @@ flowchart TB
 | 现役结构与流程 | 本文 | 权威 |
 | 本文的 Word 版 | `docs/ARCHITECTURE.docx`，按需由 `python3 scripts/build_architecture_docx.py` 生成（需 pandoc、npx、LibreOffice、带 python-docx 与 PyMuPDF 的 python3，如 conda base）；2026-10-05 起不进 git | 快照；本文改动后重新生成，冲突以本文为准 |
 | 原则、规则、执行 | `docs/sop/CONSTITUTION.md` `RULEBOOK.md` `RUNBOOK.md` | 权威 |
+| 每条规则、阈值、做法是谁定的、凭什么、要改走哪条路 | `docs/sop/OWNERSHIP.md`（归属账，只存这一处；`tests/test_wealth_pointers.py` 守它点名的证据与常量） | 权威 |
+| 迭代回路现在卡在哪 | `uv run nutmeg retro loop`；每步的入口与产物见本文 §5.6 | 命令是事实源 |
+| 等 Jun 定的事 | `docs/superpowers/plans/2026-11-23-decisions-for-jun.md`（续 `2026-11-18-project-tidy-up.md` 第三节） | 清单 |
+| 2026-11-23 以前的逐期分析包、复盘与旧引擎记录 | `docs/superpowers/archive/2026-11/claude-memory/INDEX.md` | 只供查找；不是现行规则 |
 | 旧判决表 k–s 条文与 audit 代码映射（C0–C19） | `docs/sop/RULEBOOK-archive.md` | 只供查找（2026-09-27 规则瘦身后全部降级） |
 | RUNBOOK 各步的出生事故全文 | `docs/sop/INCIDENTS.md` | 事故档案（按步骤编号索引） |
 | 深度分析与审票的现役流程 | `docs/jczq-mixed-bet-judge-process.md` | 权威 |
@@ -858,3 +879,4 @@ flowchart TB
 | v1.37 | 2026-11-24 | 系统一本地模型第四轮（影子；证据 `evidence/2026-11-23-match-types-t0.md` 第 13–15 节，设计 `specs/2026-11-24-s1-english-design.md`）：Jun 定系统一全程英文——底座换英文原版 `fastino/GLiNER2.5-Decide`，送入送出都是英文，只有展现层译成中文。历史深研 892 场译成英文入账 `experiments/s1-research-en.jsonl`（`s1_translate.py`，带中文原文指纹，只译不增不减）；样本加 `research_en`、`market_line`、`meta`、`order`。`experiments/s1_round4.py`：学类型表全部 28 类（10 道题，`s1_model.schema28`），输入＝一行英文市场摘要 + 英文深研，每段 180 词、最多 4 段分段读全文；先用外部场 4,000 场打底、再用深研场 603 场接着练；每步后自动查模型有没有塌。`decision/s1_market.py` 给每日打分取与训练同一条的总进球价；`match_types.NAMES_EN` 是 28 类的英文名。`research types --model .nutmeg-data/models/s1-t0-r4-en`：研究是英文时类型卡记 28 类的模型栏，研究还是中文时记 `skipped: research_not_english`，两种情况都不改「点到」。**读数**：训练段 603 场轮换验证，五类合并 合成 − 市场再校准 = −0.0001 [−0.0013, +0.0013]；2026-11 测试月（第二次读，Jun 同意；289 场、1,248 个「场 × 类型」）+0.0016 [−0.0001, +0.0032]——与第三轮一样看不出文字有增量。系统一仍以零模型的市场隐含概率为准，模型留影子位。深研改用英文写（第 ② 块）与展现层回译（第 ③ 块）未做 |
 | v1.38 | 2026-11-25 | 系统一本地模型第四轮补做（影子不变；证据 `evidence/2026-11-23-match-types-t0.md` 第 16 节）：外部场用全（`s1_round4.py pretrain --stage K`，学习率四分之一、分 5 批各起一个进程，不再塌）、模型体检与过拟合检验、深研场加重的两个对照（`cv --scratch`、`cv --tune-epochs 2`）、读者 B 本地版探针（`experiments/s1_reader_probe.py`）。只用训练段 603 场，没有读测试月。结论：模型没有塌、轻度过拟合、能读出价格、读不出价格之外的信号；四种做法都没有赢过市场隐含概率再校准；本地底座在事实题上够不着 haiku，读者 B 不换。`s1-t0-r4-en` 留在影子栏，没有新成品；现役深研是中文，影子栏对新研究记 `skipped: research_not_english` |
 | v1.39 | 2026-11-30 | Jun「丰富许可单的读法」「P3 开始完成」：①许可单读法（只展示）——`packet_doc.licence_reading`：B/b 档 k/5 读作 强·5/5 / 可单·现行 / 新读法可单·试行（k=2–3）/ 不许可 / 底部格，分析包报告页一览与逐场卡头加标签、一览注明「另有 N 场按新读法可单」；`licensed_single` 与默认动作不变。登记 F22（B/b 档 k=2–3 的模态残差 > 0，展示道，n_min 120，证伪按 CI 上界 < 0，适配器 `grade_f22_prospective`）。②预筛批量提名 S5.3 代码（Task 26–30，默认关闭，见 §5.1）；族口径提案 P-a6e20cec 等 Jun 本人答复 |
+| v1.40 | 2026-11-30 | 并回 11-23 项目升级两轮（分支 `feat/2026-11-23-project-upgrade`，分支上记作 v1.35 / v1.36，与主线同号所以改记在这里）：**第一轮**——新增 §5.6 迭代回路（八步的入口、读写、触发与断点；只读命令 `retro loop`）；归属账 `docs/sop/OWNERSHIP.md` 与守卫 `tests/test_wealth_pointers.py`；共享行补 `files.py` 的原子写与锁、`scoreboard.py`、`kernel_open.py`、`tier_edge.py`；`rsi status` 的逻辑从命令行层搬到 `rsi_status.py`；守卫 `test_single_source` 加原子写、档位线、足彩渠道三条规则；图 1 的外部数据源改对（国际欧赔只有 titan007，API-Football 现在给日程、赛果与首发兜底）；**第二轮**——排期与结账的 18 个助手函数从 `cli/rsi.py` 搬到 `rsi_duties.py`；判决出口待办每轮从内核现算；包内切日、归月一律北京时间并由守卫看住；初稿重建接回人群地图段；售日复核推送的通知账跟随数据根；登记簿读改写加锁 |

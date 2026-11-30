@@ -14,7 +14,7 @@ A 档许可（假设 6）：契约里 A 档七项，换算成 ≥6/7；shadow �
 from __future__ import annotations
 
 from nutmeg.decision.faces import FACE_OF, FACES
-from nutmeg.decision.tier_edge import EDGE_PP, TIER_LINES, corrected, tier_of
+from nutmeg.decision.tier_edge import TIER_LINE, corrected, read_tier_of, tier_of
 from nutmeg.decision.white_line import ratio
 from nutmeg.decision.zucai_draft import (
     PRICE_PER_NOTE,
@@ -31,7 +31,7 @@ N_BY_TIER = {"A": 7, "B": 5, "b": 5, "C": 5, "D": None}
 LICENSE_K = {7: 6, 6: 5, 5: 4}
 C_BOLD_K = 4                      # C 档 ≥4/5 只是候选博胆，不是许可单
 COIN_PP = 5.0
-SINGLE_FLOOR = 0.45
+SINGLE_FLOOR = TIER_LINE["C"]      # <45 不单
 SAVE_ONLY_MAX = 0.53
 # 板型 → (主形单数, 最少单数, 降形价帽)
 SHAPES = {"hot": (4, 3, 128), "half": (3, 2, 256), "cold": (2, 2, 256)}
@@ -48,11 +48,7 @@ def computed_tier(fair: dict[str, float]) -> tuple[str, bool]:
     face = max(fair, key=fair.get)
     p = fair[face]
     raw = tier_of(p)
-    tier = raw
-    line = dict(TIER_LINES).get(raw)
-    if line is not None and (p - line) * 100 <= EDGE_PP:
-        tier = ORDER[min(ORDER.index(raw) + 1, len(ORDER) - 1)]
-    tier = lower(tier, tier_of(corrected(fair)[face]))
+    tier = lower(read_tier_of(p), tier_of(corrected(fair)[face]))
     return tier, tier != raw
 
 

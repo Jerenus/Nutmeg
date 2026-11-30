@@ -71,3 +71,19 @@ def test_rollover_note_only_speaks_when_money_rolled_in(tmp_path):
     note = rollover_note(z, "26167")
     assert note and "滚入 ¥5,441,718" in note
     assert rollover_note(z, "26168") is None                      # 上一期（26167）未开奖
+
+
+def test_rollover_note_never_raises_and_stays_silent_when_sales_cannot_be_estimated(tmp_path):
+    """只展示的一行：缓存写坏或销量估不出时不出声，也不能带掉停售倒计时推送。"""
+    import json
+
+    from nutmeg.decision.pool_ev import rollover_note
+
+    z = tmp_path / "zucai"
+    z.mkdir()
+    (z / "official-prizes.json").write_text(json.dumps({"issues": {
+        "26166": {"pool_after": 5_000_000.0, "sale_amount_sfc": "坏值"}, "26167": {}}}), "utf-8")
+    assert rollover_note(z, "26167") is None
+    (z / "official-prizes.json").write_text(json.dumps({"issues": {"26166": {
+        "pool_after": 5_000_000.0}}}), "utf-8")
+    assert rollover_note(z, "26167") is None          # 有滚入但没有任何销量记录：不估、不出声

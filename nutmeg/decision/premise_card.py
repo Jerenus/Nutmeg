@@ -287,3 +287,24 @@ def resolve_subject(subject: str, resolve) -> str:
             break
     return resolve(name) or resolve(subject.strip()) or subject
 
+
+def issue_corrections(data_dir, issue: str) -> list[PremiseCorrection]:
+    """一期各场研究里的前提纠正。研究按 `fact_check.issue_research_by_no` 定位：足彩独有场在
+    `zucai/<期>-research-m<n>.json`，与竞彩板重叠的场在竞彩目录——只扫前者会把后者的纠正静默丢掉
+    （26154、26162 两期复盘都撞到过）。场号取定位时的场号，不靠文件名。"""
+    import json
+    from pathlib import Path
+
+    from nutmeg.decision.fact_check import issue_research_by_no
+
+    found: list[PremiseCorrection] = []
+    for no, path in sorted(issue_research_by_no(Path(data_dir), str(issue)).items()):
+        if ".rejected" in path.name:      # 拒收件：无 premise_corrections
+            continue
+        try:
+            research = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(research, dict):
+            found.extend(collect_corrections({**research, "match_no": no}))
+    return found

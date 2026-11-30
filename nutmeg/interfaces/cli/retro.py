@@ -14,29 +14,12 @@ retro_app = typer.Typer(help="复盘编码：把实票结果与判断记分写�
 _cli.app.add_typer(retro_app, name="retro")
 _DATE = typer.Option(None, "--date", help="竞彩板面日 YYYY-MM-DD")
 _ISSUE = typer.Option(None, "--issue", help="足彩期号（需 official-results.json 已有开奖串）")
-_PRIZE = typer.Option(None, "--prize-per-note", help="足彩官方单注奖金；缺则派奖留空")
+_PRIZE = typer.Option(None, "--prize-per-note",
+                      help="任九官方单注奖金；不给就取官方奖金缓存，缓存也没有才留待结")
 _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
 _JQC_ISSUE = typer.Option(None, "--jqc-issue", help="进球彩期号（官方 gameNo=94）")
 _JQC_DRAW = typer.Option(None, "--jqc-draw", help="进球彩开奖串 8 格；不给就抓官方")
 _JQC_DAY = typer.Option(None, "--jqc-day", help="进球彩停售日 YYYY-MM-DD；不给就抓官方")
-
-
-def _ensure_issue_prizes(data_dir: Path, issue: str) -> None:
-    """胜负彩的两档奖金取自官方奖金缓存，官方刚开奖时缓存里还没有这一期——26168 按
-    official → encode 的顺序跑，任九结了、胜负彩票留在待结。已开奖而缓存里没有就先刷新一次；
-    抓不到照旧记账，票留待结。"""
-    from nutmeg.decision.files import read_json
-    from nutmeg.gym import prizes
-
-    zdir = Path(data_dir) / "zucai"
-    if str(issue) not in (read_json(zdir / "official-results.json", {}) or {}):
-        return
-    if prizes.has_prizes(prizes.load_prizes(zdir).get(str(issue))):
-        return
-    try:
-        prizes.build_prize_cache(zdir)
-    except Exception as exc:  # noqa: BLE001 — 抓取失败不该拦住记账
-        typer.echo(f"retro warn: 官方奖金缓存刷新失败（{exc}）；胜负彩票留待结", err=True)
 
 
 @retro_app.command("encode")
@@ -49,7 +32,12 @@ def encode(
     jqc_draw: str | None = _JQC_DRAW,
     jqc_day: str | None = _JQC_DAY,
 ) -> None:
-    from nutmeg.decision.retro_encoder import encode_jczq_day, encode_zucai_issue
+    from nutmeg.decision.retro_encoder import (
+        encode_jczq_day,
+        encode_jqc_from_official,
+        encode_zucai_issue,
+        ensure_issue_prizes,
+    )
 
     if not date and not issue and not jqc_issue:
         typer.echo("retro error: 给 --date、--issue 或 --jqc-issue", err=True)
@@ -60,34 +48,16 @@ def encode(
         out["jczq"] = (encode_jczq_day(data_dir, date, now=now)
                        or {"date": date, "status": "no_results"})
     if issue:
-        _ensure_issue_prizes(data_dir, issue)
+        if warn := ensure_issue_prizes(data_dir, issue):
+            typer.echo(f"retro warn: {warn}", err=True)
         out["zucai"] = (encode_zucai_issue(data_dir, issue, prize_per_note=prize_per_note, now=now)
                         or {"issue": issue, "status": "no_official_draw"})
     if jqc_issue:
-        out["jqc"] = _encode_jqc(data_dir, jqc_issue, jqc_draw, jqc_day,
-                                 None if issue else prize_per_note, now)
+        # --prize-per-note 同时给了 --issue 时是任九单注，不拿它当进球彩的一等奖
+        out["jqc"] = encode_jqc_from_official(
+            data_dir, jqc_issue, draw=jqc_draw, day=jqc_day,
+            prize_per_note=None if issue else prize_per_note, now=now)
     typer.echo(json.dumps(out, ensure_ascii=False))
-
-
-def _encode_jqc(data_dir: Path, issue: str, draw: str | None, day: str | None,
-                prize: float | None, now: str) -> dict:
-    """进球彩一期入账（P-08b2406b）：开奖串与停售日没给就抓官方 gameNo=94。"""
-    from nutmeg.decision.betslip import BetslipError
-    from nutmeg.decision.retro_encoder import encode_jqc_issue
-    from nutmeg.decision.zucai_official import fetch_jqc_official
-
-    if not (draw and day):
-        official = fetch_jqc_official(issue)
-        if official is None:
-            return {"issue": issue, "status": "no_official_draw"}
-        draw, day = draw or official["draw"], day or official["day"]
-        prize = prize if prize is not None else official["prize_per_note"]
-    try:
-        return (encode_jqc_issue(data_dir, issue, draw=draw, day=day, prize_per_note=prize,
-                                 now=now)
-                or {"issue": issue, "status": "no_slips"})
-    except BetslipError as exc:
-        return {"issue": issue, "status": f"error: {exc}"}
 
 
 tally_app = typer.Typer(help="期计数账：每期每个计数项一条记录，累计现算（只计数不拦票）")
@@ -150,3 +120,13 @@ def tally_keys() -> None:
     for key, label in COUNTERS.items():
         typer.echo(f"{key}  {label}")
 
+
+@retro_app.command("loop")
+def loop(data_dir: Path = _DATA_DIR,
+         as_json: bool = typer.Option(False, "--json", help="输出结构化 JSON")) -> None:
+    """迭代回路现在卡在哪（只读）：没记账或没计数的期、到读数门槛的计数项、已签未执行的提案、
+    判了而出口没人处理的实验、按现速到期前到不了样本量的实验。"""
+    from nutmeg.decision.iteration_loop import loop_status, render
+
+    status = loop_status(data_dir)
+    typer.echo(json.dumps(status, ensure_ascii=False, default=str) if as_json else render(status))

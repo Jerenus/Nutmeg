@@ -6,12 +6,12 @@
 from __future__ import annotations
 
 import json
-from datetime import date
 from pathlib import Path
 
 import typer
 
 import nutmeg.interfaces.cli as _cli
+from nutmeg.decision.bj_time import today_bj
 
 crowd_app = typer.Typer(help="足彩人群偏离笔记本：市场底座 / 线索 / 结算 / 提名 / 签字")
 _cli.app.add_typer(crowd_app, name="crowd")
@@ -324,7 +324,7 @@ def sign(candidate: Path, as_: str = typer.Option(..., "--as", help="CR<k>"),
     if target.exists():
         typer.echo(f"{target} 已存在")
         raise typer.Exit(code=1)
-    doc.update({"exp_id": as_, "registered_at": date.today().isoformat(),
+    doc.update({"exp_id": as_, "registered_at": today_bj().isoformat(),
                 "window": {"issue_from": from_issue, "issue_to": "26999"},
                 "replay_window": {"issue_from": replay_from, "issue_to": replay_to}})
     target.parent.mkdir(parents=True, exist_ok=True)

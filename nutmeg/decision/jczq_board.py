@@ -7,6 +7,7 @@ from pathlib import Path
 
 from nutmeg.data.prices import devig
 from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.files import locked, write_text_atomic
 
 
 def _to_beijing(iso_value: str) -> str:
@@ -23,8 +24,15 @@ def build_board_legs(*, day: str, matches: list[dict], jczq_dir: Path,
     2026-09-26 覆盖式重建把 007–016 冲回 price_only、删掉 001–006。
     """
     day_dir = Path(jczq_dir) / "daily" / day
-    odds_doc = json.loads((day_dir / "bold_odds.json").read_text(encoding="utf-8"))
     board_path = day_dir / "jczq-legs-base.json"
+    # 刷板、入板与研究轮收尾三个写手共用这把锁：读-改-写整段在锁里，谁也不会拿旧板盖掉别人刚写的
+    with locked(board_path):
+        return _rebuild(day, matches, day_dir, board_path, now)
+
+
+def _rebuild(day: str, matches: list[dict], day_dir: Path, board_path: Path,
+             now: datetime | None) -> dict:
+    odds_doc = json.loads((day_dir / "bold_odds.json").read_text(encoding="utf-8"))
     existing = (
         json.loads(board_path.read_text(encoding="utf-8")).get("legs") or {}
         if board_path.exists() else {}
@@ -63,5 +71,5 @@ def build_board_legs(*, day: str, matches: list[dict], jczq_dir: Path,
             legs[code] = previous
     legs = dict(sorted(legs.items()))
     doc = {"day": day, "legs": legs}
-    board_path.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_text_atomic(board_path, json.dumps(doc, ensure_ascii=False, indent=1))
     return doc

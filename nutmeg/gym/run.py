@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from nutmeg.decision.bankroll import MONTHLY_STOP_LOSS_YUAN
+from nutmeg.decision.betslip import ZUCAI_CHANNELS
 from nutmeg.gym.board import (
     JczqBoard,
     ZucaiIssue,
@@ -160,7 +161,7 @@ def _run_zucai_issue(zi: ZucaiIssue, key: str, policies: list[str], ctx: Ctx, *,
                      regime: str | None) -> None:
     for name in policies:
         pol = get(name)
-        if not ({"renjiu", "shengfucai"} & set(pol.channels)):
+        if not (set(ZUCAI_CHANNELS) & set(pol.channels)):
             continue
         if tripped(name, key):
             book({"key": key, "issue": zi.issue, "channel": "zucai", "policy": name,

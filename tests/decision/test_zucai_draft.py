@@ -203,3 +203,31 @@ def test_white_line_reference_follows_a_lower_precommit(tmp_path: Path):
     rj = next(c for c in doc["candidates"]
               if c["label"] == "参考·白防线形" and c["channel"] == "renjiu")
     assert rj["cap_yuan"] == 128 and rj["stake_yuan"] == 128
+
+
+def test_rebuilding_the_draft_keeps_the_crowd_map_section_and_never_stacks_it(tmp_path: Path):
+    """2026-11-23：人群地图段由命令在初稿之后追加，判决页作业重建初稿时只写正文，会把它冲掉
+    （26163–26165 的终版都没有这一段）。重建接回上一次的；再追加是替换，不叠加。"""
+    from nutmeg.decision.zucai_draft import (
+        crowd_section_of,
+        with_crowd_section,
+        write_crowd_section,
+    )
+
+    data = _data(tmp_path)
+    build_draft(data, ISSUE)
+    md = data / "zucai" / f"{ISSUE}-draft.md"
+    body = md.read_text("utf-8")
+    assert crowd_section_of(body) == ""
+
+    write_crowd_section(data, ISSUE, "## 人群地图（官方奖金反推）\n\n⚑ 场 3 平局 cover\n")
+    build_draft(data, ISSUE)                       # 判决页作业那样重建：这一段还在
+    again = md.read_text("utf-8")
+    assert "⚑ 场 3 平局 cover" in again and again.count("## 人群地图") == 1
+    assert again.startswith(body.rstrip("\n"))     # 正文一字未动
+
+    write_crowd_section(data, ISSUE, "## 人群地图（官方奖金反推）\n\n⚑ 场 7 主胜 fade\n")
+    final = md.read_text("utf-8")
+    assert final.count("## 人群地图") == 1
+    assert "场 7 主胜 fade" in final and "平局 cover" not in final
+    assert with_crowd_section("# 初稿\n正文\n", "") == "# 初稿\n正文\n"

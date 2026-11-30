@@ -11,13 +11,26 @@ from __future__ import annotations
 from nutmeg.data.prices import devig_power
 
 TIER_LINES = (("A", 0.80), ("B", 0.65), ("b", 0.57), ("C", 0.45))   # 分析包 §2a 的档位线
+TIER_LINE = dict(TIER_LINES)          # 档 → 下限；别处要用某一条线从这里取，不手抄数字
+TIER_ORDER = (*TIER_LINE, "D")
 EDGE_PP = 2.0
 DISPLAY_BETA = 1.09
 _FACE_NAME = {"home": "主胜", "draw": "平局", "away": "客胜"}
+_EPS = 1e-9   # 0.57 × 100 在浮点里是 56.99999999999999：比较留一点余量，恰在线上的算线内
 
 
 def tier_of(p: float) -> str:
-    return next((name for name, line in TIER_LINES if p >= line), "D")
+    """最大面概率（0–1）→ 档。档位线只有这一处实现（守卫 `tier_lines`）。"""
+    return next((name for name, line in TIER_LINES if p >= line - _EPS), "D")
+
+
+def read_tier_of(p: float) -> str:
+    """边线读法（规则 a 补条）：落在某条线上方 ≤EDGE_PP 的，按下一档读；只降不升。"""
+    raw = tier_of(p)
+    line = TIER_LINE.get(raw)
+    if line is not None and (p - line) * 100 <= EDGE_PP + _EPS:
+        return TIER_ORDER[TIER_ORDER.index(raw) + 1]
+    return raw
 
 
 def corrected(fair: dict[str, float]) -> dict[str, float]:

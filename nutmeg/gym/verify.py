@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from nutmeg.decision.betslip import is_jqc_key
 from nutmeg.gym.policies.real import load_real_slips
 from nutmeg.gym.run import run_gym
 
@@ -50,7 +51,7 @@ def verify_real(data_dir: Path, *, scoreboard_path: Path | None = None) -> dict:
     # 进球彩条目（`jqc-<期>`）gym 不回放，不进对账合计
     sb_nets = {k: v.get("net") for k, v in tickets.items()
                if isinstance(v, dict) and isinstance(v.get("net"), int | float)
-               and not k.startswith("jqc-")}
+               and not is_jqc_key(k)}
     sb_dates = [key_date[k] for k in sb_nets if k in key_date]
     period_from = min(sb_dates) if sb_dates else None
     period_gym = round(sum(n for k, n in gym_by_key.items()

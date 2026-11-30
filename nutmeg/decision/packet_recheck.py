@@ -9,23 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from nutmeg.decision.files import read_json
-from nutmeg.decision.tier_edge import EDGE_PP
+from nutmeg.decision.tier_edge import read_tier_of, tier_of
 
-LINES = (("A", 80.0), ("B", 65.0), ("b", 57.0), ("C", 45.0))
 FACES = (("3", "home"), ("1", "draw"), ("0", "away"))
-
-
-def tier_of(top_pct: float) -> str:
-    return next((name for name, line in LINES if top_pct >= line), "D")
-
-
-def read_tier_of(top_pct: float) -> str:
-    """边线读法：落在某条线上方 ≤EDGE_PP 的，按下一档读。"""
-    names = [name for name, _ in LINES] + ["D"]
-    for i, (_, line) in enumerate(LINES):
-        if top_pct >= line:
-            return names[i + 1] if top_pct - line <= EDGE_PP else names[i]
-    return "D"
 
 
 def _pct(fair: dict) -> dict[str, float]:
@@ -47,7 +33,8 @@ def recheck(packet: dict, store: dict) -> dict:
         # 包带 edge_down 字段＝它的「档」是边线读法（线上方 ≤2pp 按下一档读）：按同一读法比，
         # 否则每档备料都把边线场报成「有变」（26168 三处里两处是这样来的）。
         edge_read = "edge_down" in row
-        now_tier = read_tier_of(tops[no]) if edge_read else tier_of(tops[no])
+        top = tops[no] / 100              # 档位线按概率（0–1）比，只在 tier_edge 一处
+        now_tier = read_tier_of(top) if edge_read else tier_of(top)
         tri = "/".join(f"{pct[f]:.1f}" for f in "310")
         entry = {"no": no, "tri": tri, "tier_then": row.get("tier"), "tier_now": now_tier}
         if row.get("tier") and now_tier != row["tier"]:
@@ -91,3 +78,20 @@ def render(issue: str, result: dict) -> str:
         return f"售日复核 {issue}：{result['checked']} 场，档位、九场成员、每条双的排除面都没变"
     return (f"售日复核 {issue}：{len(result['changes'])} 处有变（只报算术，不重判；改不改由你定）\n"
             + "\n".join(f"- {line}" for line in result["changes"]))
+
+
+def push_changes(data_dir: Path, issue: str, result: dict, *, notify_fn=None) -> str | None:
+    """有变化才推一次；同一组变化（同一段文字）不重复推。没变化 → None。
+    通知账跟着 `data_dir` 走：此前命令行直接调 `notify()`、不给账本，于是对着沙盒跑
+    `judgment recheck --notify` 用的是生产的通知账，会真的发出去。"""
+    import hashlib
+
+    if not result.get("changes"):
+        return None
+    if notify_fn is None:
+        from nutmeg.notifications.notify import notify as notify_fn
+
+    text = render(issue, result)
+    fingerprint = hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
+    return notify_fn("zucai.recheck", issue, fingerprint, text,
+                     ledger=Path(data_dir) / "notifications" / "ledger.jsonl").status

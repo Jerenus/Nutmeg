@@ -125,7 +125,6 @@ def zucai_premise_corrections(
     读各场研究 JSON 的 `premise_corrections`（每条需 subject/correct/evidence）。
     ⛔缺 evidence 的纠正不收——纠正也是证据，无出处的纠正只是换一个人的记忆。
     """
-    import json as _json
 
     from nutmeg.decision.entities import (
         add_profile_note,
@@ -134,17 +133,11 @@ def zucai_premise_corrections(
         resolve_league,
         resolve_team,
     )
-    from nutmeg.decision.premise_card import collect_corrections, resolve_subject
+    from nutmeg.decision.premise_card import issue_corrections, resolve_subject
     from nutmeg.decision.store import DecisionStore
 
-    found = []
-    for path in sorted(_cli.Path(research_dir).glob(f"{issue}-research-m*.json")):
-        if ".rejected" in path.name:      # 拒收件：无 premise_corrections，场号也解析不出
-            continue
-        research = _json.loads(path.read_text("utf-8"))
-        # 无头深研不写 match_no，场号在文件名里（否则每条纠正都报成「场0」）
-        research.setdefault("match_no", int(path.stem.rsplit("-m", 1)[-1]))
-        found.extend(collect_corrections(research))
+    # research_dir＝<数据根>/zucai；并集池里落在竞彩目录的研究由决策层按对号表一起找
+    found = issue_corrections(_cli.Path(research_dir).parent, issue)
     if not found:
         _cli.typer.echo(
             f"{issue}: 研究文件里没有 premise_corrections。\n"

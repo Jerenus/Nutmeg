@@ -26,7 +26,7 @@ from pathlib import Path
 from nutmeg.agent import bridge, calendar, events, jobs, outbound, rules
 from nutmeg.agent.cards import Card, card_for
 from nutmeg.decision.bj_time import BJ
-from nutmeg.decision.files import read_json
+from nutmeg.decision.files import read_json, write_text_atomic
 
 CONSUMER = "router"
 HEARTBEAT = "heartbeat.json"
@@ -61,9 +61,8 @@ def _err(where: str, exc: BaseException) -> str:
 
 def _write_json(path: Path, body) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)                       # 原子替换：看门狗、运行页读不到半截
+    # 原子替换：看门狗、运行页读不到半截
+    write_text_atomic(path, json.dumps(body, ensure_ascii=False))
 
 
 def _try_push(notifier, action: rules.Action, root: Path) -> str | None:

@@ -5,6 +5,7 @@ import hashlib
 import itertools
 import json
 
+from nutmeg.decision.betslip import ZUCAI_CHANNELS
 from nutmeg.decision.structure_tiers import (
     C14_CHEAP_LINE,
     C14_VARIANCE_LINE,
@@ -115,7 +116,7 @@ def _candidate(legs: dict, chosen: tuple[tuple[str, str], ...], probability: flo
 def enumerate_frontier(
     legs: dict[str, dict], *, channel: str, cap_yuan: int, mode: str
 ) -> dict:
-    if channel not in ("renjiu", "shengfucai"):
+    if channel not in ZUCAI_CHANNELS:
         raise ValueError("channel must be renjiu or shengfucai")
     cap_notes = cap_yuan // 2
     ordered = sorted(legs, key=int)

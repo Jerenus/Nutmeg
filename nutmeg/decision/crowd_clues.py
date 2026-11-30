@@ -11,6 +11,7 @@ from pathlib import Path
 from nutmeg.decision.crowd_source import load_board
 from nutmeg.decision.crowd_trigger import fires
 from nutmeg.decision.faces import CODE_OF, RESULT_ZH
+from nutmeg.decision.zucai_official import VOID
 
 ROLE = {"under": "cover", "over": "fade"}
 
@@ -118,7 +119,7 @@ def settle(zdir: Path, issue: str, *, results: list[str] | None,
         if key in done:
             continue
         code = results[clue["match_no"] - 1]
-        outcome = "void" if code == "*" else ("hit" if code == clue["face"] else "miss")
+        outcome = "void" if code == VOID else ("hit" if code == clue["face"] else "miss")
         out.append({"kind": "settle", "issue": issue, "exp_id": clue["exp_id"],
                     "match_no": clue["match_no"], "face": clue["face"], "outcome": outcome,
                     "acted": acted(clue, tickets)})

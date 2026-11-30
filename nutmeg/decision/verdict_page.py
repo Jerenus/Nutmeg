@@ -57,13 +57,10 @@ def _ledger_totals(data_dir: Path) -> dict:
             "worst": worst, "by_reason": by_reason}
 
 
-def _experiments(invoke) -> list[str]:
-    code, output = invoke(["rsi", "status"])
-    if code != 0:
-        return []
-    keep = {"F14b", "F10", "F9"}      # 主指标、热门带、有害监测（CLAUDE.md 出票硬门一节）
-    return [line.strip() for line in output.splitlines()
-            if line.split() and line.split()[0] in keep]
+def _experiments(data_dir: Path, now: datetime) -> list[str]:
+    from nutmeg.decision.rsi_status import primary_lines
+
+    return primary_lines(data_dir, now_iso=now.isoformat(timespec="seconds"))
 
 
 def _brake_line(data_dir: Path, now: datetime) -> str:
@@ -88,7 +85,8 @@ def _zucai_panel(data_dir: Path, now: datetime, errors: list[str]) -> dict:
             "slips": _slips(data_dir, errors, issue=issue)}
 
 
-def build_verdict(*, day: str, data_dir: Path, now: datetime, invoke=None) -> dict:
+def build_verdict(*, day: str, data_dir: Path, now: datetime,
+                  with_experiments: bool = False) -> dict:
     from nutmeg.decision.day_brief import _slips
     from nutmeg.decision.jczq_combos import enumerate_combos, judgment_legs
     from nutmeg.decision.review import VETO_RATIO
@@ -132,7 +130,7 @@ def build_verdict(*, day: str, data_dir: Path, now: datetime, invoke=None) -> di
             max(abs(leg["belief"][k] - leg["prior"][k]) for k in leg["belief"]) >= 0.005
             for leg in legs),
         "ledger": _ledger_totals(data_dir),
-        "experiments": _experiments(invoke) if invoke else [],
+        "experiments": _experiments(data_dir, now) if with_experiments else [],
     }
 
 
@@ -150,9 +148,10 @@ def render_verdict(data: dict) -> str:
         **data, VERDICT=labels_zh.STRENGTH_VERDICT, PATH=labels_zh.UNDERDOG_PATH_PAGE)
 
 
-def write_verdict(*, day: str, data_dir: Path, now: datetime | None = None, invoke=None) -> Path:
+def write_verdict(*, day: str, data_dir: Path, now: datetime | None = None,
+                  with_experiments: bool = False) -> Path:
     now = now or datetime.now().astimezone()
-    data = build_verdict(day=day, data_dir=data_dir, now=now, invoke=invoke)
+    data = build_verdict(day=day, data_dir=data_dir, now=now, with_experiments=with_experiments)
     day_dir = Path(data_dir) / "jczq" / "daily" / day
     day_dir.mkdir(parents=True, exist_ok=True)
     path = day_dir / "verdict.html"

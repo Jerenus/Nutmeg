@@ -15,6 +15,7 @@ from typing import Any
 
 from fastapi import Body, FastAPI, HTTPException, Request
 
+from nutmeg.decision.bj_time import today_bj
 from nutmeg.interfaces.decision_web_forms import error_text as _error_text
 from nutmeg.interfaces.decision_web_forms import parlay_label as _parlay
 from nutmeg.interfaces.decision_web_forms import parse_multiplier as _multiplier
@@ -247,7 +248,7 @@ def register_issue_routes(app: FastAPI, templates) -> None:
 
     @app.get("/api/issue/{issue}")
     def issue_api(issue: str) -> dict:
-        return issue_payload(app.state.data_dir, _check_issue(issue), today=_date.today())
+        return issue_payload(app.state.data_dir, _check_issue(issue), today=today_bj())
 
     @app.post("/api/precheck")
     def precheck_api(payload: dict = Body(...)) -> Any:  # noqa: B008
@@ -265,7 +266,7 @@ def register_issue_routes(app: FastAPI, templates) -> None:
             legs = payload.get("legs") if channel == "jczq" else None
             combo = payload.get("combo") or (len(legs) if legs else None)
             slip = build_slip(slip_id="preview", channel=channel,
-                              placed_at=str(payload.get("placed_at") or _date.today()),
+                              placed_at=str(payload.get("placed_at") or today_bj()),
                               faces=row, legs=legs, combo=str(combo) if combo else None,
                               multiplier=int(payload.get("multiplier") or 1),
                               issue=str(payload.get("issue") or ""), data_dir=data_dir)

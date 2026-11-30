@@ -17,6 +17,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from nutmeg.decision.files import write_text_atomic
+
 API_URL = ("https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry"
            "?gameNo=90&provinceId=0&pageSize={page_size}&isVerify=1&pageNo=1")
 VALID_CODES = {"3", "1", "0"}
@@ -154,7 +156,7 @@ def record_official_result(draw: OfficialDraw, zucai_dir) -> Path:
     path = Path(zucai_dir) / "official-results.json"
     doc = json.loads(path.read_text("utf-8")) if path.exists() else {}
     doc[str(draw.issue)] = " ".join(draw.results[str(i)] for i in range(1, 15))
-    path.write_text(json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True), "utf-8")
+    write_text_atomic(path, json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True))
     from nutmeg.agent.emitters import official_results
 
     official_results(zucai_dir, draw)
