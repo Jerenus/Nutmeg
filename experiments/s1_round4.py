@@ -65,6 +65,22 @@ SCHEMA = s1m.schema28()
 STAR = r1.STAR
 FREEZE = Path("experiments/s1-freeze-2026-11-r4en.json")
 RECORD = Path("experiments/s1-test-2026-11-r4en.json")
+TEST_MONTH = "2026-11"
+
+
+def freeze_paths(month: str = TEST_MONTH) -> tuple[Path, Path]:
+    """测试月 → （冻结文件, 结果文件）。2026-11 沿用原来的两个文件名（2026-11-30 起月度滚动）。"""
+    return (Path(f"experiments/s1-freeze-{month}-r4en.json"),
+            Path(f"experiments/s1-test-{month}-r4en.json"))
+
+
+def primary_for(month: str = TEST_MONTH) -> str:
+    """主读数定义；2026-11 的原文一字不改（它是 11-24 冻结前写死的）。"""
+    if month == TEST_MONTH:
+        return PRIMARY
+    return (f"测试月（{month}）深研场上，第四轮合成概率（市场隐含 + 英文底座读市场行与英文研究"
+            "文字）对「只用市场隐含概率再校准」的对数损失差；带追问的五类逐行合并，按比赛日整簇"
+            f"重抽 95% 区间。与第三、四轮的主读数同一定义。{month} 第一次读取。")
 PRIMARY = ("测试月（2026-11）深研场上，第四轮合成概率（市场隐含 + 英文底座读市场行与英文研究"
            "文字）对「只用市场隐含概率再校准」的对数损失差；带追问的五类逐行合并，按比赛日整簇"
            "重抽 95% 区间。与第三轮的主读数同一定义。这是 2026-11 的第二次读取（Jun 2026-11-24 "
@@ -553,7 +569,8 @@ def _test_rows(samples: Path) -> list[dict]:
 
 
 def cmd_freeze(args) -> None:
-    if RECORD.exists():
+    freeze, record = freeze_paths(args.test_month)
+    if record.exists():
         raise SystemExit("第四轮已经读过测试月，不能再改冻结文件。")
     manifest_path = args.out / s1m.MANIFEST
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -576,14 +593,16 @@ def cmd_freeze(args) -> None:
                           if '"split": "test"' in line and '"source": "own"' in line)
     doc = {"frozen_at": datetime.now(BJ).isoformat(timespec="seconds"),
            "samples_sha": r3._sha(args.samples), "types_version": mt.VERSION,
-           "test_month": "2026-11", "second_read": True,
-           "second_read_consent": "Jun 2026-11-24「英文模型测试月还是 11 月」",
+           "test_month": args.test_month, "second_read": args.test_month == TEST_MONTH,
+           **({"second_read_consent": "Jun 2026-11-24「英文模型测试月还是 11 月」"}
+              if args.test_month == TEST_MONTH else {}),
            "test_ids": test_ids, "model_dir": str(args.out),
            "model_manifest_sha": r3._sha(manifest_path),
-           "adapter_sha": {p.name: r3._sha(p) for p in files}, "primary": PRIMARY,
-           "recal": recal, "train_rate": rate, "stack": manifest["stack"]}
-    FREEZE.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"已冻结 → {FREEZE}：测试集深研 {len(test_ids)} 场")
+           "adapter_sha": {p.name: r3._sha(p) for p in files},
+           "primary": primary_for(args.test_month), "recal": recal, "train_rate": rate,
+           "stack": manifest["stack"]}
+    freeze.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"已冻结 → {freeze}：测试月 {args.test_month}，测试集深研 {len(test_ids)} 场")
 
 
 def read_test(rows: list[dict], preds: dict, base: dict, doc: dict) -> dict:
@@ -621,10 +640,13 @@ def read_test(rows: list[dict], preds: dict, base: dict, doc: dict) -> dict:
 
 
 def cmd_test(args) -> None:
-    record = args.record or RECORD
+    freeze, default_record = freeze_paths(args.test_month)
+    record = args.record or default_record
     if Path(record).exists():
         raise SystemExit(f"这份结果已经存在（{record}）；测试月不再读。")
-    doc = json.loads(FREEZE.read_text(encoding="utf-8"))
+    doc = json.loads(freeze.read_text(encoding="utf-8"))
+    if doc.get("test_month", TEST_MONTH) != args.test_month:
+        raise SystemExit("冻结文件的测试月与 --test-month 不一致。")
     model_dir = Path(doc["model_dir"])
     if r3._sha(model_dir / s1m.MANIFEST) != doc["model_manifest_sha"]:
         raise SystemExit("模型清单在冻结后改过，拒绝读测试集。")
@@ -645,7 +667,7 @@ def cmd_test(args) -> None:
     result = read["result"]
     out = {"read_at": datetime.now(BJ).isoformat(timespec="seconds"),
            "rehearsal": bool(args.rehearse),
-           "freeze_sha": r3._sha(FREEZE), "primary": PRIMARY, "n_matches": len(rows),
+           "freeze_sha": r3._sha(freeze), "primary": doc["primary"], "n_matches": len(rows),
            "primary_result": read["primary_result"], "n_rows": read["n_rows"],
            "result": result}
     Path(record).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -684,6 +706,8 @@ def main() -> None:
     ap.add_argument("--pretrain", action="store_true", help="evaluate：同时报打底之后的核对读数")
     ap.add_argument("--rehearse", type=int, default=0, help="test：用训练段 N 场冒充测试集")
     ap.add_argument("--record", type=Path, help="test：结果写到哪里（演练时必须给）")
+    ap.add_argument("--test-month", default=TEST_MONTH,
+                    help="freeze / test：测试月（默认 2026-11，沿用原文件名；月度滚动时给新月份）")
     ap.add_argument("--limit", type=int, default=0,
                     help="试跑：只取前 N 场（打底取 4N 场），用来验管线，不出读数")
     args = ap.parse_args()

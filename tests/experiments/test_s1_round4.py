@@ -178,3 +178,16 @@ def test_fine_tuning_can_start_from_the_plain_base_to_read_what_pretraining_adds
     assert r4.tune_start(tmp_path, 0, scratch=False) == tmp_path / "pretrain" / "final"
     assert r4.tune_start(tmp_path, 4, scratch=False) == tmp_path / "pretrain-s4" / "final"
     assert r4.tune_start(tmp_path, 4, scratch=True) is None        # 不打底：只用深研场
+
+
+def test_each_test_month_has_its_own_freeze_and_result_file_and_november_keeps_its_names():
+    assert r4.freeze_paths("2026-11") == (r4.FREEZE, r4.RECORD)
+    freeze, record = r4.freeze_paths("2026-12")
+    assert freeze.name == "s1-freeze-2026-12-r4en.json"
+    assert record.name == "s1-test-2026-12-r4en.json"
+
+
+def test_the_primary_readout_text_for_november_is_unchanged_and_later_months_name_themselves():
+    assert r4.primary_for("2026-11") == r4.PRIMARY
+    later = r4.primary_for("2026-12")
+    assert "2026-12" in later and "2026-11" not in later
