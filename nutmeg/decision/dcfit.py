@@ -65,6 +65,17 @@ def ttg_bands(m: dict) -> dict[str, float]:
     return bands
 
 
+def goal_cells(m: dict) -> dict[tuple[int, int], float]:
+    """比分矩阵 → 每队进球四格（0 / 1 / 2 / 3+，下标 3＝3 球及以上）的 4×4 联合分布。
+
+    进球彩一张票的概率从这里取：同场两队的格不独立（低分格有 τ 校正），两队边际相乘会把
+    概率算平（2026-11-20 预筛：主客都在 1–2 球的格，实际 ÷ 独立预测是 1.13–1.21）。"""
+    cells = {(i, j): 0.0 for i in range(4) for j in range(4)}
+    for (i, j), p in m.items():
+        cells[(min(i, 3), min(j, 3))] += p
+    return cells
+
+
 def margin_dist(m: dict) -> dict[int, float]:
     d: dict[int, float] = {}
     for (i, j), p in m.items():

@@ -17,6 +17,7 @@ from pathlib import Path
 
 from nutmeg.decision.dcfit import fit_match
 from nutmeg.decision.faces import FACE_OF
+from nutmeg.decision.goals_view import ttg_fair
 
 _HAD_ODDS = {"3": "h", "1": "d", "0": "a"}
 
@@ -52,11 +53,9 @@ def judgment_legs(*, day: str, jczq_dir: Path, now: str) -> list[dict]:
                 # 双选的回报取判断概率较高那一面的赔率（不取两面里更高的赔率——那是高估）
                 "modal_odds": float(row["had"][_HAD_ODDS[modal]]),
             })
-        hhad, ttg = row.get("hhad") or {}, row.get("ttg") or {}
-        if hhad.get("goalLine") and all(f"s{i}" in ttg for i in range(8)):
-            raw = {f"total_{i}": 1 / float(ttg[f"s{i}"]) for i in range(8)}
-            total = sum(raw.values())
-            cover = fit_match(belief, ttg_fair={k: v / total for k, v in raw.items()},
+        hhad, shape = row.get("hhad") or {}, ttg_fair(row.get("ttg"))
+        if hhad.get("goalLine") and shape:
+            cover = fit_match(belief, ttg_fair=shape,
                               hhad_line=hhad["goalLine"])["hhad_cover"]
             for face, key in (("3", "让胜"), ("1", "让平"), ("0", "让负")):
                 options.append({"market": "hhad", "faces": face, "line": hhad["goalLine"],

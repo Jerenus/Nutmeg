@@ -197,3 +197,44 @@ def test_next_jczq_slip_id_ignores_other_days_and_zucai(tmp_path):
     assert next_jczq_slip_id(tmp_path, DAY) == "20261025-J4"
     assert next_jczq_slip_id(tmp_path, "2026-10-26") == "20261026-J1"
     assert next_slip_id(tmp_path, "26150") == "26150-T3"
+
+
+def test_board_rows_carry_the_goal_distribution_as_display_only(tmp_path):
+    """进球分布（2026-11-20）：市场隐含，只展示。有体彩总进球盘口的场八档直接用盘口去水，
+    没有的照实标「按矩阵」；板上有而 legs-base 没有市场 fair 的场不伪造。"""
+    data = _data(tmp_path)
+    day_dir = data / "jczq" / "daily" / DAY
+    doc = json.loads((day_dir / "sporttery_markets.json").read_text(encoding="utf-8"))
+    rows = doc["matchInfoList"][0]["subMatchList"]
+    odds = ["22.00", "7.70", "3.85", "3.30", "4.20", "6.90", "13.00", "21.00"]
+    rows[1]["ttg"] = {f"s{k}": v for k, v in enumerate(odds)}             # 周日002
+    (day_dir / "sporttery_markets.json").write_text(json.dumps(doc, ensure_ascii=False),
+                                                    encoding="utf-8")
+    legs = json.loads((day_dir / "jczq-legs-base.json").read_text(encoding="utf-8"))
+    legs["legs"]["周日003"]["fair"] = None
+    (day_dir / "jczq-legs-base.json").write_text(json.dumps(legs, ensure_ascii=False),
+                                                 encoding="utf-8")
+
+    body = _client(data).get(f"/api/jczq/{DAY}").json()
+
+    by = {r["code"]: r["goals"] for r in body["rows"]}
+    g2 = by["周日002"]
+    assert sum(g2["home"]) == pytest.approx(1, abs=1e-3)
+    assert sum(g2["away"]) == pytest.approx(1, abs=1e-3)
+    assert len(g2["totals"]) == 8 and sum(g2["totals"]) == pytest.approx(1, abs=1e-3)
+    assert g2["source"] == "体彩盘口" and "·" in g2["combos"]
+    assert g2["overround"] == pytest.approx(sum(1 / float(v) for v in odds) - 1, abs=1e-4)
+    g1 = by["周日001"]
+    assert set(g1) == {"why"} and "无总进球盘口" in g1["why"]
+    assert set(by["周日003"]) == {"why"} and "fair" in by["周日003"]["why"]
+    assert "只展示" in body["goals_note"] and "抽水约 25%" in body["goals_note"]
+    assert body["errors"] == []
+
+
+def test_goal_distribution_never_reaches_precheck_or_the_slip(tmp_path):
+    """展示归展示：组腿与预审的输入里没有它。"""
+    from nutmeg.interfaces.decision_web_jczq import build_legs
+
+    legs = build_legs(_data(tmp_path), DAY, {"周日002": "3", "周日003": "1"}, now=NOW)
+    assert all(set(leg) == {"key", "name", "market", "selections", "odds", "fair"}
+               for leg in legs)

@@ -137,14 +137,9 @@ def align_to_sporttery(zucai_matches: list[dict], sporttery_value: dict,
 
 def sporttery_pools(row: dict) -> dict:
     """从一行体彩板面取 ttg 去水 fair、让球线、had 更新日(陈盘检测用)。"""
-    from nutmeg.decision.market_data import devig
+    from nutmeg.decision.goals_view import ttg_fair
 
-    rec: dict = {"ttg": None, "hhad_line": None, "had_date": None}
-    ttg = row.get("ttg") or {}
-    keys = [(f"s{k}", f"total_{k}") for k in range(8)]
-    odds = {dst: float(ttg[src]) for src, dst in keys if ttg.get(src)}
-    if len(odds) == 8:
-        rec["ttg"] = devig(odds)
+    rec: dict = {"ttg": ttg_fair(row.get("ttg")), "hhad_line": None, "had_date": None}
     hh = row.get("hhad") or {}
     if hh.get("goalLine"):
         rec["hhad_line"] = hh["goalLine"]
@@ -539,6 +534,15 @@ def diff_prep(base: dict, later: dict, *, threshold_pp: float = MOVE_PP) -> dict
 # 渲染
 # ---------------------------------------------------------------------------
 
+def _goals_section(records: dict) -> list[str]:
+    """进球分布(市场隐含,只展示;2026-11-20):每队四格、总进球八档、最可能的主·客格。
+    从 records 里已存的 λ 重建比分矩阵(`goals_view`),不重新拟合、不打网。"""
+    from nutmeg.decision.goals_view import JOINT_NOTE, NOTE, prep_rows, table_lines
+
+    return ["## 进球分布(市场隐含,只展示)", "",
+            f"> {NOTE}。{JOINT_NOTE}。", "", *table_lines(prep_rows(records)), ""]
+
+
 def render_brief(prep: dict) -> str:
     """人读的备料 brief(Markdown)。判读区域是显式的空表,不是省略。"""
     L: list[str] = []
@@ -623,6 +627,8 @@ def render_brief(prep: dict) -> str:
                  f"{r.get('kickoff_bj') or ''} | {fair_s} | {top_s} | {o25} | "
                  f"{r.get('hhad_line') or '—'} |")
     L.append("")
+
+    L.extend(_goals_section(prep["records"]))
 
     L.append("## 机械筛选(候选池,不是结论)")
     L.append("")

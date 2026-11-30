@@ -145,6 +145,15 @@ def white_line_reminders(slip: BetSlip, data_dir: Path) -> list[str]:
                           stake_yuan=slip.stake_yuan)
 
 
+def ttg_reminders(slip: BetSlip, data_dir: Path) -> list[str]:
+    """竞彩总进球腿的水位与历史回报（2026-11-20，只提醒不否决；V1 / V2 不变）。"""
+    if slip.channel != "jczq" or not any(leg.market == "ttg" for leg in slip.legs):
+        return []
+    from nutmeg.decision.ttg_pricing import reminder_lines
+
+    return reminder_lines(slip, data_dir)
+
+
 def day_cap_line(slip: BetSlip, data_dir: Path, *, extra_yuan: int = 0) -> str | None:
     """日总帽 ¥2,000（宪法 §4，2026-10-12 入预审）：同一下单日已登记实购（所有渠道）
     + extra + 这张 是否超帽；预审否决，登记不受限。"""
@@ -223,7 +232,9 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
             "diagnosis_lines": diagnosis.get("lines", []), "verdicts": verdict["verdicts"],
             "ratio": verdict["ratio"], "review_lines": verdict["lines"],
             "discipline": discipline, "brake_line": brake, "vetoed": vetoed,
-            "reminders": white_line_reminders(slip, data_dir), "log_warning": warning}
+            "reminders": [*white_line_reminders(slip, data_dir),
+                          *ttg_reminders(slip, data_dir)],
+            "log_warning": warning}
 
 
 def register_reviewed(slip: BetSlip, data_dir: Path) -> dict:

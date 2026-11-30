@@ -6,12 +6,49 @@ Jun 2026-09-27：每天把当天截止的足彩期次与竞彩板面的**并集*
 """
 from __future__ import annotations
 
+import fcntl
 import json
+import time
 from collections.abc import Callable
+from contextlib import contextmanager
 from pathlib import Path
 
 from nutmeg.decision.kernel_submit import Submit
 from nutmeg.decision.zucai_identity import closing_issues, load_channel_map
+
+# 并集池刷新的全局锁（2026-11-20）。刷新里板面与提交状态都是「读 → 改 → 写」，两轮并发时后写的
+# 会盖掉先写的；路由装载后，路由的刷新与固定作业的刷新会撞在同一秒。
+# 不分日子：足彩期按截止日归到某一天，路由对足彩用截止日、对竞彩用当天，两边可能同时在刷。
+REFRESH_LOCK = Path("state") / "research-refresh.lock"
+REFRESH_LOCK_TIMEOUT = 300.0
+
+
+class RefreshBusy(RuntimeError):
+    """另一轮刷新占着锁、等到超时也没放。"""
+
+
+@contextmanager
+def refresh_lock(data_dir: Path, *, timeout: float = REFRESH_LOCK_TIMEOUT, poll: float = 0.2):
+    """排他 flock：拿不到就等（不是跳过——前一轮开工时新研究可能还没落盘，后一轮读到的才是
+    最新输入；跳过会丢这次更新）。进程一退出系统自动放锁，崩了也不会留成死锁。"""
+    path = Path(data_dir) / REFRESH_LOCK
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as handle:
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise RefreshBusy(
+                        f"另一轮刷新占着锁（{path}），等了 {timeout:.0f} 秒没放：本轮没有刷新"
+                    ) from None
+                time.sleep(poll)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def _channel_mapped_match_nos(zucai_dir: Path, issue: str) -> set[int]:
@@ -100,13 +137,24 @@ def _project(project, summary_row: dict, **board) -> None:
 
 def refresh_day(*, day: str, data_dir: Path, made_at: str,
                 submit: Submit,
-                project: Callable[..., dict] | None = None) -> dict:
+                project: Callable[..., dict] | None = None,
+                lock_timeout: float = REFRESH_LOCK_TIMEOUT, lock_poll: float = 0.2) -> dict:
     """并集池刷新：竞彩入库+重建 Read、足彩表态转录 Read，再把未开球场次交本体。
 
     足彩里已对到竞彩的场次不交本体——同一场由竞彩那条 Read 进本体，不另建一条序列。
     `project(day=…)` / `project(issue=…)` 给出时，每块板刷新后把内核投影**落盘为 Read 文件**
     （判断唯一事实 P2：文件是镜像），并附一行内核 vs 文件比对。
+
+    同一数据根同一时刻只有一轮在刷（`refresh_lock`）；后到的等前一轮跑完再跑，等不到抛
+    `RefreshBusy`。每个文件都是写完再换名，读的人不会看到半截。
     """
+    with refresh_lock(Path(data_dir), timeout=lock_timeout, poll=lock_poll):
+        return _refresh_day(day=day, data_dir=data_dir, made_at=made_at, submit=submit,
+                            project=project)
+
+
+def _refresh_day(*, day: str, data_dir: Path, made_at: str, submit: Submit,
+                 project: Callable[..., dict] | None) -> dict:
     from nutmeg.decision.jczq_reads import build_jczq_reads, intake_board
     from nutmeg.decision.kernel_submit import submit_unstarted
     from nutmeg.decision.zucai_auto_judgment import build_auto_reads, market_gaps

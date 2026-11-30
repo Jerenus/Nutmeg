@@ -266,3 +266,23 @@ def test_board_rows_take_the_competition_from_the_sale_feed_when_the_kernel_has_
         ("周三010", "欧冠"),            # 内核没有 → 用销售表的
         ("周三011", "Allsvenskan"),     # 内核有 → 不动
         ("周三012", None)]              # 两边都没有 → 空着，不编
+
+
+def test_refresh_says_so_and_exits_nonzero_when_another_refresh_never_lets_go(tmp_path,
+                                                                             monkeypatch):
+    """刷新锁等到超时：本轮没刷，退出码非零、不去补读——不能当成「刷新过了」往下走。"""
+    import nutmeg.decision.pool as pool
+    import nutmeg.interfaces.cli.research as mod
+
+    def busy(**_kwargs):
+        raise pool.RefreshBusy("另一轮刷新占着锁（x），等了 300 秒没放：本轮没有刷新")
+
+    monkeypatch.setattr(pool, "refresh_day", busy)
+    read: list = []
+    monkeypatch.setattr(mod, "_read_pending", lambda data_dir: read.append(data_dir))
+
+    out = CliRunner().invoke(app, ["research", "refresh", "--day", "2026-10-02",
+                                   "--data-dir", str(tmp_path)])
+
+    assert out.exit_code == 1 and "另一轮刷新占着锁" in out.output
+    assert read == []

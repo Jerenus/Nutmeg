@@ -1,7 +1,10 @@
 // static/decision/desk.js —— 总台（类 Super-agent 完整改造 W3，2026-11-19）。
 // 卡与「等你」全来自 /api/agent（与 `nutmeg agent brief` 同一份），说过的话来自 /api/agent/say；
 // 页面不判、不算，只排版。线程种类不写死：卡按通用结构画，没有跳转的就不画跳转。
-// 文本一律 textContent / createElement，不用 innerHTML。
+// 文本一律 textContent / createElement，不拼 HTML。
+// 自动刷新（2026-11-20）：页面开着时每 REFRESH_MS 重取一次并原地更新——没变的卡不动，变了的卡只重画
+// 卡面，展开着的派发预览与时间线、输入框里的字都留着；页面不可见时停，回到前台立即取一次；
+// 取失败不清空已有内容，只在「更新于」那一行照实说。
 (function () {
   "use strict";
 
@@ -41,7 +44,15 @@
   var saySend = document.getElementById("say-send");
   var sayStatus = document.getElementById("say-status");
   var sayLog = document.getElementById("say-log");
+  var freshBox = document.getElementById("desk-fresh");
+  var routerBox = document.getElementById("desk-router");
   var CHANNELS = { web: "总台", telegram: "Telegram", claude: "Claude", codex: "Codex" };
+  var REFRESH_MS = 45000;
+  var boxes = {};          // 线程键 → { box, panel, holder, sig }
+  var waitingSig = null;
+  var lastOk = "";         // 上一次读成功时服务器的钟（hh:mm）；空＝还没读成过
+  var loading = false;
+  var timer = null;
 
   function showErrors(list) {
     clear(errBox);
@@ -121,6 +132,9 @@
 
   // ---- 等你 ------------------------------------------------------------
   function renderWaiting(list) {
+    var sig = JSON.stringify(list);
+    if (sig === waitingSig) return;
+    waitingSig = sig;
     clear(waitingBox);
     if (!list.length) {
       waitingBox.appendChild(el("li", "desk-none", "现在没有等你的事"));
@@ -179,6 +193,9 @@
       (body.commands || []).forEach(function (c) { list.appendChild(el("li", "mono", c)); });
       panel.appendChild(list);
       if (body.can_confirm) {
+        var router = body.router || {};
+        panel.appendChild(el("p", router.state === "running" ? "agent-muted" : "agent-error",
+                             router.text || "路由状态读不到（接口没给）。"));
         var yes = el("button", "desk-confirm", "确认派发");
         yes.type = "button";
         var out = el("p", "desk-status");
@@ -247,16 +264,28 @@
     });
   }
 
-  // ---- 卡片 --------------------------------------------------------------
-  function render(card) {
+  // ---- 卡片：壳（预览面板、时间线）只建一次，卡面随数据重画 ---------------------
+  function makeCard() {
+    var entry = { box: el("article", "agent-card"), panel: el("div", "desk-panel"),
+                  holder: el("div", "agent-timeline"), sig: null };
+    entry.panel.hidden = true;
+    entry.holder.hidden = true;
+    entry.box.appendChild(entry.panel);
+    entry.box.appendChild(entry.holder);
+    return entry;
+  }
+  function fill(entry, card) {
+    var box = entry.box, panel = entry.panel, holder = entry.holder;
     var waiting = card.waiting || [];
-    var box = el("article", "agent-card" + (waiting.length ? " agent-card-waiting" : ""));
+    while (box.firstChild && box.firstChild !== panel) box.removeChild(box.firstChild);
+    box.className = "agent-card" + (waiting.length ? " agent-card-waiting" : "");
+    function put(node) { box.insertBefore(node, panel); return node; }
     var head = el("header", "agent-card-head");
     head.appendChild(el("h3", "desk-card-title", card.title));
     head.appendChild(el("span", "agent-stage", "卡在：" + card.stage));
     if (card.deadline) head.appendChild(el("span", "agent-muted mono", "截止 " + card.deadline));
-    box.appendChild(head);
-    box.appendChild(el("p", "agent-thread mono", card.thread));
+    put(head);
+    put(el("p", "agent-thread mono", card.thread));
     var steps = el("ul", "agent-steps");
     (card.steps || []).forEach(function (s) {
       var li = el("li", s.done ? "done" : "todo");
@@ -265,17 +294,15 @@
       li.appendChild(el("span", "agent-note", s.note));
       steps.appendChild(li);
     });
-    box.appendChild(steps);
+    put(steps);
     if (waiting.length) {
       var wl = el("ul", "agent-waiting");
       waiting.forEach(function (w) { wl.appendChild(el("li", null, "⏳ " + w)); });
-      box.appendChild(wl);
+      put(wl);
     }
-    (card.refs || []).forEach(function (ref) { box.appendChild(el("p", "agent-ref mono", ref)); });
+    (card.refs || []).forEach(function (ref) { put(el("p", "agent-ref mono", ref)); });
 
     var next = el("div", "desk-next");
-    var panel = el("div", "desk-panel");
-    panel.hidden = true;
     if (card.href) {
       var go = el("a", "desk-go", card.href_label || "打开");
       go.href = card.href;
@@ -288,37 +315,94 @@
       b.addEventListener("click", function () { showPreview(card, action, panel, b); });
       next.appendChild(b);
     });
-    var holder = el("div", "agent-timeline");
-    holder.hidden = true;
-    var button = el("button", "agent-more", "时间线");
+    var button = el("button", "agent-more", holder.hidden ? "时间线" : "刷新时间线");
     button.type = "button";
     button.addEventListener("click", function () { loadTimeline(card, holder, button); });
     next.appendChild(button);
-    box.appendChild(next);
-    box.appendChild(panel);
-    box.appendChild(holder);
-    return box;
+    put(next);
+  }
+  function renderCards(list, broken) {
+    var seen = {}, order = [];
+    list.forEach(function (card) {
+      var key = String(card.thread), sig = JSON.stringify(card);
+      var entry = boxes[key] || (boxes[key] = makeCard());
+      if (entry.sig !== sig) { fill(entry, card); entry.sig = sig; }
+      if (!seen[key]) order.push(entry.box);
+      seen[key] = true;
+    });
+    Object.keys(boxes).forEach(function (key) { if (!seen[key]) delete boxes[key]; });
+    var same = root.childNodes.length === order.length &&
+      order.every(function (box, i) { return root.childNodes[i] === box; });
+    if (same && order.length) return;
+    clear(root);                         // 挪动的是原来的节点：卡里展开着的东西跟着走
+    order.forEach(function (box) { root.appendChild(box); });
+    if (!order.length && !broken) root.appendChild(el("p", "agent-muted", "没有在跑的线程"));
+  }
+  function renderRouter(router, dispatchOn) {
+    if (!routerBox) return;
+    var state = router && router.state;
+    routerBox.className = "desk-status" +
+      (state === "running" || (state === "down" && !dispatchOn) ? "" : " agent-error");
+    routerBox.textContent = router && router.text ? router.text : "路由状态读不到（接口没给）。";
+  }
+  function showFresh(text, failed) {
+    if (!freshBox) return;
+    freshBox.className = "desk-status desk-fresh" + (failed ? " agent-error" : "");
+    freshBox.textContent = text;
   }
 
   function loadCards() {
+    if (loading) return Promise.resolve();
+    loading = true;
     return getJSON("/api/agent").then(function (res) {
       var body = res.body || {};
       if (!res.ok) throw new Error("HTTP " + res.status);
+      var errors = body.errors || [], cards = body.cards || [];
+      var broken = errors.length > 0 && cards.length === 0;   // 卡读不出 ≠ 没有线程
       wait.hidden = true;
-      showErrors(body.errors || []);
+      showErrors(errors);
+      renderRouter(body.router, body.dispatch_on);
+      if (broken && lastOk) throw new Error("线程卡读不出，见上面的错误");
       renderWaiting(body.waiting || []);
-      clear(root);
-      if (!(body.cards || []).length) {
-        root.appendChild(el("p", "agent-muted", "没有在跑的线程"));
-        return;
-      }
-      body.cards.forEach(function (card) { root.appendChild(render(card)); });
+      renderCards(cards, broken);
+      if (broken) { showFresh("线程卡读不出，见上面的错误", true); return; }
+      lastOk = String(body.now || "").slice(11, 16);
+      showFresh("更新于 " + lastOk + "，每 " + Math.round(REFRESH_MS / 1000) + " 秒自动刷新", false);
     }).catch(function (err) {
       wait.hidden = true;
+      if (lastOk) {                      // 读成过：已有内容留着，只说这一次没读到
+        showFresh("上次更新 " + lastOk + "，刷新失败：" + err.message, true);
+        return;
+      }
       clear(waitingBox).appendChild(el("li", "agent-error", "读不出，见上面的错误"));
+      waitingSig = null;
       showErrors(["线程卡读不出：" + err.message]);
+      showFresh("还没读到，" + Math.round(REFRESH_MS / 1000) + " 秒后再试", true);
+    }).then(function () {
+      loading = false;
+      schedule();
     });
   }
+
+  // ---- 自动刷新：开着才取，不可见就停 ------------------------------------------
+  function schedule() {
+    if (timer !== null) { clearTimeout(timer); timer = null; }
+    if (document.visibilityState === "hidden") return;
+    timer = setTimeout(refresh, REFRESH_MS);
+  }
+  function refresh() {
+    if (timer !== null) { clearTimeout(timer); timer = null; }
+    loadCards();
+    loadSay(true);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") {
+      if (timer !== null) { clearTimeout(timer); timer = null; }
+    } else {
+      refresh();
+    }
+  });
+  window.addEventListener("pageshow", function (e) { if (e && e.persisted) refresh(); });
 
   loadCards();
   loadSay(false);

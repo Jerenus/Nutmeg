@@ -121,3 +121,35 @@ def test_verdict_page_reads_experiments_from_the_data_dir_it_was_given(tmp_path,
     result = CliRunner().invoke(app, ["research", "verdict", "--day", DAY, "--data-dir", str(data)])
     assert result.exit_code == 0, result.output
     assert not (cwd / ".nutmeg-data").exists()
+
+
+def test_verdict_page_shows_the_goal_distribution_as_display_only(tmp_path):
+    """进球分布（2026-11-20）：有板面才画；说明里的抽水从当日八档赔率现算。"""
+    day_dir = tmp_path / "jczq" / "daily" / DAY
+    fair = {"home": 0.56, "draw": 0.24, "away": 0.20}
+    odds = ["22.00", "7.70", "3.85", "3.30", "4.20", "6.90", "13.00", "21.00"]
+    row = {"matchStatus": "Selling", "businessDate": DAY, "matchNumStr": "周日003",
+           "matchDate": DAY, "matchTime": "20:30:00", "homeTeamAbbName": "格拉夫",
+           "awayTeamAbbName": "登博思", "had": {"h": "1.62", "d": "3.76", "a": "3.90"},
+           "ttg": {f"s{k}": v for k, v in enumerate(odds)}, "poolList": []}
+    other = {**row, "matchNumStr": "周日004", "homeTeamAbbName": "甲", "awayTeamAbbName": "乙"}
+    _write(day_dir / "sporttery_markets.json",
+           {"matchInfoList": [{"businessDate": DAY, "subMatchList": [row, other]}]})
+    _write(day_dir / "jczq-legs-base.json", {"legs": {"周日003": {
+        "match_id": "m3", "name": "格拉夫-登博思", "kickoff_bj": f"{DAY}T20:30:00+08:00",
+        "fair": fair}}})
+
+    html = write_verdict(day=DAY, data_dir=tmp_path,
+                         now=datetime(2026, 9, 27, 12, 30, tzinfo=BJ)).read_text(encoding="utf-8")
+
+    section = html.split("<h2>进球分布</h2>")[1].split("<h2>")[0]
+    assert "市场隐含，只展示" in section and "抽水约 25%" in section
+    assert "周日003 格拉夫-登博思" in section and "体彩盘口" in section
+    assert "无市场 fair" in section                               # 周日004 不在 legs-base：不伪造
+    assert html.index("竞彩判断腿组合") < html.index("<h2>进球分布</h2>") < html.index("判断力账本")
+
+
+def test_verdict_page_without_a_board_has_no_goal_section(tmp_path):
+    (tmp_path / "jczq" / "daily" / DAY).mkdir(parents=True)
+    path = write_verdict(day=DAY, data_dir=tmp_path, now=datetime(2026, 9, 27, 12, 30, tzinfo=BJ))
+    assert "<h2>进球分布</h2>" not in path.read_text(encoding="utf-8")

@@ -490,3 +490,96 @@ def test_nominate_rule_exact_argv_and_freeze_never_allowed(monkeypatch):
             rules._check(rules.Action("x", "t", "k", (bad,)))
     busy = rules.Context("/data", monday.now, frozenset({"nominate_weekly"}))
     assert not rules.evaluate(_event("agent.timer", thread="ops", kind="nominate_due"), None, busy)
+
+
+# —— 2026-11-20：结账迟到的重试；竞彩卡的截止与判决页新鲜度接到规则上 ————————————
+def _unsettled(*, settled=False, prizes=True, deadline="2026-11-16 22:00"):
+    steps = [("研究", True, ""), ("停售", True, ""), ("赛果", True, ""),
+             ("官方奖金", prizes, ""), ("结账", settled, ""), ("复盘", False, "")]
+    return Card("zucai:26999", "足彩 26999", "结账", steps, [], deadline, ["p.md"])
+
+
+def test_watchdog_settle_late_retries_the_same_pair_once_and_rechecks_the_card(tmp_path):
+    ctx = rules.Context(_prized(tmp_path), NOW, frozenset())
+    late = _event("watchdog.alert", kind="settle_late", key="settle_late:26999:1h", retry=True)
+    (a,) = rules.evaluate(late, _unsettled(), ctx)
+    assert a.rule == "retry_after_watchdog" and a.key == "retry:settle_late:26999:1h"
+    prized = _event("zucai.prizes.official")
+    (first,) = _only(rules.evaluate(prized, _unsettled(), ctx), "settle_when_prized")
+    assert a.commands == first.commands                 # 与头一次逐字相同的一对命令
+    for argv in a.commands:
+        parse_cli(argv)
+    # 提醒是旧读数：读到时已经结了、头一次或另一次重试还在跑 → 不起
+    assert rules.evaluate(late, _unsettled(settled=True), ctx) == []
+    for running in ("settle_when_prized", "retry_after_watchdog"):
+        busy = rules.Context(str(tmp_path), NOW, frozenset({running}))
+        assert rules.evaluate(late, _unsettled(), busy) == []
+    # 条件与头一次相同：已停售、卡上官方奖金 ✓、缓存里读得到单注
+    assert rules.evaluate(late, _unsettled(prizes=False), ctx) == []
+    assert rules.evaluate(late, _unsettled(deadline="2026-11-17 22:00"), ctx) == []
+    assert rules.evaluate(late, _unsettled(deadline=None), ctx) == []
+    assert rules.evaluate(late, _unsettled(), CTX) == []            # /data 下没有奖金缓存
+    assert rules.evaluate(late, None, ctx) == []
+    # 只推不重试的那一档（次日）不起作业；旧卡没有「结账」一步时按没结处理
+    pushed_only = _event("watchdog.alert", kind="settle_late", key="settle_late:26999:next-day",
+                         retry=False)
+    assert rules.evaluate(pushed_only, _unsettled(), ctx) == []
+    assert len(rules.evaluate(late, _settled_card(), ctx)) == 1
+    # 在售期的研究 / 核验重试不受影响：停售后照旧不起
+    research = _event("watchdog.alert", kind="research_late", key="research_late:26999:10h",
+                      retry=True)
+    assert rules.evaluate(research, _unsettled(), ctx) == []
+
+
+def _jczq_files(tmp_path, *, kickoff="2026-11-17T21:00:00+08:00"):
+    import json
+    import os
+
+    ddir = tmp_path / "jczq" / "daily" / "2026-11-17"
+    ddir.mkdir(parents=True)
+    (ddir / "jczq-legs-base.json").write_text(json.dumps({"legs": {
+        "周二001": {"match_id": "m1", "kickoff_bj": kickoff}}}), encoding="utf-8")
+
+    def write(name, hhmm):
+        path = ddir / name
+        path.write_text("{}", encoding="utf-8")
+        at = datetime.fromisoformat(f"2026-11-17T{hhmm}:00").replace(tzinfo=BJ).timestamp()
+        os.utime(path, (at, at))
+
+    return write
+
+
+def test_a_real_jczq_card_stops_research_after_the_last_kickoff(tmp_path):
+    from nutmeg.agent.cards import jczq_card
+
+    _jczq_files(tmp_path)
+    drafted = _event("read.drafted", JCZQ, match_id="m1")
+    for hour, started in ((13, 1), (20, 1), (21, 0), (23, 0)):       # 21:00 开球
+        ctx = rules.Context(str(tmp_path), datetime(2026, 11, 17, hour, 0, tzinfo=BJ), frozenset())
+        card = jczq_card(tmp_path, "2026-11-17", now=ctx.now)
+        assert card.deadline == "2026-11-17 21:00"
+        assert len(_only(rules.evaluate(drafted, card, ctx), "jczq_research_when_board")) == started
+
+
+def test_a_stale_verdict_page_is_rewritten_once_and_a_fresh_one_is_left_alone(tmp_path):
+    from nutmeg.agent.cards import jczq_card
+
+    write = _jczq_files(tmp_path, kickoff="2026-11-17T23:00:00+08:00")
+    ctx = rules.Context(str(tmp_path), datetime(2026, 11, 17, 18, 5, tzinfo=BJ), frozenset())
+    drafted = _event("read.drafted", JCZQ, match_id="m1")
+
+    def verdicts():
+        card = jczq_card(tmp_path, "2026-11-17", now=ctx.now)
+        return _only(rules.evaluate(drafted, card, ctx), "jczq_verdict_when_ready")
+
+    write("research-周二001.json", "10:05")
+    write("verdict.html", "12:30")
+    assert verdicts() == []                                   # 页面比研究新：不动
+    write("research-周二001.json", "18:03")                    # 晚到的研究
+    (a,) = verdicts()
+    assert a.commands == (("research", "verdict", "--day", "2026-11-17", "--data-dir",
+                           str(tmp_path)),)
+    write("verdict.html", "18:03")                            # 出页与研究落盘同一秒
+    assert verdicts() == []                                   # 不循环重出
+    write("verdict.html", "18:04")
+    assert verdicts() == []

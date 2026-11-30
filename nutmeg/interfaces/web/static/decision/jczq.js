@@ -303,7 +303,30 @@
       ? `让球 ${hhadText(h)}：胜 ${num2(h["3"])} · 平 ${num2(h["1"])} · 负 ${num2(h["0"])}`
       : "让球：未开售"));
     if (window.NMAsk) left.append(window.NMAsk.button(`jczq:${day}/${r.code}`, `${r.code} ${r.name || ""}`.trim()));
-    box.append(left, right);
+    box.append(left, right, goalsBlock(r));
+    return box;
+  }
+
+  // 进球分布：市场隐含，只展示（goals_view）。不进预审、不参与筛选与排序。
+  function goalsBlock(r) {
+    const box = el("div", "goals");
+    box.append(el("small", "label", "进球分布 · " + (state.data.goals_note || "市场隐含，只展示。")));
+    const g = r.goals;
+    if (!g || !g.home) {
+      box.append(el("span", "hh", g && g.why ? `— ${g.why}` : "—"));
+      return box;
+    }
+    const pcts = (list) => list.map((v) => Math.round(Number(v) * 100)).join(" / ");
+    const grid = el("div", "goals-grid");
+    const line = (label, text) => {
+      const b = el("div", "blk");
+      b.append(el("small", null, label), el("span", "mono", text));
+      return b;
+    };
+    grid.append(line("主队 0 / 1 / 2 / 3+ %", pcts(g.home)), line("客队 0 / 1 / 2 / 3+ %", pcts(g.away)),
+      line("最可能的 主·客 格（联合，非相乘）", g.combos || "—"),
+      line(`总进球 0–6、7+ %（${g.source}）`, pcts(g.totals)));
+    box.append(grid);
     return box;
   }
 

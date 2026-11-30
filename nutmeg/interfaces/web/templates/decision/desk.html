@@ -1,6 +1,6 @@
 {% extends "decision/layout.html" %}
 {#- 总台（类 Super-agent 完整改造 W3，2026-11-19）：应用的首页。一个输入框、「等你」置顶、一线程一卡带下一步。
-    页面不判、不算：全部读 /api/agent 与 /api/agent/say；token 与卡片样式沿用 agent.css（挂在 .agent 下）。 -#}
+    页面不判、不算：全部读 /api/agent 与 /api/agent/say，开着时自动重取（desk.js）；token 与卡片样式沿用 agent.css（挂在 .agent 下）。 -#}
 {% block body %}
 <link rel="stylesheet" href="/static/decision/agent.css?v={{ asset_v }}">
 <link rel="stylesheet" href="/static/decision/desk.css?v={{ asset_v }}">
@@ -11,6 +11,7 @@
     <h1>总台</h1>
     <p class="agent-sub">什么在等你、每条线到哪了，都在这一页。要说什么，也只在这里说。</p>
   </header>
+  <p id="desk-fresh" class="desk-status desk-fresh"></p>
   <p id="errors" class="errors" hidden></p>
 
   <section class="desk-say" aria-labelledby="say-h">
@@ -34,6 +35,7 @@
 
   <section class="desk-block" aria-labelledby="cards-h">
     <h2 id="cards-h">线程</h2>
+    <p id="desk-router" class="desk-status" aria-live="polite"></p>
     <p id="agent-wait" class="agent-muted">读取中…</p>
     <div id="cards" class="agent-cards"></div>
   </section>

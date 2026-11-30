@@ -3,6 +3,7 @@
 板面＝`gym.board.load_jczq_board`（体彩快照：SP、让球、在售、开球、单关、过关方式）
 + `judgment_brief.jczq_brief`（表态 / 旗 / 损耗 / 关注度 / rubric / 一句话 / 大热），
 市场 fair 取 `board_rows.jczq_rows` 的 legs-base 行（唯一读法）。
+每行另带 `goals`（进球分布，`goals_view`：市场隐含，只展示，不进预审与任何排序；2026-11-20）。
 
 腿由**服务端**按选择表 `{编号: 面}` 组装：赔率＝板面 SP、fair＝legs-base 市场——页面不传赔率，
 也改不了它。票号 `<YYYYMMDD>-J<n>` 由 `betslip.next_jczq_slip_id` 分配。登记是事实：否决只记码。
@@ -91,6 +92,29 @@ def _codes(d: dict | None, keys=("home", "draw", "away")) -> dict[str, float] | 
     return {code: float(d[k]) for code, k in zip(_ORDER, keys, strict=True) if k in d}
 
 
+def _goals(data_dir: Path, day: str, board, fair_by: dict, errors: list[str]) -> tuple[dict, str]:
+    """{编号: 进球分布}与表头那句说明。只展示；算不出只进 errors，板面照常出。"""
+    from nutmeg.decision.goals_view import SOURCE_LABEL, combo_text, day_view, headline
+
+    try:
+        view = day_view(data_dir, day, board=board, fair_by=fair_by)
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"进球分布算不出：{exc!r}"[:200])
+        return {}, ""
+    out = {}
+    for r in view["rows"]:
+        if r["home"] is None:
+            out[r["key"]] = {"why": r["why"]}
+            continue
+        out[r["key"]] = {
+            "home": [round(v, 4) for v in r["home"]], "away": [round(v, 4) for v in r["away"]],
+            "combos": combo_text(r["combos"]),
+            "totals": [round(v, 4) for v in r["totals"]],
+            "source": SOURCE_LABEL[r["totals_source"]],
+            "overround": None if r["overround"] is None else round(r["overround"], 4)}
+    return out, headline(view)
+
+
 def jczq_payload(data_dir: Path, day: str, *, now: datetime) -> dict:
     from nutmeg.decision.bankroll import status_line
     from nutmeg.decision.judgment_brief import jczq_brief
@@ -108,6 +132,8 @@ def jczq_payload(data_dir: Path, day: str, *, now: datetime) -> dict:
             brief_by = {r["code"]: r for r in jczq_brief(data_dir, day, rows=legs_rows)["rows"]}
         except Exception as exc:  # noqa: BLE001 —— 初判列缺席要看得见
             errors.append(f"初判包失败：{exc!r}"[:200])
+    goals_by, goals_note = (_goals(data_dir, day, board, fair_by, errors)
+                            if board is not None else ({}, ""))
     rows = []
     for m in _day_matches(board, day) if board is not None else []:
         b = brief_by.get(m.code) or {}
@@ -124,12 +150,12 @@ def jczq_payload(data_dir: Path, day: str, *, now: datetime) -> dict:
             "stance": b.get("stance", "—"), "flags": b.get("flags", ""),
             "load": b.get("load", ""), "attention": b.get("attention", ""),
             "rubric": b.get("rubric", "—"), "note": b.get("note", ""), "fav": b.get("fav", ""),
-            "kind": b.get("kind", ""),
+            "kind": b.get("kind", ""), "goals": goals_by.get(m.code),
         })
     state = month_brake(data_dir, day)
     selectable = [r for r in rows if r["selectable"]]
     return {
-        "day": day, "rows": rows,
+        "day": day, "rows": rows, "goals_note": goals_note,
         "allup_had": list((board.allup if board is not None else {}).get("had") or []),
         "brake": {"line": status_line(state), "room": state["room"], "tripped": state["tripped"],
                   "stop_loss": state["stop_loss"], "effective_net": state["effective_net"],

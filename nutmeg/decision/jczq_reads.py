@@ -10,6 +10,7 @@ from nutmeg.decision.files import locked, write_text_atomic
 from nutmeg.decision.overrides import effective_research
 from nutmeg.decision.research_intake import intake
 from nutmeg.decision.research_lang import lang_of
+from nutmeg.decision.research_ledger import _atomic_json_write
 from nutmeg.decision.stance import research_belief, validate_stance
 
 
@@ -20,18 +21,14 @@ def _quarantine(
     leg["judgment_tier"] = "price_only"
     leg.pop("face_status", None)
     rejected_path = research_path.with_name(f"research-{code}.rejected.json")
-    rejected_path.write_text(
-        json.dumps(
-            {
-                "code": code,
-                "status": "rejected",
-                "errors": errors,
-                "research": research,
-            },
-            ensure_ascii=False,
-            indent=1,
-        ),
-        encoding="utf-8",
+    _atomic_json_write(
+        rejected_path,
+        {
+            "code": code,
+            "status": "rejected",
+            "errors": errors,
+            "research": research,
+        },
     )
     research_path.unlink()
 
@@ -103,9 +100,7 @@ def _intake_board(*, day: str, jczq_dir: Path, write: bool) -> dict:
                 if row.get("code") in failed:
                     row["status"] = "rejected"
                     row["intake_errors"] = failed[row["code"]]
-            run_report_path.write_text(
-                json.dumps(run_report, ensure_ascii=False, indent=1), encoding="utf-8"
-            )
+            _atomic_json_write(run_report_path, run_report)
     return {"ok": ok, "failed": failed}
 
 
@@ -243,7 +238,5 @@ def build_jczq_reads(*, day: str, jczq_dir: Path, made_at: str) -> list[dict]:
                 "rubric": rubric_read_view(leg.get("rubric"), stance) if researched else None,
             }
         )
-    (day_dir / "reads.json").write_text(
-        json.dumps(reads, ensure_ascii=False, indent=1), encoding="utf-8"
-    )
+    _atomic_json_write(day_dir / "reads.json", reads)
     return reads

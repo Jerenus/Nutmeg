@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 
@@ -25,7 +24,7 @@ import numpy as np
 
 from nutmeg.decision import prescreen as ps
 from nutmeg.decision.crowd_trigger import validate
-from nutmeg.decision.files import read_json
+from nutmeg.decision.files import read_json, write_text_atomic
 
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = REPO / "experiments" / "prescreen" / "catalog.json"
@@ -57,10 +56,7 @@ def iso_week(now: datetime) -> str:
 
 
 def _write_json(path: Path, doc: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(tmp, path)
+    write_text_atomic(path, json.dumps(doc, ensure_ascii=False, indent=1))
 
 
 def _leaves(node: dict) -> int:
@@ -173,9 +169,7 @@ def _append(data_dir, result: dict, *, fingerprint: str, week: str, decoy: bool 
     if decoy:
         row |= {"decoy": True, "dev_gate": result.get("dev_gate")}
     lines[-1] = json.dumps(row, ensure_ascii=False)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    os.replace(tmp, path)                 # 原子替换：写到一半被杀不会截断试验账
+    write_text_atomic(path, "\n".join(lines) + "\n")   # 原子替换：写到一半被杀不会截断试验账
 
 
 def refresh_candidates(data_dir, *, now: datetime) -> dict:
