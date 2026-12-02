@@ -319,18 +319,18 @@ def zucai_lineup_watch(
     from nutmeg.decision.lineup_watch import watch
 
     report = watch(_cli.Path(data_dir), issue=issue, dry_run=dry_run,
-                   now=aware(now) if now else None)
+                   now=aware(now) if now else None, void_watch=True)
     if not report["issues"]:
         _cli.typer.echo(f"{report['now']} lineup-watch: 无未踢完的期")
         return
     for iss, r in report["issues"].items():
         parts = []
-        for kind in ("countdown", "shift", "lineup"):
+        for kind in ("countdown", "shift", "void", "lineup"):
             evs = r.get(kind) or []
             st = ",".join(sorted({str(e.get("status")) for e in evs})) or "-"
             parts.append(f"{kind}={st}")
         _cli.typer.echo(f"{report['now']} {iss}: " + " ".join(parts))
-        for kind in ("countdown", "shift", "lineup"):
+        for kind in ("countdown", "shift", "void", "lineup"):
             for e in r.get(kind) or []:
                 if e.get("text"):
                     _cli.typer.echo("  " + e["text"].replace("\n", "\n  "))

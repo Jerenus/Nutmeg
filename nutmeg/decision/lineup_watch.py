@@ -12,6 +12,8 @@
    *研究记缺阵的人首发* 或 *研究记在阵的人坐替补* 时推一条（名单上根本找不到的名字不推——
    宁可漏报不误报）。票面该场全包（310）不推。一场一期只推一次。
 2. 停售倒计时：停售前 30 / 10 分各一次，只在「有分析包、无实票」时推，带机器默认动作。
+   停售前 4 小时内另查作废场信号（`void_watch.py`，2026-11-28）：500 状态栏标改期 / 待定，或
+   各家报价整体停盘 → 推一条，有没有实票都推。
 3. 位移 diff：读 prep-revision 已落盘的 `<期>-diff-afternoon-revision.md`，票内场位移 ≥3pp 才推
    一条汇总。
 
@@ -602,9 +604,12 @@ def watch(data_dir: Path, *, issue: str | None = None, now: datetime | None = No
           notify_fn: Notify | None = None,
           fetchers: tuple[FetchFixtures, FetchLineups] | None = None,
           fetchers_factory: Callable[[], tuple | None] | None = None,
-          resolve=None, dry_run: bool = False, base_url: str | None = None) -> dict:
-    """一次巡检：倒计时 → 位移 diff → 首发复核。只在有票内场进窗口时才构造抓取器（不打网）。
-    base_url 为 None 时读 settings（`NUTMEG_DECISION_WEB_URL`，默认空＝推送不带链接）。"""
+          resolve=None, dry_run: bool = False, base_url: str | None = None,
+          void_watch: bool = False) -> dict:
+    """一次巡检：倒计时 → 位移 diff → 作废场信号 → 首发复核。只在有票内场进窗口时才构造
+    抓取器（不打网）。base_url 为 None 时读 settings（`NUTMEG_DECISION_WEB_URL`，默认空＝推送
+    不带链接）。`void_watch=True`（launchd 入口给）才在停售前 4 小时内读 500 状态栏与各家改价
+    时间（`nutmeg.decision.void_watch`，2026-11-28）；默认关，测试与手工调用不打网。"""
     from nutmeg.notifications.notify import notify as _notify
 
     if base_url is None:
@@ -622,6 +627,11 @@ def watch(data_dir: Path, *, issue: str | None = None, now: datetime | None = No
                                        dry_run=dry_run, base_url=base_url)
         r["shift"] = run_shift_diff(data_dir, iss, now=now, notify_fn=notify_fn,
                                     dry_run=dry_run, base_url=base_url)
+        if void_watch:
+            from nutmeg.decision.void_watch import run_void_watch
+
+            r["void"] = run_void_watch(data_dir, iss, now=now, notify_fn=notify_fn,
+                                       dry_run=dry_run, base_url=base_url)
         probe = run_lineup_check(data_dir, iss, now=now, notify_fn=notify_fn, fetchers=None,
                                  resolve=resolve, dry_run=True)
         needs_net = any(e.get("status") == "no_api_key" for e in probe)
