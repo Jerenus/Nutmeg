@@ -33,7 +33,7 @@
 | 期前定额 | 开包前写下本期上限，只能收紧 | 甲 | Jun 2026-11-08 批（宪法 §4） | `bankroll.write_precommit` | |
 | 一期最多两张 | 第二张的增量 <3pp 视同一注 | 甲 | Jun 2026-11-08 批 | `slip_group.TICKETS_PER_ISSUE`、`SECOND_TICKET_MIN` | `zucai-packet.md` 桥上另写「<1pp 是一注」，两条线（清单 K4） |
 | 中奖后不加码 | 中奖后 3 期，合计不高于中奖前三期均投入 | 甲 | Jun 2026-11-08 批；依据 Jun 29 期实票（中奖后下一期均 ¥750，连亏 ≥3 期 ¥639） | `bankroll.POST_WIN_ISSUES`、`post_win_check` | |
-| 胜负彩一期合计 | ≤¥100 | 甲 | Jun 2026-11-23 签 P-b3047174；`evidence/2026-11-17-prize-model-refit.md`（常见复式真实回报 0.07–0.19） | `bankroll.SFC_ISSUE_CAP_YUAN` | 机器初稿的胜负彩候选还按 ¥800 出（清单 K5） |
+| 胜负彩一期合计 | ≤¥512 | 甲 | Jun 2026-11-23 签 P-b3047174（≤¥100），2026-11-24 改签 ≤¥512（P-85fd1e02）；`evidence/2026-11-17-prize-model-refit.md`（常见复式真实回报 0.07–0.19） | `bankroll.SFC_ISSUE_CAP_YUAN` | 机器初稿的胜负彩候选还按 ¥800 出（清单 K5） |
 | 进球彩 | 只入账，进月净值与止损；不审票，不进期级刹车 | 甲 | Jun 2026-11-23 签 P-08b2406b | `betslip.JQC_CHANNEL`、`precheck` | |
 | 探索预算 | ≤¥30/日，只给预登记实验 | 丁 | 宪法 §4（2026-10-01）；当时为 G1 设 | `account.EXP_BUDGET_PER_DAY` | G1 已退役，本月 0 张 `EXP:` 票；条款在空转（清单 K6） |
 | 没入账＝没打 | 以登记簿为准 | 乙 | 宪法 §4；事故：账空则刹车失去输入（RUNBOOK B9c） | `betslip.register_slip` | |
