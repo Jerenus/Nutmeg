@@ -302,7 +302,11 @@ def experiment_board(data_dir: Path) -> dict:
                 ci = None
                 if grade:
                     ci = [round(grade.ci_low_pp, 2), round(grade.ci_high_pp, 2)]
+                deployment = uow.rsi.latest_deployment(exp.exp_id)
                 out[exp.exp_id] = {
+                    "direction": str((exp.falsifier or {}).get("direction") or ""),
+                    "threshold_pp": float((exp.falsifier or {}).get("threshold_pp") or 0.0),
+                    "retired": deployment is not None and deployment.decision == "retire",
                     "layer": exp.layer, "tier": exp.tier,
                     "n": grade.n_cum if grade else 0,
                     "n_min": int((exp.falsifier or {}).get("n_min") or 0),
@@ -313,6 +317,40 @@ def experiment_board(data_dir: Path) -> dict:
         return out
     except Exception as exc:  # noqa: BLE001 —— 账房不能因内核故障整页空白
         return {"_error": repr(exc)[:200]}
+
+
+MATERIAL_EFFECT_PP = 10.0
+"""多大的效应算「值得管」：与指标两段式里分「拦截候选 / 只展示」的线同一个数
+（RULEBOOK「〇」；`experiments/structure_align.PRESCREEN_EFFECT_PP`，实验脚本不能被包导入）。"""
+
+
+def verdict_split(board: dict) -> dict[str, list[str]]:
+    """实验判决分栏（2026-11-23，清单 M1）。协议把两种状态都叫 falsified：区间已经排除了值得管的
+    效应（真的否定），与到了登记样本量区间仍然跨 0、也仍容得下值得管的效应（没证成）。
+
+    → {survived, refuted, unresolved, inconclusive, open, retired}，值是实验号（按名排序）。
+    refuted 的判法：主张为正（`lt_means_falsified`）时区间上界 < 阈值 + 10pp；主张为负时
+    区间下界 > 阈值 − 10pp。没有结算区间的 falsified 归 unresolved（不替它说「已排除」）。"""
+    out: dict[str, list[str]] = {k: [] for k in ("survived", "refuted", "unresolved",
+                                                 "inconclusive", "open", "retired")}
+    for exp, row in sorted(board.items()):
+        if exp.startswith("_"):
+            continue
+        verdict = row.get("verdict")
+        if verdict == "falsified":
+            ci, threshold = row.get("ci"), float(row.get("threshold_pp") or 0.0)
+            if not ci:
+                excluded = False
+            elif row.get("direction") == "gt_means_falsified":
+                excluded = ci[0] > threshold - MATERIAL_EFFECT_PP
+            else:
+                excluded = ci[1] < threshold + MATERIAL_EFFECT_PP
+            out["refuted" if excluded else "unresolved"].append(exp)
+        elif verdict in ("survived", "inconclusive"):
+            out[verdict].append(exp)
+        else:
+            out["retired" if row.get("retired") else "open"].append(exp)
+    return out
 
 
 def rule_v3_board(data_dir: Path, month: str) -> dict:
@@ -483,7 +521,7 @@ def month_report(data_dir: Path, month: str, *, with_draft: bool = True,
         "pending": pending, "effective_net": state["effective_net"],
         "exploration": spend, "deviations": deviations, "vetoed": vetoed, "experiments": board,
         "white_cost": white,
-        "verdicts": verdicts,
+        "verdicts": verdicts, "verdict_split": verdict_split(board),
     }
     try:
         from nutmeg.decision.preview_coverage import month as preview_month
@@ -610,9 +648,19 @@ def render_month(report: dict) -> str:
         tag = "主" if exp in PRIMARY else "次"
         lines.append(f"| {exp}（{tag}） | {row['layer']} | {row['n']} / {row['n_min']} "
                      f"| {metric} | {ci} | {row['verdict'] or '未到期'} |")
-    v = report["verdicts"]
-    lines += ["", f"**实验判决**：survived {v.get('survived', 0)} · "
-                  f"falsified {v.get('falsified', 0)} · 未到期 {v.get('not_due', 0)}",
+    vs = report.get("verdict_split") or verdict_split(board)
+
+    def names(key: str) -> str:
+        return f"{len(vs[key])}" + (f"（{'、'.join(vs[key])}）" if vs[key] else "")
+
+    falsified = len(vs["refuted"]) + len(vs["unresolved"])
+    lines += ["", f"**实验判决**：成立 {names('survived')} · 证伪 {falsified}——"
+                  f"区间排除了 ≥{MATERIAL_EFFECT_PP:g}pp 效应的 {names('refuted')}，"
+                  f"到数仍分不开的 {names('unresolved')} · 测不出 {names('inconclusive')} · "
+                  f"在途或只监测 {len(vs['open'])} · 已退役 {len(vs['retired'])}",
+              "", "> 「到数仍分不开」＝到了登记的样本量，区间既含 0 也还容得下 10pp 以上的效应："
+                  "是没证成，不是证明了没用。外部预筛与规则表里的否定结论不在这个计数里，见 "
+                  "`docs/sop/OWNERSHIP.md` 第八节。",
               "", "> 读法：净值相对空仓是唯一的钱指标；主指标是结构（F14b：表态偏离市场时 vs 市场"
                   " top-k）与热门带（F10），F9 是有害监测（belief≈市场）。判决按登记原文、每个实验"
                   "只判一次。证伪数不是坏消息——它是这套系统的产出。"]
