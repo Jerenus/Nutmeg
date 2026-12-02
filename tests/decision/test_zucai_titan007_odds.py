@@ -172,6 +172,26 @@ def test_schedule_rows_skip_youth_teams_and_accept_a_one_sided_translation_gap()
         12: "2", 8: "3", 9: "4"}
 
 
+def test_schedule_keeps_queens_park_rangers_and_still_skips_womens_teams():
+    # 26169 场 13 诺维奇-巡游者：「女王公园巡游者」里的「女」被当成女足剔掉，丢了国际欧赔。
+    from nutmeg.services.zucai_titan007_odds import align_zucai_to_titan007
+
+    rows = [
+        _row("", "1", "2026-11-25T03:45", ("诺维奇",), ("女王公园巡游者",)),
+        _row("", "2", "2026-11-25T03:45", ("查尔顿",), ("林肯城",)),
+        _row("", "3", "2026-11-25T20:00", ("阿森纳女足",), ("切尔西女足",)),
+    ]
+    aligned = align_zucai_to_titan007(
+        [
+            _match(13, "诺维奇", "巡游者", "2026-11-25 03:45"),
+            _match(5, "阿森纳", "切尔西", "2026-11-25 20:00"),
+        ],
+        rows,
+    )
+    assert aligned[13].match_id == "1"
+    assert 5 not in aligned                        # 女足行仍不顶包成年男队
+
+
 def test_schedule_two_char_abbreviation_needs_the_other_side_too():
     from nutmeg.services.zucai_titan007_odds import align_zucai_to_titan007
 

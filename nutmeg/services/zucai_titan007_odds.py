@@ -62,7 +62,8 @@ def _in_order(short: str, long: str) -> bool:
     return all(ch in it for ch in short)
 
 
-_YOUTH = re.compile(r"U\d{2}|女|后备|青年|预备")
+# 「女王公园巡游者」不是女足：26169 场 13 被这条规则剔掉，丢了国际欧赔。
+_YOUTH = re.compile(r"U\d{2}|女(?!王)|后备|青年|预备")
 
 
 def _hit_strength(needle: str, names: Iterable[str]) -> int:
