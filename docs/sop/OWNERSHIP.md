@@ -44,7 +44,7 @@
 | 条目 | 现值 | 类 | 出处 | 代码 | 备注 |
 |---|---|---|---|---|---|
 | V1 期望回报率 | <0.5 否决；0.5–0.65 警告 | 乙 | 403 天回放（帽内 max-P 竞彩 −20%、任九 −58%）；奖金模型 `scripts/zucai_prize_model.py`；`evidence/2026-10-01-replay-gym.md` | `review.VETO_RATIO`、`WARN_RATIO` | 任九 V1 几乎不随票形变，只能当上界读（`evidence/2026-11-17-prize-model-refit.md`）；前瞻实票上没有分辨力。对照账：两个月里只听审票（V1 / V2 / V4）比实际少 3,087，见指标评估 |
-| V1 任九税后口径 | ×0.96（近 30 期） | 丙 | 代码注「P-6736c958，Jun 授权推进」；提案账上仍是待签 | `pool_ev.TAX`、`review.py` | 账与代码不一致（清单 K1） |
+| V1 任九税后口径 | ×0.96（近 30 期） | 丙 | Jun 签 P-6736c958（2026-12-02；11-30 曾到期落成「不做」，代码自 11-16 起一直在跑） | `pool_ev.TAX`、`review.py` | 清单 K1 已清（12-02） |
 | V2 共享裸单 | 与已购票共享裸单 → 否决 | 乙 | 复盘：26122 四票联死 73.8%、26133 ≈60%、09-28 五票同死；回放里真票与机器的差额来自这类结构 | `review.py`、`slip_group.py` | 实购足彩票 68 张里 44 张带 V2；它现在描述的是买法，不是例外（指标评估） |
 | V2 共享排除面 | 所有票同时排掉 ≥30% 的面 | 乙 | Jun 2026-10-14 批；26138–26140 复盘 | `slip_group.SHARED_EXCLUDED_MIN` | |
 | V3 倍投 / 重注 | 倍数 >10 或单票 > 日帽一半，只警告 | 乙 | 26121 ×50 中过一次、26129 四票全灭；方向不一致所以只记录 | `review.WARN_MULTIPLIER`、`WARN_STAKE_SHARE` | |
@@ -61,7 +61,7 @@
 | 条目 | 现值 | 类 | 出处 | 代码 | 备注 |
 |---|---|---|---|---|---|
 | 档位线 | 系统最大面 A ≥80 / B 65–79 / b 57–64 / C 45–56 / D <45 | 乙 | Jun 2026-10-12 定；`evidence/2026-10-12-renjiu-shape-backtest.md` | `tier_edge.TIER_LINES`（守卫 `tier_lines`） | 口径定义 |
-| 边线按低一档 | 线上方 ≤2pp 的场按下一档 | 丙 | 外部 3 万场标定去水误差 2–4pp（`evidence/2026-11-16-frontier-retrofit.md`）；规则表写「P-2b35951f，Jun 授权推进」，提案账仍是待签 | `tier_edge.EDGE_PP`、`read_tier_of` | 清单 K1；计数 `edge_licence_single` 1/1 |
+| 边线按低一档 | 线上方 ≤2pp 的场按下一档 | 丙 | 外部 3 万场标定去水误差 2–4pp（`evidence/2026-11-16-frontier-retrofit.md`）；Jun 签 P-2b35951f（2026-12-02；11-30 曾到期落成「不做」） | `tier_edge.EDGE_PP`、`read_tier_of` | 清单 K1 已清（12-02）；计数 `edge_licence_single` 1/1 |
 | 许可条件 ①–⑤ | B/b 档 ≥4/5 单、3/5 双、≤2/5 不生胆 | 丙 | 条文 2026-10-12 起；⑥ 移出计数 Jun 2026-11-23 批 | `packet_doc.LICENCE_MIN`、`LICENCE_CONDITIONS`；条件本身不由代码算 | 等：逐条账 `cond.*` 每格 10 期、F21 目标组 30 场。F18 按现速到期前到不了（指标评估） |
 | 规则 a：胆只由条件许可 | 单数不够就降形或空仓 | 丙 | 2026-10-14；Jun 2026-11-10 签定线 | 只在文档层；起草员里有一份（默认关） | 纪律，不是有实证的预测主张（RULEBOOK「〇」原话） |
 | 规则 a：降形价帽 | 热板 ¥128、半热与冷板 ¥256，超了空仓 | 乙 | Jun 2026-11-10 签；128 期回测 `experiments/prescreen/2026-11-07-defense-width.py` | 同上 | 数值来自回测，是否用它属规则 a |
@@ -96,7 +96,7 @@
 | 判断 rubric r3 | 全部上限退役，belief＝市场 | 乙 | 逐项结账 `evidence/2026-10-19-rsi-protocol-v2.md`；Jun 10-19「可以」、10-20「批」 | `rubric_items.py` | 恢复上限按 RULEBOOK「九」治理 |
 | 拨动算术 | 无锚归零、`form_state` ≤1pp、单面 ≤10 / 15pp | 丁 | Jun 2026-09-26 / 09-30 定 | `stance.py` | r3 之后不生效；竞彩 Read 最后一次偏离市场是 10-20（整理计划 J2） |
 | 判决协议 v2 | 按登记 bound、首次 n ≥ n_min 只判一次 | 乙 | Jun 2026-10-19 裁「冻结原文为准」；`evidence/2026-10-19-rsi-protocol-v2.md` | `ontology/rsi/models.VERDICT_PROTOCOL` | 属判决协议，只有 Jun 能改 |
-| 序贯三看、182 天到期、出口分道 | n_min 的 1/3、2/3、全量；z≤−1 提前止损 | 丙 | `specs/2026-11-16-rsi-fast-lane-design.md`；代码注「Jun 授权推进 P-f01e77cd」，提案账仍是待签 | `rsi_actions.SEQ_*`、`EXPIRY_DAYS` | 清单 K1；N0 的判决与这条有口径冲突（整理计划 J1） |
+| 序贯三看、182 天到期、出口分道 | n_min 的 1/3、2/3、全量；z≤−1 提前止损 | 丙 | `specs/2026-11-16-rsi-fast-lane-design.md`；Jun 签 P-f01e77cd（2026-12-02；11-30 曾到期落成「不做」） | `rsi_actions.SEQ_*`、`EXPIRY_DAYS` | 清单 K1 已清（12-02）；N0 的判决与这条有口径冲突（整理计划 J1） |
 | 实验登记门 | 新的判断类主张必须带外部预筛（n ≥5,000、区间不含 0、可复跑） | 乙 | Jun 2026-11-13 签 P-574c4d0b ⑤；24 个实验没有一条成为规则，外部回测两次改写内部读数 | `rsi_prereg.EXTERNAL_N_MIN` | |
 | 指标两段式 | 回溯预筛 → 展示 → 前瞻确认；口径变更开新 epoch | 乙 | Jun 2026-10-26 定；`plans/2026-10-26-iteration-design.md` | `rsi_prereg.py`、`experiments/structure_align.py` | |
 | 预筛跑器的门 | 开发段 z≥2 才揭留出段；族校正 q=0.10 | 丙 | 2026-11-16；参数未记谁定 | `prescreen.DEV_GATE_Z`、`Q` | P-a6e20cec（批量自成一族 q=0.05）待签 |
@@ -177,13 +177,13 @@
 | 探索预算条款 | G1 已退役，没有在用的实验 | `CONSTITUTION.md` §4 |
 | 拨动算术与 12:00 逻辑层解释 | r3 后 belief＝市场，11 月 207 张卡全是「跟市场」 | `stance.py`、`brief_writer.py`（整理计划 J2、J3） |
 | F5 `price-band`、F9 的每日义务 | F5 已退役；F9 自 r3 起无拨动场 | 登记原件 `duties`（整理计划 J22） |
-| 关注度列（F17）、CR2 线索 | 两条都已判 falsified，分析包仍照常展示 | `zucai-packet.md` §0、§1b |
+| 关注度列（F17）、CR2 线索 | 两条都已判 falsified。Jun 2026-12-02「可以撤，如果你觉得没有意义」→ 自 26177 期起只对有信号的场写全（PM−市场差超 ±2pp、富勒姆型三条全中），其余一行短写；取数与 CR 线索 ⚑ 不变。表态面（F14b，12-01 判 falsified，到数分不开）不撤：它是研究结论本身 | `zucai-packet.md` §1b 末段「人群一格瘦身」 |
 | `structure_tiers` 的 `C14_*`、`HOT_TOP1`、`COLD_DRAW` 等常量 | 现役调用都是 belief 模式，矩阵模式无人用 | `nutmeg/decision/structure_tiers.py` |
 | `zucai-packet.md` 里 10 处「六条件」与第 73 行「B 档 ≥5/6」 | 26169 起是许可条件 k/5、≥4/5 | `.claude/commands/zucai-packet.md` |
 | 回放帽 ¥400 与初稿帽 ¥800 | 账房「实际 vs 机器初稿」比的不是 Jun 看到的那张（整理计划 J7） | `gym/policy.py`、`account.py` |
 
 ## 十、分不清归哪类的（问 Jun，见清单 K 组）
 
-- 提案账上待签、代码与规则表却写着「Jun 授权推进」并已实现的四条（P-6736c958、P-f01e77cd、P-2b35951f、P-14732093）：是他的签字，还是机器按一句笼统授权推进。
+- 提案账上待签、代码与规则表却写着「Jun 授权推进」并已实现的条目：P-6736c958、P-f01e77cd、P-2b35951f 三条 Jun 2026-12-02 已签（提案账记「已执行」）；只剩 P-14732093（只重研有新事实的场，12-15 到期）还没答——是他的签字，还是机器按一句笼统授权推进。
 - 日总帽 ¥2,000、竞彩日帽 ¥400、两票合计 ¥1,600：文档里查不到谁在哪天定的，按金额线归了甲类。
 - 预筛跑器的 z≥2 与 q=0.10、路由与起草员的预算上限：代码注写「改值由 Jun 签」，但初值是主循环计划定的。
