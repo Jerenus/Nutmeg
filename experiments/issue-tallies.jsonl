@@ -375,3 +375,160 @@
 {"issue": "26168", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "8/9，死 14·31 开 0", "source": "26168-draft.json「参考·白防线形」"}
 {"issue": "26168", "counter": "upset_real_face_right", "hits": 1, "total": 1, "note": "标真实翻 1（7 写平开平）", "source": "26168-packet.md §5"}
 {"issue": "26168", "counter": "upset_weak_flip", "hits": 2, "total": 3, "note": "标弱 3 场翻 2（4、14）", "source": "26168-packet.md §5"}
+{"issue": "26169", "counter": "cond.b1.fail", "hits": 4, "total": 5, "note": "1✓、6✗、7✓、8✓、14✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.b1.pass", "hits": 2, "total": 3, "note": "3✗、4✓、10✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.b2.fail", "hits": 6, "total": 8, "note": "1✓、3✗、4✓、6✗、7✓、8✓、10✓、14✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.b3.fail", "hits": 2, "total": 4, "note": "1✓、3✗、6✗、10✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.b3.pass", "hits": 4, "total": 4, "note": "4✓、7✓、8✓、14✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.b4.fail", "hits": 4, "total": 6, "note": "3✗、4✓、6✗、8✓、10✓、14✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.b4.pass", "hits": 2, "total": 2, "note": "1✓、7✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.b5.fail", "hits": 1, "total": 3, "note": "1✓、3✗、6✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.b5.pass", "hits": 5, "total": 5, "note": "4✓、7✓、8✓、10✓、14✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.c1.fail", "hits": 0, "total": 2, "note": "11✗、13✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.c2.fail", "hits": 0, "total": 2, "note": "11✗、13✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.c3.pass", "hits": 0, "total": 2, "note": "11✗、13✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.c4.fail", "hits": 0, "total": 1, "note": "13✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.c4.pass", "hits": 0, "total": 1, "note": "11✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "cond.c5.pass", "hits": 0, "total": 2, "note": "11✗、13✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "licence.bottom", "hits": 0, "total": 1, "note": "6✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "licence.rest", "hits": 6, "total": 7, "note": "1✓、3✗、4✓、7✓、8✓、10✓、14✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "licence5.k0", "hits": 0, "total": 1, "note": "6✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "licence5.k1", "hits": 1, "total": 2, "note": "1✓、3✗", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "licence5.k2", "hits": 3, "total": 3, "note": "8✓、10✓、14✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "licence5.k3", "hits": 2, "total": 2, "note": "4✓、7✓", "source": "26169-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26169", "counter": "no_bridge_issue", "hits": 1, "total": 1, "note": "实票三张 ¥720，11-24 14:22–14:24 出票，没走桥；13:38 预审后改了三处未再审", "source": "26169-packet.md §5"}
+{"issue": "26169", "counter": "shape.d0", "hits": 0, "total": 1, "note": "5/9，死 6·3 开 1、9·30 开 1、11·10 开 3、13·30 开 1", "source": "26169-draft.json「初稿」"}
+{"issue": "26169", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "7/9，死 3·3 开 1、6·3 开 1", "source": "26169-draft.json「参考·丢光C档形」"}
+{"issue": "26169", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 6·3 开 1、11·10 开 3", "source": "26169-packet.json main_shape"}
+{"issue": "26169", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "7/9，死 6·3 开 1、11·10 开 3", "source": "26169-draft.json「参考·白防线形」"}
+{"issue": "26170", "counter": "cond.b1.fail", "hits": 2, "total": 2, "note": "1✓、2✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.b1.pass", "hits": 1, "total": 2, "note": "7✓、9✗", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.b2.fail", "hits": 3, "total": 4, "note": "1✓、2✓、7✓、9✗", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.b3.fail", "hits": 3, "total": 4, "note": "1✓、2✓、7✓、9✗", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.b4.fail", "hits": 3, "total": 3, "note": "1✓、2✓、7✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.b4.pass", "hits": 0, "total": 1, "note": "9✗", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.b5.fail", "hits": 2, "total": 3, "note": "1✓、7✓、9✗", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.b5.pass", "hits": 1, "total": 1, "note": "2✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.c1.fail", "hits": 2, "total": 3, "note": "6✓、8✗、11✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.c2.fail", "hits": 2, "total": 3, "note": "6✓、8✗、11✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.c3.pass", "hits": 2, "total": 3, "note": "6✓、8✗、11✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.c4.fail", "hits": 1, "total": 2, "note": "8✗、11✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.c4.pass", "hits": 1, "total": 1, "note": "6✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "cond.c5.pass", "hits": 2, "total": 3, "note": "6✓、8✗、11✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "licence.bottom", "hits": 1, "total": 1, "note": "1✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "licence.rest", "hits": 2, "total": 3, "note": "2✓、7✓、9✗", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "licence5.k0", "hits": 1, "total": 1, "note": "1✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "licence5.k1", "hits": 2, "total": 2, "note": "2✓、7✓", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "licence5.k2", "hits": 0, "total": 1, "note": "9✗", "source": "26170-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26170", "counter": "no_bridge_issue", "hits": 1, "total": 1, "note": "实票两张 ¥896，11-25 13:18 登记，没有 26170-bridge.jsonl；买前预审记 V2、刹车、两张上限后照买", "source": "26170-packet.md §5"}
+{"issue": "26170", "counter": "shape.d0", "hits": 0, "total": 1, "note": "7/9，死 8·10 开 3、10·30 开 1", "source": "26170-draft.json「初稿」"}
+{"issue": "26170", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "7/9，死 8·0 开 3、9·3 开 1", "source": "26170-draft.json「参考·丢光C档形」"}
+{"issue": "26170", "counter": "shape.main", "hits": 0, "total": 1, "note": "8/9，死 8·10 开 3", "source": "26170-packet.json main_shape"}
+{"issue": "26170", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "8/9，死 8·10 开 3", "source": "26170-draft.json「参考·白防线形」"}
+{"issue": "26171", "counter": "cond.b1.fail", "hits": 3, "total": 5, "note": "3✓、6✗、8✓、9✓、10✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.b1.pass", "hits": 0, "total": 2, "note": "5✗、13✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.b2.fail", "hits": 3, "total": 6, "note": "3✓、6✗、8✓、9✓、10✗、13✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.b2.pass", "hits": 0, "total": 1, "note": "5✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.b3.fail", "hits": 3, "total": 5, "note": "3✓、8✓、9✓、10✗、13✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.b3.pass", "hits": 0, "total": 2, "note": "5✗、6✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.b4.fail", "hits": 3, "total": 7, "note": "3✓、5✗、6✗、8✓、9✓、10✗、13✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.b5.fail", "hits": 1, "total": 1, "note": "3✓", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.b5.pass", "hits": 2, "total": 6, "note": "5✗、6✗、8✓、9✓、10✗、13✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.c1.fail", "hits": 3, "total": 3, "note": "1✓、2✓、14✓", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.c2.fail", "hits": 3, "total": 3, "note": "1✓、2✓、14✓", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.c3.pass", "hits": 3, "total": 3, "note": "1✓、2✓、14✓", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.c4.fail", "hits": 3, "total": 3, "note": "1✓、2✓、14✓", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "cond.c5.pass", "hits": 3, "total": 3, "note": "1✓、2✓、14✓", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "licence.bottom", "hits": 1, "total": 1, "note": "3✓", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "licence.rest", "hits": 2, "total": 6, "note": "5✗、6✗、8✓、9✓、10✗、13✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "licence5.k0", "hits": 1, "total": 1, "note": "3✓", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "licence5.k1", "hits": 2, "total": 3, "note": "8✓、9✓、10✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "licence5.k2", "hits": 0, "total": 2, "note": "6✗、13✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "licence5.k4", "hits": 0, "total": 1, "note": "5✗", "source": "26171-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26171", "counter": "shape.d0", "hits": 0, "total": 1, "note": "8/9，死 10·3 开 1", "source": "26171-draft.json「初稿」"}
+{"issue": "26171", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "5/9，死 5·3 开 1、6·0 开 3、10·3 开 1、13·3 开 1", "source": "26171-draft.json「参考·丢光C档形」"}
+{"issue": "26171", "counter": "shape.main", "hits": 0, "total": 1, "note": "5/9，死 5·3 开 1、6·10 开 3、10·3 开 1、13·3 开 1", "source": "26171-packet.json main_shape"}
+{"issue": "26171", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 6·10 开 3、10·3 开 1、13·3 开 1", "source": "26171-draft.json「参考·白防线形」"}
+{"issue": "26172", "counter": "cond.b1.fail", "hits": 1, "total": 3, "note": "9✗、11✗、12✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.b2.fail", "hits": 1, "total": 3, "note": "9✗、11✗、12✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.b3.fail", "hits": 1, "total": 2, "note": "11✗、12✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.b3.pass", "hits": 0, "total": 1, "note": "9✗", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.b4.fail", "hits": 1, "total": 2, "note": "9✗、12✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.b4.pass", "hits": 0, "total": 1, "note": "11✗", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.b5.fail", "hits": 0, "total": 2, "note": "9✗、11✗", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.b5.pass", "hits": 1, "total": 1, "note": "12✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.c1.fail", "hits": 1, "total": 2, "note": "3✗、4✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.c2.fail", "hits": 1, "total": 2, "note": "3✗、4✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.c3.fail", "hits": 0, "total": 1, "note": "3✗", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.c3.pass", "hits": 1, "total": 1, "note": "4✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.c4.fail", "hits": 1, "total": 2, "note": "3✗、4✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "cond.c5.pass", "hits": 1, "total": 2, "note": "3✗、4✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "licence.rest", "hits": 1, "total": 3, "note": "9✗、11✗、12✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "licence5.k1", "hits": 1, "total": 3, "note": "9✗、11✗、12✓", "source": "26172-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26172", "counter": "shape.d0", "hits": 0, "total": 1, "note": "8/9，死 9·3 开 1", "source": "26172-draft.json「初稿」"}
+{"issue": "26172", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "7/9，死 9·3 开 1、11·0 开 1", "source": "26172-draft.json「参考·丢光C档形」"}
+{"issue": "26172", "counter": "shape.main", "hits": 0, "total": 1, "note": "8/9，死 9·3 开 1", "source": "26172-packet.json main_shape"}
+{"issue": "26172", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 9·3 开 1、11·0 开 1、14·31 开 0", "source": "26172-draft.json「参考·白防线形」"}
+{"issue": "26173", "counter": "cond.b1.fail", "hits": 2, "total": 3, "note": "1✓、5✗、6✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.b1.pass", "hits": 2, "total": 2, "note": "10✓、12✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.b2.fail", "hits": 4, "total": 5, "note": "1✓、5✗、6✓、10✓、12✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.b3.fail", "hits": 3, "total": 3, "note": "1✓、6✓、10✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.b3.pass", "hits": 1, "total": 2, "note": "5✗、12✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.b4.fail", "hits": 3, "total": 4, "note": "5✗、6✓、10✓、12✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.b4.pass", "hits": 1, "total": 1, "note": "1✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.b5.fail", "hits": 2, "total": 3, "note": "5✗、6✓、10✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.b5.pass", "hits": 2, "total": 2, "note": "1✓、12✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.c1.fail", "hits": 3, "total": 4, "note": "4✓、8✗、11✓、13✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.c2.fail", "hits": 3, "total": 4, "note": "4✓、8✗、11✓、13✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.c3.fail", "hits": 2, "total": 2, "note": "11✓、13✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.c3.pass", "hits": 1, "total": 2, "note": "4✓、8✗", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.c4.fail", "hits": 3, "total": 3, "note": "4✓、11✓、13✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.c4.pass", "hits": 0, "total": 1, "note": "8✗", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "cond.c5.pass", "hits": 3, "total": 4, "note": "4✓、8✗、11✓、13✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "licence.bottom", "hits": 1, "total": 1, "note": "6✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "licence.rest", "hits": 3, "total": 4, "note": "1✓、5✗、10✓、12✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "licence5.k0", "hits": 1, "total": 1, "note": "6✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "licence5.k1", "hits": 1, "total": 2, "note": "5✗、10✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "licence5.k2", "hits": 1, "total": 1, "note": "1✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "licence5.k3", "hits": 1, "total": 1, "note": "12✓", "source": "26173-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26173", "counter": "shape.d0", "hits": 0, "total": 1, "note": "8/9，死 8·30 开 1", "source": "26173-draft.json「初稿」"}
+{"issue": "26173", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "8/9，死 5·0 开 1", "source": "26173-draft.json「参考·丢光C档形」"}
+{"issue": "26173", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 5·0 开 1、8·30 开 1", "source": "26173-packet.json main_shape"}
+{"issue": "26173", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "7/9，死 5·0 开 1、8·30 开 1", "source": "26173-draft.json「参考·白防线形」"}
+{"issue": "26174", "counter": "c_excluded_open", "hits": 1, "total": 5, "note": "C 档五场排除面开出 1（4 阿森纳排平开平）", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "cond.b1.fail", "hits": 2, "total": 2, "note": "8✓、10✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.b2.fail", "hits": 2, "total": 2, "note": "8✓、10✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.b3.fail", "hits": 1, "total": 1, "note": "8✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.b3.pass", "hits": 1, "total": 1, "note": "10✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.b4.fail", "hits": 2, "total": 2, "note": "8✓、10✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.b5.pass", "hits": 2, "total": 2, "note": "8✓、10✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.c1.fail", "hits": 2, "total": 5, "note": "1✗、3✓、4✗、6✗、9✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.c2.fail", "hits": 2, "total": 5, "note": "1✗、3✓、4✗、6✗、9✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.c3.fail", "hits": 1, "total": 1, "note": "3✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.c3.pass", "hits": 1, "total": 4, "note": "1✗、4✗、6✗、9✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.c4.fail", "hits": 2, "total": 4, "note": "3✓、4✗、6✗、9✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.c4.pass", "hits": 0, "total": 1, "note": "1✗", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "cond.c5.pass", "hits": 2, "total": 5, "note": "1✗、3✓、4✗、6✗、9✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "contra_modal_ticket", "hits": 0, "total": 1, "note": "T1 单平 4、14 两条逆模态单，没中", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "d1_flag_direction", "hits": 2, "total": 2, "note": "8 罗马 +13 开出、10 巴萨 +13 开出", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "draw_rank_top7", "hits": 0, "total": 7, "note": "前 7 位开平 0；平出在第 9（4）、第 10（5）", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "e1_coin", "hits": 1, "total": 2, "note": "硬币/分家格：1 水晶宫死门对（18:30 排平）；4 阿森纳研究对（第二面平）", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "e1_fail_cell", "hits": 0, "total": 3, "note": "锚方 fail 三场 1 水晶宫 2-3、5 弗赖堡 2-2、6 霍芬海姆 0-4，热门都没开", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "licence.rest", "hits": 2, "total": 2, "note": "8✓、10✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "licence5.k1", "hits": 1, "total": 1, "note": "8✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "licence5.k2", "hits": 1, "total": 1, "note": "10✓", "source": "26174-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26174", "counter": "no_bridge_issue", "hits": 1, "total": 1, "note": "三张实票停售后 22:24 才收到截图，没走桥，买前预审 0/3", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "other", "hits": null, "total": null, "note": "PM 资金去向与赛果同向 5/6（1、2、4、8、10；3 热刺反客不对）。事实反证 1 场（8 罗马轮换幅度，研究写小幅、Sky 写至少五六人；中轴都首发，换几人没核，罗马 4-0），不计 factcheck_counter。研究把 Timber 误列进水晶宫中轴（Timber 是阿森纳球员）。售日没有 ≥2pp 位移；18:30 场 1 排除面由客胜换平，换对。", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "rotation_worry", "hits": 0, "total": 1, "note": "10 巴萨 Flick 轮换担心不成立，主力都首发；8 罗马轮换人数没核", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "shape.d0", "hits": 0, "total": 1, "note": "7/9，死 1·31 开 0、5·30 开 1", "source": "26174-draft.json「初稿」"}
+{"issue": "26174", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "8/9，死 4·30 开 1", "source": "26174-draft.json「参考·丢光C档形」"}
+{"issue": "26174", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 4·30 开 1、5·30 开 1", "source": "26174-packet.json main_shape"}
+{"issue": "26174", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "8/9，死 4·30 开 1", "source": "26174-draft.json「参考·白防线形」"}
+{"issue": "26174", "counter": "unlicensed_single_open", "hits": 3, "total": 4, "note": "两张足彩票共用的未许可单 2·0 ✓、3·0 ✓、6·3 ✗、8·3 ✓", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "upset_real_face_right", "hits": 5, "total": 7, "note": "标真实七场全翻；面写对 1、6、7、12、14，写错 4、5（都开平）", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "upset_weak_flip", "hits": 0, "total": 1, "note": "标弱 10 巴萨 5-1 没翻", "source": "26174-packet.md §5"}
+{"issue": "26175", "counter": "e1_fail_cell", "hits": 4, "total": 5, "note": "锚方 fail 五场：3 国安 0-1 ✗、5 考文垂 2-0 ✓、7 拜仁 6-1 ✓（单源）、8 莱切 1-2 亚特兰大 ✓、9 卡利亚里 0-1 米兰 ✓；媒体赛报待官方", "source": "26175-packet.md §5"}
+{"issue": "26175", "counter": "edge_licence_single", "hits": 0, "total": 1, "note": "13 布拉加客胜 64.6、离 B 线 0.4pp，开平；媒体赛报待官方", "source": "26175-packet.md §5"}
+{"issue": "26175", "counter": "licensed_dan_open", "hits": 0, "total": 1, "note": "13 布拉加单客 4/5（④ 记「?」）开 1-1；媒体赛报待官方", "source": "26175-packet.md §5"}
+{"issue": "26175", "counter": "no_bridge_issue", "hits": 1, "total": 1, "note": "三张实票 ¥548（任九 T1 ¥192、胜负彩 T2 ¥256、竞彩 J1 ¥100）11-30 16:40 实体店出票，早于 V2 包 18:43；没有 26175-bridge.jsonl，买前预审 0/3（17:06 登记时补跑：T2、J1 记 V2 否决）", "source": "26175-packet.md §5"}
+{"issue": "26175", "counter": "unlicensed_single_open", "hits": 3, "total": 3, "note": "两张足彩票共用的未许可单 6·3 ✓（单源）、10·3 ✓、12·3 ✓；死因在共享排除面（1 开 3、3 开 0），媒体赛报待官方", "source": "26175-packet.md §5"}
