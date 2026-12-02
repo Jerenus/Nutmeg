@@ -527,8 +527,33 @@
 {"issue": "26174", "counter": "unlicensed_single_open", "hits": 3, "total": 4, "note": "两张足彩票共用的未许可单 2·0 ✓、3·0 ✓、6·3 ✗、8·3 ✓", "source": "26174-packet.md §5"}
 {"issue": "26174", "counter": "upset_real_face_right", "hits": 5, "total": 7, "note": "标真实七场全翻；面写对 1、6、7、12、14，写错 4、5（都开平）", "source": "26174-packet.md §5"}
 {"issue": "26174", "counter": "upset_weak_flip", "hits": 0, "total": 1, "note": "标弱 10 巴萨 5-1 没翻", "source": "26174-packet.md §5"}
+{"issue": "26175", "counter": "cond.b1.fail", "hits": 3, "total": 4, "note": "3✗、6✓、7✓、12✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.b1.pass", "hits": 2, "total": 3, "note": "4✓、10✓、13✗", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.b2.fail", "hits": 4, "total": 5, "note": "3✗、4✓、6✓、7✓、10✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.b2.pass", "hits": 1, "total": 2, "note": "12✓、13✗", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.b3.fail", "hits": 2, "total": 3, "note": "3✗、4✓、7✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.b3.pass", "hits": 3, "total": 4, "note": "6✓、10✓、12✓、13✗", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.b4.fail", "hits": 5, "total": 7, "note": "3✗、4✓、6✓、7✓、10✓、12✓、13✗", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.b5.fail", "hits": 3, "total": 4, "note": "3✗、4✓、6✓、7✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.b5.pass", "hits": 2, "total": 3, "note": "10✓、12✓、13✗", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.c1.fail", "hits": 3, "total": 3, "note": "8✓、9✓、14✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.c2.fail", "hits": 3, "total": 3, "note": "8✓、9✓、14✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.c3.fail", "hits": 1, "total": 1, "note": "9✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.c3.pass", "hits": 2, "total": 2, "note": "8✓、14✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.c4.fail", "hits": 3, "total": 3, "note": "8✓、9✓、14✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "cond.c5.pass", "hits": 3, "total": 3, "note": "8✓、9✓、14✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
 {"issue": "26175", "counter": "e1_fail_cell", "hits": 4, "total": 5, "note": "锚方 fail 五场：3 国安 0-1 ✗、5 考文垂 2-0 ✓、7 拜仁 6-1 ✓（单源）、8 莱切 1-2 亚特兰大 ✓、9 卡利亚里 0-1 米兰 ✓；媒体赛报待官方", "source": "26175-packet.md §5"}
 {"issue": "26175", "counter": "edge_licence_single", "hits": 0, "total": 1, "note": "13 布拉加客胜 64.6、离 B 线 0.4pp，开平；媒体赛报待官方", "source": "26175-packet.md §5"}
+{"issue": "26175", "counter": "licence.bottom", "hits": 1, "total": 2, "note": "3✗、7✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "licence.rest", "hits": 4, "total": 5, "note": "4✓、6✓、10✓、12✓、13✗", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "licence5.k0", "hits": 1, "total": 2, "note": "3✗、7✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "licence5.k1", "hits": 2, "total": 2, "note": "4✓、6✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "licence5.k3", "hits": 2, "total": 2, "note": "10✓、12✓", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26175", "counter": "licence5.k4", "hits": 0, "total": 1, "note": "13✗", "source": "26175-packet.json rows＋legs-base＋官方开奖"}
 {"issue": "26175", "counter": "licensed_dan_open", "hits": 0, "total": 1, "note": "13 布拉加单客 4/5（④ 记「?」）开 1-1；媒体赛报待官方", "source": "26175-packet.md §5"}
 {"issue": "26175", "counter": "no_bridge_issue", "hits": 1, "total": 1, "note": "三张实票 ¥548（任九 T1 ¥192、胜负彩 T2 ¥256、竞彩 J1 ¥100）11-30 16:40 实体店出票，早于 V2 包 18:43；没有 26175-bridge.jsonl，买前预审 0/3（17:06 登记时补跑：T2、J1 记 V2 否决）", "source": "26175-packet.md §5"}
+{"issue": "26175", "counter": "shape.d0", "hits": 0, "total": 1, "note": "8/9，死 3·31 开 0", "source": "26175-draft.json「初稿」"}
+{"issue": "26175", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "7/9，死 3·3 开 0、13·0 开 1", "source": "26175-draft.json「参考·丢光C档形」"}
+{"issue": "26175", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 3·31 开 0、13·0 开 1", "source": "26175-packet.json main_shape"}
+{"issue": "26175", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "8/9，死 3·31 开 0", "source": "26175-draft.json「参考·白防线形」"}
 {"issue": "26175", "counter": "unlicensed_single_open", "hits": 3, "total": 3, "note": "两张足彩票共用的未许可单 6·3 ✓（单源）、10·3 ✓、12·3 ✓；死因在共享排除面（1 开 3、3 开 0），媒体赛报待官方", "source": "26175-packet.md §5"}
