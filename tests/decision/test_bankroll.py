@@ -90,6 +90,40 @@ def test_issue_brake_after_two_wiped_issues_or_an_explicit_precommit(tmp_path: P
                    "issue_yuan": 800}
 
 
+def test_brake_override_replaces_the_halved_caps_but_precommit_still_tightens(tmp_path: Path):
+    """宪法 §4「用户可显式行权覆盖，覆盖入 Adjudication 账」（2026-11-29 26174 Jun 定单票 ¥512、
+    整期 ¥800）：`adjudications` 里 `override.issue == 本期` 换掉连续全灭刹车的减半数；
+    不越过常规帽；期前定额照样取更严；没有刹车时覆盖不生出刹车。"""
+    from nutmeg.decision.bankroll import brake_check, issue_brake
+
+    wiped = {"26172": {"stake": 640, "payout": 0, "net": -640},
+             "26173": {"stake": 960, "payout": 0, "net": -960}}
+
+    def board(adjudications, tickets=wiped):
+        (tmp_path / "scoreboard.json").write_text(json.dumps(
+            {"tickets": tickets, "adjudications": adjudications}), encoding="utf-8")
+
+    over = {"brake-override-26174": {"override": {"issue": "26174", "slip_yuan": 512,
+                                                  "issue_yuan": 800}}}
+    board(over)
+    got = issue_brake(tmp_path, "26174")
+    assert (got["slip_yuan"], got["issue_yuan"]) == (512, 800)
+    assert "连续两期全灭（26172、26173）" in got["reason"]
+    assert "覆盖 brake-override-26174" in got["reason"]
+    assert brake_check(tmp_path, "26174", 512) is None
+    assert brake_check(tmp_path, "26174", 512, already_yuan=512).startswith("⛔")
+    board({"brake-override-26174": {"override": {"issue": "26174", "slip_yuan": 5000,
+                                                 "issue_yuan": 9000}}})
+    capped = issue_brake(tmp_path, "26174")
+    assert (capped["slip_yuan"], capped["issue_yuan"]) == (800, 1600)
+    board({**over, "precommit-26174": {"caps": {"issue": "26174", "slip_yuan": 256,
+                                                "issue_yuan": 512}}})
+    tight = issue_brake(tmp_path, "26174")
+    assert (tight["slip_yuan"], tight["issue_yuan"]) == (256, 512)
+    board(over, tickets={"26173": {"stake": 960, "payout": 2000, "net": 1040}})
+    assert issue_brake(tmp_path, "26174") is None
+
+
 def test_day_cap_check_counts_all_channels_on_the_same_day():
     """日总帽 ¥2,000（宪法 §4，2026-10-12 入预审）：已买 + 这张 超帽 → ⛔；帽内 None。
     足彩单票基准 800（2026-10-12 Jun 400→800），刹车档取一半。"""

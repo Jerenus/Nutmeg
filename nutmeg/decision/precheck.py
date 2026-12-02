@@ -112,7 +112,7 @@ def issue_brake_line(slip: BetSlip, data_dir: Path, *, extra_yuan: int = 0) -> s
 def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
                            extra_yuan: int = 0) -> list[str]:
     """足彩人性纪律（2026-11-08 Jun 批）：中奖后三期不加码、一期最多两张且第二张增量 ≥3pp；
-    2026-11-23 加胜负彩一期合计 ≤¥100（P-b3047174）。"""
+    2026-11-23 加胜负彩一期合计 ≤¥100（P-b3047174）；2026-11-24 Jun 改签 ≤¥512。"""
     if slip.channel == "jczq" or not slip.issue:
         return []
     from nutmeg.decision.bankroll import post_win_check, sfc_cap_check

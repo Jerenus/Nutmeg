@@ -87,16 +87,19 @@ def _sfc(faces, **kw):
                       placed_at="2026-11-24", faces=faces, issue="26169", fair=_FAIR, **kw)
 
 
-def test_precheck_vetoes_shengfucai_spend_above_100_for_the_issue(tmp_path):
-    """P-b3047174（Jun 2026-11-23 签）：胜负彩一期合计只买 ≤¥100；超了预审否决、登记记码不拦。"""
-    assert not any("胜负彩上限" in x for x in precheck(_sfc(_FOURTEEN), tmp_path,
-                                                       log=False)["discipline"])       # ¥64
-    register_reviewed(_sfc(_FOURTEEN, slip_id="26169-T1"), tmp_path)
+_FOURTEEN_512 = "31 31 31 10 10 31 31 31 3 3 3 3 3 3"   # 胜负彩 2^8＝256 注 ¥512
 
-    out = precheck(_sfc(_FOURTEEN), tmp_path, log=False)                  # 64 + 64 > 100
+
+def test_precheck_vetoes_shengfucai_spend_above_512_for_the_issue(tmp_path):
+    """P-b3047174（Jun 2026-11-23 签 ≤¥100，2026-11-24 改签 ≤¥512）：超了预审否决、登记记码不拦。"""
+    on_the_line = precheck(_sfc(_FOURTEEN_512), tmp_path, log=False)      # ¥512 正好在线上
+    assert not any("胜负彩上限" in x for x in on_the_line["discipline"])
+    register_reviewed(_sfc(_FOURTEEN_512, slip_id="26169-T1"), tmp_path)
+
+    out = precheck(_sfc(_FOURTEEN), tmp_path, log=False)                  # 512 + 64 > 512
 
     assert out["vetoed"] is True
-    assert any(x.startswith("⛔胜负彩上限：本期胜负彩合计 ¥128 > ¥100") for x in out["discipline"])
+    assert any(x.startswith("⛔胜负彩上限：本期胜负彩合计 ¥576 > ¥512") for x in out["discipline"])
     done = register_reviewed(_sfc(_FOURTEEN, slip_id="26169-T2"), tmp_path)
     assert done["summary"]                                                # 登记是事实，不拦
     codes = load_slips(tmp_path, issue="26169")[-1].diagnosis["review"]["codes"]

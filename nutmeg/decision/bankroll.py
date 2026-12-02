@@ -151,6 +151,9 @@ def issue_brake(data_dir: Path, issue: str, *, scoreboard_path: Path | None = No
 
     两个来源：① 记分牌里本期之前**有下注**的最近两期都全灭；② 记分牌 `adjudications` 里
     针对本期的事前承诺（`caps.issue == 本期`，可带 slip_yuan / issue_yuan 覆盖默认减半）。
+    ①可被 Jun 显式行权覆盖（宪法 §4，2026-11-29 26174 起落码）：`adjudications` 里
+    `override.issue == 本期` 的数换掉减半数，不越过常规帽（单票 800、合计 1,600）；
+    ②照样取更严；没有①时覆盖不生出刹车。
     → {"reason", "slip_yuan", "issue_yuan"} 或 None。"""
     sb = read_json(scoreboard_path or Path(data_dir) / "scoreboard.json", {}) or {}
     found = []
@@ -158,10 +161,20 @@ def issue_brake(data_dir: Path, issue: str, *, scoreboard_path: Path | None = No
     prior = sorted((k for k, d in tickets.items()
                     if k.isdigit() and k < str(issue) and isinstance(d, dict)
                     and ((d.get("stake") or 0) > 0 or (d.get("net") or 0) < 0)), reverse=True)[:2]
+    adjudications = sb.get("adjudications") or {}
     if len(prior) == 2 and all(_wiped(tickets[k]) is True for k in prior):
-        found.append({"reason": f"连续两期全灭（{prior[1]}、{prior[0]}）",
-                      "slip_yuan": BRAKE_SLIP_YUAN, "issue_yuan": BRAKE_ISSUE_YUAN})
-    for key, adj in (sb.get("adjudications") or {}).items():
+        wiped = {"reason": f"连续两期全灭（{prior[1]}、{prior[0]}）",
+                 "slip_yuan": BRAKE_SLIP_YUAN, "issue_yuan": BRAKE_ISSUE_YUAN}
+        for key, adj in adjudications.items():
+            over = adj.get("override") if isinstance(adj, dict) else None
+            if isinstance(over, dict) and str(over.get("issue")) == str(issue):
+                wiped["slip_yuan"] = min(int(over.get("slip_yuan") or BRAKE_SLIP_YUAN),
+                                         ZUCAI_SLIP_CAP_YUAN)
+                wiped["issue_yuan"] = min(int(over.get("issue_yuan") or BRAKE_ISSUE_YUAN),
+                                          2 * ZUCAI_SLIP_CAP_YUAN)
+                wiped["reason"] += f"；Jun 覆盖 {key}"
+        found.append(wiped)
+    for key, adj in adjudications.items():
         caps = adj.get("caps") if isinstance(adj, dict) else None
         if isinstance(caps, dict) and str(caps.get("issue")) == str(issue):
             found.append({"reason": f"事前承诺 {key}",
@@ -222,11 +235,14 @@ def post_win_check(data_dir: Path, issue: str, stake_yuan: int, *, already_yuan:
             f"¥{base:,.0f}（{'、'.join(before)}）→ 超额（改票后再审；人坚持就登记并另立裁决）")
 
 
-SFC_ISSUE_CAP_YUAN = 100      # P-b3047174（26147 提案②，Jun 2026-11-23 签）
+# P-b3047174（26147 提案②，Jun 2026-11-23 签 ≤¥100）；
+# Jun 2026-11-24 改签 ≤¥512（P-85fd1e02，26169 出票前）
+SFC_ISSUE_CAP_YUAN = 512
 
 
 def sfc_cap_check(stake_yuan: int, *, already_yuan: int = 0) -> str | None:
-    """胜负彩一期合计只买 ≤¥100：这张连同本期已买的胜负彩超了 → 一行 ⛔。
+    """胜负彩一期合计只买 ≤¥512（原 ≤¥100，Jun 2026-11-24 改签）：
+    这张连同本期已买的胜负彩超了 → 一行 ⛔。
 
     来由：胜负彩 14 场全对的事前概率多在千分之一上下（26168 T1 ¥512、0.11%、9/14）。
     「不与任九共享裸单」那半条由 V2 管，这里只管钱。"""
@@ -234,7 +250,7 @@ def sfc_cap_check(stake_yuan: int, *, already_yuan: int = 0) -> str | None:
     if total <= SFC_ISSUE_CAP_YUAN:
         return None
     return (f"⛔胜负彩上限：本期胜负彩合计 ¥{total:,} > ¥{SFC_ISSUE_CAP_YUAN}"
-            "（Jun 2026-11-23 签；改票后再审，人坚持就登记并另立裁决）")
+            "（Jun 2026-11-24 改签；改票后再审，人坚持就登记并另立裁决）")
 
 
 def brake_check(data_dir: Path, issue: str, stake_yuan: int, *,
