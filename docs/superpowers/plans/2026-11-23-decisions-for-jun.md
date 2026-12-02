@@ -5,6 +5,8 @@
 > **六条已经备成独立分支**（各一个提交，从升级分支开出，测试通过，你点头我就并进升级分支）：K3 → `ready/K3-slip-cap`；K5 → `ready/K5-sfc-cap-in-draft`；K7 → `ready/K7-drafter-a-tier`；K4 与 K12 → `ready/K4-K12-packet-wording`；M1 → `ready/M1-verdict-three-columns`；M2 → `ready/M2-compare-ledger`。
 > 依据里的数字都能复跑，出处在 `evidence/2026-11-23-metrics-and-decision-points.md` 与 `evidence/2026-11-23-project-upgrade.md`。
 
+> **2026-12-02 状态更新**（Jun 当天「按你的合理节奏进行后续任务的开发和决策」）：**M1、M2 已并入 main**（月报判决三栏、`nutmeg account compare`）。**L1 已不成立**：路由 11-30 装载后 `settle_when_prized` 结了 26174、26175 两期。**K5 的数已被 P-85fd1e02 改成 ≤¥512**（`ready/K5` 分支按 ¥100 写的，并入前要改数）。**K1 变成既成事实**：P-6736c958、P-f01e77cd、P-2b35951f 三条 12-01 到期按「不做」落账，代码与规则表仍在按它们运行——要你补一句「签」或「回滚」；P-14732093 12-15 到期。其余各条没有变化。
+
 ## 先看这三件（有时限或有风险）
 
 | # | 事 | 依据 | 我的建议 | 你点头之后我做什么 |

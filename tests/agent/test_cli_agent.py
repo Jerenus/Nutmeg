@@ -40,7 +40,17 @@ def test_run_once_dry_writes_nothing_and_jobs_lists_the_job_table(tmp_path):
     assert r.exit_code == 0 and "#1 running 11-17 13:00 factcheck_when_due factcheck:x" in r.output
 
 
-def test_watchdog_dry_run_lists_without_writing(tmp_path):
+def test_watchdog_dry_run_lists_without_writing(tmp_path, monkeypatch):
+    # 不读本机的 launchctl：路由装载着（2026-11-30 起）时，空数据目录会报「心跳断了」。
+    monkeypatch.setattr("nutmeg.decision.ops_status.launchctl_list", lambda: "")
     r = CliRunner().invoke(app, ["agent", "watchdog", "--dry-run", "--data-dir", str(tmp_path)])
     assert r.exit_code == 0, r.output
     assert "看门狗" in r.output and not (tmp_path / "agent").exists()
+
+
+def test_watchdog_dry_run_reports_a_loaded_router_without_heartbeat(tmp_path, monkeypatch):
+    monkeypatch.setattr("nutmeg.decision.ops_status.launchctl_list",
+                        lambda: "123\t0\tcom.nutmeg.agent\n")
+    r = CliRunner().invoke(app, ["agent", "watchdog", "--dry-run", "--data-dir", str(tmp_path)])
+    assert r.exit_code == 0, r.output
+    assert "[dry] router_down" in r.output and not (tmp_path / "agent").exists()

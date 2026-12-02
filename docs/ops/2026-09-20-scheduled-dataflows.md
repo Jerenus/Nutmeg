@@ -1,7 +1,7 @@
 # Nutmeg 定时数据流与断流后果（2026-09-20 立）
 
 > 运行权威是 `~/Library/LaunchAgents/com.nutmeg.*.plist` 与 `launchctl list`；plist 单一来源 `ops/launchd/`。
-> 2026-12-01：新增 `com.nutmeg.s1.monthly`，深研两档末尾加局面卡段（仓里 **24 份**作业定义）。2026-11-19：仓里 **23 份**作业定义，**20 个**已装载，3 个（`com.nutmeg.agent`、`com.nutmeg.agent.watchdog`、`com.nutmeg.ontology.snapshot`）合入未装载；OpenClaw 仍在用 **3 个**确定性任务。沿革：2026-10-02 新增 `account.month`、退役 `zucai.f2-observe`；10-04 退役 `day.dream`（Dream 规则 v3 改由 `gym run --policy jczq_rule_v3 --belief read` 回放）；10-08 新增 `ops.deadcode`；10-13 `decision.web` 进 launchd；10-26 新增 `jczq.research-pm`、`schedule.fixtures`、`zucai.lineups`；11-07 新增 `arena.freeze`、`arena.settle`；11-13 删除从未装载的 `decision.lanip` 定义；11-17 合入 `agent`、`agent.watchdog`；11-19 合入 `ontology.snapshot`（内核库每周快照）。
+> 2026-12-02 更正：`com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog` 已于 2026-11-30 装载（门 A），现在 **23 个**已装载，只剩 `com.nutmeg.ontology.snapshot` 未装载。2026-12-01：新增 `com.nutmeg.s1.monthly`，深研两档末尾加局面卡段（仓里 **24 份**作业定义）。2026-11-19：仓里 **23 份**作业定义，**20 个**已装载，3 个（`com.nutmeg.agent`、`com.nutmeg.agent.watchdog`、`com.nutmeg.ontology.snapshot`）合入未装载；OpenClaw 仍在用 **3 个**确定性任务。沿革：2026-10-02 新增 `account.month`、退役 `zucai.f2-observe`；10-04 退役 `day.dream`（Dream 规则 v3 改由 `gym run --policy jczq_rule_v3 --belief read` 回放）；10-08 新增 `ops.deadcode`；10-13 `decision.web` 进 launchd；10-26 新增 `jczq.research-pm`、`schedule.fixtures`、`zucai.lineups`；11-07 新增 `arena.freeze`、`arena.settle`；11-13 删除从未装载的 `decision.lanip` 定义；11-17 合入 `agent`、`agent.watchdog`；11-19 合入 `ontology.snapshot`（内核库每周快照）。
 > 结构总图与每日时序图见 `docs/ARCHITECTURE.md` §2。新增或退役定时器必须同一提交更新本页、`docs/ARCHITECTURE.md` §2 与运行记录页登记表 `nutmeg/decision/day_runs.py:JOBS`。
 
 ## launchd
@@ -29,9 +29,9 @@
 | `com.nutmeg.s1.monthly` | 每月 1 日 10:20 | `s1_scores.py`（官方比分）→ `decision_samples_build.py`（样本表）→ `research s1-fit --cutoff <本月 1 日> --skip-existing` → `research s1-monthly --month <上月>`（2026-12-01，Jun 当次要求装载） | 系统一工作版：局面校准模型、月报与风格台账；样本表由 10:45 rsi loop 提交 | 局面卡沿用上月模型；样本表太旧时 `s1-fit` 拒绝并记失败段 |
 | `com.nutmeg.ops.deadcode` | 每周一 09:20 | `python scripts/deadcode_report.py` → `analytics/deadcode/<日>.md` + `latest.json` | 工程（`ops-status` 待办行；不推送） | 死代码重新堆积到上千行才被发现（可手跑） |
 | `com.nutmeg.decision.web` | 常驻（KeepAlive，2026-10-13 起） | `decision-web --host 0.0.0.0 --port 8787`：`/day` `/issue/<期>` `/jczq/<日>` `/ledger/<月>` `/inbox` `/corrections` `/agent` `/runs/<日>` `/verdict/<日>` `/betslips` `/observe` 等页面；非本机访问先过密码页 | Jun（本机与手机） | 页面不可达：页上走桥、截图登记、待签、行内追问都停 |
-| `com.nutmeg.agent`（未装载） | 常驻（KeepAlive，每 30 秒一轮） | `nutmeg agent run`：内核桥、业务日历定时器、规则路由、作业表（`ops-run agent.<规则>`）、心跳 `agent/heartbeat.json` | 研究 / 刷新与初稿 / 核验提前到事件发生时；Jun（只推要动作的） | 退回固定钟点；cron 照跑（动作幂等） |
+| `com.nutmeg.agent`（2026-11-30 装载） | 常驻（KeepAlive，每 30 秒一轮） | `nutmeg agent run`：内核桥、业务日历定时器、规则路由、作业表（`ops-run agent.<规则>`）、心跳 `agent/heartbeat.json` | 研究 / 刷新与初稿 / 核验提前到事件发生时；Jun（只推要动作的） | 退回固定钟点；cron 照跑（动作幂等） |
 | `com.nutmeg.agent`（同上，S5.1 起草员开关不为 off 时） | 事件驱动：核验完 / 停售前 9 小时定时器 | 规则 `draft_packet_when_ready` → `ops-run agent.draft_packet_when_ready` → `nutmeg packet draft --issue <期> --data-dir <根>`：只写 `zucai/drafts/<期>/` | Jun（live 档在状态卡看草稿；shadow 停售前不可见） | 没有草稿，会话照常手出包；开关默认 off，规则与定时器不注册 |
-| `com.nutmeg.agent.watchdog`（未装载） | 每 30 分 | `ops-run agent.watchdog` → `nutmeg agent watchdog`：时限分档、路由心跳、连续失败、作业卡住、钱包对账、周一待签清单；只记 `agent/events.db` 的 `watchdog.alert` 与推送 | Jun（Telegram）、路由的重试规则 | 时限失守与路由断线没人提醒；不影响任何数据 |
+| `com.nutmeg.agent.watchdog`（2026-11-30 装载） | 每 30 分 | `ops-run agent.watchdog` → `nutmeg agent watchdog`：时限分档、路由心跳、连续失败、作业卡住、钱包对账、周一待签清单；只记 `agent/events.db` 的 `watchdog.alert` 与推送 | Jun（Telegram）、路由的重试规则 | 时限失守与路由断线没人提醒；不影响任何数据 |
 | `com.nutmeg.ontology.snapshot`（未装载） | 每周一 04:30 | `ops-run ontology.snapshot` → `nutmeg ontology snapshot`：在线备份到 `archive/ontology-snapshots/`，留最近 6 份 | 灾备 | 内核库只有本机一份 |
 
 ## OpenClaw（确定性任务，GPT 判断链 2026-10-01 已停用）
