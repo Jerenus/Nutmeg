@@ -64,3 +64,12 @@ def account_choices(start: str = _FROM, end: str | None = _TO,
     from nutmeg.decision.choice_ledger import build_choices, render_choices
 
     _cli.typer.echo(render_choices(build_choices(data_dir, start=start, end=end)))
+
+
+@account_app.command("compare")
+def account_compare(start: str = _FROM, end: str | None = _TO,
+                    data_dir: Path = _DATA_DIR) -> None:
+    """对照账：同一批足彩期次，实际 vs 听审票 vs 听钱的纪律 vs 听机器默认 vs 空仓。只读。"""
+    from nutmeg.decision.compare_ledger import build_compare, render_compare
+
+    _cli.typer.echo(render_compare(build_compare(data_dir, start=start, end=end)))
