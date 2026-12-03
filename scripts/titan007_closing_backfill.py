@@ -35,17 +35,17 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import time
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from nutmeg.data.titan007 import Titan007Client, Titan007Error  # noqa: E402
+from nutmeg.decision.bj_time import BJ, parse_bj  # noqa: E402, F401
 from nutmeg.decision.files import write_text_atomic  # noqa: E402
 from nutmeg.services.jczq_titan007_odds import (  # noqa: E402
     _consensus_market,
@@ -71,6 +71,33 @@ def _write_atomic(path: Path, payload: dict) -> None:
 
 def _iso(value) -> str | None:
     return value.isoformat(timespec="seconds") if value is not None else None
+
+
+SETTLE_AFTER = timedelta(hours=2, minutes=30)
+"""开球后过这么久才重抓：titan007 的终赔在开球时定格，留出余量避开加时与接口延迟。"""
+
+
+def _zucai_kickoffs(zucai_dir: Path, issue: str) -> dict[str, datetime]:
+    """`<issue>-issue.json` 里每场的开球时间（北京时间）。文件不在或读不出 → 空表。"""
+    try:
+        doc = json.loads((zucai_dir / f"{issue}-issue.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for m in doc.get("matches") or []:
+        when = parse_bj(m.get("kickoff_bj"))
+        if when is not None:
+            out[str(m.get("match_no"))] = when
+    return out
+
+
+def _needs_refetch(entry: dict, kickoff: datetime | None, now: datetime) -> bool:
+    """文件里那一份是开球前抓的、而比赛已经踢完 → 它不是收盘价，要重抓（2026-12-03）。
+    没有开球时间可查，或比赛还没踢完，一律不动。"""
+    fetched = parse_bj((entry or {}).get("fetched_at"))      # 落盘时带 +00:00
+    if kickoff is None or fetched is None:
+        return False
+    return fetched < kickoff and now >= kickoff + SETTLE_AFTER
 
 
 def _fetch_entry(client: Titan007Client, match_id: str, sleep_s: float) -> tuple[dict, bool]:
@@ -116,14 +143,17 @@ def collect_zucai(
 
     这是标签最全的样本（legs-base 126 行）此前唯一缺的东西：书商数、初赔、终赔。
     """
-    stats = {"issues": 0, "fetched": 0, "skipped": 0, "unavailable": 0, "no_match_id": 0}
+    stats = {"issues": 0, "fetched": 0, "skipped": 0, "unavailable": 0, "no_match_id": 0,
+             "refetched": 0}
     own_client = client is None
     client = client or Titan007Client()
+    now = datetime.now(UTC)
     try:
         for path in sorted(zucai_dir.glob("*-odds-intl.json")):
             issue = path.name[:5]
             if issues and issue not in issues:
                 continue
+            kickoffs = _zucai_kickoffs(zucai_dir, issue)
             doc = json.loads(path.read_text(encoding="utf-8"))
             target = zucai_dir / f"{issue}-closing-odds.json"
             existing = {}
@@ -134,22 +164,29 @@ def collect_zucai(
                     existing = {}
             changed = False
             for m in doc.get("matches") or []:
-                if limit is not None and stats["fetched"] + stats["unavailable"] >= limit:
+                if limit is not None and (stats["fetched"] + stats["refetched"]
+                                          + stats["unavailable"]) >= limit:
                     break
                 no = str(m.get("match_no") or "")
                 match_id = str(m.get("titan007_match_id") or "").strip()
                 if not no or not match_id:
                     stats["no_match_id"] += 1
                     continue
-                if no in existing:
+                # 开球前抓到的那一份不是收盘价：比赛踢完后重抓一次（足彩独有场此前一直停在
+                # 截止日上午的价上，决策样本表里 124 场）
+                stale = no in existing and _needs_refetch(existing[no], kickoffs.get(no), now)
+                if no in existing and not stale:
                     stats["skipped"] += 1
                     continue
                 if dry_run:
-                    stats["fetched"] += 1
+                    stats["refetched" if stale else "fetched"] += 1
                     continue
                 entry, ok = _fetch_entry(client, match_id, sleep_s)
+                if stale and not ok:        # 重抓失败就留着原来那一份，下次再试
+                    stats["unavailable"] += 1
+                    continue
                 existing[no] = entry
-                stats["fetched" if ok else "unavailable"] += 1
+                stats[("refetched" if stale else "fetched") if ok else "unavailable"] += 1
                 changed = True
             if changed and not dry_run:
                 _write_atomic(target, existing)
