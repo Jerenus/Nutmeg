@@ -19,6 +19,7 @@ import html
 import re
 from pathlib import Path
 
+from nutmeg.decision import packet_decisions
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_page_style import CSS, JS
 
@@ -738,6 +739,11 @@ def _split_table(body: str) -> tuple[str, str]:
     return "\n".join(lines[:idx[0]]).strip(), "\n".join(lines[idx[-1] + 1:]).strip()
 
 
+def _decision_card(view: dict) -> str:
+    """最上面一屏：要 Jun 定的事 + 每场四行（`packet_decisions`）。名字与市场价和别处同一出处。"""
+    return packet_decisions.render(view["packet"], lambda no: _match(view, no))
+
+
 def render(view: dict, *, now: str = "") -> str:
     """整页 HTML。`view` 是 `load` 的结果；缺的输入在页上写明。"""
     parts = split_packet(view["md"])
@@ -758,7 +764,9 @@ def render(view: dict, *, now: str = "") -> str:
         if sid == "s0":
             verdict, rest = _split_s0(body)
             blocks.append(f'<section id="s0">{_verdict(view)}{_prose(verdict)}'
-                          f'<div class="rest">{_prose(rest)}</div></section>')
+                          f'<div class="rest">{_prose(rest)}</div></section>'
+                          + _decision_card(view))
+            nav.append(("dc", "决策卡"))
         elif sid == "s1":
             legend, notes = _split_table(body)
             blocks.append(
@@ -790,8 +798,10 @@ def render(view: dict, *, now: str = "") -> str:
                       + "".join(_prose(x) for x in extra) + "</section>")
         nav.append(("tail", "底稿"))
     if not parts["sections"]:
-        blocks.insert(0, f'<section id="s0">{_verdict(view)}</section><section id="s1"><h2>14 场一览</h2>'
+        blocks.insert(0, f'<section id="s0">{_verdict(view)}</section>{_decision_card(view)}'
+                      f'<section id="s1"><h2>14 场一览</h2>'
                       f"{_board(view)}</section>{_s1_section(view)}")
+        nav.append(("dc", "决策卡"))
     title, _, tail = parts["title"].partition(" · ")
     deadline = str(view["issue_doc"].get("sale_deadline") or "")
     end = deadline.replace(" ", "T") + ":00+08:00" if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", deadline) else ""
@@ -806,7 +816,7 @@ def render(view: dict, *, now: str = "") -> str:
 <title>足彩 {e(issue)} 分析包</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>{CSS}</style></head><body>
+<style>{CSS}{packet_decisions.CSS}</style></head><body>
 <header class="top"><div>{f'<div class="eyebrow">{e(tail)}</div>' if tail else ""}
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>

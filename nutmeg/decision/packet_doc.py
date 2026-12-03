@@ -25,6 +25,9 @@
 - `alternatives` list，元素同 `main_shape` 再加 `role`：`"替代"`（命中/奖金装置，§2 那一张）|
   `"丢光C档"`（固定并排的对照形）| `"参考"`（并排表里其余形，可不写）。替代排第一个。
 - `signed_bold` list of {`no`, `face`, `note`?}——§2 胆表里 Jun 签过的博胆；A 三屏出齐时恒为 `[]`。
+- `decisions` list of {`q`, `why`?, `options`: [{`label`, `effect`}], `view`, `matches`: [场号 str]}
+  ——页面最上面的「要你定的事」（决策卡，2026-12-03；26177 起必填，没有就给 `[]`）。`view` 是
+  我的看法，必填。写法见命令文件「决策卡」一节。
 
 每行（`rows[i]`）：
 
@@ -43,6 +46,8 @@
   弱·价内·低位+定位球 → 1(19)」）；`consistency` 一致性（同向/中性/打架，可带括号说明）；
   `crowd` 人群格（无写 `null`）；`dead` 死门 P（「排 0 10」）；`converged` bool，
   `false`＝◇研究未收敛（10-27 覆盖门，只展示；没核给 `null`）。
+- `card` {`power`, `gaps`, `flip`, `later`}——决策卡上这一场的四行（谁强 / 谁缺人 / 冷门从哪来 /
+  停售前还能等到什么），每行一句、不超过 90 字（2026-12-03；26177 起必填）。
 - `watch` 赛前看谁；`lineup_at` 首发大约几点出（"HH:MM"，北京时间）；`lineup_before_close` bool
   首发是否停售前可见；`unknowable` 停售前拿不到的信息（§2 胆表那一格；不在胆表的行可 `null`）。
 - `c1` §1c 翻车面解读那一行 {`path` 弱方·标签·价态 → 面(P)，`move` 弱方固定招，`q3a` 弱方能进球，
@@ -65,6 +70,7 @@ REQUIRED = ("tier", "k", "n", "default")
 NOT_SCORED = ("k", "n")
 MARK_VALUES = ("✓", "✗", "?")
 MARKS_REQUIRED_FROM = 26169          # 这一期起 B/b/C 档的 marks 必填
+DECISION_CARD_FROM = 26177           # 这一期起「要你定的事」与每场四行必填（决策卡，2026-12-03）
 CIRCLED = "①②③④⑤⑥⑦"
 LICENCE_TIERS = ("A", "B", "b")
 LICENCE_MIN = {5: 4, 6: 5}           # 条件数 → 许可单要成立几条（6＝26168 及以前的六条件）
@@ -215,7 +221,7 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
     doc = read_json(base / name, None)
     if not isinstance(doc, dict):
         return {"issue": issue, "rows": [], "by_no": {}, "main_shape": None,
-                "alternatives": [], "default": None, "signed_bold": [],
+                "alternatives": [], "default": None, "signed_bold": [], "decisions": None,
                 "errors": [f"缺 {name}（/zucai-packet 未出旁车）"]}
     errors = []
     rows = []
@@ -255,9 +261,14 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
         for no, face in (shape.get("faces") or {}).items():
             if (want := _face_error(face)) is not None:
                 errors.append(f"{shape.get('label')} 场 {no} 面 {face} 应写 {want}")
+    from nutmeg.decision.packet_decisions import validate as validate_decisions
+
+    decisions, card_errors = validate_decisions({**doc, "rows": rows}, {r["no"] for r in rows})
+    errors += card_errors
     return {"issue": issue, "rows": rows, "by_no": {r["no"]: r for r in rows},
             "main_shape": main_shape, "alternatives": alternatives,
             "default": doc.get("default"), "signed_bold": doc.get("signed_bold") or [],
+            "decisions": decisions,
             "built_at": doc.get("built_at"), "errors": errors}
 
 
@@ -287,6 +298,9 @@ def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -
                 and row.get("n") is not None and row.get("tier") in ("B", "b", "C")
                 and not row.get("marks")):
             errors.append(f"场 {row['no']} 缺 marks（条件逐条 ✓/✗，{MARKS_REQUIRED_FROM} 起必填）")
+    from nutmeg.decision.packet_decisions import missing_for_delivery
+
+    errors += missing_for_delivery(packet, issue)
     if not packet.get("default"):
         errors.append("缺机器默认及理由")
     shape = packet.get("main_shape")
