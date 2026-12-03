@@ -1,0 +1,446 @@
+{
+ "n": {
+  "密集期 12-01~01-10": 11389,
+  "其余月份": 73954,
+  "英格兰圣诞赛程 12-20~01-05": 2309
+ },
+ "overall": {
+  "密集期 12-01~01-10": {
+   "n": 11389,
+   "fav_rate": 50.9,
+   "mkt_fav": 50.1,
+   "fav_resid": 0.76,
+   "fav_ci": [
+    -0.16,
+    1.72
+   ],
+   "draw_rate": 26.4,
+   "mkt_draw": 26.3,
+   "draw_resid": 0.11,
+   "draw_ci": [
+    -0.65,
+    0.96
+   ]
+  },
+  "其余月份": {
+   "n": 73954,
+   "fav_rate": 50.4,
+   "mkt_fav": 49.8,
+   "fav_resid": 0.58,
+   "fav_ci": [
+    0.23,
+    0.94
+   ],
+   "draw_rate": 26.4,
+   "mkt_draw": 26.4,
+   "draw_resid": 0.05,
+   "draw_ci": [
+    -0.25,
+    0.36
+   ]
+  },
+  "英格兰圣诞赛程 12-20~01-05": {
+   "n": 2309,
+   "fav_rate": 48.9,
+   "mkt_fav": 48.7,
+   "fav_resid": 0.15,
+   "fav_ci": [
+    -1.96,
+    2.4
+   ],
+   "draw_rate": 25.6,
+   "mkt_draw": 26.3,
+   "draw_resid": -0.66,
+   "draw_ci": [
+    -2.9,
+    1.45
+   ]
+  }
+ },
+ "cells": [
+  {
+   "group": "损耗",
+   "cell": "双方密集",
+   "target": "热门胜",
+   "n_dense": 1597,
+   "dense": -0.74,
+   "dense_ci": [
+    -3.15,
+    1.74
+   ],
+   "n_rest": 7408,
+   "rest": -0.31,
+   "rest_ci": [
+    -1.36,
+    0.8
+   ],
+   "diff": -0.43,
+   "diff_ci": [
+    -3.05,
+    2.21
+   ],
+   "early": 0.86,
+   "late": -2.28,
+   "xmas_n": 844,
+   "xmas": -4.8,
+   "xmas_ci": [
+    -9.56,
+    -0.34
+   ],
+   "checks": "✗✗✗✗",
+   "passed": false
+  },
+  {
+   "group": "损耗",
+   "cell": "双方密集",
+   "target": "平局",
+   "n_dense": 1597,
+   "dense": -0.35,
+   "dense_ci": [
+    -2.97,
+    1.88
+   ],
+   "n_rest": 7408,
+   "rest": 0.3,
+   "rest_ci": [
+    -0.77,
+    1.27
+   ],
+   "diff": -0.65,
+   "diff_ci": [
+    -3.35,
+    1.8
+   ],
+   "early": -1.33,
+   "late": 0.46,
+   "xmas_n": 844,
+   "xmas": 2.04,
+   "xmas_ci": [
+    -2.32,
+    6.34
+   ],
+   "checks": "✗✗✗✗",
+   "passed": false
+  },
+  {
+   "group": "损耗",
+   "cell": "对手少休",
+   "target": "热门胜",
+   "n_dense": 253,
+   "dense": -3.49,
+   "dense_ci": [
+    -9.3,
+    2.14
+   ],
+   "n_rest": 2244,
+   "rest": 0.71,
+   "rest_ci": [
+    -1.4,
+    2.84
+   ],
+   "diff": -4.2,
+   "diff_ci": [
+    -10.6,
+    2.04
+   ],
+   "early": -1.98,
+   "late": -4.22,
+   "xmas_n": 60,
+   "xmas": -9.32,
+   "xmas_ci": [
+    -20.61,
+    1.59
+   ],
+   "checks": "✓✗✓✗",
+   "passed": false
+  },
+  {
+   "group": "损耗",
+   "cell": "对手少休",
+   "target": "平局",
+   "n_dense": 253,
+   "dense": 2.31,
+   "dense_ci": [
+    -2.98,
+    7.67
+   ],
+   "n_rest": 2244,
+   "rest": -1.73,
+   "rest_ci": [
+    -3.72,
+    0.23
+   ],
+   "diff": 4.04,
+   "diff_ci": [
+    -1.73,
+    9.57
+   ],
+   "early": 1.19,
+   "late": 2.5,
+   "xmas_n": 60,
+   "xmas": -3.63,
+   "xmas_ci": [
+    -14.39,
+    10.03
+   ],
+   "checks": "✓✗✓✗",
+   "passed": false
+  },
+  {
+   "group": "损耗",
+   "cell": "热门少休",
+   "target": "热门胜",
+   "n_dense": 328,
+   "dense": 3.57,
+   "dense_ci": [
+    -2.17,
+    9.1
+   ],
+   "n_rest": 2490,
+   "rest": 0.48,
+   "rest_ci": [
+    -1.6,
+    2.5
+   ],
+   "diff": 3.09,
+   "diff_ci": [
+    -2.89,
+    8.91
+   ],
+   "early": 0.69,
+   "late": 5.15,
+   "xmas_n": 70,
+   "xmas": 5.33,
+   "xmas_ci": [
+    -9.92,
+    18.84
+   ],
+   "checks": "✓✗✓✗",
+   "passed": false
+  },
+  {
+   "group": "损耗",
+   "cell": "热门少休",
+   "target": "平局",
+   "n_dense": 328,
+   "dense": -1.8,
+   "dense_ci": [
+    -6.42,
+    3.29
+   ],
+   "n_rest": 2490,
+   "rest": -1.05,
+   "rest_ci": [
+    -2.79,
+    0.71
+   ],
+   "diff": -0.75,
+   "diff_ci": [
+    -5.92,
+    4.57
+   ],
+   "early": -1.05,
+   "late": -2.47,
+   "xmas_n": 70,
+   "xmas": -3.08,
+   "xmas_ci": [
+    -13.96,
+    9.77
+   ],
+   "checks": "✗✗✓✗",
+   "passed": false
+  },
+  {
+   "group": "状态",
+   "cell": "热门状态更差",
+   "target": "热门胜",
+   "n_dense": 1784,
+   "dense": -1.15,
+   "dense_ci": [
+    -4.03,
+    1.41
+   ],
+   "n_rest": 10488,
+   "rest": 1.21,
+   "rest_ci": [
+    0.17,
+    2.24
+   ],
+   "diff": -2.36,
+   "diff_ci": [
+    -5.37,
+    0.32
+   ],
+   "early": -2.65,
+   "late": 0.71,
+   "xmas_n": 363,
+   "xmas": -0.03,
+   "xmas_ci": [
+    -5.27,
+    5.52
+   ],
+   "checks": "✗✗✗✗",
+   "passed": false
+  },
+  {
+   "group": "状态",
+   "cell": "热门状态更差",
+   "target": "平局",
+   "n_dense": 1784,
+   "dense": 0.71,
+   "dense_ci": [
+    -1.6,
+    3.04
+   ],
+   "n_rest": 10488,
+   "rest": -0.07,
+   "rest_ci": [
+    -1.0,
+    0.95
+   ],
+   "diff": 0.78,
+   "diff_ci": [
+    -1.68,
+    3.32
+   ],
+   "early": 1.97,
+   "late": -0.77,
+   "xmas_n": 363,
+   "xmas": -3.65,
+   "xmas_ci": [
+    -8.07,
+    0.79
+   ],
+   "checks": "✗✗✗✗",
+   "passed": false
+  },
+  {
+   "group": "状态",
+   "cell": "热门低迷",
+   "target": "热门胜",
+   "n_dense": 2086,
+   "dense": 1.43,
+   "dense_ci": [
+    -1.2,
+    4.02
+   ],
+   "n_rest": 11634,
+   "rest": 1.63,
+   "rest_ci": [
+    0.6,
+    2.69
+   ],
+   "diff": -0.2,
+   "diff_ci": [
+    -3.05,
+    2.57
+   ],
+   "early": 1.51,
+   "late": 1.35,
+   "xmas_n": 396,
+   "xmas": 0.43,
+   "xmas_ci": [
+    -6.53,
+    7.03
+   ],
+   "checks": "✗✗✓✗",
+   "passed": false
+  },
+  {
+   "group": "状态",
+   "cell": "热门低迷",
+   "target": "平局",
+   "n_dense": 2086,
+   "dense": -1.91,
+   "dense_ci": [
+    -4.03,
+    0.2
+   ],
+   "n_rest": 11634,
+   "rest": -1.3,
+   "rest_ci": [
+    -2.21,
+    -0.33
+   ],
+   "diff": -0.61,
+   "diff_ci": [
+    -2.86,
+    1.72
+   ],
+   "early": -1.94,
+   "late": -1.81,
+   "xmas_n": 396,
+   "xmas": -3.21,
+   "xmas_ci": [
+    -8.32,
+    2.15
+   ],
+   "checks": "✗✗✓✗",
+   "passed": false
+  },
+  {
+   "group": "深度代理",
+   "cell": "豪门当热门",
+   "target": "热门胜",
+   "n_dense": 4065,
+   "dense": 4.79,
+   "dense_ci": [
+    1.54,
+    8.98
+   ],
+   "n_rest": 25602,
+   "rest": 2.8,
+   "rest_ci": [
+    1.83,
+    3.83
+   ],
+   "diff": 1.98,
+   "diff_ci": [
+    -1.47,
+    6.28
+   ],
+   "early": 3.63,
+   "late": 6.07,
+   "xmas_n": 696,
+   "xmas": -0.81,
+   "xmas_ci": [
+    -6.14,
+    4.86
+   ],
+   "checks": "✓✓✓✗",
+   "passed": false
+  },
+  {
+   "group": "深度代理",
+   "cell": "豪门当热门",
+   "target": "平局",
+   "n_dense": 4065,
+   "dense": -2.97,
+   "dense_ci": [
+    -7.0,
+    0.09
+   ],
+   "n_rest": 25602,
+   "rest": -0.94,
+   "rest_ci": [
+    -1.81,
+    -0.11
+   ],
+   "diff": -2.03,
+   "diff_ci": [
+    -6.33,
+    1.11
+   ],
+   "early": -1.71,
+   "late": -4.48,
+   "xmas_n": 696,
+   "xmas": 1.41,
+   "xmas_ci": [
+    -3.46,
+    5.86
+   ],
+   "checks": "✓✗✓✗",
+   "passed": false
+  }
+ ]
+}
