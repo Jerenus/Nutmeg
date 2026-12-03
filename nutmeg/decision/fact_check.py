@@ -18,7 +18,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from nutmeg.decision.claude_models import logic_model, run_claude_json
+from nutmeg.decision import claude_models as cm
 
 VERDICTS = ("confirmed", "contradicted", "not_found")
 MAX_CLAIMS = 3
@@ -40,8 +40,8 @@ Claude = Callable[[str, str], tuple]
 
 
 def _claude_cli(prompt: str, stdin: str) -> tuple[int, str, dict]:
-    return run_claude_json(prompt, stdin, model=logic_model(), allowed_tools="WebSearch,WebFetch",
-                           max_turns="14", timeout=420)
+    return cm.run_claude_json(prompt, stdin, model=cm.factcheck_model(),
+                              allowed_tools="WebSearch,WebFetch", max_turns="14", timeout=420)
 
 
 def claims(research: dict) -> list[dict]:

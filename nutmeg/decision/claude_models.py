@@ -337,6 +337,50 @@ def research_model() -> str:
     return get_settings().model_research
 
 
+def judgment_model() -> str:
+    """判断档（追问、解读句、应答员）：没单独配就沿用逻辑层。"""
+    from nutmeg.config.settings import get_settings
+
+    settings = get_settings()
+    return settings.model_judgment or settings.model_logic
+
+
+def judgment_fallback_model() -> str:
+    from nutmeg.config.settings import get_settings
+
+    return get_settings().model_judgment_fallback
+
+
+def factcheck_model() -> str:
+    """核验档（事实核验）：没单独配就沿用逻辑层。"""
+    from nutmeg.config.settings import get_settings
+
+    settings = get_settings()
+    return settings.model_factcheck or settings.model_logic
+
+
+def with_limit_fallback(run, primary: str, fallback: str):
+    """`run(模型) → (退出码, 文本, …)`。主模型撞到额度用尽且配了另一个回退模型 → 用回退再跑一次；
+    登录失效等别的失败原样返回。"""
+    result = run(primary)
+    if fallback and fallback != primary and result[0] != 0 and is_limit_failure(result[1] or ""):
+        return run(fallback)
+    return result
+
+
+def research_fallback_model() -> str:
+    """深研主模型额度用尽时的回退模型；空串＝不回退。"""
+    from nutmeg.config.settings import get_settings
+
+    return get_settings().model_research_fallback
+
+
+def research_effort() -> str:
+    from nutmeg.config.settings import get_settings
+
+    return get_settings().research_effort
+
+
 def reader_model() -> str:
     """系统一读者（判断 rubric 两读 / 历史重打分）。"""
     from nutmeg.config.settings import get_settings

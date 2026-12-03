@@ -396,3 +396,75 @@ def test_s5_switches_are_pinned_off_even_if_dotenv_turns_them_on(tmp_path):
     s = AppSettings(_env_file=env)
     # 环境变量（conftest 钉的默认值）胜出
     assert s.agent_packet_drafter == "off" and s.agent_nominate is False
+
+
+# ---------- 模型分工（2026-12-03 Jun：核验换最新 Opus；能发挥判断力的环节尽量用 Fable）----------
+
+def test_with_limit_fallback_retries_only_on_usage_limit():
+    from nutmeg.decision.claude_models import with_limit_fallback
+
+    calls = []
+
+    def run(replies):
+        def inner(model):
+            calls.append(model)
+            return replies[model]
+        return inner
+
+    out = with_limit_fallback(run({"a": (1, "You've reached your Fable limit"), "b": (0, "ok")}),
+                              "a", "b")
+    assert out == (0, "ok") and calls == ["a", "b"]
+    calls.clear()
+    out = with_limit_fallback(run({"a": (1, "Failed to authenticate"), "b": (0, "ok")}), "a", "b")
+    assert out[0] == 1 and calls == ["a"]            # 登录失效不是换模型能解决的
+    calls.clear()
+    assert with_limit_fallback(run({"a": (1, "usage limit")}), "a", "")[0] == 1 and calls == ["a"]
+    calls.clear()
+    assert with_limit_fallback(run({"a": (1, "usage limit")}), "a", "a")[0] == 1 and calls == ["a"]
+
+
+def test_judgment_and_factcheck_models_default_to_the_logic_model(monkeypatch):
+    from nutmeg.config import settings as st
+    from nutmeg.decision import claude_models as cm
+
+    monkeypatch.setenv("NUTMEG_MODEL_LOGIC", "sonnet")
+    for key in ("JUDGMENT", "JUDGMENT_FALLBACK", "FACTCHECK"):
+        monkeypatch.setenv(f"NUTMEG_MODEL_{key}", "")
+    st.get_settings.cache_clear()
+    assert (cm.judgment_model(), cm.judgment_fallback_model(), cm.factcheck_model()) == (
+        "sonnet", "", "sonnet")
+    monkeypatch.setenv("NUTMEG_MODEL_JUDGMENT", "fable-x")
+    monkeypatch.setenv("NUTMEG_MODEL_JUDGMENT_FALLBACK", "opus")
+    monkeypatch.setenv("NUTMEG_MODEL_FACTCHECK", "opus")
+    st.get_settings.cache_clear()
+    assert (cm.judgment_model(), cm.judgment_fallback_model(), cm.factcheck_model()) == (
+        "fable-x", "opus", "opus")
+
+
+def test_judgment_stages_and_factcheck_call_their_own_models(monkeypatch):
+    """追问、解读句、应答员走判断档（带额度回退）；事实核验走核验档；入库转录仍走逻辑层。"""
+    from nutmeg.decision import asks, brief_writer, fact_check, research_supplement
+    from nutmeg.decision import claude_models as cm
+
+    seen = []
+    monkeypatch.setattr(cm, "judgment_model", lambda: "fable-x")
+    monkeypatch.setattr(cm, "judgment_fallback_model", lambda: "opus")
+    monkeypatch.setattr(cm, "factcheck_model", lambda: "opus-fc")
+
+    def fake_text(prompt, stdin, *, model, **kw):
+        seen.append(model)
+        return (1, "You've reached your Fable limit") if model == "fable-x" else (0, "{}")
+
+    def fake_json(prompt, stdin, *, model, **kw):
+        seen.append(model)
+        return (1, "usage limit", {}) if model == "fable-x" else (0, "{}", {})
+
+    monkeypatch.setattr(cm, "run_claude", fake_text)
+    monkeypatch.setattr(cm, "run_claude_json", fake_json)
+    assert research_supplement._claude_cli("sys", "in")[0] == 0
+    assert brief_writer._claude_cli("sys", "in")[0] == 0
+    assert asks._default_runner("sys", "in", data_dir=asks.REPO)[0] == 0
+    assert seen == ["fable-x", "opus"] * 3
+    seen.clear()
+    fact_check._claude_cli("sys", "in")
+    assert seen == ["opus-fc"]

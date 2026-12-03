@@ -150,3 +150,30 @@ def test_trial_report_by_day_and_argument_errors(tmp_path):
                   "--data-dir", str(data)]):
         result = runner.invoke(app, argv)
         assert result.exit_code == 2 and "给且只给一个" in result.output
+
+
+def test_fields_trial_writes_only_under_its_own_trial_dir_and_skips_live_follow_ups(tmp_path, cli):
+    """新表试跑（2026-12-03）：中文、提示词接后缀；现役的刷新、读者 B、义务登记一个都不发生。"""
+    from nutmeg.decision.research_fields_trial import FIELDS_SUFFIX
+
+    data_dir, jczq_dir = _world(tmp_path)
+    before = _snapshot(data_dir)
+    cli["state"]["answer"] = GOOD_ZH
+
+    result = _run(data_dir, jczq_dir, "--trial-fields")
+
+    assert result.exit_code == 0, result.output
+    after = _snapshot(data_dir)
+    added = sorted(set(after) - set(before))
+    assert added and all(path.startswith("trials/fields-v1/") for path in added), added
+    assert {path: after[path] for path in before} == before
+    assert cli["refresh"] == [] and cli["read_pending"] == [] and cli["fulfill"] == []
+    assert all(system == system_prompt() + FIELDS_SUFFIX for system, _ in cli["claude"])
+    assert "trials/fields-v1" in result.output and "written=3" in result.output
+
+
+def test_the_two_trial_lanes_cannot_be_combined(tmp_path, cli):
+    data_dir, jczq_dir = _world(tmp_path)
+    result = _run(data_dir, jczq_dir, "--lang", "en", "--trial", "--trial-fields")
+    assert result.exit_code == 2 and cli["claude"] == []
+    assert not (data_dir / "trials").exists()

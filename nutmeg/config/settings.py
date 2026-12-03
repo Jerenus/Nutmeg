@@ -30,7 +30,19 @@ class AppSettings(BaseSettings):
     # 实际用的模型名会写进 brief 卡片 logic.model 与 research-*.json 的 model，供记分牌按模型分层。
     #   实测 2026-09-23：haiku 64–70s/场且往正文里漏字段名，sonnet 31s/场、说人话 → 默认 sonnet。
     model_logic: str = 'sonnet'
+    # 模型分工（2026-12-03 Jun：能发挥判断力的环节尽量用 Fable；事实核验换最新 Opus）。
+    #   判断档＝追问、解读句、应答员；空串＝沿用逻辑层。撞到额度用尽改用回退模型再跑一次。
+    #   核验档＝事实核验；与深研用不同的模型，避免自己核自己。空串＝沿用逻辑层。
+    #   入库转录、分诊仍走逻辑层；读者 B 仍走 model_reader。
+    model_judgment: str = ''
+    model_judgment_fallback: str = ''
+    model_factcheck: str = ''
     model_research: str = ''
+    # 深研的回退模型与思考强度（2026-12-03 Jun：能用 Fable 就用 Fable，额度不够换最新 Opus）。
+    #   `model_research` 撞到额度用尽时改用 `model_research_fallback` 重跑这一场，之后 30 分钟
+    #   直接走回退；空串＝不回退（旧行为：整轮停）。`research_effort` 空串＝不传 --effort。
+    model_research_fallback: str = ''
+    research_effort: str = ''
     # 系统一读者（2026-10-02 判断 rubric）：只读研究文本、只回类型化问题的概率、不解释——
     # Jev 形状的任务，便宜模型即可；两读 kappa 与历史重打分都走它。
     model_reader: str = 'haiku'

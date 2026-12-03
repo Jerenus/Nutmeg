@@ -1217,3 +1217,55 @@ def test_a_failed_attempt_is_not_retried_once_the_match_has_kicked_off(tmp_path)
     report = _gated_run(root, fake, clock, fulfills)
     assert len(calls) == 1
     assert report["matches"][0]["status"] == "rejected"
+
+
+# ---------- 深研模型的回退（2026-12-03，Jun：能用 Fable 就用 Fable，额度不够换最新 Opus）----------
+
+def _fallback_setup(monkeypatch, *, primary="fable-x", fallback="opus", effort="", replies):
+    from nutmeg.decision import research_runner as rr
+
+    calls = []
+
+    def fake(prompt, brief, *, model, extra_argv=(), **kwargs):
+        calls.append((model, tuple(extra_argv)))
+        return replies[model]
+
+    monkeypatch.setattr(rr, "run_claude_json", fake)
+    monkeypatch.setattr(rr, "research_model", lambda: primary)
+    monkeypatch.setattr(rr, "research_fallback_model", lambda: fallback)
+    monkeypatch.setattr(rr, "research_effort", lambda: effort)
+    rr._primary_down_until[0] = 0.0
+    return rr, calls
+
+
+def test_research_falls_back_when_primary_hits_usage_limit(monkeypatch):
+    rr, calls = _fallback_setup(monkeypatch, replies={
+        "fable-x": (1, "You've reached your Fable limit", {}),
+        "opus": (0, "{}", {"model": "claude-opus-5-5"}),
+    })
+    code, text, meta = rr._claude_cli("sys", "brief")
+    assert (code, meta["model"]) == (0, "claude-opus-5-5")
+    assert [m for m, _ in calls] == ["fable-x", "opus"]
+    # 额度没回来之前不再先撞一次主模型
+    rr._claude_cli("sys", "brief")
+    assert [m for m, _ in calls] == ["fable-x", "opus", "opus"]
+
+
+def test_research_does_not_fall_back_on_other_failures_or_without_fallback(monkeypatch):
+    rr, calls = _fallback_setup(monkeypatch, replies={
+        "fable-x": (1, "Failed to authenticate", {}), "opus": (0, "{}", {})})
+    assert rr._claude_cli("sys", "brief")[0] == 1          # 登录失效不是换模型能解决的
+    assert [m for m, _ in calls] == ["fable-x"]
+    rr, calls = _fallback_setup(monkeypatch, fallback="", replies={
+        "fable-x": (1, "You've reached your Fable limit", {})})
+    assert rr._claude_cli("sys", "brief")[0] == 1
+    assert [m for m, _ in calls] == ["fable-x"]
+
+
+def test_research_passes_effort_only_when_configured(monkeypatch):
+    rr, calls = _fallback_setup(monkeypatch, effort="high", replies={"fable-x": (0, "{}", {})})
+    rr._claude_cli("sys", "brief")
+    assert calls == [("fable-x", ("--effort", "high"))]
+    rr, calls = _fallback_setup(monkeypatch, replies={"fable-x": (0, "{}", {})})
+    rr._claude_cli("sys", "brief")
+    assert calls == [("fable-x", ())]

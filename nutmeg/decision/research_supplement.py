@@ -17,9 +17,9 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from nutmeg.decision import claude_models as cm
 from nutmeg.decision import match_types as mt
 from nutmeg.decision import s1_market
-from nutmeg.decision.claude_models import logic_model, run_claude
 from nutmeg.decision.rubric_reader import state_text
 
 Claude = Callable[[str, str], tuple[int, str]]
@@ -38,7 +38,9 @@ state＝研究里写下的证据；stance＝研究已经给出的表态；system
 
 
 def _claude_cli(prompt: str, stdin: str) -> tuple[int, str]:
-    return run_claude(prompt, stdin, model=logic_model(), timeout=240)
+    return cm.with_limit_fallback(
+        lambda model: cm.run_claude(prompt, stdin, model=model, timeout=240),
+        cm.judgment_model(), cm.judgment_fallback_model())
 
 
 def _swap(research_path: Path, word: str) -> Path:

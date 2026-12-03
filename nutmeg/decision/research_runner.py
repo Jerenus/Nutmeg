@@ -14,8 +14,11 @@ from uuid import uuid4
 from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.claude_models import (
     is_auth_failure,
+    is_limit_failure,
     is_outage,
     model_label,
+    research_effort,
+    research_fallback_model,
     research_model,
     run_claude_json,
 )
@@ -59,18 +62,19 @@ KICKED_OFF = "kicked_off"
 PAST_KICKOFF = {False: "skipped_past_kickoff", True: f"skipped_{KICKED_OFF}"}
 
 
-def trial_root(data_dir: Path | str) -> Path:
-    return Path(data_dir) / "trials" / TRIAL_NAME
+def trial_root(data_dir: Path | str, name: str = TRIAL_NAME) -> Path:
+    return Path(data_dir) / "trials" / name
 
 
-def trial_path(data_dir: Path | str, live_path: Path | str) -> Path:
+def trial_path(data_dir: Path | str, live_path: Path | str, name: str = TRIAL_NAME) -> Path:
     """一份现役研究文件（或它的拒收件）在试跑通道里对应的位置：竞彩场按日
-    `<日>/research-<场次>.json`，足彩独有场次按期 `<期>/<期>-research-m<N>.json`。"""
+    `<日>/research-<场次>.json`，足彩独有场次按期 `<期>/<期>-research-m<N>.json`。
+    `name`：哪一条试跑通道（缺省＝英文试跑；2026-12-03 起另有新表试跑 `fields-v1`）。"""
     live_path = Path(live_path)
-    name = live_path.name
-    if "-research-m" in name:
-        return trial_root(data_dir) / name.split("-research-m")[0] / name
-    return trial_root(data_dir) / live_path.parent.name / name
+    filename = live_path.name
+    if "-research-m" in filename:
+        return trial_root(data_dir, name) / filename.split("-research-m")[0] / filename
+    return trial_root(data_dir, name) / live_path.parent.name / filename
 
 # (退出码, 文本) 或 (退出码, 文本, 遥测 dict)——真 CLI 走 `run_claude_json` 带遥测，
 # 测试里的假回调仍可只回两元（2026-10-26 Tier 1 #4）
@@ -107,11 +111,30 @@ _REQUIRED = (
 )
 
 
+PRIMARY_COOLDOWN_S = 1800
+_primary_down_until = [0.0]     # 主模型额度用尽后，在这之前直接走回退（进程内；monotonic 秒）
+
+
 def _claude_cli(prompt: str, brief: str) -> tuple[int, str, dict]:
-    return run_claude_json(prompt, brief, model=research_model(),
-                           allowed_tools="WebSearch,WebFetch",
-                           max_turns=RETRY_MAX_TURNS if RETRY_MARKER in brief else FIRST_MAX_TURNS,
-                           timeout=900)
+    """一次深研调用。主模型撞到额度用尽且配了回退模型 → 同一场用回退模型重跑
+    （2026-12-03 Jun：能用 Fable 就用 Fable，额度不够换最新 Opus）；登录失效不回退。"""
+    effort = research_effort()
+
+    turns = RETRY_MAX_TURNS if RETRY_MARKER in brief else FIRST_MAX_TURNS
+    extra = ("--effort", effort) if effort else ()
+
+    def run(model: str) -> tuple[int, str, dict]:
+        return run_claude_json(prompt, brief, model=model, allowed_tools="WebSearch,WebFetch",
+                               max_turns=turns, timeout=900, extra_argv=extra)
+
+    fallback = research_fallback_model()
+    if fallback and time.monotonic() < _primary_down_until[0]:
+        return run(fallback)
+    code, text, meta = run(research_model())
+    if fallback and code != 0 and is_limit_failure(text):
+        _primary_down_until[0] = time.monotonic() + PRIMARY_COOLDOWN_S
+        return run(fallback)
+    return code, text, meta
 
 
 def _merge_telemetry(total: dict, meta: dict) -> dict:
@@ -492,6 +515,8 @@ def run_day(
     pages: Pages | None = None,
     lang: str = "zh",
     trial: bool = False,
+    trial_name: str = TRIAL_NAME,
+    prompt_suffix: str = "",
 ) -> dict:
     """`probe`：研究引用制的回抓（2026-10-27 P1）。None＝不回抓（测试与离线）；CLI 传
     `research_sources.probe_sources`。回抓结果只写进原件 `evidence_sources.probe`，不影响入库。
@@ -502,10 +527,15 @@ def run_day(
     锁全部落在 `<data-dir>/trials/research-en/`，现役目录只读不写：不认现役研究为「已研究」、
     不复用足彩研究（也就不补落对号表）、不记事件账、不登记 RSI 义务、不给竞彩板标
     deep_research、不占现役当天的预算账。开球后的比赛一律跳过并记 `kicked_off`——轮到这场时、
-    每次重试前、结果回来时各看一次钟。"""
+    每次重试前、结果回来时各看一次钟。
+    `trial_name` / `prompt_suffix`（2026-12-03 结构字段重写第 1 阶段）：另一条试跑通道——同样只写
+    `<data-dir>/trials/<trial_name>/`、同样的开球闸与隔离；语言不限，提示词在现役那份后面接
+    `prompt_suffix`（新表的编码规则）。缺省值＝英文试跑通道，行为不变。"""
     check_lang(lang)
-    if trial and lang != "en":
-        raise ValueError('试跑通道（trial）只有英文：trial=True 必须配 lang="en"')
+    if trial and trial_name == TRIAL_NAME and lang != "en":
+        raise ValueError('英文试跑通道（trial）只有英文：trial=True 必须配 lang="en"')
+    if prompt_suffix and not trial:
+        raise ValueError("prompt_suffix 只给试跑通道用：现役提示词不接后缀")
     current_time = now or (lambda: datetime.now(BJ))
     started_at = current_time()
     resolved_run_id = run_id or f"rr-{uuid4().hex}"
@@ -552,9 +582,9 @@ def run_day(
     run_dir = day_dir
     if trial:
         for entry in entries:
-            entry["output"] = trial_path(data_dir, entry["output"])
-            entry["rejected"] = trial_path(data_dir, entry["rejected"])
-        run_dir = trial_root(data_dir) / day
+            entry["output"] = trial_path(data_dir, entry["output"], trial_name)
+            entry["rejected"] = trial_path(data_dir, entry["rejected"], trial_name)
+        run_dir = trial_root(data_dir, trial_name) / day
 
     if concurrency < 1:
         raise ValueError("concurrency 必须 >= 1")
@@ -568,7 +598,7 @@ def run_day(
             "finished_at": current_time().isoformat(timespec="seconds"),
             "matches": [{"code": entry["key"], "status": "skipped_busy"} for entry in entries],
         }
-    prompt = system_prompt(lang)
+    prompt = system_prompt(lang) + prompt_suffix
     ledger = ResearchRunLedger(run_dir)
     prior_used_attempts = max(0, sum(_used_attempts(run) for run in ledger.runs())
                               - sum(_auth_refund(entry["rejected"]) for entry in entries))
@@ -750,7 +780,8 @@ def run_day(
                 if isinstance(item, dict) and not item.get("abstain"):
                     item["captured_at_declared"] = item.get("captured_at")
                     item["captured_at"] = research["captured_at"]
-            research["model"] = model_used
+            # 实际跑的模型以遥测为准（有回退时配置名说明不了是谁写的）；假回调没有遥测，沿用配置名
+            research["model"] = (result.get("telemetry") or {}).get("model") or model_used
             # 交给分析员的那份去水价由系统盖（2026-11-28）：`market_snapshot` 是分析员自由回抄的，
             # 字段名不固定，系统一的类型卡因此出过空卡；分析员自己写的同名字段不算数
             research.pop("price_given", None)
@@ -879,6 +910,7 @@ def run_day(
         # 现役中文那一轮的运行账不多一个键；英文与试跑才标
         **({"lang": lang} if lang != "zh" else {}),
         **({"trial": True} if trial else {}),
+        **({"trial_name": trial_name} if trial and trial_name != TRIAL_NAME else {}),
     }
     ledger.append(report)
     projection = run_dir / f"research-run-{day}.json"

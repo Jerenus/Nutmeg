@@ -252,12 +252,14 @@ Runner = Callable[..., tuple[int, str, dict]]
 
 
 def _default_runner(system: str, stdin: str, *, data_dir: Path) -> tuple[int, str, dict]:
-    from nutmeg.decision.claude_models import logic_model, run_claude_json
+    from nutmeg.decision import claude_models as cm
 
     extra = ("--disallowedTools", *DENY_READ, "--add-dir", str(data_dir))
-    return run_claude_json(system, stdin, model=logic_model(), allowed_tools=TOOLS,
-                           max_turns=MAX_TURNS, timeout=TIMEOUT_S, cwd=str(REPO),
-                           extra_argv=extra)
+    return cm.with_limit_fallback(
+        lambda model: cm.run_claude_json(system, stdin, model=model, allowed_tools=TOOLS,
+                                         max_turns=MAX_TURNS, timeout=TIMEOUT_S, cwd=str(REPO),
+                                         extra_argv=extra),
+        cm.judgment_model(), cm.judgment_fallback_model())
 
 
 def answer(data_dir: Path | str, q: dict, *, excerpt: str, runner: Runner | None = None,

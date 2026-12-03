@@ -140,11 +140,25 @@ def run(
         False, "--trial",
         help="英文试跑通道（要配 --lang en）：产物只落 <data-dir>/trials/research-en/，"
              "不刷新、不进 Read 与内核、不写画像库、不推送；开球后的比赛跳过"),
+    trial_fields: bool = typer.Option(
+        False, "--trial-fields",
+        help="新表试跑通道（结构字段重写第 1 阶段）：中文、同一次调用多填一张事实表；"
+             "产物只落 <data-dir>/trials/fields-v1/，同样不刷新、不进内核、不推送；"
+             "开球后的比赛跳过。不能与 --trial 同用"),
 ) -> None:
-    from nutmeg.decision.research_runner import RESEARCH_DAILY_BUDGET, run_day, trial_root
+    from nutmeg.decision.research_fields_trial import FIELDS_SUFFIX, FIELDS_TRIAL
+    from nutmeg.decision.research_runner import (
+        RESEARCH_DAILY_BUDGET,
+        TRIAL_NAME,
+        run_day,
+        trial_root,
+    )
     from nutmeg.decision.research_sources import fetch_pages, probe_sources
 
-    lang = _research_lang(lang, trial)
+    if trial and trial_fields:
+        typer.echo("--trial 与 --trial-fields 是两条试跑通道，一次只能走一条")
+        raise typer.Exit(2)
+    lang = "zh" if trial_fields else _research_lang(lang, trial)
     report = run_day(
         day=day,
         jczq_dir=jczq_dir,
@@ -158,11 +172,16 @@ def run(
         probe=probe_sources if probe else None,
         pages=fetch_pages if probe else None,
         lang=lang,
-        trial=trial,
+        trial=trial or trial_fields,
+        trial_name=FIELDS_TRIAL if trial_fields else TRIAL_NAME,
+        prompt_suffix=FIELDS_SUFFIX if trial_fields else "",
     )
     if trial:
         typer.echo(f"英文试跑 → {trial_root(data_dir)}（现役目录不动；对照看 "
                    "`nutmeg research trial-report`）")
+    if trial_fields:
+        typer.echo(f"新表试跑 → {trial_root(data_dir, FIELDS_TRIAL)}（现役目录不动；读数看 "
+                   "`uv run python experiments/s1_fields_phase1.py eval`）")
     for row in report["matches"]:
         suffix = f" {row['seconds']}s" if "seconds" in row else ""
         if row.get("urls_cited") is not None:
@@ -172,7 +191,7 @@ def run(
     typer.echo(
         f"used_attempts={report['used_attempts']} written={report['written']}"
     )
-    if report["written"] and not trial:
+    if report["written"] and not (trial or trial_fields):
         # 定时 sweep 只跑 `research run`：新研究落盘后若不重建 Read，F9 读不到该场、
         # 义务永远履约不了（2026-09-26 017–025 全漏）
         # 试跑不刷新：刷新会重建 Read、交内核、投影比对、重写信号面板与损耗台账、叫读者 B

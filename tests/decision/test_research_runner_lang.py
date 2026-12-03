@@ -355,3 +355,47 @@ def test_trial_budget_is_counted_on_its_own_ledger_not_the_live_one(tmp_path):
     done = [row["code"] for row in report["matches"] if row["status"] == "done"]
     assert len(done) == 2 and report["used_attempts"] == 2
     assert [p.name for p in runs.iterdir()] == ["live.json"]
+
+
+# —— 新表试跑通道（2026-12-03：结构字段重写第 1 阶段，中文、同一次调用里多填一张事实表）——————
+
+def test_fields_trial_runs_in_chinese_with_the_suffix_and_lands_only_in_its_own_trial_dir(tmp_path):
+    from nutmeg.decision.research_fields_trial import FIELDS_SUFFIX, FIELDS_TRIAL
+
+    data_dir, jczq_dir = _world(tmp_path)
+    before = _snapshot(data_dir)
+    seen = []
+    answer = json.dumps({**json.loads(GOOD_ZH), "fact_notes": [{"fact": "x"}],
+                         "fact_table": {"motivation_low": "no"}}, ensure_ascii=False)
+
+    def no_fulfill(argv):
+        raise AssertionError(f"试跑不许登记 RSI 义务：{argv}")
+
+    report = run_day(day=DAY, jczq_dir=jczq_dir, data_dir=data_dir, trial=True,
+                     trial_name=FIELDS_TRIAL, prompt_suffix=FIELDS_SUFFIX,
+                     claude=lambda system, brief: (seen.append((system, brief)) or (0, answer)),
+                     fulfill=no_fulfill, profile=lambda match_id: {}, concurrency=1)
+
+    after = _snapshot(data_dir)
+    added = sorted(set(after) - set(before))
+    assert added and all(path.startswith(f"trials/{FIELDS_TRIAL}/") for path in added), added
+    assert {path: after[path] for path in before} == before      # 现役目录一个字节不动
+    status = {row["code"]: row["status"] for row in report["matches"]}
+    assert status == {"周二001": "done", "周二002": "done", "周二003": "skipped_kicked_off",
+                      "足彩26169-03": "done"}
+    assert report["trial"] is True and report["trial_name"] == FIELDS_TRIAL
+    # 中文提示词原样 + 新表那一段；简报仍是中文
+    assert all(system == system_prompt() + FIELDS_SUFFIX for system, _ in seen)
+    assert all(brief.startswith("# ") and "Jingcai" not in brief for _, brief in seen)
+    written = json.loads((data_dir / "trials" / FIELDS_TRIAL / DAY / "research-周二001.json")
+                         .read_text("utf-8"))
+    assert written["fact_table"] == {"motivation_low": "no"} and written["fact_notes"]
+    assert not (data_dir / "trials" / "research-en").exists()
+
+
+def test_the_english_trial_lane_still_refuses_chinese(tmp_path):
+    data_dir, jczq_dir = _world(tmp_path)
+    with pytest.raises(ValueError, match="trial"):
+        run_day(day=DAY, jczq_dir=jczq_dir, data_dir=data_dir, trial=True, lang="zh",
+                claude=lambda s, b: (0, GOOD_ZH), fulfill=lambda argv: (0, ""),
+                profile=lambda match_id: {})

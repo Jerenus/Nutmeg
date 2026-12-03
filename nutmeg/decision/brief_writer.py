@@ -4,12 +4,9 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 
+from nutmeg.decision import claude_models as cm
 from nutmeg.decision.brief_prompt import LOGIC_SYSTEM_PROMPT, render_logic_input
-from nutmeg.decision.claude_models import (
-    logic_model,
-    model_label,
-    run_claude,
-)
+from nutmeg.decision.claude_models import model_label
 
 Claude = Callable[[str, str], tuple[int, str]]
 LOGIC_DAILY_BUDGET = 40
@@ -19,7 +16,8 @@ MAX_SENTENCES = 8
 
 
 def _claude_cli(prompt: str, stdin: str) -> tuple[int, str]:
-    return run_claude(prompt, stdin, model=logic_model())
+    return cm.with_limit_fallback(lambda model: cm.run_claude(prompt, stdin, model=model),
+                                  cm.judgment_model(), cm.judgment_fallback_model())
 
 
 def _strip_fence(text: str) -> str:
@@ -99,10 +97,10 @@ def write_logic(
     """返回带 `logic` 字段的 brief 副本。超预算的场 `not_generated/budget`。不改其它字段。
 
     `model` 只作标注（写进 `logic.model`），真正传给 claude 的模型由 `claude` 可调用对象决定；
-    默认 `_claude_cli` 用 settings.model_logic。"""
+    默认 `_claude_cli` 用判断档（没单独配就是 settings.model_logic）。"""
     factors = brief.get("factors") or []
     label = model_label(model if model is not None else (
-        logic_model() if claude is _claude_cli else None))
+        cm.judgment_model() if claude is _claude_cli else None))
     matches = []
     for i, card in enumerate(brief.get("jczq", {}).get("matches", [])):
         card = dict(card)
