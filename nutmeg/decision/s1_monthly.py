@@ -145,8 +145,10 @@ def live_context(research_path: Path, data_dir: Path) -> dict:
 
 
 def score_research(research_path: Path, *, data_dir: Path, model_dir: Path | None,
-                   now: str) -> dict:
-    """一份研究 → 局面卡侧车 `situ-*.json`（影子）。没有价只写局面缺失；没有模型只写局面。"""
+                   now: str, ext_model_dir: Path | None = None) -> dict:
+    """一份研究 → 局面卡侧车 `situ-*.json`（影子）。没有价只写局面缺失；没有模型只写局面。
+    `ext_model_dir`（2026-12-03）：外部场版校准器的模型目录，给了就在卡上并排多放一栏
+    `predictions_ext`；不给时卡的键与以前完全相同。"""
     path = Path(research_path)
     research = read_json(path, {}) or {}
     fair, src = card_fair(research, path)
@@ -177,6 +179,13 @@ def score_research(research_path: Path, *, data_dir: Path, model_dir: Path | Non
             from nutmeg.decision.s1_situations import situations
             s = situations(v)
             doc.update(situations=s, on=[k for k, on in s.items() if on])
+        if ext_model_dir is not None:
+            from nutmeg.decision import s1_calib_ext as sx
+
+            ext = read_json(Path(ext_model_dir) / "model.json", {}) or {}
+            doc.update(predictions_ext=sx.predict(ext, v),
+                       model_ext={"dir": Path(ext_model_dir).name, "cutoff": ext.get("cutoff"),
+                                  "version": ext.get("version")})
     write_text_atomic(situ_path(path), json.dumps(doc, ensure_ascii=False, indent=1))
     return doc
 
@@ -253,6 +262,39 @@ def grade_sidecars(data_dir: Path, month: str, index: dict[str, MatchView]) -> d
     return out
 
 
+def grade_ext(data_dir: Path, month: str, index: dict[str, MatchView]) -> dict:
+    """并排结账（2026-12-03）：本月开球、两栏都有的侧车，在热门胜与平局上比现役版与外部场版
+    各自对赛果的均方误差。两栏用的是同一个基线（修正去水）。"""
+    rows: dict[str, list] = {"fav_win": [], "draw": []}
+    for p in _sidecars(data_dir):
+        doc = read_json(p, {}) or {}
+        if (not str(doc.get("kickoff") or "").startswith(month) or not doc.get("predictions")
+                or not doc.get("predictions_ext")):
+            continue
+        v = index.get(doc.get("match_id") or "")
+        if v is None or v.face is None:
+            continue
+        for tid, face in (("fav_win", doc["fav"]), ("draw", "1")):
+            live, ext = doc["predictions"].get(tid) or {}, doc["predictions_ext"].get(tid) or {}
+            if None in (live.get("p"), ext.get("p"), live.get("base")):
+                continue
+            y = float(v.face == face)
+            rows[tid].append((str(doc["kickoff"])[:10], (y - live["base"]) ** 2,
+                              (y - live["p"]) ** 2, (y - ext["p"]) ** 2))
+    out = {}
+    for tid, got in rows.items():
+        if len(got) < 2:
+            out[tid] = {"n": len(got)}
+            continue
+        days = [d for d, *_ in got]
+        base, live, ext = (np.array([g[i] for g in got]) for i in (1, 2, 3))
+        out[tid] = {"n": len(got),
+                    "live_vs_market": rel_delta(live - base, base, days),
+                    "ext_vs_market": rel_delta(ext - base, base, days),
+                    "ext_vs_live": rel_delta(ext - live, live, days)}
+    return out
+
+
 def _rel(d: dict) -> str:
     return f"{d['rel_pct']:+.2f}% [{d['rel_ci'][0]:+.2f}, {d['rel_ci'][1]:+.2f}]"
 
@@ -287,6 +329,20 @@ def render_report(month: str, oos: dict, grade: dict) -> str:
         corr = "—" if g["corr"] is None else round(g["corr"], 3)
         lines.append(f"- {tid}：n={g['n']}，相关 {corr}，"
                      f"对预测 0 {_rel(g['vs_zero'])}；{grp}")
+    ext = grade.get("ext") or {}
+    if any("ext_vs_live" in (ext.get(tid) or {}) for tid in ("fav_win", "draw")):
+        lines += ["", "## 外部场版并排（影子卡，对赛果）", "",
+                  "同一批卡、同一个基线：差＝均方误差相对对照的变化（%，负＝更准）。", "",
+                  "| 目标 | n | 现役版对市场 | 外部场版对市场 | 外部场版对现役版 |",
+                  "|---|---|---|---|---|"]
+        names = {t.id: t.name for t in TARGETS}
+        for tid in ("fav_win", "draw"):
+            g = ext.get(tid) or {}
+            if "ext_vs_live" not in g:
+                lines.append(f"| {names[tid]} | {g.get('n', 0)} | — | — | — |")
+                continue
+            lines.append(f"| {names[tid]} | {g['n']} | {_rel(g['live_vs_market'])} | "
+                         f"{_rel(g['ext_vs_market'])} | {_rel(g['ext_vs_live'])} |")
     return "\n".join(lines) + "\n"
 
 
@@ -296,6 +352,7 @@ def monthly(data_dir: Path, *, month: str, samples: Path = SAMPLES, scores: Path
     views, index = load_views(samples, scores)
     oos = oos_month(views, month)
     grade = grade_sidecars(data_dir, month, index)
+    grade["ext"] = grade_ext(data_dir, month, index)
     style_rows = [r for r in s1_style.ledger(views) if r["month"] == month]
     out = Path(data_dir) / "s1" / "monthly" / month
     report = {"month": month, "built_at": datetime.now(BJ).isoformat(timespec="seconds"),

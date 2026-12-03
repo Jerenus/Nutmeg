@@ -667,15 +667,53 @@ def s1_fit_cmd(cutoff: str = typer.Option(..., "--cutoff", help="只用这一天
                boot: int = typer.Option(300, "--boot", min=0),
                skip_existing: bool = typer.Option(False, "--skip-existing",
                                                   help="模型目录已存在就跳过（月初定时作业用）"),
+               external: bool = typer.Option(
+                   True, "--external/--no-external",
+                   help="顺带拟合外部场版（价格层与赛程层用外部联赛表，影子）；外部表不在就跳过"),
                data_dir: Path = _DATA_DIR) -> None:
     """系统一工作版：局面 × 目标的收缩校准（岭回归，按比赛日分组交叉验证选强度）。
-    写 `models/s1-situ-<cutoff>/model.json`（新目录，已存在就拒绝）。影子：不进 belief。"""
+    写 `models/s1-situ-<cutoff>/model.json`（新目录，已存在就拒绝）。影子：不进 belief。
+    另写外部场版 `models/s1-ext-<cutoff>/model.json`（2026-12-03，同为影子，并排比）。"""
     from nutmeg.decision import s1_monthly as sm
     from nutmeg.decision.s1_situations import NAMES
 
     if skip_existing and sm.model_dir_for(data_dir, cutoff).exists():
         typer.echo(f"{sm.model_dir_for(data_dir, cutoff)} 已存在，跳过")
+    else:
+        _s1_fit_live(sm, NAMES, cutoff=cutoff, samples=samples, scores=scores, boot=boot,
+                     data_dir=data_dir)
+    if external:
+        _s1_fit_external(NAMES, cutoff=cutoff, boot=boot, data_dir=data_dir)
+
+
+def _s1_fit_external(names: dict, *, cutoff: str, boot: int, data_dir: Path) -> None:
+    from nutmeg.decision import s1_calib_ext as sx
+    from nutmeg.decision.s1_monthly import MODE
+
+    if sx.model_dir_for(data_dir, cutoff).exists():
+        typer.echo(f"{sx.model_dir_for(data_dir, cutoff)} 已存在，跳过")
         return
+    try:
+        out = sx.fit_and_save(data_dir, cutoff=cutoff, boot=boot)
+    except ValueError as exc:
+        typer.echo(f"{exc}：外部场版跳过")
+        return
+    model = json.loads((out / "model.json").read_text(encoding="utf-8"))
+    typer.echo(f"外部场版 {out}（截止 {cutoff}，外部场 {model['rows']['n']} 行，影子）")
+    for m in model["targets"].values():
+        if "beta" not in m:
+            typer.echo(f"  {m['name']}：跳过（{m['skipped']}）")
+            continue
+        top = sorted(m["beta"].items(), key=lambda kv: -abs(kv[1]))[:3]
+        tops = "、".join(f"{names[f]} {_pp(b)}" for f, b in top if abs(b) >= 1e-4) or "无"
+        d = m["oof_vs_market"]
+        typer.echo(f"  {m['name']}：{MODE[m['mode']]} n={m['n']} 常数 {_pp(m['b0'])}；"
+                   f"折外误差对市场 {d['rel_pct']:+.2f}% [{d['rel_ci'][0]:+.2f}, "
+                   f"{d['rel_ci'][1]:+.2f}]；局面 {tops}")
+
+
+def _s1_fit_live(sm, NAMES: dict, *, cutoff: str, samples: Path, scores: Path, boot: int,
+                 data_dir: Path) -> None:
     try:
         out = sm.fit_and_save(data_dir, cutoff=cutoff, samples=samples, scores=scores, boot=boot)
     except (FileExistsError, ValueError) as exc:
@@ -720,10 +758,14 @@ def situations_cmd(day: str | None = typer.Option(None, "--day"),
 
         for iss, doc in closing_issues(Path(data_dir) / "zucai", day):
             paths += [p for p in issue_research(data_dir, iss, doc) if p not in paths]
+    from nutmeg.decision import s1_calib_ext as sx
+
     now = datetime.now(BJ).isoformat(timespec="seconds")
     model_dir = model_dir or sm.latest_model(data_dir, now[:10])
+    ext_dir = sx.latest_model(data_dir, now[:10])      # 外部场版（影子）：有就并排多放一栏
     for path in paths:
-        doc = sm.score_research(path, data_dir=data_dir, model_dir=model_dir, now=now)
+        doc = sm.score_research(path, data_dir=data_dir, model_dir=model_dir, now=now,
+                                ext_model_dir=ext_dir)
         if doc.get("skipped"):
             typer.echo(f"  {path.name}：没有价，只记局面缺失")
             continue
@@ -738,7 +780,8 @@ def situations_cmd(day: str | None = typer.Option(None, "--day"),
                      f"｜预期走向 热门 {_pp(cf.get('adj', 0))} 平 {_pp(cd.get('adj', 0))}")
         typer.echo(f"  {path.name} {on}{extra}")
     used = model_dir.name if model_dir else "无（只记局面）"
-    typer.echo(f"局面卡 {len(paths)} 份（影子）；模型 {used}")
+    also = f"；外部场版 {ext_dir.name}" if ext_dir else ""
+    typer.echo(f"局面卡 {len(paths)} 份（影子）；模型 {used}{also}")
 
 
 @research_app.command("s1-monthly")
