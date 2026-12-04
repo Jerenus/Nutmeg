@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |---|---|
 | 文档 | 现役系统结构总图（权威） |
-| 版本 | v1.43 · 2026-12-02 |
+| 版本 | v1.44 · 2026-12-04 |
 | 范围 | 定位 · 系统总图 · 每日时序 · 判断层（含足彩人群层） · 出票审票与账务 · RSI 实验层 · 回放 gym · 数据对象 · 全量分析过程 · 工程流程 · 文档地图 · 术语表 |
 | 读者 | Jun（下注者与决策人）· Claude 主循环 · Codex / OpenClaw 会话 |
 | 权威关系 | 原则与规则以 SOP 三件套为准；数字以 `.nutmeg-data/scoreboard.json` 与内核为准；本文与它们冲突时以它们为准，并回来改本文 |
@@ -152,7 +152,7 @@ flowchart TB
 
 ### 2.1 定时任务
 
-launchd 仓里 **24 份作业定义**（2026-12-01 新增 `s1.monthly`，Jun 当次要求装载；`jczq.research` / `research-pm` 末尾加局面卡段），**24 个全部已装载**（`com.nutmeg.agent` 常驻路由与 `com.nutmeg.agent.watchdog` 看门狗 2026-11-30 Jun 当次要求装载，阶段门 A；`com.nutmeg.ontology.snapshot` 内核库每周快照 2026-12-02 Jun「装」后装载，当天试跑一次落盘 124MB）——新作业的装载仍要 Jun 当次同意（plist 单一来源 `ops/launchd/`，装载副本在 `~/Library/LaunchAgents/`），OpenClaw **3 个**确定性任务仍在用。
+launchd 仓里 **26 份作业定义**（2026-12-04 新增 `decision.settle` / `decision.pm`，由 OpenClaw 迁入，见本节末；2026-12-01 新增 `s1.monthly`，Jun 当次要求装载；`jczq.research` / `research-pm` 末尾加局面卡段），**其中 24 个已装载**（`com.nutmeg.agent` 常驻路由与 `com.nutmeg.agent.watchdog` 看门狗 2026-11-30 Jun 当次要求装载，阶段门 A；`com.nutmeg.ontology.snapshot` 内核库每周快照 2026-12-02 Jun「装」后装载，当天试跑一次落盘 124MB）——新作业的装载仍要 Jun 当次同意（plist 单一来源 `ops/launchd/`，装载副本在 `~/Library/LaunchAgents/`）。OpenClaw 不再承担 Nutmeg 定时任务：最后两条确定性任务 2026-12-04 迁入 launchd（`decision.settle` / `decision.pm`，装载与 OpenClaw 停用由 nutmegbot 同一时刻切换），第三条 12:30 D1/D2 补结算退役。
 
 ```mermaid
 %%{init: {"theme": "base", "themeCSS": ".grid .tick line { stroke: #E2E8F0; } .grid path { stroke: none; } .sectionTitle { font-weight: 600; }", "themeVariables": {"fontSize": "14px", "taskBkgColor": "#F3E8FF", "taskBorderColor": "#9333EA", "doneTaskBkgColor": "#E0F2FE", "doneTaskBorderColor": "#0284C7", "activeTaskBkgColor": "#CCFBF1", "activeTaskBorderColor": "#0D9488", "critBkgColor": "#FFE4E6", "critBorderColor": "#E11D48", "taskTextColor": "#0F172A", "taskTextDarkColor": "#0F172A", "taskTextOutsideColor": "#0F172A", "taskTextLightColor": "#0F172A", "sectionBkgColor": "#F8FAFC", "altSectionBkgColor": "#FFFFFF", "sectionBkgColor2": "#F8FAFC", "gridColor": "#E2E8F0", "titleColor": "#0F172A", "todayLineColor": "transparent"}, "gantt": {"barHeight": 18, "barGap": 6, "topPadding": 40, "leftPadding": 96, "fontSize": 13, "sectionFontSize": 14}}}%%
@@ -162,11 +162,11 @@ gantt
   axisFormat %H:%M
   section 数据
   早盘入板 decision.am（失败 30 分后重试）   :done, a1, 08:00, 20m
-  OpenClaw 昨日内核结算                      :done, a2, 08:10, 10m
+  昨日内核结算 decision.settle               :done, a2, 08:10, 10m
   赛果回填                                   :done, a3, 09:30, 10m
   赛果回填 二跑                              :done, a4, 15:30, 10m
   赛程落盘 schedule.fixtures                 :done, a6, 10:05, 5m
-  OpenClaw 临场刷板                          :done, a5, 17:15, 15m
+  临场刷板 decision.pm（超时 900 秒）         :done, a5, 17:15, 15m
   section 研究与判断
   深研 jczq.research（并集池）               :b1, 10:00, 40m
   午后深研 jczq.research-pm                  :b4, 16:30, 40m
@@ -187,7 +187,6 @@ gantt
   结算 day.settle                            :crit, e1, 09:45, 10m
   结算 二跑                                  :crit, e2, 15:45, 10m
   RSI 闭环 9 步                              :crit, e3, 10:45, 30m
-  OpenClaw D1D2 补结算                       :crit, e4, 12:30, 10m
 ```
 
 *图 2　每日定时任务时序（不含每 10 分钟的截止播报、每 15 分钟的足彩首发复核、每小时的义务巡检、每月 1 日的账房月报、每周一的死代码周报与常驻的页面服务）。*
@@ -195,10 +194,12 @@ gantt
 | 定时器 | 时刻 | 命令 | 喂给谁 | 断流后果 |
 |---|---|---|---|---|
 | `decision.am` | 08:00（失败等 30 分重试） | `nutmeg_scheduler_ops.py run-strict --stage am` → `decision-am` | 内核板面、深研、RSI 义务排程 | 当天没有板面；体彩**一场都没开售**（含完全为空）记为合法空盘 |
+| `decision.settle`（2026-12-04 由 OpenClaw 迁入） | 08:10 | `ops-run decision.settle` → `decision-settle --run-date <昨日> --no-dry-run --format json` → `nutmeg_scheduler_ops.py build-context` | 内核 reconcile → calibrate → 复盘报告；分析投影（`analytics.duckdb`）重算；当日 `scheduler-context.json` | 昨日内核账未结（09:45 `day.settle` 只结实票，不替它）；当日板面上下文停在 08:00 那一份 |
 | `jczq.results-backfill` | 09:30 / 15:30 | `scripts/jczq_result_backfill.py` | `jc-results.json` → 结算、语料、夜账 | 结算与语料停在旧日期（lag>2 天退出 2） |
 | `day.settle` | 09:45 / 15:45 | `day run --job results` + `--job settle` | 实票结算、记分牌复盘编码、处方预测记账、人群线索结算（`crowd settle --pending`）；09:45 时 jc-results 常未封存，15:45 赛果到了结算段重跑（2026-10-08 起） | 昨日票未结、账房缺数 |
 | `jczq.research` | 10:00 | `decision-am` → `research run` → `research refresh` → `research situations --day`（系统一局面卡，影子；2026-12-01） | 研究文件、Read、内核 revision、足彩自动 legs-base、`situ-*.json` | 判断层零产出；空盘日两步自动跳过；局面卡缺当天份 |
 | `schedule.fixtures` | 10:05 | `load fetch-schedule --back 1 --ahead 1` | `schedule/apifootball/<日>.json`（API-Football 全联赛日程）→ 损耗台账的休息天数、六条件④机械判 | 台账覆盖变窄，休息天数缺或标「?」 |
+| `decision.pm`（2026-12-04 由 OpenClaw 迁入） | 17:15（超时 900 秒，`scripts/with_timeout.pl`） | `nutmeg_scheduler_ops.py run-strict --stage am`（与 08:00 同一条，合并不覆盖） | 午后开售与加场的场上板、赔率快照刷新；18:45 晚版判决页、路由的加场研究 | 17:15 之后上板的场没有板面行，晚版判决页与研究看不到它们 |
 | `jczq.research-pm` | 16:30 | `research run` → `research refresh` → `research situations --day` | 上午没赶上的场（午后开售、加场）的研究文件与 Read；晚版判决页；局面卡补齐 | 这些场停在 `price_only`，晚版判决页没有它们的研究 |
 | `rsi.loop` | 10:45 | `rsi loop`（9 步，见 5.3；结账/判决含已签字的 CR 人群假说） | 实验结账、因子提案、实力指数、语料 | 判决与提案停在前一天 |
 | `zucai.prep-morning` / `prep` / `prep-revision` | 11:00 / 14:00 / 18:30 | `zucai-prep --slot … --dispatch-telegram` | 足彩期次、store-ids、位移复核；`after_prep` 末尾 `crowd fetch` + `crowd scan`（人群层快照与线索）；**截止日**再接 `research fact-check --issue`（承重事实独立核验，2026-11-16，只核可单选档 A/B/b，约 $1.3/期） | 足彩样本池与初稿没有输入 |
@@ -217,12 +218,12 @@ gantt
 | `agent.watchdog`（2026-11-30 装载） | 每 30 分 | `ops-run agent.watchdog` → `agent watchdog` | Jun（Telegram：时限失守、路由心跳断、作业连续失败、钱包对不上、周一待签清单） | 没人提醒时限失守与路由断线；不影响任何数据 |
 | `ontology.snapshot`（2026-12-02 装载） | 每周一 04:30 | `ops-run ontology.snapshot` → `ontology snapshot`：内核库在线备份到 `archive/ontology-snapshots/`，查完整性，留最近 6 份 | 本机是内核库唯一的副本 | 只剩迁移前手工留的快照（2026-11-19 时最近一份是 10-19） |
 
-> **作业包装（2026-10-13）**：settle / research / research-pm / verdict / brief / loop / sweep / backfill / prep ×3 / lineups / schedule.fixtures / arena.freeze / arena.settle（agent.watchdog、s1.monthly 同）经 `nutmeg ops-run <label> <段>…` 逐段执行并记 `logs/runs.jsonl`（每段 ts / exit / secs / tail），任一段失败整条作业退出 1 且末行 `NUTMEG_FAILED … step=i/n` 带时间戳；`ops-status` 在该行下列出失败段。此前 plist 用 `;` 串联，只有末段退出码进 launchctl（10-12 `results` 段两次 exit 1 被 `settle` 的 0 盖住）。不走 `ops-run` 的：`decision.am`（`run-strict` 自己判结构化失败）、`day.broadcast`、`account.month`、`ops.deadcode` 与常驻的 `decision.web`、`agent`。
+> **作业包装（2026-10-13）**：decision.settle / settle / research / research-pm / verdict / brief / loop / sweep / backfill / prep ×3 / lineups / schedule.fixtures / arena.freeze / arena.settle（agent.watchdog、s1.monthly 同）经 `nutmeg ops-run <label> <段>…` 逐段执行并记 `logs/runs.jsonl`（每段 ts / exit / secs / tail），任一段失败整条作业退出 1 且末行 `NUTMEG_FAILED … step=i/n` 带时间戳；`ops-status` 在该行下列出失败段。此前 plist 用 `;` 串联，只有末段退出码进 launchctl（10-12 `results` 段两次 exit 1 被 `settle` 的 0 盖住）。不走 `ops-run` 的：`decision.am` 与 `decision.pm`（`run-strict` 自己判结构化失败）、`day.broadcast`、`account.month`、`ops.deadcode` 与常驻的 `decision.web`、`agent`。
 
-**OpenClaw 在用**（2026-10-01 起只保留确定性任务，GPT 平行判断链全部停用）：08:10 `decision-settle` 昨日内核结算；12:30 D1/D2 补结算（预演）+ `build-context`（只写当日板面上下文）；17:15 `run-strict --stage am` 临场刷板。
+**OpenClaw 已不承担定时任务**（2026-12-04 Jun 定）：2026-10-01 起只保留的三条确定性任务里，08:10 `decision-settle` 昨日内核结算 + `build-context` 迁为 `com.nutmeg.decision.settle`，17:15 `run-strict --stage am` 临场刷板迁为 `com.nutmeg.decision.pm`（命令照搬，只换宿主；OpenClaw 上的 900 秒超时由 `scripts/with_timeout.pl` 接手）；12:30 D1/D2 补结算（只做预演）+ `build-context` 退役，不迁。`ops-status` 的「OpenClaw 定时任务」一栏仍照读 OpenClaw 库，切换后应为空。
 
 > [!NOTE]
-> **已退役**：`zucai.f2-observe`（2026-10-02，随 F2 退役，见 5.2）；OpenClaw 收盘、每日最终决策、早间复盘对齐、最终决策补跑、收盘前闸门（2026-10-01 停用、2026-10-09 删除，定义备份在 `.nutmeg-data/backups/openclaw-cron-disabled-nutmeg-2026-10-09.json`；真票路径改为 preview → 500 app → register）。
+> **已退役**：OpenClaw 12:30 D1/D2 补结算（2026-12-04，只做预演，不迁 launchd）；`zucai.f2-observe`（2026-10-02，随 F2 退役，见 5.2）；OpenClaw 收盘、每日最终决策、早间复盘对齐、最终决策补跑、收盘前闸门（2026-10-01 停用、2026-10-09 删除，定义备份在 `.nutmeg-data/backups/openclaw-cron-disabled-nutmeg-2026-10-09.json`；真票路径改为 preview → 500 app → register）。
 
 ### 2.2 高频任务的设计
 
@@ -797,7 +798,7 @@ flowchart TB
 | 完整足彩 SOP、线程状态与派活、端到端验证的技能 | `.agents/skills/zucai-sop/SKILL.md`、`.agents/skills/nutmeg-front-desk/SKILL.md`、`.agents/skills/verify/SKILL.md` | 现役技能 |
 | 系统版图页的本地源 | `docs/system-map/<日>/`（数字取自 `nutmeg ops-snapshot`） | 快照 |
 | 工程背景（M1–M6 产品化） | `docs/superpowers/specs/2026-08-24-nutmeg-intelligence-os-design.md` | 历史设计；工作区与治理思路仍有效 |
-| `run-strict` 与 `build-context`（08:00 入板与 OpenClaw 任务共用的脚本） | `docs/nutmeg-scheduler-operations.md` | 现役（已退役段落 2026-11-18 删去） |
+| `run-strict` 与 `build-context`（08:00 入板、08:10 结算、17:15 刷板共用的脚本） | `docs/nutmeg-scheduler-operations.md` | 现役（已退役段落 2026-11-18 删去） |
 | 2026-07-07 之前的引擎 | tag `v0.4.0` | 已废止，勿据此决策 |
 
 ---
@@ -887,3 +888,4 @@ flowchart TB
 | v1.41 | 2026-11-30 | 并回 11-20 两条分支（`agent/2026-11-20-followup` 与叠在其上的 `feat/2026-11-20-goals-display`，分支上记作 v1.31 / v1.32，与主线同号所以改记在这里）：**类 Super-agent 第二轮**——类 Super-agent 补齐第二轮（Jun 2026-11-19「可以，合并并且继续」：v1.29、v1.30 两条分支当晚并回 main 上线，合并点 `dec821a8`）：足彩卡加「结账」一步、看门狗加「结账迟到」并由路由重试一次（演练 63/63）；竞彩卡有了截止（当日最后一场开球），判决页过期会重出；`research refresh` 加全局锁、刷新路径全部原子写；总台每 45 秒自动刷新、照实显示路由心跳（在跑 / 没在跑 / 读不到，阈值同看门狗）；`workbench.append_user_message` 与 `read_events(since=)` 随旧工作台删除。证据 `evidence/2026-11-19-super-agent-completion.md` 第 5 节；**总进球线**——总进球线（Jun 2026-11-20 提议；目标：足彩进球彩、竞彩总进球复选串）：预筛三路都没过事前门槛——队伍特点与比赛重要性对市场隐含进球分布无增量信息（外部 55,696 场）、竞彩总进球八档合计抽水约 23% 且无一档或覆盖回报过 1（5,859 场 + 1,920 场完整盘口）、进球彩公众的集中度约等于校准后的市场（3,820 期）。Jun：「只做 1、2」——加进球分布展示（`goals_view`、`nutmeg goals`，落在备料简报、分析包 §1 附表、`/jczq` 页、判决页）与总进球腿的预审提醒（`ttg_pricing`）；不建出票用的模型，不登记实验 |
 | v1.42 | 2026-12-02 | 止血与对账（Jun 12-02「按你的合理节奏进行」）：①积压在工作区的四件已批改动入库——作废场停售前巡检 `void_watch.py`（P-7e9e1984）、刹车覆盖 `adjudications.*.override`（26174）、胜负彩一期合计 ≤¥512（P-85fd1e02）、对号不再把「女王公园巡游者」当女足；②`s1.monthly` 补进 `day_runs.JOBS`（运行记录页此前看不到它），看门狗预演测试不再读本机 launchctl；③§2.1、§2.4、§5.6 与定时数据流文档按 11-30 装载后的事实更正（23 个已装载，只剩 `ontology.snapshot` 未装载）；④账房并入「对照账」`account compare` 与判决计数三栏（`ready/M2`、`ready/M1`，只读、只改展示）；⑤门 B 首周读数写进总规划 |
 | v1.43 | 2026-12-02 | Jun 当天逐条答复后的事实更正（不改规则原文）：①`ontology.snapshot` 装载，24 个作业全部在跑；②预筛批量提名开启（目录冻结、开关开、W49 首批 0 存活）；③P-6736c958（V1 税后）、P-f01e77cd（序贯三看与出口分道）、P-2b35951f（边线按低一档）三条 Jun 补签，提案账记已执行，归属账出处改为他的签字；④分析包人群一格自 26177 期起瘦身（有信号才写全），表态面不撤；⑤main 已推送 |
+| v1.44 | 2026-12-04 | OpenClaw 不再承担 Nutmeg 定时任务（Jun 定）：08:10 昨日内核结算（`decision-settle --no-dry-run` + `build-context`）迁为 `com.nutmeg.decision.settle`（经 `ops-run` 两段记账；label 沿用 2026-09 退役、从未装载的同名旧定义），17:15 临场刷板（`run-strict --stage am`）迁为 `com.nutmeg.decision.pm`（不走 `ops-run`、不重试，900 秒超时由新增的 `scripts/with_timeout.pl` 守）；12:30 D1/D2 补结算（预演）退役不迁。§2.1 定义数 24 → 26、图 2 与定时器表、作业包装清单同步；两条进 `day_runs.JOBS`（首次留下证据前算「未上线」）。装载与 OpenClaw 停用由 nutmegbot 同一时刻切换，本提交只入定义 |

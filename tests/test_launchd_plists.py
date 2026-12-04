@@ -14,6 +14,19 @@ EXPECTED = {
     "com.nutmeg.rsi.loop": ("10:45", "rsi loop"),
     "com.nutmeg.arena.freeze": ("18:40", "arena freeze"),
     "com.nutmeg.arena.settle": ("09:50,15:50", "arena settle", "arena board"),
+    # 2026-12-04：OpenClaw 最后两条确定性任务迁入 launchd（命令照搬，只换宿主）
+    "com.nutmeg.decision.settle": (
+        "08:10",
+        "nutmeg ops-run decision.settle ",
+        "nutmeg decision-settle --run-date $(date -v-1d +%Y-%m-%d) ",
+        "--no-dry-run --format json",
+        "scripts/openclaw/nutmeg_scheduler_ops.py build-context'",
+    ),
+    "com.nutmeg.decision.pm": (
+        "17:15",
+        "/usr/bin/perl scripts/with_timeout.pl 900 ",
+        "scripts/openclaw/nutmeg_scheduler_ops.py run-strict --stage am",
+    ),
 }
 
 
@@ -77,3 +90,17 @@ def test_kernel_snapshot_runs_weekly_through_ops_run():
     assert ("nutmeg ops-run ontology.snapshot '/opt/homebrew/bin/uv run nutmeg ontology snapshot'"
             in doc["ProgramArguments"][-1])
 
+
+
+def test_migrated_settle_runs_yesterday_for_real_and_pm_never_retries():
+    """decision.settle 结算的是昨天（`date -v-1d` 在 ops-run 的段里求值）、真写（--no-dry-run）；
+    decision.pm 与 decision.am 一样不走 ops-run（run-strict 自判失败），命令照 OpenClaw 原样：
+    没有 08:00 那种 30 分钟重试，超时 900 秒由 with_timeout.pl 守。"""
+    settle = " ".join(plistlib.loads(
+        (PLISTS / "com.nutmeg.decision.settle.plist").read_bytes())["ProgramArguments"])
+    segment = settle.split("ops-run decision.settle ", 1)[1]
+    assert segment.startswith("'") and "$(date -v-1d" in segment.split("'")[1]
+    assert "--dry-run " not in settle.replace("--no-dry-run", "")
+    pm = " ".join(plistlib.loads(
+        (PLISTS / "com.nutmeg.decision.pm.plist").read_bytes())["ProgramArguments"])
+    assert "ops-run" not in pm and "sleep" not in pm

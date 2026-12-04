@@ -270,3 +270,52 @@ def test_the_resident_router_reads_its_heartbeat_as_evidence(tmp_path: Path):
     assert slot["status"] == "warn" and "13:10 bridge: OSError: y" in slot["summary"]
     other = day_runs(data_dir=data, plists_dir=plists, day="2026-11-16", now=now)
     assert _job(other, "agent")["slots"] == []                   # 心跳只证明写它的那天
+
+
+def test_every_repo_plist_has_an_evidence_source():
+    """仓里每份 plist 都要在 `/runs` 页上露面（2026-12-04 OpenClaw 两条确定性任务迁入 launchd）。"""
+    view = day_runs(data_dir=Path("/nonexistent"), plists_dir=Path("ops/launchd"), day=DAY,
+                    now=datetime(2026, 9, 24, 12, 0))
+    assert view["errors"] == []
+    ids = {j["id"] for j in view["jobs"]}
+    assert {"decision.settle", "decision.pm"} <= ids
+
+
+def test_migrated_openclaw_jobs_are_inactive_until_their_first_evidence(tmp_path: Path):
+    """装载由 bot 当次切换：没跑过的日子是「未上线」；跑过之后照证据记 ok / fail。"""
+    import os
+
+    from nutmeg.decision.bj_time import BJ
+
+    plists, data = tmp_path / "plists", tmp_path / "data"
+    _plist(plists, "com.nutmeg.decision.settle",
+           {"StartCalendarInterval": {"Hour": 8, "Minute": 10}})
+    _plist(plists, "com.nutmeg.decision.pm",
+           {"StartCalendarInterval": {"Hour": 17, "Minute": 15}})
+    day, now = "2026-12-05", datetime(2026, 12, 5, 20, 0)
+
+    view = day_runs(data_dir=data, plists_dir=plists, day=day, now=now)
+    assert view["errors"] == []
+    assert _job(view, "decision.settle")["slots"][0]["status"] == "inactive"
+    assert _job(view, "decision.pm")["slots"][0]["status"] == "inactive"
+
+    _write(data / "logs" / "runs.jsonl", "\n".join(json.dumps(r) for r in [
+        {"ts": f"{day}T08:10:40+08:00", "label": "decision.settle", "step": 1, "n": 2,
+         "cmd": "x", "exit": 0, "secs": 30.0, "tail": "settled"},
+        {"ts": f"{day}T08:10:50+08:00", "label": "decision.settle", "step": 2, "n": 2,
+         "cmd": "y", "exit": 0, "secs": 9.0, "tail": "NUTMEG_CONTEXT_OK fixtures=9"},
+    ]) + "\n")
+    _write(data / "logs" / "decision.pm.out.log", f"NUTMEG_OK stage=am run_date={day}\n")
+    view = day_runs(data_dir=data, plists_dir=plists, day=day, now=now)
+    settle = _job(view, "decision.settle")["slots"][0]
+    assert (settle["status"], settle["at"]) == ("ok", "08:10")
+    assert _job(view, "decision.pm")["slots"][0]["status"] == "ok"
+
+    nxt = "2026-12-06"
+    err = data / "logs" / "decision.pm.err.log"
+    _write(err, f"NUTMEG_FAILED timeout 900s: uv run ... {nxt}T17:30:00\n")
+    stamp = datetime(2026, 12, 6, 17, 30, tzinfo=BJ).timestamp()
+    os.utime(err, (stamp, stamp))
+    view = day_runs(data_dir=data, plists_dir=plists, day=nxt, now=datetime(2026, 12, 6, 20, 0))
+    pm = _job(view, "decision.pm")["slots"][0]
+    assert (pm["status"], pm["at"]) == ("fail", "17:30") and "timeout" in pm["summary"]

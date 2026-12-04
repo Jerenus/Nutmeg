@@ -6,8 +6,12 @@ The scheduler keeps deterministic project commands separate from model-driven
 judgment. The `com.nutmeg.decision.am` LaunchAgent owns the official morning
 stage; settlement belongs to `com.nutmeg.day.settle` and closing odds come from
 the rsi loop's titan007 backfill (see `docs/ops/2026-09-20-scheduled-dataflows.md`).
-OpenClaw keeps three deterministic tasks that reuse the same script: 08:10 and
-12:30 run `build-context` after `decision-settle`, 17:15 runs `run-strict --stage am`.
+Since 2026-12-04 OpenClaw runs no Nutmeg schedule. Its last two deterministic
+tasks moved to LaunchAgents that reuse the same script:
+`com.nutmeg.decision.settle` (08:10, `ops-run` → `decision-settle` for yesterday,
+then `build-context`) and `com.nutmeg.decision.pm` (17:15, `run-strict --stage am`
+under a 900-second `scripts/with_timeout.pl` limit, no retry). The 12:30 D1/D2
+settlement rehearsal (`decision-settle --dry-run` + `build-context`) was retired.
 
 ## Operations Command
 
@@ -21,7 +25,9 @@ uv run python scripts/openclaw/nutmeg_scheduler_ops.py --help
   sub-step fails. It does not search human-readable output for success markers.
 - On success it writes a compact `daily/<date>/scheduler-context.json` and prints
   `NUTMEG_OK stage=am run_date=<date>`; on failure it prints `NUTMEG_FAILED` and
-  exits 1. The 08:00 LaunchAgent retries once after 30 minutes.
+  exits 1. The 08:00 LaunchAgent retries once after 30 minutes; the 17:15
+  `decision.pm` run does not retry (a 900-second timeout exits 124 and leaves a
+  timestamped `NUTMEG_FAILED` line in `logs/decision.pm.err.log`).
 - **Empty board**: when the only failed step is "Sporttery has nothing on sale"
   (the list is fully empty or nothing is on sale yet; the single check lives in
   `market_data.only_nothing_on_sale`), it prints `NUTMEG_OK … empty_board` and

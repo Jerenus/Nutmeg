@@ -114,8 +114,9 @@ def run_strict(
 
 
 def build_context(run_date: str, output_dir: Path) -> Path:
-    """当日板面上下文 ``daily/<日>/scheduler-context.json``（17:15 run-strict 与 OpenClaw
-    08:10 / 12:30 命令作业都会重写；``day_runs`` 只读它的 ``generated_at``）。
+    """当日板面上下文 ``daily/<日>/scheduler-context.json``（08:00 ``decision.am``、08:10
+    ``decision.settle`` 与 17:15 ``decision.pm`` 三个 launchd 作业都会重写——后两个 2026-12-04
+    由 OpenClaw 迁入，12:30 D1/D2 补结算同日退役；``day_runs`` 只读它的 ``generated_at``）。
 
     2026-10-08：删掉「昨日」整块——它聚合的 reads/tickets/settlements.jsonl 最后一行停在
     08-24（结算早已在内核，昨日结算看 ``decision-report-v2-<昨日>.md``），settle 日志与

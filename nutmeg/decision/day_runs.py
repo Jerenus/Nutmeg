@@ -233,6 +233,70 @@ def _sweep(data_dir: Path, day: str) -> list[Run]:
     return out
 
 
+def _pm_refresh(data_dir: Path, day: str) -> list[Run]:
+    """17:15 临场刷板（`com.nutmeg.decision.pm`，2026-12-04 从 OpenClaw 迁入）：同一条
+    `run-strict --stage am`，成功行 ``NUTMEG_OK stage=am run_date=<日>`` 写进自己的日志；
+    失败（含 900 秒超时）只在 err 日志，按该文件当天改过算一次失败。"""
+    logs = data_dir / "logs"
+    try:
+        text = (logs / "decision.pm.out.log").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    if f"NUTMEG_OK stage=am run_date={day}" in text:
+        return [Run(at=None, status="ok", summary="临场刷板完成（板面与赔率快照已合并）",
+                    evidence=_rel(logs / "decision.pm.out.log", data_dir))]
+    err = logs / "decision.pm.err.log"
+    at = _mtime(err)
+    if at is None or at.date().isoformat() != day:
+        return []
+    lines = [ln.strip() for ln in err.read_text(encoding="utf-8", errors="replace").splitlines()
+             if ln.strip()]
+    failed = [ln for ln in lines if "NUTMEG_FAILED" in ln]
+    if not failed:
+        return []
+    return [Run(at=at.strftime("%H:%M"), status="fail", summary=failed[-1][:160],
+                evidence=_rel(err, data_dir))]
+
+
+_NOT_LIVE = "9999-12-31"
+
+
+def _since_ledger(label: str) -> Callable[[Path], str]:
+    """装载日不由仓库决定（plist 入库后当次另行装载）：上线日＝`logs/runs.jsonl` 里该 label
+    的第一段（账按时间追加）。还没有证据就整段算「未上线」，不从入库那天起天天报「没跑」。"""
+    def read(data_dir: Path) -> str:
+        from nutmeg.decision.ops_run import RUNS_LEDGER
+
+        try:
+            text = (data_dir / "logs" / RUNS_LEDGER).read_text(encoding="utf-8")
+        except OSError:
+            return _NOT_LIVE
+        for line in text.splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get("label") == label:
+                return str(row.get("ts", ""))[:10] or _NOT_LIVE
+        return _NOT_LIVE
+    return read
+
+
+def _pm_since(data_dir: Path) -> str:
+    """临场刷板的上线日：日志里第一条成功行的日期；只有失败过就取 err 日志的日期。"""
+    logs = data_dir / "logs"
+    days = []
+    try:
+        text = (logs / "decision.pm.out.log").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    if found := re.search(r"NUTMEG_OK stage=am run_date=(\d{4}-\d{2}-\d{2})", text):
+        days.append(found.group(1))
+    if (err_at := _mtime(logs / "decision.pm.err.log")) is not None:
+        days.append(err_at.date().isoformat())
+    return min(days) if days else _NOT_LIVE
+
+
 def _first_day(pattern: str) -> Callable[[Path], str | None]:
     """上线日：某类产物最早出现的那天。早于它的日子是「未上线」，不是「没跑」。"""
     def read(data_dir: Path) -> str | None:
@@ -319,6 +383,13 @@ def _verdict_runs(data_dir: Path, day: str) -> list[Run]:
 JOBS: dict[str, JobSpec] = {
     "com.nutmeg.decision.am": JobSpec(
         "竞彩早刷新", "jczq", "抓当天竞彩板面和赔率快照", _am),
+    "com.nutmeg.decision.settle": JobSpec(
+        "昨日内核结算", "system",
+        "08:10 内核结算昨天的竞彩（decision-settle），再重写当日板面上下文",
+        _ops_runs("decision.settle"), since=_since_ledger("decision.settle")),
+    "com.nutmeg.decision.pm": JobSpec(
+        "竞彩临场刷板", "jczq", "17:15 重抓板面与赔率：午后开售与加场的场上板（900 秒超时）",
+        _pm_refresh, since=_pm_since),
     "com.nutmeg.jczq.results-backfill": JobSpec(
         "赛果回填", "system", "把已完场的竞彩赛果写进结果库",
         _log_tail_today("jczq.results-backfill", warn_markers=("RESULTS_STALE",)),
