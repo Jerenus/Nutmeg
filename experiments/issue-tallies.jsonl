@@ -557,3 +557,115 @@
 {"issue": "26175", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 3·31 开 0、13·0 开 1", "source": "26175-packet.json main_shape"}
 {"issue": "26175", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "8/9，死 3·31 开 0", "source": "26175-draft.json「参考·白防线形」"}
 {"issue": "26175", "counter": "unlicensed_single_open", "hits": 3, "total": 3, "note": "两张足彩票共用的未许可单 6·3 ✓（单源）、10·3 ✓、12·3 ✓；死因在共享排除面（1 开 3、3 开 0），媒体赛报待官方", "source": "26175-packet.md §5"}
+{"issue": "26176", "counter": "c_excluded_open", "hits": 0, "total": 5, "note": "C 档默认双五格（2 排 3、4 排 0、6 排 3、8 排 0、9 排 3）都没开，事前概率之和 1.12；C 档默认丢的 10 胜负彩死门排平开平，不在五格内", "source": "26176-packet.md §5"}
+{"issue": "26176", "counter": "cond.b1.fail", "hits": 4, "total": 4, "note": "1✓、3✓、13✓、14✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.b2.fail", "hits": 3, "total": 3, "note": "1✓、13✓、14✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.b2.pass", "hits": 1, "total": 1, "note": "3✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.b3.fail", "hits": 3, "total": 3, "note": "1✓、13✓、14✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.b3.pass", "hits": 1, "total": 1, "note": "3✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.b4.fail", "hits": 4, "total": 4, "note": "1✓、3✓、13✓、14✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.b5.fail", "hits": 1, "total": 1, "note": "1✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.b5.pass", "hits": 3, "total": 3, "note": "3✓、13✓、14✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.c1.fail", "hits": 3, "total": 7, "note": "2✗、4✓、5✓、6✗、8✗、9✓、10✗", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.c2.fail", "hits": 3, "total": 7, "note": "2✗、4✓、5✓、6✗、8✗、9✓、10✗", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.c3.fail", "hits": 2, "total": 2, "note": "5✓、9✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.c3.pass", "hits": 1, "total": 5, "note": "2✗、4✓、6✗、8✗、10✗", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.c4.fail", "hits": 2, "total": 4, "note": "5✓、8✗、9✓、10✗", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.c4.pass", "hits": 1, "total": 3, "note": "2✗、4✓、6✗", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.c5.fail", "hits": 1, "total": 2, "note": "5✓、10✗", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "cond.c5.pass", "hits": 2, "total": 5, "note": "2✗、4✓、6✗、8✗、9✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "d1_flag_direction", "hits": 1, "total": 3, "note": "三格都是正差：5 维拉 +17 开主胜 ✓；2 森林 +10、10 勒沃库森 +25 都开平 ✗", "source": "26176-packet.md §5"}
+{"issue": "26176", "counter": "draw_rank_top7", "hits": 3, "total": 7, "note": "前 7 位开平 3：2 森林（第 1）、6 阿森纳（第 2）、8 富勒姆（第 5）；5、11、7、12 没开平；第 8 位 10 勒沃库森开平。全板开平 4 场，按 18:30 价期望 3.23", "source": "26176-packet.md §5"}
+{"issue": "26176", "counter": "e1_fail_cell", "hits": 0, "total": 1, "note": "锚方 fail 一场：6 布伦特福德 1-1 阿森纳，热门没开（11 奥格斯堡是对称损伤，1-2 客胜，不计）", "source": "26176-packet.md §5"}
+{"issue": "26176", "counter": "licence.bottom", "hits": 1, "total": 1, "note": "1✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "licence.rest", "hits": 3, "total": 3, "note": "3✓、13✓、14✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "licence5.k0", "hits": 1, "total": 1, "note": "1✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "licence5.k1", "hits": 2, "total": 2, "note": "13✓、14✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "licence5.k3", "hits": 1, "total": 1, "note": "3✓", "source": "26176-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26176", "counter": "other", "hits": null, "total": null, "note": "无实票期（只有试玩 26176-B1、B2，Jun 未确认付款）。研究处方 14 格盖对 12 格（死在 8 单主开平、10 双 30 开平）。事实反证 2 条（3 桑德兰 Diarra、9 弗赖堡 Makengo）本地没存首发名单，未核，不计 factcheck_counter。硬币格 5 维拉与分家格 1 切尔西、14 巴萨都开热门，死门与研究两读都盖住，不计 e1_coin。售日复核两处改动（3 单→双 31、5 最小面平→客）开的都是主胜，没有写反。任九单注 ¥368（28,963 注），9/9 的票价高于 ¥368 中了也亏。", "source": "26176-packet.md §5"}
+{"issue": "26176", "counter": "research_full_min_face", "hits": 0, "total": 0, "note": "研究包场 0（研究处方没有 310）", "source": "26176-packet.md §5"}
+{"issue": "26176", "counter": "shape.d0", "hits": 0, "total": 1, "note": "8/9，死 10·30 开 1", "source": "26176-draft.json「初稿」"}
+{"issue": "26176", "counter": "shape.drop_c", "hits": 1, "total": 1, "note": "9/9", "source": "26176-draft.json「参考·丢光C档形」"}
+{"issue": "26176", "counter": "shape.main", "hits": 1, "total": 1, "note": "9/9", "source": "26176-packet.json main_shape"}
+{"issue": "26176", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "8/9，死 10·30 开 1", "source": "26176-draft.json「参考·白防线形」"}
+{"issue": "26176", "counter": "upset_real_face_right", "hits": 4, "total": 5, "note": "标真实 12 场翻 5 场：面写对 2 平、6 平、8 平、12 主胜；写错 10（写客胜，开平）", "source": "26176-packet.md §5"}
+{"issue": "26176", "counter": "upset_weak_flip", "hits": 0, "total": 2, "note": "标弱 3 利物浦 2-1、5 维拉 2-1 都没翻", "source": "26176-packet.md §5"}
+{"issue": "26177", "counter": "bridge_change", "hits": 1, "total": 2, "note": "T2 比 B2 改 1 格（场 1 由 30 改 1）活；T3 比 B3 改 1 格（场 6 由 10 改 30）死", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "c_excluded_open", "hits": 1, "total": 5, "note": "C 档 3/5/6/11/14 默认双的排除面只有 5 排 3 开出（21.3 最小面）", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "cond.b1.fail", "hits": 2, "total": 2, "note": "2✓、7✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.b1.pass", "hits": 1, "total": 1, "note": "13✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.b2.fail", "hits": 3, "total": 3, "note": "2✓、7✓、13✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.b3.fail", "hits": 3, "total": 3, "note": "2✓、7✓、13✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.b4.fail", "hits": 3, "total": 3, "note": "2✓、7✓、13✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.b5.fail", "hits": 1, "total": 1, "note": "2✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.b5.pass", "hits": 2, "total": 2, "note": "7✓、13✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.c1.fail", "hits": 1, "total": 5, "note": "3✗、5✗、6✗、11✗、14✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.c2.fail", "hits": 1, "total": 5, "note": "3✗、5✗、6✗、11✗、14✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.c3.pass", "hits": 1, "total": 5, "note": "3✗、5✗、6✗、11✗、14✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.c4.fail", "hits": 1, "total": 5, "note": "3✗、5✗、6✗、11✗、14✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "cond.c5.pass", "hits": 1, "total": 5, "note": "3✗、5✗、6✗、11✗、14✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "contra_modal_ticket", "hits": 0, "total": 2, "note": "T2（单 1·1、4·1、8·1）、T4（单 1·1、6·0、8·1）都没中", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "draw_rank_top7", "hits": 4, "total": 7, "note": "前 7 位：9 ✗、6 ✓、10 ✗、8 ✓、1 ✓、4 ✗、11 ✓；开平 6 场里 3（第 8）、12（第 9）在前 7 之外", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "e1_coin", "hits": 1, "total": 1, "note": "3 硬币格：死门排 0 留平，开平；研究处方同为 31", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "e1_fail_cell", "hits": 0, "total": 1, "note": "3 比勒费尔德 C·fail 开平；另 2 拜仁 A·fail 开主、1 谢菲联 D·fail 开平，不在 C/b 格不计", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "factcheck_counter", "hits": 1, "total": 1, "note": "13 努诺·桑托斯不在比赛名单（API-Football 首发与替补），反证成立；7 三条是确认不是反证", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "licence.bottom", "hits": 1, "total": 1, "note": "2✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "licence.rest", "hits": 2, "total": 2, "note": "7✓、13✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "licence5.k0", "hits": 1, "total": 1, "note": "2✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "licence5.k1", "hits": 1, "total": 1, "note": "7✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "licence5.k2", "hits": 1, "total": 1, "note": "13✓", "source": "26177-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26177", "counter": "no_bridge_issue", "hits": 0, "total": 1, "note": "走了桥（B1–B4 预审）；T3 与预审 B3 差场 6 一格", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "other", "hits": null, "total": null, "note": "D 档进九场：机器默认拉 12（30）死在 12；Jun 四张都拉 4、都排 3，死在 4。J1 半全场腿：结算桥丢半场比分，09:45 没结，10:27 手动结算派奖 ¥175.50，记分牌仍待结。研究处方原版（12-03 17:49）＝终版（12-04 18:45）；判断层＝市场。", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "overpriced_fav_open", "hits": 1, "total": 3, "note": "锚方 fail 三场：2 拜仁开主；1 西汉姆、3 比勒费尔德开平", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "rotation_worry", "hits": 2, "total": 2, "note": "2 拜仁大轮换（L. Díaz 替补）、7 巴黎部分轮换（Pacho、Hakimi 替补，Vitinha 首发）；两场热门都赢", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "sale_day_recheck", "hits": 0, "total": 9, "note": "售日没动任何双；九条默认双的排除面都是最小面，开出 2 条（5、12），方向写反 0", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "shape.d0", "hits": 0, "total": 1, "note": "7/9，死 5·10 开 3、12·30 开 1", "source": "26177-draft.json「初稿」"}
+{"issue": "26177", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "8/9，死 12·30 开 1", "source": "26177-draft.json「参考·丢光C档形」"}
+{"issue": "26177", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 5·10 开 3、12·30 开 1", "source": "26177-packet.json main_shape"}
+{"issue": "26177", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "7/9，死 5·10 开 3、12·30 开 1", "source": "26177-draft.json「参考·白防线形」"}
+{"issue": "26177", "counter": "unlicensed_single_open", "hits": 6, "total": 9, "note": "四张实票的未许可单（去重）：1·1、2·3、8·1、9·3、13·3、14·0 中；4·1、6·0、12·0 没中", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "upset_real_face_right", "hits": 3, "total": 7, "note": "翻车 7 场全标真实：3（未价）、6、11 面写对；1、5、8、12 写错；形状平 6、负 1", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "v2_halves", "hits": 6, "total": 6, "note": "共享裸单 13·3、14·0、2·3、1·1、8·1、9·3 全开；另一半共享排除面 4·3（37.0%）开出，四张同死", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "white_line_warn", "hits": 1, "total": 1, "note": "线以上预警只有 2 拜仁（0.89），开主", "source": "26177-packet.md §5"}
+{"issue": "26178", "counter": "c_excluded_open", "hits": 0, "total": 2, "note": "C 档默认双 1 排 0、13 排 1，排除面都没开", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "cond.b1.fail", "hits": 3, "total": 5, "note": "2✗、4✓、8✓、9✗、14✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b1.pass", "hits": 1, "total": 2, "note": "3✓、12✗", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b2.fail", "hits": 4, "total": 6, "note": "3✓、4✓、8✓、9✗、12✗、14✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b2.pass", "hits": 0, "total": 1, "note": "2✗", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b3.fail", "hits": 2, "total": 3, "note": "4✓、8✓、12✗", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b3.pass", "hits": 2, "total": 4, "note": "2✗、3✓、9✗、14✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b4.fail", "hits": 3, "total": 6, "note": "2✗、4✓、8✓、9✗、12✗、14✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b4.pass", "hits": 1, "total": 1, "note": "3✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b5.fail", "hits": 1, "total": 1, "note": "4✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.b5.pass", "hits": 3, "total": 6, "note": "2✗、3✓、8✓、9✗、12✗、14✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.c1.fail", "hits": 1, "total": 4, "note": "1✗、5✗、7✗、13✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.c2.fail", "hits": 1, "total": 4, "note": "1✗、5✗、7✗、13✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.c3.pass", "hits": 1, "total": 4, "note": "1✗、5✗、7✗、13✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.c4.fail", "hits": 1, "total": 3, "note": "1✗、7✗、13✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.c4.pass", "hits": 0, "total": 1, "note": "5✗", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.c5.fail", "hits": 0, "total": 1, "note": "5✗", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "cond.c5.pass", "hits": 1, "total": 3, "note": "1✗、7✗、13✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "d1_flag_direction", "hits": 2, "total": 5, "note": "1（−10 开平）✓、3（+14 开主）✓；5（+10 开平）✗、8（−10 开主）✗、9（+16 开客）✗", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "draw_rank_top7", "hits": 3, "total": 7, "note": "前 7 位开平 5、7、1；10、6、11、13 没开平；全板开平 4 场，另一场 12 在第 12 位", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "e1_coin", "hits": 2, "total": 3, "note": "12 硬币格死门对（排 3 留平，开平）；10 分家格死门对（价格 30 活、研究 31 死）；7 分家格研究对（研究 3 方向的 31 活、价格 30 死）；4 两读都活不计", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "e1_fail_cell", "hits": 1, "total": 2, "note": "4 曼联 b·fail 开主；12 国米 b·fail 开平", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "edge_licence_single", "hits": 1, "total": 1, "note": "3 利兹 64.5，B 线下 0.5pp 的边线许可单，开出", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "licence.bottom", "hits": 1, "total": 1, "note": "4✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "licence.rest", "hits": 3, "total": 6, "note": "2✗、3✓、8✓、9✗、12✗、14✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "licence5.k0", "hits": 1, "total": 1, "note": "4✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "licence5.k1", "hits": 1, "total": 1, "note": "8✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "licence5.k2", "hits": 1, "total": 3, "note": "9✗、12✗、14✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "licence5.k3", "hits": 0, "total": 1, "note": "2✗", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "licence5.k4", "hits": 1, "total": 1, "note": "3✓", "source": "26178-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26178", "counter": "licensed_dan_open", "hits": 1, "total": 1, "note": "3 利兹 4/5 许可单开出 2-1", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "other", "hits": null, "total": null, "note": "无实票期（规则 a 空仓）；决策卡问一我的看法「名单补齐出 2单7双（单 3、2）¥256」照走会亏 ¥256；研究处方 8/14 五期最低；首发早于停售的场 0 次换面；场 4 ESPN 记开球 00:35、包写 23:00，单源待核", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "overpriced_fav_open", "hits": 1, "total": 2, "note": "4 研究读高估且锚方 fail 开主；12 锚方 fail 开平", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "rotation_worry", "hits": 2, "total": 3, "note": "9 莱比锡杯赛后换 8 人（输 1-3）、14 巴萨欧冠前换 5 人（赢 4-1）是真轮换；8 勒沃库森主动换 2 人不算", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "sale_day_move", "hits": 0, "total": 1, "note": "13 售日主胜 −2.5pp，开主 3-1，方向错", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "sale_day_recheck", "hits": 0, "total": 8, "note": "售日没动任何双；八条默认双排掉的都是 18:45 最小面，开出 2 条（2、9），方向写反 0", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "shape.d0", "hits": 0, "total": 1, "note": "7/9，死 5·30 开 1、9·31 开 0", "source": "26178-draft.json「初稿」"}
+{"issue": "26178", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "5/9，死 1·3 开 1、2·3 开 0、9·3 开 0、12·0 开 1", "source": "26178-draft.json「参考·丢光C档形」"}
+{"issue": "26178", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 2·31 开 0、9·31 开 0", "source": "26178-packet.json main_shape"}
+{"issue": "26178", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 2·31 开 0、7·30 开 1、9·31 开 0", "source": "26178-draft.json「参考·白防线形」"}
+{"issue": "26178", "counter": "upset_real_face_right", "hits": 3, "total": 5, "note": "标真实且翻车 5 场：1、7、12 面写对（平）；5（写 3 开平）、10（写 1 开客）写错", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "upset_weak_flip", "hits": 2, "total": 4, "note": "标弱 2、3、9、14：2、9 翻（都开负，写的是平）；3、14 热门开出", "source": "26178-packet.md §5"}

@@ -195,6 +195,20 @@
   "no": 12,
   "fetched_at": "2026-11-24T00:07:40+08:00"
  },
+ "match-182b76dc1cdf48f2abe63450f8630ee6": {
+  "ft": [
+   2,
+   1
+  ],
+  "ht": [
+   1,
+   1
+  ],
+  "src": "sporttery-official",
+  "issue": "26177",
+  "no": 4,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
+ },
  "match-19a05a0ea3f5465f87ddc21d5ab74ab3": {
   "ft": [
    1,
@@ -250,6 +264,20 @@
   "issue": "26129",
   "no": 3,
   "fetched_at": "2026-11-24T00:07:40+08:00"
+ },
+ "match-1bf297fc17484317a7f1372ccd1f76b4": {
+  "ft": [
+   3,
+   2
+  ],
+  "ht": [
+   1,
+   2
+  ],
+  "src": "sporttery-official",
+  "issue": "26177",
+  "no": 13,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
  },
  "match-1e6df7f395384e58b782aff2b62c8fb3": {
   "ft": [
@@ -446,6 +474,20 @@
   "issue": "26129",
   "no": 6,
   "fetched_at": "2026-11-24T00:07:40+08:00"
+ },
+ "match-2ec2f0eb47574ea59b72f457dc6796b0": {
+  "ft": [
+   1,
+   2
+  ],
+  "ht": [
+   0,
+   1
+  ],
+  "src": "sporttery-official",
+  "issue": "26176",
+  "no": 9,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
  },
  "match-39311837c5a645b0b35b0a8085155894": {
   "ft": [
@@ -670,6 +712,20 @@
   "issue": "26157",
   "no": 9,
   "fetched_at": "2026-11-24T00:07:40+08:00"
+ },
+ "match-4f61036260cc42c084c6fa0e3f933eae": {
+  "ft": [
+   3,
+   1
+  ],
+  "ht": [
+   0,
+   1
+  ],
+  "src": "sporttery-official",
+  "issue": "26178",
+  "no": 8,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
  },
  "match-50541290666b401cb3048cec4f9a3e02": {
   "ft": [
@@ -1301,6 +1357,20 @@
   "no": 9,
   "fetched_at": "2026-11-30T09:32:07+08:00"
  },
+ "match-87573bc9d5bf44d3b157b9ccbcd79eb3": {
+  "ft": [
+   6,
+   1
+  ],
+  "ht": [
+   3,
+   1
+  ],
+  "src": "sporttery-official",
+  "issue": "26175",
+  "no": 7,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
+ },
  "match-89604ca24365460a9d54070263a60c5d": {
   "ft": [
    2,
@@ -1455,6 +1525,34 @@
   "no": 13,
   "fetched_at": "2026-11-24T00:07:40+08:00"
  },
+ "match-983e2fd6819a471f82191512335b3731": {
+  "ft": [
+   0,
+   1
+  ],
+  "ht": [
+   0,
+   1
+  ],
+  "src": "sporttery-official",
+  "issue": "26175",
+  "no": 3,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
+ },
+ "match-9dcb8f2ab79b40f29dea0536b121d273": {
+  "ft": [
+   0,
+   0
+  ],
+  "ht": [
+   0,
+   0
+  ],
+  "src": "sporttery-official",
+  "issue": "26177",
+  "no": 11,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
+ },
  "match-9f6520f85bcf42ccbc33931c10c6a239": {
   "ft": [
    4,
@@ -1608,6 +1706,20 @@
   "issue": "26142",
   "no": 14,
   "fetched_at": "2026-11-24T00:07:40+08:00"
+ },
+ "match-ac2f598199684a7992d50c105ab4fc8d": {
+  "ft": [
+   4,
+   3
+  ],
+  "ht": [
+   3,
+   2
+  ],
+  "src": "sporttery-official",
+  "issue": "26177",
+  "no": 9,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
  },
  "match-ad61de208d7b4c32a5e61c3e772f3541": {
   "ft": [
@@ -1791,6 +1903,20 @@
   "no": 7,
   "fetched_at": "2026-11-24T00:07:40+08:00"
  },
+ "match-c2069f2d5bd2424290d21713c01790dd": {
+  "ft": [
+   4,
+   1
+  ],
+  "ht": [
+   1,
+   0
+  ],
+  "src": "sporttery-official",
+  "issue": "26178",
+  "no": 14,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
+ },
  "match-c3b909de4e2d47a49c98d7ae40f2db5c": {
   "ft": [
    1,
@@ -1832,6 +1958,20 @@
   "issue": "26140",
   "no": 11,
   "fetched_at": "2026-11-24T00:07:40+08:00"
+ },
+ "match-c49ce920cacb4ab49c97b6853a939d08": {
+  "ft": [
+   0,
+   3
+  ],
+  "ht": [
+   0,
+   1
+  ],
+  "src": "sporttery-official",
+  "issue": "26177",
+  "no": 10,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
  },
  "match-c999535384f745718a36a2be4c80e2c7": {
   "ft": [
@@ -1903,6 +2043,20 @@
   "no": 13,
   "fetched_at": "2026-11-24T00:07:40+08:00"
  },
+ "match-cdda318497b34496bcd8e140c21e1dd6": {
+  "ft": [
+   1,
+   0
+  ],
+  "ht": [
+   0,
+   0
+  ],
+  "src": "sporttery-official",
+  "issue": "26175",
+  "no": 2,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
+ },
  "match-d2e322e72704416a8e5b0def8e68aa14": {
   "ft": [
    0,
@@ -1917,6 +2071,20 @@
   "no": 7,
   "fetched_at": "2026-11-24T00:07:40+08:00"
  },
+ "match-d36b9de44f454979b1f4f0bd9aa3b4c5": {
+  "ft": [
+   1,
+   2
+  ],
+  "ht": [
+   1,
+   0
+  ],
+  "src": "sporttery-official",
+  "issue": "26176",
+  "no": 11,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
+ },
  "match-d3d8bd4778ba453f86964e5633c310f3": {
   "ft": [
    1,
@@ -1930,6 +2098,20 @@
   "issue": "26122",
   "no": 6,
   "fetched_at": "2026-11-24T00:07:40+08:00"
+ },
+ "match-d4a562e266624a4caf39d687ca557a75": {
+  "ft": [
+   3,
+   3
+  ],
+  "ht": [
+   1,
+   1
+  ],
+  "src": "sporttery-official",
+  "issue": "26177",
+  "no": 8,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
  },
  "match-d57d257d67dc4eb080922204183b6498": {
   "ft": [
@@ -2056,6 +2238,20 @@
   "issue": "26123",
   "no": 6,
   "fetched_at": "2026-11-24T00:07:40+08:00"
+ },
+ "match-dc25949061f7426eb9f4e5107fc42958": {
+  "ft": [
+   2,
+   1
+  ],
+  "ht": [
+   1,
+   1
+  ],
+  "src": "sporttery-official",
+  "issue": "26175",
+  "no": 6,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
  },
  "match-e148d1f9d2764b29af0b516aee38f9a3": {
   "ft": [
@@ -2252,6 +2448,20 @@
   "issue": "26136",
   "no": 8,
   "fetched_at": "2026-11-24T00:07:40+08:00"
+ },
+ "match-f4e20b279115436098ab4a112ef60cff": {
+  "ft": [
+   3,
+   1
+  ],
+  "ht": [
+   0,
+   0
+  ],
+  "src": "sporttery-official",
+  "issue": "26178",
+  "no": 13,
+  "fetched_at": "2026-12-06T10:13:55+08:00"
  },
  "match-f68031e1c43b4baab9e1901d99e01f2a": {
   "ft": [
