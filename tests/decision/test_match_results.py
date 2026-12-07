@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from nutmeg.decision.match_results import (
     board_outcomes,
     bridge_results,
@@ -29,9 +31,28 @@ def test_board_outcomes_derives_every_finished_match_in_code_order(tmp_path: Pat
     }})
     got = board_outcomes(tmp_path, "2026-10-06")
     assert got == {"周二001": {"outcome_90": "1", "goals_h": 2, "goals_a": 2},
-                   "周二002": {"outcome_90": "0", "goals_h": 0, "goals_a": 1}}
+                   "周二002": {"outcome_90": "0", "goals_h": 0, "goals_a": 1,
+                               "ht_h": 0, "ht_a": 0}}
     assert list(got) == ["周二001", "周二002"]
     assert set(day_rows(tmp_path, "2026-10-06")) == {"周二001", "周二002", "周二003"}
+
+
+def test_board_outcomes_keeps_half_time_so_hafu_legs_settle(tmp_path: Path):
+    """2026-12-07：`outcomes()` 丢了半场比分，20261204-J1 的半全场腿在复盘编码里永远「待结」。"""
+    from nutmeg.decision.betslip import BetSlip, SlipLeg, settle_slip
+
+    _jc(tmp_path, {"2026-12-04": {
+        "周五008": {"match_id": "1", "ft_home": 0, "ft_away": 2, "ht_home": 0, "ht_away": 2},
+        "周五003": {"match_id": "2", "ft_home": 3, "ft_away": 5, "ht_home": 2, "ht_away": 2},
+    }})
+    results = board_outcomes(tmp_path, "2026-12-04")
+    assert (results["周五008"]["ht_h"], results["周五008"]["ht_a"]) == (0, 2)
+    slip = BetSlip(slip_id="J-hafu", channel="jczq", placed_at="2026-12-04", combo_sizes=(1,),
+                   legs=[SlipLeg(key="周五008", market="hafu", selections=("aa",), odds=(3.2,)),
+                         SlipLeg(key="周五003", market="hafu", selections=("hd",), odds=(17.0,))])
+    s = settle_slip(slip, results)
+    assert s.pending_legs == 0 and s.won_legs == 1        # 负负中；平负（开出）≠ 胜平
+    assert s.payout_yuan == pytest.approx(3.2 * 2)
 
 
 def test_unsealed_missing_or_corrupt_source_is_empty_not_an_error(tmp_path: Path):

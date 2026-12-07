@@ -42,16 +42,21 @@ def day_rows(data_dir, day: str) -> dict[str, dict]:
 
 
 def outcomes(rows: dict[str, dict]) -> dict[str, dict]:
-    """原始行 → {竞彩编号: {"outcome_90", "goals_h", "goals_a"}}（编号升序）；
+    """原始行 → {竞彩编号: {"outcome_90", "goals_h", "goals_a"[, "ht_h", "ht_a"]}}（编号升序）；
 
-    缺终场比分的场不进表。"""
+    缺终场比分的场不进表。半场比分有才带（半全场腿靠它结算；2026-12-07 以前这里丢了它，
+    20261204-J1 的半全场腿在复盘编码里一直「待结」）。"""
     out: dict[str, dict] = {}
     for code, row in sorted(rows.items()):
-        gh, ga = (row or {}).get("ft_home"), (row or {}).get("ft_away")
+        row = row or {}
+        gh, ga = row.get("ft_home"), row.get("ft_away")
         if gh is None or ga is None:
             continue
         out[code] = {"outcome_90": outcome_90(int(gh), int(ga)),
                      "goals_h": int(gh), "goals_a": int(ga)}
+        hh, ha = row.get("ht_home"), row.get("ht_away")
+        if hh is not None and ha is not None:
+            out[code]["ht_h"], out[code]["ht_a"] = int(hh), int(ha)
     return out
 
 
