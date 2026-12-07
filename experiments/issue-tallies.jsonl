@@ -669,3 +669,35 @@
 {"issue": "26178", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 2·31 开 0、7·30 开 1、9·31 开 0", "source": "26178-draft.json「参考·白防线形」"}
 {"issue": "26178", "counter": "upset_real_face_right", "hits": 3, "total": 5, "note": "标真实且翻车 5 场：1、7、12 面写对（平）；5（写 3 开平）、10（写 1 开客）写错", "source": "26178-packet.md §5"}
 {"issue": "26178", "counter": "upset_weak_flip", "hits": 2, "total": 4, "note": "标弱 2、3、9、14：2、9 翻（都开负，写的是平）；3、14 热门开出", "source": "26178-packet.md §5"}
+{"issue": "26179", "counter": "c_excluded_open", "hits": 3, "total": 7, "note": "2排0、6排1、10排0开出；3、4、5、11没开", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "cond.b1.fail", "hits": 2, "total": 2, "note": "7✓、8✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.b2.fail", "hits": 2, "total": 2, "note": "7✓、8✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.b3.fail", "hits": 1, "total": 1, "note": "8✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.b3.pass", "hits": 1, "total": 1, "note": "7✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.b4.fail", "hits": 2, "total": 2, "note": "7✓、8✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.b5.pass", "hits": 2, "total": 2, "note": "7✓、8✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.c1.fail", "hits": 4, "total": 9, "note": "2✗、3✗、4✓、5✗、6✗、10✗、11✓、13✓、14✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.c2.fail", "hits": 4, "total": 9, "note": "2✗、3✗、4✓、5✗、6✗、10✗、11✓、13✓、14✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.c3.fail", "hits": 1, "total": 2, "note": "2✗、4✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.c3.pass", "hits": 3, "total": 7, "note": "3✗、5✗、6✗、10✗、11✓、13✓、14✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.c4.fail", "hits": 4, "total": 8, "note": "2✗、4✓、5✗、6✗、10✗、11✓、13✓、14✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.c4.pass", "hits": 0, "total": 1, "note": "3✗", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.c5.fail", "hits": 1, "total": 2, "note": "6✗、13✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "cond.c5.pass", "hits": 3, "total": 7, "note": "2✗、3✗、4✓、5✗、10✗、11✓、14✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "d1_flag_direction", "hits": 2, "total": 3, "note": "4（+18热门开）✓、7（+16热门开）✓、9（+10热门没开）✗", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "draw_rank_top7", "hits": 2, "total": 7, "note": "前7位开平1、3；9、14、11、2、12没开平；全板开平3场，另一场是第9位的6", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "e1_coin", "hits": 1, "total": 2, "note": "12分家格死门对；1分家格研究对；9、14两读都活不计", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "e1_fail_cell", "hits": 2, "total": 3, "note": "11、12开热门；5斯图加特输2-5", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "factcheck_counter", "hits": 1, "total": 2, "note": "14法马利康赛程反证对；11 Le Douaron反证错（他不在名单）", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "licence.rest", "hits": 2, "total": 2, "note": "7✓、8✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "licence5.k1", "hits": 1, "total": 1, "note": "8✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "licence5.k2", "hits": 1, "total": 1, "note": "7✓", "source": "26179-packet.json rows＋legs-base＋官方开奖"}
+{"issue": "26179", "counter": "sale_day_move", "hits": 0, "total": 1, "note": "10马竞主+2.6pp，开客5-6", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "sale_day_recheck", "hits": 0, "total": 9, "note": "九条默认双排掉的都是18:45最小面，开出3条（2、6、10），方向写反0条", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "shape.d0", "hits": 1, "total": 1, "note": "9/9", "source": "26179-draft.json「初稿」"}
+{"issue": "26179", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "8/9，死 10·3 开 0", "source": "26179-draft.json「参考·丢光C档形」"}
+{"issue": "26179", "counter": "shape.main", "hits": 0, "total": 1, "note": "6/9，死 2·31 开 0、6·30 开 1、10·31 开 0", "source": "26179-packet.json main_shape"}
+{"issue": "26179", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 2·31 开 0、6·30 开 1、10·3 开 0", "source": "26179-draft.json「参考·白防线形」"}
+{"issue": "26179", "counter": "unlicensed_single_open", "hits": 5, "total": 9, "note": "三张实票去重的未许可单：3·1、4·0、7·3、8·3、9·0开；1·3、11·3、12·0、14·1没开", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "upset_real_face_right", "hits": 4, "total": 6, "note": "标真实翻了6场：1、3、5、9面写对；6写0开1、10写1开0", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "upset_weak_flip", "hits": 1, "total": 4, "note": "标弱2、4、7、8翻了2（开负，写的平）", "source": "26179-packet.md §5"}
