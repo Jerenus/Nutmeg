@@ -266,8 +266,20 @@ def derive(read: dict, row: dict) -> dict:
         label = "strong" if (pts is not None and pts >= 2) else "real"
     else:
         label = "weak"
+    # 标签第二稿（2026-12-03 19:20，看赛果之前写定；设计稿「标签门槛第二稿」）：
+    # route_goals 退出规则；计数未知不再算成「弱」；「强」只展示，等 points_vs_better 过一致性线
+    if path["routes"] == ["none"]:
+        label_v2 = "none"
+    elif scored is None:
+        label_v2 = "unknown"
+    elif scored <= 2:
+        label_v2 = "weak"
+    elif scored >= 4 and pts is not None and pts >= 2:
+        label_v2 = "strong"
+    else:
+        label_v2 = "real"
     return {"hole_rel": rel, "hole_unit": unit, "anchor_integrity": integrity,
-            "spine_intact": spine, "priced_in": priced, "label": label}
+            "spine_intact": spine, "priced_in": priced, "label": label, "label_v2": label_v2}
 
 
 # ---------- 一致率 ----------
