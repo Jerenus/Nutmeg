@@ -53,6 +53,26 @@ def account_precommit(issue: str = _PRE_ISSUE, slip_yuan: int = _PRE_SLIP,
                     f"≤¥{brake.get('issue_yuan', issue_yuan):,}（{brake.get('reason', key)}）")
 
 
+_STD_FROM = _cli.typer.Option(..., "--from-issue", help="从哪一期起生效（含）")
+_STD_SLIP = _cli.typer.Option(..., "--slip-yuan", help="每期单票上限（元）")
+_STD_TOTAL = _cli.typer.Option(..., "--issue-yuan", help="每期合计上限（元）")
+_STD_SAID = _cli.typer.Option("", "--said", help="Jun 的原话")
+
+
+@account_app.command("standing")
+def account_standing(from_issue: str = _STD_FROM, slip_yuan: int = _STD_SLIP,
+                     issue_yuan: int = _STD_TOTAL, said: str = _STD_SAID, note: str = _PRE_NOTE,
+                     data_dir: Path = _DATA_DIR) -> None:
+    """常设期前定额（2026-12-07 Jun「预算不用每次都问我」）：写一次，从 --from-issue 起每期生效，
+    预审按刹车同级否决；刹车、当期承诺在时各取更严，只收紧不放宽。"""
+    from nutmeg.decision.bankroll import write_standing_precommit
+
+    key = write_standing_precommit(data_dir, from_issue=from_issue, slip_yuan=slip_yuan,
+                                   issue_yuan=issue_yuan, said=said, note=note)
+    _cli.typer.echo(f"常设期前定额：自 {from_issue} 期起每期单票 ≤¥{slip_yuan:,}、本期合计 "
+                    f"≤¥{issue_yuan:,}（{key}）；刹车或当期承诺更严时取更严")
+
+
 _FROM = _cli.typer.Option("26136", "--from", help="起始期号（选择账自 26136 起攒）")
 _TO = _cli.typer.Option(None, "--to", help="截止期号，默认到最新")
 

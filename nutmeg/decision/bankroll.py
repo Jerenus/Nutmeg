@@ -146,14 +146,38 @@ def _wiped(doc: dict) -> bool | None:
     return None
 
 
+STANDING_PRECOMMIT_KEY = "precommit-standing"
+"""常设期前定额在记分牌 `adjudications` 里的键（2026-12-07 Jun：「预算不用每次都问我，每个月8000，
+每期 1000，单张最多520」）。数只在记分牌里，改数＝再写一次（`account standing`），不改代码。"""
+
+
+def standing_caps(adjudications: dict, issue: str) -> dict | None:
+    """常设期前定额：`adjudications["precommit-standing"]["standing"]` =
+    {from_issue, slip_yuan, issue_yuan}，期号 ≥ from_issue 的每一期都生效，不用再每期写。
+    只进 `issue_brake` 的取更严，从不放宽。缺字段 / 期号不是数字 → None（不猜）。"""
+    entry = adjudications.get(STANDING_PRECOMMIT_KEY)
+    standing = entry.get("standing") if isinstance(entry, dict) else None
+    if not isinstance(standing, dict) or not str(issue).isdigit():
+        return None
+    since = str(standing.get("from_issue") or "")
+    if not since.isdigit() or int(issue) < int(since):
+        return None
+    try:
+        slip, total = int(standing["slip_yuan"]), int(standing["issue_yuan"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {"reason": f"常设定额 {STANDING_PRECOMMIT_KEY}", "slip_yuan": slip, "issue_yuan": total}
+
+
 def issue_brake(data_dir: Path, issue: str, *, scoreboard_path: Path | None = None) -> dict | None:
     """这一期要不要按刹车档（2026-10-06：从「只在初稿里给个刹车档」改成预审否决）。
 
-    两个来源：① 记分牌里本期之前**有下注**的最近两期都全灭；② 记分牌 `adjudications` 里
-    针对本期的事前承诺（`caps.issue == 本期`，可带 slip_yuan / issue_yuan 覆盖默认减半）。
+    三个来源：① 记分牌里本期之前**有下注**的最近两期都全灭；② 记分牌 `adjudications` 里
+    针对本期的事前承诺（`caps.issue == 本期`，可带 slip_yuan / issue_yuan 覆盖默认减半）；
+    ③ 常设期前定额（`precommit-standing`，2026-12-07 Jun，`standing_caps`）。
     ①可被 Jun 显式行权覆盖（宪法 §4，2026-11-29 26174 起落码）：`adjudications` 里
     `override.issue == 本期` 的数换掉减半数，不越过常规帽（单票 800、合计 1,600）；
-    ②照样取更严；没有①时覆盖不生出刹车。
+    ②③照样取更严（覆盖放不开常设定额）；没有①时覆盖不生出刹车。
     → {"reason", "slip_yuan", "issue_yuan"} 或 None。"""
     sb = read_json(scoreboard_path or Path(data_dir) / "scoreboard.json", {}) or {}
     found = []
@@ -180,6 +204,8 @@ def issue_brake(data_dir: Path, issue: str, *, scoreboard_path: Path | None = No
             found.append({"reason": f"事前承诺 {key}",
                           "slip_yuan": int(caps.get("slip_yuan") or BRAKE_SLIP_YUAN),
                           "issue_yuan": int(caps.get("issue_yuan") or BRAKE_ISSUE_YUAN)})
+    if (standing := standing_caps(adjudications, issue)) is not None:
+        found.append(standing)
     if not found:
         return None
     # 承诺只能收紧不能放宽（2026-11-08）：此前承诺优先，承诺 ¥800 会把刹车的 ¥400 放开
@@ -204,6 +230,26 @@ def write_precommit(data_dir: Path, issue: str, *, slip_yuan: int, issue_yuan: i
     update_scoreboard(Path(data_dir) / "scoreboard.json",
                       lambda sb: sb.setdefault("adjudications", {}).__setitem__(key, entry))
     return key
+
+
+def write_standing_precommit(data_dir: Path, *, from_issue: str, slip_yuan: int, issue_yuan: int,
+                             said: str = "", note: str = "", now: str = "") -> str:
+    """常设期前定额（2026-12-07 Jun「预算不用每次都问我」）：写一次，从 from_issue 起每期生效，
+    预审按刹车同级否决；刹车、当期承诺、刹车覆盖在时各取更严。再写覆盖上一条。"""
+    from datetime import datetime
+
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.scoreboard import update_scoreboard
+
+    entry = {
+        "standing": {"from_issue": str(from_issue), "slip_yuan": int(slip_yuan),
+                     "issue_yuan": int(issue_yuan)},
+        "by": "Jun", "said": said, "note": note,
+        "at": now or datetime.now(BJ).isoformat(timespec="seconds")}
+    update_scoreboard(Path(data_dir) / "scoreboard.json",
+                      lambda sb: sb.setdefault("adjudications", {}).__setitem__(
+                          STANDING_PRECOMMIT_KEY, entry))
+    return STANDING_PRECOMMIT_KEY
 
 
 POST_WIN_ISSUES = 3
