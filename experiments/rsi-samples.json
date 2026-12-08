@@ -43649,6 +43649,30 @@
    "identity": "t:2993890",
    "key": "26179-7",
    "kind": "admitted"
+  },
+  {
+   "at": "2026-12-08T10:45:19+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3013790",
+   "key": "2026-12-07-周一004",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-12-08T10:45:20+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3013790",
+   "key": "2026-12-07-周一004",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-12-08T10:45:23+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3013790",
+   "key": "2026-12-07-周一004",
+   "kind": "admitted"
   }
  ],
  "experiments": {
@@ -45238,6 +45262,16 @@
      ],
      "key": "26179-10",
      "row": "e12e7f6ace7418e9",
+     "source": "grade"
+    },
+    "t:3013790": {
+     "admitted_at": "2026-12-08T10:45:19+08:00",
+     "aliases": [
+      "k:2026-12-07-周一004",
+      "t:3013790"
+     ],
+     "key": "2026-12-07-周一004",
+     "row": "a9960f626ed924a0",
      "source": "grade"
     },
     "t:3013868": {
@@ -53665,6 +53699,16 @@
      "row": "16086f77829277a5",
      "source": "grade"
     },
+    "t:3013790": {
+     "admitted_at": "2026-12-08T10:45:20+08:00",
+     "aliases": [
+      "k:2026-12-07-周一004",
+      "t:3013790"
+     ],
+     "key": "2026-12-07-周一004",
+     "row": "a9960f626ed924a0",
+     "source": "grade"
+    },
     "t:3013868": {
      "admitted_at": "2026-12-03T10:45:16+08:00",
      "aliases": [
@@ -55988,6 +56032,16 @@
      ],
      "key": "26178-14",
      "row": "16086f77829277a5",
+     "source": "grade"
+    },
+    "t:3013790": {
+     "admitted_at": "2026-12-08T10:45:23+08:00",
+     "aliases": [
+      "k:2026-12-07-周一004",
+      "t:3013790"
+     ],
+     "key": "2026-12-07-周一004",
+     "row": "a9960f626ed924a0",
      "source": "grade"
     },
     "t:3013868": {
@@ -306827,6 +306881,294 @@
    "read_made_at": "2026-10-07T17:15:01+08:00",
    "src": "jczq",
    "titan007_id": "2910916"
+  },
+  "a9960f626ed924a0": {
+   "actual": "3",
+   "belief": {
+    "away": 0.13429955879335875,
+    "draw": 0.2094401215882988,
+    "home": 0.6562603196183424
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 346,
+    "all_fair": {
+     "away": 0.132866,
+     "draw": 0.205849,
+     "home": 0.661285
+    },
+    "book_count": 349,
+    "fetched_at": "2026-12-08T02:45:04+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.145135,
+     "draw": 0.204997,
+     "home": 0.649868
+    },
+    "sharp_odds": {
+     "away": 6.4747,
+     "draw": 4.584,
+     "home": 1.446
+    },
+    "sharp_opening_odds": {
+     "away": 5.854,
+     "draw": 4.1567,
+     "home": 1.52
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-12-07T20:00:00",
+    "updated_at_min": "2026-11-23T12:59:00"
+   },
+   "conf": 3,
+   "date": "2026-12-07",
+   "fair": {
+    "away": 0.1343,
+    "draw": 0.20944,
+    "home": 0.65626
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    6,
+    1
+   ],
+   "ht": [
+    2,
+    1
+   ],
+   "issue": null,
+   "jczq_no": "周一004",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-12-07-周一004",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "home",
+    "hole_location_unit": "defense",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": false
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "yes",
+      "p": 0.55,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "no",
+      "p": 0.35,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.75,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "unknown"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.85,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.35,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.14,
+     "1": 0.21,
+     "3": 0.65
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "3",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周一004",
+   "name": null,
+   "note": "[周一004|塞维利亚-马拉加|deep_research] 前提纠正：马拉加的联赛战绩已更新为14轮0胜5平9负、积5分、垫底，近4轮联赛全负，但近两场打进1球和3球（1-2 Racing、3-4 Athletic）；画像中「进攻只剩定位球+丘佩」已过时，Niño 已成为主攻点。塞维利亚第5、22分，中轴基本完整：门将 Vlachodimos 回归，后腰 Agoumé+Fofana 和边锋 Vargas 都随队；本周四杯赛8-1大胜 Atlético Paso，当时主力大面积轮休。缺阵的是右后卫 Carmona（胫腓骨骨折）、中卫 Marcão、边锋 Alfon 和 Sierra，都在市场已知范围内。马拉加缺 Dotor、Rafa Garrido、Lobete 和 Aarón Ochoa。客观差距明显，最可能的走势是塞维利亚主导控球、靠边路连续进攻破门，马拉加靠 Larrubia、Niño 打反击和定位球争取进球。最大的不确定是塞维利亚自己的防守：",
+   "opening_odds": {
+    "away": 5.854,
+    "draw": 4.1567,
+    "home": 1.52
+   },
+   "polymarket": {
+    "event_id": "1480268",
+    "faces": {
+     "away": {
+      "ask": 0.13,
+      "bid": 0.12,
+      "condition_id": "0x03cf2307051f1dce26a02e6e8d5f380a0b6eddda759f1de303d90c4a0a40725a",
+      "last_trade": 0.12,
+      "mid": 0.125,
+      "token": "96665418368262375955374225869944234833374729730228682105209714918689101525814",
+      "volume": 9221.062947999999,
+      "volume24hr": 8627.909397
+     },
+     "draw": {
+      "ask": 0.21,
+      "bid": 0.2,
+      "condition_id": "0x149df2560f9a11f25172a68342749109f091240805b8b5bc4ec9c1d38c03b64c",
+      "last_trade": 0.21,
+      "mid": 0.20500000000000002,
+      "token": "95273568769296396782138698691442926374731490697834683214151525294074784678916",
+      "volume": 418.837882,
+      "volume24hr": 201.954764
+     },
+     "home": {
+      "ask": 0.68,
+      "bid": 0.67,
+      "condition_id": "0x1b4ba462d64612e63328ca49f16dfdf43e2ee9c75e3089800298f4aa79c5b4fd",
+      "last_trade": 0.68,
+      "mid": 0.675,
+      "token": "65426579441521813366720705799043395125594631061495753666071508093218754460948",
+      "volume": 4451.663022000001,
+      "volume24hr": 3102.1276100000005
+     }
+    },
+    "fetched_at": "2026-12-07T17:15:05+08:00",
+    "kickoff": "2026-12-08T04:00:00+08:00",
+    "liquidity": 405681.5226,
+    "lopsided": false,
+    "probs": {
+     "away": 0.12437810945273631,
+     "draw": 0.20398009950248755,
+     "home": 0.6716417910447761
+    },
+    "rank": 1,
+    "title": "Sevilla FC vs. Málaga CF",
+    "volume": 14091.563852,
+    "volume24hr": 11931.991771,
+    "vs_market_pp": {
+     "away": -1.0,
+     "draw": -0.5,
+     "home": 1.5
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-12-07-周一004-had-1715",
+   "read_made_at": "2026-12-07T17:15:05+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "缺阵"
+     ],
+     "home": []
+    },
+    "away": "马拉加",
+    "away_key": "esp-malaga",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 2,
+     "next_days": null,
+     "rest_days": 5
+    },
+    "captured_at": "2026-12-07T18:45:04+08:00",
+    "flags": [],
+    "home": "塞维利亚",
+    "home_key": "esp-sevilla",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 3,
+     "next_days": null,
+     "rest_days": 5
+    },
+    "key": "2026-12-07-周一004",
+    "kickoff": "2026-12-08T04:00:00+08:00",
+    "load_diff_14": 1,
+    "match_id": "match-9789731483a544ea8ff9338ebd29f3bb",
+    "rest_diff": 0
+   },
+   "titan007_id": "3013790"
   },
   "a9a698229799d18e": {
    "actual": "0",
