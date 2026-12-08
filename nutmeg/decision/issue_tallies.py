@@ -73,6 +73,8 @@ COUNTERS = {
     "v2_halves": "V2 两半：共享裸单全开 / 共享裸单",
     "factcheck_counter": "事实反证：事后看反证成立 / 反证场",
     "rotation_worry": "「欧战前轮换」的 ④ 担心：真轮换 / 场",
+    "tickets.shared_excluded_open": "同期 ≥2 张实票在同一场一起排掉、市场 ≥30% 的面：开出 / 场",
+    "tickets.d_in_nine": "D 档场放进实购任九九场：票盖住赛果 / 放进次数（票×场）",
     "other": "本期其余计数原文（只存文字）",
 }
 
@@ -116,7 +118,7 @@ def upsert(path: Path, *records: dict) -> None:
         _write(path, list(rows.values()))
 
 
-MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.")
+MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.")
 
 
 def replace_mechanical(path: Path, issue: str, records: list[dict]) -> None:
@@ -222,6 +224,98 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         note = "、".join(f"{no}{'✓' if ok else '✗'}" for no, ok in got)
         out.append(record(issue, counter, hits=sum(ok for _, ok in got), total=len(got),
                           note=note, source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
+    return out + ticket_tallies(zdir.parent, issue, results, packet, legs)
+
+
+def _tier_of_match(no: str, packet: dict, legs: dict) -> tuple[str | None, str]:
+    """→ (档, 出处)。有机读包取包里的档（含边线按低一档）；没有就按 legs-base 的市场价
+    （`prior`，缺则 `fair`）用档位线重算；都没有 → (None, 原因)。"""
+    from nutmeg.decision.tier_edge import tier_of
+
+    for row in packet.get("rows") or []:
+        if str(row.get("no")) == no and row.get("tier"):
+            return str(row["tier"]), "packet"
+    leg = legs.get(no) if isinstance(legs, dict) else None
+    price = (leg or {}).get("prior") or (leg or {}).get("fair")
+    if price:
+        return tier_of(max(price.values())), "legs-base"
+    return None, "packet 与 legs-base 都没有这场"
+
+
+def ticket_tallies(data_dir: Path, issue: str, results: list[str], packet: dict,
+                   legs: dict) -> list[dict]:
+    """实票的两项计数（26177 复盘提议 3，Jun 2026-12-08 选「加」），读登记簿的实购足彩票：
+
+    - `tickets.shared_excluded_open`：同期 ≥2 张实票在同一场一起排掉、市场 ≥30% 的面（与预审
+      「同场共排」承诺 P-5ca6bdc7、V2 共享排除面同一算术，fair＝登记时票上的 fair），一场一格，
+      几对票排掉的面取并集；开出＝赛果落在这个并集里。本期实票不到两张不记。
+    - `tickets.d_in_nine`：D 档场（有机读包取包里的档，没有按 legs-base 市场价用档位线重算）
+      放进实购任九九场，每张票每场一格；盖住＝赛果在票面里。本期没有实购任九不记。
+    作废场不计。缺数的格不猜：整项记成只有文字的 unknown，写明原因。"""
+    from nutmeg.decision.betslip import ZUCAI_CHANNELS, load_slips
+    from nutmeg.decision.betslip_diagnosis import shared_excluded_faces
+    from nutmeg.decision.faces import FACE_OF
+    from nutmeg.decision.slip_group import PACT_EXCLUDED_MIN
+
+    slips = [s for s in load_slips(data_dir, issue=str(issue))
+             if s.purchased and s.channel in ZUCAI_CHANNELS and s.faces]
+    source = f"betslips 实购＋{issue}-packet/legs-base＋官方开奖"
+    out: list[dict] = []
+    if len(slips) >= 2:
+        unpriced = sorted({no for s in slips for no in s.faces
+                           if any(no in o.faces for o in slips if o is not s)
+                           and not next((leg.fair for leg in s.legs if leg.key == no), None)},
+                          key=int)
+        merged: dict[str, set[str]] = {}
+        fair: dict[str, dict] = {}
+        for s in slips:
+            for row in shared_excluded_faces(s, [o for o in slips if o is not s],
+                                             PACT_EXCLUDED_MIN):
+                merged.setdefault(row["key"], set()).update(row["face"])
+                fair.setdefault(row["key"], next(leg.fair for leg in s.legs
+                                                 if leg.key == row["key"]))
+        if unpriced:
+            out.append(record(issue, "tickets.shared_excluded_open", note=(
+                f"unknown：场 {'、'.join(unpriced)} 的票上没有 fair，算不出排掉面的市场概率"),
+                source=source))
+        else:
+            got = []
+            for no in sorted(merged, key=int):
+                if results[int(no) - 1] == VOID:
+                    continue
+                faces = "".join(c for c in "310" if c in merged[no])
+                mass = sum(fair[no][FACE_OF[c]] for c in faces)
+                got.append((no, faces, mass, results[int(no) - 1] in faces))
+            note = "、".join(f"{no}排{f} {m * 100:.0f}% 开{results[int(no) - 1]}"
+                            f"{'✓' if hit else '✗'}" for no, f, m, hit in got) or "无"
+            if got:
+                note += f"（按价期望开出 {sum(m for _, _, m, _ in got):.2f}）"
+            out.append(record(issue, "tickets.shared_excluded_open",
+                              hits=sum(hit for *_, hit in got), total=len(got),
+                              note=f"{len(slips)} 张实票：{note}", source=source))
+    renjiu = [s for s in slips if s.channel == "renjiu"]
+    if renjiu:
+        cells, missing = [], []
+        for s in renjiu:
+            for no, faces in sorted(s.faces.items(), key=lambda kv: int(kv[0])):
+                tier, why = _tier_of_match(no, packet, legs)
+                if tier is None:
+                    missing.append(f"{s.slip_id}·{no}（{why}）")
+                elif tier == "D" and results[int(no) - 1] != VOID:
+                    cells.append((s.slip_id.removeprefix(f"{issue}-"), no, faces,
+                                  results[int(no) - 1] in faces, why))
+        if missing:
+            out.append(record(issue, "tickets.d_in_nine",
+                              note="unknown：档位读不到 " + "、".join(missing), source=source))
+        else:
+            basis = ("packet 档" if all(c[4] == "packet" for c in cells)
+                     else "含按 legs-base 重算的档")
+            note = "、".join(f"{t}·{no}({f}) 开{results[int(no) - 1]}{'✓' if hit else '✗'}"
+                            for t, no, f, hit, _ in cells) or "无 D 档场"
+            out.append(record(issue, "tickets.d_in_nine", hits=sum(c[3] for c in cells),
+                              total=len(cells),
+                              note=f"{len(renjiu)} 张实购任九：{note}"
+                                   + (f"（{basis}）" if cells else ""), source=source))
     return out
 
 

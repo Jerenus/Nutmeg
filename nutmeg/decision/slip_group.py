@@ -85,6 +85,27 @@ SHARED_EXCLUDED_MIN = 0.30
 26138 2·0(45%)、26139 3·10/8·31(25%/19%)、26140 两胆 6·3/8·0 的被排面——四期死因都在这里。"""
 
 
+PACT_EXCLUDED_MIN = 0.30
+"""同场共排承诺（P-5ca6bdc7，Jun 2026-12-08 在 Orca 事项里选「签」；26177 复盘提议 2）：一期买两张
+以上时，不在同一场里一起排掉市场概率 ≥30% 的那一面。与 V2 共享排除面同一算术、同一条线，但归属
+不同：V2 是证据否决（乙），这条是 Jun 自己签的承诺（甲），改线只由 Jun。26172–26177 有实票的五期
+每期都同死在至少一格；26177 四张同排 4 开 3（37.0%）。"""
+
+
+def shared_excluded_pact_check(rows: list[dict], own: str = "") -> str | None:
+    """`betslip_diagnosis.shared_excluded_faces(本票, 同期其它票, PACT_EXCLUDED_MIN)` → 一行 ⛔；
+    无则 None。`own`＝本票 id（行里不再列它）。只提示、登记记码 COEXCL，不拦登记。"""
+    if not rows:
+        return None
+    cells = "、".join(
+        f"{r['key']}开{r['face']} {r['p_face'] * 100:.0f}%（与 "
+        + "、".join(str(s).removeprefix("plan:") for s in r["slip_ids"] if s != own) + "）"
+        for r in rows)
+    return (f"⛔同场共排：{cells} 一起排掉，市场概率 ≥{PACT_EXCLUDED_MIN * 100:.0f}%"
+            "（Jun 2026-12-08 签 P-5ca6bdc7：一期两张以上不在同一场一起排掉 ≥30% 的面）"
+            "→ 一张票盖上它或丢这场（改票后再审；登记不拦，记码 COEXCL）")
+
+
 def is_coin(faces: dict) -> bool:
     """D 档（§1 五档：市场最大面 <45%）＝任九里该先丢、不该拉进来当双的场。"""
     return max(faces.values()) < COIN_TOP1

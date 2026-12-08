@@ -191,3 +191,66 @@ def test_per_issue_rows_already_inside_the_migrated_baseline_are_not_counted_twi
     text = it.render(rows, counter="shape.d0")
     assert "累计 5/14（1 期＋迁移基线）" in text
     assert "26161 1/1" in text and "已在基线内" in text
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-08（26177 复盘提议 3，Jun 选「加」）：实票的两项计数
+# ---------------------------------------------------------------------------
+
+_A = "3 3 3 3 3 3 3 3 3 * * * * *"            # 场 1–9 全单主
+_B = "3 31 30 310 * * * * * 3 3 0 30 10"       # 与 A 共有 1–4：只有 1 一起排掉 10（40%）
+
+
+def _bought(data_dir: Path, slip_id: str, faces: str, *, fair=True, trial=False) -> None:
+    from nutmeg.decision.betslip import register_slip
+    from nutmeg.decision.precheck import build_slip
+
+    price = {str(n): {"home": 0.60, "draw": 0.25, "away": 0.15} for n in range(1, 15)}
+    register_slip(data_dir, build_slip(
+        slip_id=slip_id, channel="renjiu", placed_at="2026-12-04", faces=faces, issue="26999",
+        fair=price if fair else {}, trial=trial, data_dir=data_dir))
+
+
+def test_ticket_counters_count_shared_excluded_faces_and_d_tier_picks(tmp_path):
+    zdir = tmp_path / "zucai"
+    _issue(zdir, "26999", "0 1 * 3 3 3 3 3 3 0 0 0 0 0")
+    _bought(tmp_path, "26999-T1", _A)
+    _bought(tmp_path, "26999-T2", _B)
+    _bought(tmp_path, "26999-B1", _A.replace("3 3 3 3 3 3 3 3 3", "1 1 1 1 1 1 1 1 1"),
+            trial=True)                                   # 试玩票不算
+
+    got = {r["counter"]: r for r in it.mechanical(zdir, "26999")}
+
+    shared = got["tickets.shared_excluded_open"]
+    assert (shared["hits"], shared["total"]) == (1, 1)    # 1 排 10（40%）开 0
+    assert shared["note"].startswith("2 张实票：1排10 40% 开0✓")
+    assert "按价期望开出 0.40" in shared["note"]
+    d = got["tickets.d_in_nine"]                           # D 档：5–14（packet 档）
+    # T1 5–9 单主都开主 5/5；T2 10·3 ✗、11·3 ✗、12·0 ✓、13·30 ✓、14·10 ✓
+    assert (d["hits"], d["total"]) == (8, 10)
+    assert "T1·5(3) 开3✓" in d["note"] and "T2·10(3) 开0✗" in d["note"]
+
+
+def test_ticket_counters_write_unknown_instead_of_guessing(tmp_path):
+    zdir = tmp_path / "zucai"
+    _issue(zdir, "26999", "0 1 * 3 3 3 3 3 3 0 0 0 0 0")
+    _bought(tmp_path, "26999-T1", _A)
+    _bought(tmp_path, "26999-T2", _B, fair=False)          # 票上没有 fair
+
+    got = {r["counter"]: r for r in it.mechanical(zdir, "26999")}
+    assert got["tickets.shared_excluded_open"]["hits"] is None
+    assert got["tickets.shared_excluded_open"]["note"].startswith("unknown：场 1、2、3、4")
+
+    rows = it.ticket_tallies(tmp_path, "26999", "0 1 * 3 3 3 3 3 3 0 0 0 0 0".split(),
+                             packet={}, legs={})          # 档位无处可读
+    d = next(r for r in rows if r["counter"] == "tickets.d_in_nine")
+    assert d["hits"] is None and d["note"].startswith("unknown：档位读不到")
+
+
+def test_ticket_counters_need_two_bought_tickets_for_the_shared_count(tmp_path):
+    zdir = tmp_path / "zucai"
+    _issue(zdir, "26999", "0 1 * 3 3 3 3 3 3 0 0 0 0 0")
+    _bought(tmp_path, "26999-T1", _A)
+    got = {r["counter"] for r in it.mechanical(zdir, "26999")}
+    assert "tickets.shared_excluded_open" not in got and "tickets.d_in_nine" in got
+    assert "tickets." in it.MECHANICAL_PREFIXES          # 整期重算会一起替换

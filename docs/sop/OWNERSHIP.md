@@ -33,6 +33,7 @@
 | 期前定额 | 开包前写下本期上限，只能收紧 | 甲 | Jun 2026-11-08 批（宪法 §4） | `bankroll.write_precommit` | |
 | 常设期前定额 | 自 26180 起每期单票 ≤¥520、本期合计 ≤¥1,000，不再每期问；刹车、当期承诺、刹车覆盖在时取更严 | 甲 | Jun 2026-12-07 会话内原话「预算不用每次都问我，每个月8000，每期 1000，单张最多520，按照这样定」（P-a8878d96 改签） | `bankroll.standing_caps`、记分牌 `adjudications.precommit-standing`、`nutmeg account standing` | 数只在记分牌里，改数再写一次；「每月 8000」按现行月度止损线读，没有另设按投入算的月线。有了它，非刹车期的预审才第一次有单票与合计检查（补上 K3 的缺口） |
 | 一期最多两张 | 第二张的增量 <3pp 视同一注 | 甲 | Jun 2026-11-08 批 | `slip_group.TICKETS_PER_ISSUE`、`SECOND_TICKET_MIN` | `zucai-packet.md` 桥上另写「<1pp 是一注」，两条线（清单 K4） |
+| 同场不共排 | 一期买两张以上时，不在同一场里一起排掉市场概率 ≥30% 的那一面；预审记 ⛔「同场共排」、登记记码 `COEXCL`，不拦登记 | 甲 | Jun 2026-12-08 在 Orca 事项里对「要签这条承诺吗：一期买两张以上时，不在同一场里一起排掉概率 ≥30% 的那一面？」选「签」（P-5ca6bdc7；26177 复盘提议 2） | `slip_group.PACT_EXCLUDED_MIN`、`shared_excluded_pact_check` | 与 V2 共享排除面同一算术、同一条线（30%）：V2 是证据否决（乙，二节），这条是他自己签的承诺，改线只由他。计数 `tickets.shared_excluded_open` 回补到 26179：51/141 开出（38 期，按价期望 64.33） |
 | 中奖后不加码 | 中奖后 3 期，合计不高于中奖前三期均投入 | 甲 | Jun 2026-11-08 批；依据 Jun 29 期实票（中奖后下一期均 ¥750，连亏 ≥3 期 ¥639） | `bankroll.POST_WIN_ISSUES`、`post_win_check` | |
 | 胜负彩一期合计 | ≤¥512 | 甲 | Jun 2026-11-23 签 P-b3047174（≤¥100），2026-11-24 改签 ≤¥512（P-85fd1e02）；`evidence/2026-11-17-prize-model-refit.md`（常见复式真实回报 0.07–0.19） | `bankroll.SFC_ISSUE_CAP_YUAN` | 机器初稿的胜负彩候选还按 ¥800 出（清单 K5） |
 | 进球彩 | 只入账，进月净值与止损；不审票，不进期级刹车 | 甲 | Jun 2026-11-23 签 P-08b2406b | `betslip.JQC_CHANNEL`、`precheck` | |

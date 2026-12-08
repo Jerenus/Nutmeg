@@ -120,11 +120,15 @@ def shared_naked_legs(slip: BetSlip, others: list[BetSlip],
     return shared
 
 
-def shared_excluded_faces(slip: BetSlip, others: list[BetSlip]) -> list[dict]:
+def shared_excluded_faces(slip: BetSlip, others: list[BetSlip],
+                          threshold: float | None = None) -> list[dict]:
     """跨票共享排除面（§8a 第 4 条，2026-10-14）：本票与另一张足彩票都选了的场里，两张都没盖、
     且按本票 fair ≥30% 的面——它开出两张一起死，和共享裸单是同一种假分散
-    （26138 2·0 45%、26139 3·10/8·31、26140 6·3/8·0 四期同死因）。只看足彩同期票；缺 fair 不算。"""
-    from nutmeg.decision.slip_group import shared_excluded
+    （26138 2·0 45%、26139 3·10/8·31、26140 6·3/8·0 四期同死因）。只看足彩同期票；缺 fair 不算。
+    `threshold` 不给＝V2 的 `SHARED_EXCLUDED_MIN`；同场共排承诺（P-5ca6bdc7）传自己的线。"""
+    from nutmeg.decision.slip_group import SHARED_EXCLUDED_MIN, shared_excluded
+
+    threshold = SHARED_EXCLUDED_MIN if threshold is None else threshold
 
     if slip.channel not in ZUCAI_CHANNELS or not slip.faces:
         return []
@@ -136,7 +140,7 @@ def shared_excluded_faces(slip: BetSlip, others: list[BetSlip]) -> list[dict]:
         pair_fair = {no: fair[no] for no in slip.faces if no in other.faces and no in fair}
         mine = {no: slip.faces[no] for no in pair_fair}
         theirs = {no: other.faces[no] for no in pair_fair}
-        for no, face, p in shared_excluded([mine, theirs], pair_fair):
+        for no, face, p in shared_excluded([mine, theirs], pair_fair, threshold):
             row = found.setdefault((no, face), {"key": no, "face": face,
                                                 "p_face": round(float(p), 4),
                                                 "slip_ids": {slip.slip_id}})

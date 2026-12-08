@@ -112,11 +112,18 @@ def issue_brake_line(slip: BetSlip, data_dir: Path, *, extra_yuan: int = 0) -> s
 def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
                            extra_yuan: int = 0) -> list[str]:
     """足彩人性纪律（2026-11-08 Jun 批）：中奖后三期不加码、一期最多两张且第二张增量 ≥3pp；
-    2026-11-23 加胜负彩一期合计 ≤¥100（P-b3047174）；2026-11-24 Jun 改签 ≤¥512。"""
+    2026-11-23 加胜负彩一期合计 ≤¥100（P-b3047174）；2026-11-24 Jun 改签 ≤¥512；
+    2026-12-08 加同场共排承诺（P-5ca6bdc7：≥2 张票不在同一场一起排掉市场 ≥30% 的面）。"""
     if slip.channel == "jczq" or not slip.issue:
         return []
     from nutmeg.decision.bankroll import post_win_check, sfc_cap_check
-    from nutmeg.decision.slip_group import arithmetic_ready, ticket_cap_check
+    from nutmeg.decision.betslip_diagnosis import shared_excluded_faces
+    from nutmeg.decision.slip_group import (
+        PACT_EXCLUDED_MIN,
+        arithmetic_ready,
+        shared_excluded_pact_check,
+        ticket_cap_check,
+    )
 
     bought = [s for s in load_slips(data_dir, issue=slip.issue)
               if s.purchased and s.channel != "jczq" and s.slip_id != slip.slip_id]
@@ -130,6 +137,8 @@ def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
     if arithmetic_ready(slip) and all(arithmetic_ready(s) for s in others):
         fair = {leg.key: leg.fair for s in [*others, slip] for leg in s.legs}
         lines.append(ticket_cap_check([s.faces for s in others], slip.faces, fair))
+    lines.append(shared_excluded_pact_check(
+        shared_excluded_faces(slip, others, PACT_EXCLUDED_MIN), own=slip.slip_id))
     return [x for x in lines if x]
 
 
@@ -271,6 +280,7 @@ def register_reviewed(slip: BetSlip, data_dir: Path) -> dict:
                            *(["POSTWIN"] if any("中奖后不加码" in x for x in discipline) else []),
                            *(["TWOCAP"] if any("两张上限" in x for x in discipline) else []),
                            *(["SFCCAP"] if any("胜负彩上限" in x for x in discipline) else []),
+                           *(["COEXCL"] if any("同场共排" in x for x in discipline) else []),
                            *(["STOP"] if any("止损" in x or "已触发" in x
                                              for x in discipline) else [])]
     summary = register_slip(data_dir, slip)

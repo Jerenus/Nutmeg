@@ -111,3 +111,46 @@ def test_the_shengfucai_cap_does_not_touch_renjiu_tickets(tmp_path):
     nine = build_slip(slip_id="preview", channel="renjiu", placed_at="2026-11-24", faces=_NINE,
                       issue="26169", fair=_FAIR)
     assert not any("胜负彩上限" in x for x in precheck(nine, tmp_path, log=False)["discipline"])
+
+
+_OTHER_NINE = "* 31 * 10 30 * 31 3 3 31 * 10 * 3"   # 与 _NINE 同排 4·3（0.5），5 改 30、13→14
+
+
+def test_precheck_flags_the_shared_excluded_pact(tmp_path):
+    """P-5ca6bdc7（Jun 2026-12-08 签）：同期 ≥2 张票在同一场一起排掉市场 ≥30% 的面 → ⛔同场共排，
+    预审否决、登记记码 COEXCL 不拦。"""
+    register_reviewed(_slip(_NINE, slip_id="26151-T1"), tmp_path)
+    out = precheck(_slip(_OTHER_NINE), tmp_path, log=False)
+    pact = [x for x in out["discipline"] if x.startswith("⛔同场共排")]
+    assert len(pact) == 1 and out["vetoed"] is True
+    # 共同的单 8·3、9·3 也一起排掉了 10（0.5）；2·31 两张都排 0，但 0.2 < 0.30 不算
+    assert pact[0].startswith("⛔同场共排：4开3 50%（与 26151-T1）、8开10 50%（与 26151-T1）、"
+                              "9开10 50%（与 26151-T1）、12开3 50%（与 26151-T1） 一起排掉")
+    assert "2开0" not in pact[0]
+    assert "P-5ca6bdc7" in pact[0] and "preview" not in pact[0]
+
+    done = register_reviewed(_slip(_OTHER_NINE, slip_id="26151-T2"), tmp_path)
+    assert done["summary"]                              # 登记是事实，不拦
+    codes = load_slips(tmp_path, issue="26151")[-1].diagnosis["review"]["codes"]
+    assert "COEXCL" in codes
+
+
+def test_the_pact_counts_a_face_exactly_at_thirty_percent(tmp_path):
+    register_reviewed(_slip("31 31 31 31 3 3 3 3 * * * * 30 *", slip_id="26151-T1"), tmp_path)
+    out = precheck(_slip("30 30 30 30 * * * * 3 3 3 3 30 *"), tmp_path, log=False)
+    pact = [x for x in out["discipline"] if x.startswith("⛔同场共排")]
+    assert pact and pact[0].startswith("⛔同场共排：13开1 30%（与 26151-T1） 一起排掉")
+
+
+def test_the_pact_is_silent_below_thirty_percent_or_alone(tmp_path):
+    register_reviewed(_slip("31 31 31 31 31 31 31 31 31 * * * * *", slip_id="26151-T1"), tmp_path)
+    low = precheck(_slip("31 31 31 31 31 31 31 31 * 31 * * * *"), tmp_path, log=False)
+    assert not any("同场共排" in x for x in low["discipline"])       # 一起排 0，只有 0.2
+    alone = precheck(_slip(_NINE), tmp_path / "empty", log=False)    # 本期只有这一张
+    assert not any("同场共排" in x for x in alone["discipline"])
+
+
+def test_the_pact_checks_planned_tickets_in_a_set(tmp_path):
+    planned = _slip(_NINE, slip_id="plan:A")
+    out = precheck(_slip(_OTHER_NINE, slip_id="plan:B"), tmp_path, planned=[planned], log=False)
+    assert any(x.startswith("⛔同场共排：4开3 50%（与 A）") for x in out["discipline"])
