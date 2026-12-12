@@ -207,6 +207,35 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:14px;color:v
 """
 
 # 剩余时间与「全部收起 / 展开」；没有脚本时页面照样完整。
+# 洞卡（2026-12-12）：页首一张 14 行表；窄屏每行折成「标签｜内容」的竖排。
+CSS += """
+.hole h2{margin-top:28px}
+.hc-verdict p{margin:0;max-width:78ch}
+.hc-h{font-size:16px;margin:26px 0 10px}
+.hc-rules{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.hc-rules li{background:var(--panel);padding:12px 14px;display:grid;gap:4px;align-content:start}
+.hc-rules b{font-size:16px} .hc-rules span{font-size:14px} .hc-rules small{line-height:1.4}
+table.hc{width:100%;border-collapse:collapse;font-size:14.5px}
+table.hc th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 6px}
+table.hc td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:top}
+table.hc td.hc-no{font:700 22px/1 var(--num);color:var(--muted);width:2em}
+table.hc tr.drop td{color:var(--muted)}
+table.hc a{text-decoration:none}
+.hc-where{font-size:13px;color:var(--muted)} .hc-where b{color:var(--ink)}
+.hc-team{margin-top:3px}
+.hc-at{display:inline-block;font-size:11.5px;font-weight:700;color:var(--hit);border:1px solid currentColor;padding:0 5px;margin-left:4px;line-height:1.5}
+.hc-un{color:var(--hit)} b.hc-un{font-weight:700}
+.basehead{margin-top:44px;padding:12px 0;border-top:6px double var(--ink);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.basehead b{font-size:18px} .basehead span{color:var(--muted);font-size:13px}
+@media (max-width:700px){
+  table.hc thead{display:none}
+  table.hc tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
+  table.hc td{display:block;position:relative;border:0;padding:3px 0 3px 6.5em}
+  table.hc td::before{content:attr(data-l);position:absolute;left:0;width:6em;color:var(--muted);font-size:12.5px;line-height:1.5}
+  table.hc td.hc-no{width:auto}
+}
+"""
+
 JS = """
 (function(){
   var el=document.getElementById("left"), end=el&&el.dataset.end?new Date(el.dataset.end):null;

@@ -35,6 +35,15 @@ description: 足彩分析包——三屏一桥：屏 1 决策表（14 行）/ �
 
 不变的：研究原件、`<期>-packet.json` 旁车的全部字段、样本表口径、`judgment packet-check`、B 桥只走一次、C 审票登记、D 复盘。旁车 `rows[]` 新增三格（可缺，不进校验）：`cover_if_double` {`keep`: 面, `drop`: 面, `drop_p`: 数}、`draft_kept` true/false/null（取自 `nutmeg.decision.draft_selection.draft_kept`）、`flags` 字符串列表（例外提示那一格的原文）。**另有一格必填（2026-11-23）：`marks`**——B/b/C 档条件逐条的 ✓/✗/?，键写满 `"1"`…`"5"`，✓ 的条数等于 `k`；`packet-check` 对 26169 起的包查它。
 
+## 2026-12-12 页首洞卡（Jun 当日拍板「现在就固定」；代码 `nutmeg/decision/packet_hole_card.py`）
+
+来由：研读报告噪音太多，好判断会被后面的内容带偏。所以页面最上面固定放一张「洞卡」（锚点 `hole`），下面那一整页（「2026-11-28 页面版式」各节）原样留作底稿（锚点 `base`），一段不删。洞卡只有两块：
+
+- **归纳**（常量文案，每条带出处，不为它们算数）：① 价内的洞不改票（F19 价内读法）；② 未价的洞只往弱方加一面，不翻单（Jun 12-12；双选盖哪面仍按死门 P，分家时两边都写、Jun 定）；③ 许可五条 ≥4 才单（规则 a，附本期许可单条数）；④ 热门带 60–80 别丢热门面（F10，附本期标热门带的场）；⑤ 排平的双约四分之一会死在平局（Jun 12-12 试用版文案，仓库暂无回测出处）。
+- **逐场 14 行**：场｜对阵 · 档（边线带 ↓）· 最大面｜谁有洞、洞在哪（洞位·单位取 `hole`；主、客各一句取 `card.gaps` 按「；」拆句、按队名归队，认不出的句子写「另」，不硬归；锚方/弱方按市场最大面标，洞所在的队标「洞」）｜价（`hole` 里的价内/未价，`flags` 有「洞未价」以它为准）｜冷门路径指向（`flip` 的弱方·标签·机制 → 面）｜所以（`default` 原样：丢/单/双排哪面（`cover_if_double.drop_p`）、可单选档不单写 k/n；第 ② 条机械套出的「洞卡读法」与默认不同时另起一行标「与默认分家，Jun 定」）。
+
+全部取自旁车已有字段，缺字段写「缺」，不补数、不嘴算概率；洞卡不改默认动作。所以旁车每行的 `hole`、`card.gaps`、`flip` 要按上面「翻车面·标签」与卡的写法填全。
+
 ## 2026-11-28 页面版式（Jun 当日定；页面由 `nutmeg/decision/packet_page.py` 排，写包的人不管版式）
 
 来由（26173 当晚）：全包约 15 万字，逐场卡 9.9 万字，§0 是 2,500 字的连续段落，决策表 9 列外加约 1,500 字图例，并排票 8 张；系统一只在决策表下一段话和每场卡第 12 条出现。Jun：「内容太多，看起来比较繁琐。几个关键的分析决策表展示也不是很友好……系统一判断出来的二十八个分类需要在分析结果中体现出来」；看过示意页后定：「这个方向可以」「折叠的内容基本上每期都要看，可以考虑展开」。所以这一版**不删内容、不折叠**，只改摆法；正文与旁车怎么写照上面两节不变。
@@ -236,4 +245,4 @@ Jun 的票面（截图＝真实下单；**开赛后才收到的补登，§4 写�
 - 已落（2026-10-14）：`preview-set` 输出「死法清单（按概率）」行（同死面降序、前五联合通过、≥30% 共享排除面标 ⚠️）；V2 把「所有票同时排掉 ≥30% 的面」计为共享裸单同类项（`betslip preview/preview-set/register` 同一口径，只记录不拦登记）；`complement` 搜索排除该结构；RSI **F18 单关许可证**已登记（`rsi status`）。
 - 已落（2026-11-17）：packet 落盘有了命令——起草员 `nutmeg packet draft / drafts / promote / draft-stats` 与验收 `nutmeg judgment packet-check` 已合入（起草员默认关，开关 `NUTMEG_AGENT_PACKET_DRAFTER`）。
 - 已落（2026-12-03）：页面最上面的决策卡（`nutmeg/decision/packet_decisions.py`，测试 `tests/decision/test_packet_decisions.py`；旁车 `decisions` 与 `rows[i].card`，26177 起 `packet-check` 必查）。
-- 已落（2026-11-28）：报告页由 `nutmeg judgment packet-page --issue <期>` 生成（`nutmeg/decision/packet_page.py`，只排版；测试 `tests/decision/test_packet_page.py`）。2026-11-29 加页首赛果条、逐场卡从出处组装（正文瘦身）。
+- 已落（2026-11-28）：报告页由 `nutmeg judgment packet-page --issue <期>` 生成（`nutmeg/decision/packet_page.py`，只排版；测试 `tests/decision/test_packet_page.py`）。2026-11-29 加页首赛果条、逐场卡从出处组装（正文瘦身）。2026-12-12 页首固定洞卡（`packet_hole_card.py`），原整页留作底稿。

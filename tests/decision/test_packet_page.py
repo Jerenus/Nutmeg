@@ -311,7 +311,8 @@ def _slim(tmp_path, *, md=SLIM_MD, results=None):
 
 
 def _between(page, start, end):
-    return page[page.index(start):page.index(end)]
+    at = page.index(start)
+    return page[at:page.index(end, at)]
 
 
 def test_a_slim_packet_gets_its_cards_from_the_sidecar_and_the_machine_files(tmp_path):
@@ -406,3 +407,71 @@ def test_board_shows_the_trial_licence_reading_without_changing_the_licence_coun
     (root / "zucai" / f"{ISSUE}-packet.json").write_text(json.dumps(packet, ensure_ascii=False),
                                                          "utf-8")
     assert 'class="rd rd-trial"' not in pp.render(pp.load(root, ISSUE))
+
+
+# ---------- 洞卡（2026-12-12 Jun 拍板固定成页首默认格式） ----------
+
+def _hole_issue(tmp_path, rows):
+    root = _issue(tmp_path)
+    doc = {**PACKET, "rows": rows}
+    path = root / "zucai" / f"{ISSUE}-packet.json"
+    path.write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
+    return root
+
+
+def test_the_hole_card_sits_on_top_and_the_full_packet_stays_below_as_the_base(tmp_path):
+    page = pp.render(pp.load(_issue(tmp_path), ISSUE))
+    hole = _between(page, 'id="hole"', 'id="base"')
+    assert page.index('id="hole"') < page.index('id="base"') < page.index('id="s0"')
+    assert page.index('id="base"') < page.index('id="m1"')
+    for title in ("价内的洞不改票", "未价的洞只往弱方加一面，不翻单", "许可五条 ≥4 才单", "热门带",
+                  "排平的双约四分之一会死在平局"):
+        assert title in hole, title
+    assert hole.count('<tr class') == 2 and '<a href="#hole">洞卡</a>' in page
+    # 底稿一段不少：原来那些测试里查的正文都还在
+    for text in ("机器默认空仓。", "甲明显占优。", "桥还没有走。", "59.4"):
+        assert text in page[page.index('id="base"'):], text
+    # 夹具的行里没有 hole 与 card.gaps：写「缺」，不补
+    assert "洞在 <b>缺</b>" in hole and "：缺</div>" in hole
+    assert "双 31，排客胜（12.2），不单（1/5）" in hole and "丢" in hole
+    assert "本期标热门带的场：1。" in hole
+
+
+def test_the_hole_card_reads_side_price_and_path_from_the_row_fields(tmp_path):
+    rows = [
+        {**ROWS[0], "default": "31", "hole": "锚方·门将加中卫·未价（主胜价已掉 5.7 个点）",
+         "flip": "乙·真实·未价·定位球 → 0(12)", "flags": ["洞未价"],
+         "card": {"gaps": "甲门将手术、另缺三人；乙只缺一人。"}},
+        {**ROWS[1], "hole": "弱方·中卫·价内",
+         "card": {"gaps": "丁缺后腰；丙中卫停赛；另有一人待定。"}},
+    ]
+    page = pp.render(pp.load(_hole_issue(tmp_path, rows), ISSUE))
+    hole = _between(page, 'id="hole"', 'id="base"')
+    one, two = hole.split('<td class="hc-no"')[1:3]
+    assert "洞在 <b>锚方·门将加中卫</b>" in one and '<b class="hc-un">未价</b>' in one
+    assert '<b>甲</b>（锚方）<span class="hc-at">洞</span>：甲门将手术、另缺三人' in one
+    assert "<b>乙</b>（弱方）：乙只缺一人。" in one
+    assert "→ <b>0 客胜</b>" in one and "洞卡读法：双 30（与默认分家，Jun 定）" in one
+    assert "未价 1 场（1 甲）" in hole and "1：默认 31 → 洞卡 30" in hole
+    # 价内的洞：不出洞卡读法；按队名归句，认不出的句子放「另」，不硬归
+    assert "价内" in two and "洞卡读法" not in two
+    assert "<b>丁</b>（弱方）" in two and "另：另有一人待定。" in two
+    assert "（胜负彩" not in two and ">丢<" in two
+
+
+def test_the_hole_card_rule_adds_one_face_and_never_flips_a_single():
+    from nutmeg.decision.packet_hole_card import card_reading, hole_parts
+
+    p = [62.0, 20.0, 18.0]
+    row = {"hole": "锚方·中卫·未价", "flip": "乙·真实·未价·反击 → 0(18)"}
+    assert card_reading({**row, "default": "3"}, p) == "30"          # 单只加一面
+    assert card_reading({**row, "default": "31"}, p) == "30"         # 双留最大面，换成路径的面
+    assert card_reading({**row, "default": "30"}, p) is None         # 已盖住
+    assert card_reading({**row, "default": "丢"}, p) is None
+    assert card_reading({**row, "hole": "锚方·中卫·价内", "default": "3"}, p) is None
+    assert card_reading({**row, "hole": "弱方·中卫·未价", "default": "3"}, p) is None
+    assert card_reading({**row, "default": "3"}, None) is None
+    assert hole_parts("锚方·后腰·价内（Van Dijk 一项未价）") == {
+        "side": "锚方", "unit": "后腰", "priced": "价内", "note": "Van Dijk 一项未价"}
+    assert hole_parts("无洞（切尔西缺中锋）")["side"] == "无洞"
+    assert hole_parts(None)["side"] is None

@@ -10,6 +10,9 @@
 卡里写了的以写的为准。跨场底稿（结构对准、死亡同构）正文没贴就从机器文件补在页尾。页首有 14 格
 赛果条。
 
+2026-12-12 Jun 拍板：页首固定放「洞卡」（`packet_hole_card`，锚点 `hole`）——每场只写谁有洞、洞在哪、
+价进去没有、冷门路径指向哪面、所以怎么排，顶上几条归纳；原来的整页从锚点 `base` 起原样留作底稿。
+
 页内锚点沿用 `s0…s5` 与 `m1…m14`。命令：`nutmeg judgment packet-page --issue <期>`。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
@@ -21,6 +24,7 @@ from pathlib import Path
 
 from nutmeg.decision import packet_decisions
 from nutmeg.decision.files import read_json
+from nutmeg.decision.packet_hole_card import render_card
 from nutmeg.decision.packet_page_style import CSS, JS
 
 _FACE_AT = {"3": 0, "1": 1, "0": 2}
@@ -808,7 +812,8 @@ def render(view: dict, *, now: str = "") -> str:
     notices = "".join(f'<p class="notice">{e(x)}</p>' for x in view["packet"].get("errors") or [])
     if not view["md"]:
         notices += f'<p class="notice">缺正文 {e(issue)}-packet.md，只排得出旁车里有的部分。</p>'
-    links = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in nav)
+    links = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in [("hole", "洞卡"), *nav])
+    hole = render_card(view, {r["no"]: _match(view, r["no"]) for r in rows})
     nos = "".join(f'<a href="#m{r["no"]}">{r["no"]}</a>' for r in rows)
     built = view["packet"].get("built_at") or "缺"
     return f'''<!DOCTYPE html>
@@ -821,7 +826,7 @@ def render(view: dict, *, now: str = "") -> str:
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>
 </header>
-{notices}{_result_strip(view)}<div class="status">{_prose(parts["lead"])}</div>
+{notices}{hole}{_result_strip(view)}<div class="status">{_prose(parts["lead"])}</div>
 <nav class="jump" aria-label="页内跳转">{links}<span class="nos">{nos}</span>
 <button type="button" id="fold">全部收起</button></nav>
 {"".join(blocks)}
