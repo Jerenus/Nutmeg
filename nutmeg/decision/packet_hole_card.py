@@ -41,23 +41,33 @@ RULES = (
 
 
 def hole_parts(hole) -> dict:
-    """`hole` 字段 →（洞位、单位、价态、价态附注）。认不出的部分写 None，不猜。"""
+    """`hole` 字段 →（洞位、写的是谁、单位、价态、价态附注）。认不出的部分写 None，不猜。
+
+    洞位认三种写法：锚方/弱方/两边；「无」「无洞」「无新洞」开头记无洞；第一段写的是「主队」「客队」
+    或队名（26184 起见过）时洞位留空、原文放在 `who`，由页面按队名对到哪一队。"""
     text = str(hole or "").strip()
     if not text:
-        return {"side": None, "unit": None, "priced": None, "note": None}
-    if text.startswith("无洞"):
-        return {"side": "无洞", "unit": None, "priced": None,
-                "note": text[2:].strip("（）() ") or None}
+        return {"side": None, "who": None, "unit": None, "priced": None, "note": None}
+    none = re.match(r"无(?:新洞|洞)?(?=$|[·（(\s])", text)
+    if none:
+        rest = text[none.end():].strip()
+        segs = [x for x in rest.lstrip("·").split("·")] if rest.startswith("·") else []
+        priced = next((m.group(1) for x in segs if (m := re.match(r"(价内|未价)", x))), None)
+        note = rest.strip("（）() ") if rest[:1] in "（(" else None
+        return {"side": "无洞", "who": None, "unit": None, "priced": priced, "note": note or None}
     segs = text.split("·")
     side = segs[0] if segs[0] in _SIDES else None
+    who = None
+    if side is None and len(segs) > 1 and not re.match(r"(价内|未价)", segs[0]):
+        who = segs[0]
     priced, note, unit = None, None, []
-    for seg in segs[1:] if side else segs:
+    for seg in segs[1:] if (side or who) else segs:
         hit = re.match(r"(价内|未价)\s*(.*)$", seg)
         if hit and priced is None:
             priced, note = hit.group(1), hit.group(2).strip("（）() ") or None
         else:
             unit.append(seg)
-    return {"side": side, "unit": "·".join(unit) or None, "priced": priced, "note": note}
+    return {"side": side, "who": who, "unit": "·".join(unit) or None, "priced": priced, "note": note}
 
 
 def flip_parts(flip) -> dict | None:
@@ -165,6 +175,10 @@ def _row(r: dict, m: dict) -> tuple[str, dict]:
                "away": "锚方" if anchor == "away" else "弱方" if anchor else ""}
     hole_at = {"锚方": {anchor}, "弱方": {"home", "away"} - {anchor}, "两边": {"home", "away"}}.get(
         hp["side"] or "", set())
+    if hp["who"]:                                   # 「主队·防线」「米兰·中场插上」：按写的是谁对队
+        hole_at = {"home"} if hp["who"] == "主队" else {"away"} if hp["who"] == "客队" else {
+            w for w, name in (("home", home), ("away", away))
+            if name and (name in hp["who"] or hp["who"] in name)}
 
     def team(which: str, name: str, line: str | None) -> str:
         mark = '<span class="hc-at">洞</span>' if which in hole_at else ""
@@ -172,16 +186,14 @@ def _row(r: dict, m: dict) -> tuple[str, dict]:
         return (f'<div class="hc-team"><b>{e(name)}</b>{e(role)}{mark}：'
                 f'{e(line) if line else "缺"}</div>')
 
-    where = hp["side"] or "缺"
-    if hp["unit"]:
-        where += f"·{hp['unit']}"
+    where = "·".join(x for x in (hp["side"] or hp["who"], hp["unit"]) if x) or "缺"
     where_html = (f'<div class="hc-where">洞在 <b>{e(where)}</b>'
                   + (f'<span class="sub">（{e(hp["note"])}）</span>' if hp["side"] == "无洞" and hp["note"] else "")
                   + "</div>")
     holes = where_html + team("home", home, h_line) + team("away", away, a_line) + "".join(
         f'<div class="hc-team sub">另：{e(x)}</div>' for x in rest)
     price = ('<b class="hc-un">未价</b>' if priced == "未价" else e(priced) if priced
-             else ("—" if hp["side"] == "无洞" else "缺"))
+             else ("—" if hp["side"] == "无洞" else "缺"))      # 无洞而写了价内的照写
     if priced and hp["note"] and hp["side"] != "无洞":
         price += f'<div class="sub">{e(hp["note"])}</div>'
     path = (f'{e(fp["who"])}·{e(fp["label"])}：{e(fp["how"])} → <b>{e(fp["face"])} {_FACE_WORD[fp["face"]]}</b>'
@@ -212,9 +224,9 @@ def render_card(view: dict, matches: dict[str, dict]) -> str:
                 "洞卡出不来。</p></section>")
     built = [_row(r, matches[r["no"]]) for r in rows]
     info = [x for _, x in built]
-    unpriced = [x["label"] for x in info if x["priced"] == "未价"]
-    inside = sum(1 for x in info if x["priced"] == "价内")
-    none = sum(1 for x in info if x["side"] == "无洞")
+    none = sum(1 for x in info if x["side"] == "无洞")         # 每场只归一类：无洞优先
+    unpriced = [x["label"] for x in info if x["side"] != "无洞" and x["priced"] == "未价"]
+    inside = sum(1 for x in info if x["side"] != "无洞" and x["priced"] == "价内")
     missing = len(info) - len(unpriced) - inside - none
     count = (f"14 场里价内 {inside} 场、未价 {len(unpriced)} 场"
              + (f"（{'、'.join(unpriced)}）" if unpriced else "")

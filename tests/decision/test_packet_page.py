@@ -472,6 +472,27 @@ def test_the_hole_card_rule_adds_one_face_and_never_flips_a_single():
     assert card_reading({**row, "hole": "弱方·中卫·未价", "default": "3"}, p) is None
     assert card_reading({**row, "default": "3"}, None) is None
     assert hole_parts("锚方·后腰·价内（Van Dijk 一项未价）") == {
-        "side": "锚方", "unit": "后腰", "priced": "价内", "note": "Van Dijk 一项未价"}
+        "side": "锚方", "who": None, "unit": "后腰", "priced": "价内", "note": "Van Dijk 一项未价"}
     assert hole_parts("无洞（切尔西缺中锋）")["side"] == "无洞"
     assert hole_parts(None)["side"] is None
+    # 26184 见过的写法：无/无新洞带价态、无带括号、第一段写主队或队名
+    assert hole_parts("无新洞·价内") == {
+        "side": "无洞", "who": None, "unit": None, "priced": "价内", "note": None}
+    assert hole_parts("无·价内")["side"] == "无洞"
+    assert hole_parts("无（考文垂缺两名中锋）")["note"] == "考文垂缺两名中锋"
+    assert hole_parts("主队·防线·价内") == {
+        "side": None, "who": "主队", "unit": "防线", "priced": "价内", "note": None}
+    assert hole_parts("米兰·中场插上·价内")["who"] == "米兰"
+
+
+def test_a_hole_named_by_team_marks_that_team_and_no_hole_rows_are_counted_once(tmp_path):
+    rows = [{**ROWS[0], "hole": "客队·中卫·价内", "card": {"gaps": "甲缺一人；乙缺两人。"}},
+            {**ROWS[1], "hole": "无新洞·价内", "card": {"gaps": "丙齐；丁齐。"}}]
+    page = pp.render(pp.load(_hole_issue(tmp_path, rows), ISSUE))
+    hole = _between(page, 'id="hole"', 'id="base"')
+    one, two = hole.split('<td class="hc-no"')[1:3]
+    assert "洞在 <b>客队·中卫</b>" in one and "缺·" not in one
+    assert '<b>乙</b>（弱方）<span class="hc-at">洞</span>' in one
+    assert '<b>甲</b>（锚方）：' in one
+    assert "洞在 <b>无洞</b>" in two and "hc-at" not in two
+    assert "价内 1 场、未价 0 场、无洞 1 场。" in hole
