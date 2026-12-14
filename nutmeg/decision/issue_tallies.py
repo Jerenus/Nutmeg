@@ -10,10 +10,16 @@ B/b 档条件分档、条件逐条、底部警告格）由 `mechanical` 重算�
 `licence.k*`（⑥ 在能解析的旧包里恒为 ✓，所以旧 k/6 ≈ 新 k/5 加一）；条件逐条的 ✓ 组 / ✗ 组
 各记一格（`cond.b<条>.pass|fail`，C 档 `cond.c<条>.*`；「?」按不成立记），旧包由条件格文字解析，
 解析不全的场不进逐条账；`licence.bottom` 是 ①–⑤ 全不成立的格，与 F21 监测同一个定义。
+
+2026-12-14（Jun 拍板首页改版）：新增 `shape.pick`（旁车 `pick` 的 Nutmeg 当日推荐票 9/9）与
+`draw_read_top2`（§1g 平局判读前两档：开平 / 场），都由 `mechanical` 算；旧 `draw_rank_top7` 也改成
+机械算（26185 起；旁车 `draw_rank` 写的名次，没有就按市场平局概率排），两者并排跟踪 10 期。
+这两个平局计数项手记过的期以手记为准，`tally auto` 不覆盖（`AUTO_KEYS`）。
 """
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from nutmeg.decision.files import locked, read_json, write_text_atomic
@@ -38,6 +44,7 @@ COUNTERS = {
     "shape.main": "分析包主形 9/9（中的期 / 期）",
     "shape.drop_c": "丢光 C 档形 9/9（中的期 / 期）",
     "shape.white_line": "白防线形 9/9（中的期 / 期）",
+    "shape.pick": "Nutmeg 当日推荐票 9/9（中的期 / 期；旁车 pick，2026-12-14 起）",
     **{f"licence.k{k}": f"B/b 档六条件 {k}/6 格：热门开出 / 场" for k in range(0, 7)},
     **{f"licence5.k{k}": f"B/b 档许可条件 {k}/5 格（26169 起，去掉 ⑥）：热门开出 / 场"
        for k in range(0, 6)},
@@ -63,6 +70,7 @@ COUNTERS = {
     "sale_day_move": "售日位移 ≥2pp：方向对 / 条",
     "sale_day_recheck": "售日复核：方向写反 / 条",
     "draw_rank_top7": "§1g 平局排序前 7 位：开平 / 7",
+    "draw_read_top2": "§1g 平局判读前两档（最像平、有明确平局理由）：开平 / 场（2026-12-14 起）",
     "overpriced_fav_open": "研究读高估或锚方 fail 的场：热门开出 / 场",
     "white_line_warn": "白防线以上带预警的场：热门开出 / 场",
     "c_fail_pack": "包放 C 档锚方 fail 格：活 / 次",
@@ -119,6 +127,10 @@ def upsert(path: Path, *records: dict) -> None:
 
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.")
+AUTO_KEYS = ("draw_rank_top7", "draw_read_top2")
+"""机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
+手记的保留。"""
+AUTO_SOURCE = "auto："
 
 
 def replace_mechanical(path: Path, issue: str, records: list[dict]) -> None:
@@ -129,8 +141,12 @@ def replace_mechanical(path: Path, issue: str, records: list[dict]) -> None:
     with locked(path):
         rows = {(r["issue"], r["counter"]): r for r in load(path)
                 if not (r["issue"] == str(issue)
-                        and r["counter"].startswith(MECHANICAL_PREFIXES))}
+                        and (r["counter"].startswith(MECHANICAL_PREFIXES)
+                             or (r["counter"] in AUTO_KEYS
+                                 and str(r.get("source") or "").startswith(AUTO_SOURCE))))}
         for rec in records:
+            if rec["counter"] in AUTO_KEYS and (rec["issue"], rec["counter"]) in rows:
+                continue                              # 手记过的期以手记为准
             rows[(rec["issue"], rec["counter"])] = rec
         _write(path, list(rows.values()))
 
@@ -194,7 +210,11 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
     main = (packet.get("main_shape") or {}).get("faces")
     if isinstance(main, dict) and main:
         out.append(_shape(issue, "shape.main", main, results, f"{issue}-packet.json main_shape"))
+    pick = (packet.get("pick") or {}).get("faces") if isinstance(packet.get("pick"), dict) else None
+    if isinstance(pick, dict) and pick:
+        out.append(_shape(issue, "shape.pick", pick, results, f"{issue}-packet.json pick"))
     legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
+    out += draw_tallies(issue, packet, legs, results)
     cells: dict[str, list[tuple[str, bool]]] = {}
     for row in packet.get("rows") or []:
         no, k, tier = str(row.get("no")), row.get("k"), row.get("tier")
@@ -225,6 +245,53 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         out.append(record(issue, counter, hits=sum(ok for _, ok in got), total=len(got),
                           note=note, source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
     return out + ticket_tallies(zdir.parent, issue, results, packet, legs)
+
+
+_RANK = re.compile(r"第\s*(\d+)\s*/\s*\d+")
+
+
+def draw_tallies(issue: str, packet: dict, legs: dict, results: list[str]) -> list[dict]:
+    """平局的两项并排计数（2026-12-14）：
+    - `draw_read_top2`：旁车 `draw_read` 落在前两档（最像平、有明确平局理由）的场开平几场；
+      没有一行写 `draw_read` 不记。
+    - `draw_rank_top7`：旧 §1g 排序前 7 位开平几场。名次取旁车 `draw_rank` 的「第 N/14」；有一行
+      读不出就整期改按市场平局概率排（旁车 `market`，再退 legs-base `fair`）。只从 `FRONT_FROM`
+      （26185）起机械记——更早的期是手记的，重跑 `tally auto` 不回填。
+    作废场不计。"""
+    from nutmeg.decision.draw_read import TOP2, market_rank
+    from nutmeg.decision.draw_read import validate as valid_read
+    from nutmeg.decision.packet_doc import FRONT_FROM
+    from nutmeg.decision.packet_pick import market_p
+
+    rows = [{**r, "no": str(int(r["no"]))} for r in packet.get("rows") or []
+            if isinstance(r, dict) and str(r.get("no", "")).isdigit()]
+    legs = legs if isinstance(legs, dict) else {}
+    out = []
+
+    def cells(nos):
+        got = [(no, results[int(no) - 1] == "1") for no in nos if results[int(no) - 1] != VOID]
+        return got, "、".join(f"{no}{'✓' if hit else '✗'}" for no, hit in got) or "无"
+
+    reads = {r["no"]: r["draw_read"] for r in rows if valid_read(r.get("draw_read")) is None}
+    if reads:
+        top = sorted((no for no, v in reads.items() if v["tier"] in TOP2), key=int)
+        got, note = cells(top)
+        out.append(record(issue, "draw_read_top2", hits=sum(h for _, h in got), total=len(got),
+                          note=f"前两档 {note}（定稿 {len(reads)}/{len(rows)} 场）",
+                          source=f"{AUTO_SOURCE}{issue}-packet.json rows.draw_read＋官方开奖"))
+    ranks = {r["no"]: int(m.group(1)) for r in rows
+             if (m := _RANK.search(str(r.get("draw_rank") or "")))}
+    basis = "旁车 draw_rank 名次"
+    if len(ranks) != len(rows) or not rows:
+        ranks = market_rank(rows, lambda r: market_p(r, legs.get(r["no"])))
+        basis = "按市场平局概率排"
+    if len(ranks) >= 7 and str(issue).isdigit() and int(issue) >= FRONT_FROM:
+        top7 = sorted((no for no, k in ranks.items() if k <= 7), key=lambda no: ranks[no])
+        got, note = cells(top7)
+        out.append(record(issue, "draw_rank_top7", hits=sum(h for _, h in got), total=len(got),
+                          note=f"前 7 位 {note}（{basis}）",
+                          source=f"{AUTO_SOURCE}{issue}-packet.json＋官方开奖"))
+    return out
 
 
 def _tier_of_match(no: str, packet: dict, legs: dict) -> tuple[str | None, str]:

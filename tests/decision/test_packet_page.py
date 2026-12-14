@@ -207,7 +207,7 @@ def test_the_ticket_copies_price_probability_and_the_death_list(tmp_path):
     ticket = page[page.index('id="s2"'):page.index("本期没有问。")]
     assert "单未获许可" in ticket and "¥2" in ticket and "70.2%" in ticket
     assert "1 开 10" in ticket and ">30%<" in ticket
-    assert "机器默认是空仓" in ticket
+    assert "许可单不够规则 a 要的条数" in ticket and "空仓" not in ticket
 
 
 def test_missing_inputs_are_named_on_the_page_not_raised(tmp_path):
@@ -335,7 +335,7 @@ def test_a_slim_packet_gets_its_cards_from_the_sidecar_and_the_machine_files(tmp
                  "默认 31（排 0 12；B 档 1/5，不生胆）"):
         assert text in m1, text
     assert "丁门将复出" not in m1                           # 只取本场的矩阵
-    assert m1.count("<dt>") == 12 and "<dt><b>8</b>平局排序</dt><dd>缺</dd>" in m1
+    assert m1.count("<dt>") == 12 and "<dt><b>8</b>平局判读</dt><dd>缺</dd>" in m1
     assert 'class="seg keep" style="flex:70.2"' in m1       # 卡头的市场价取旁车 market
     m2 = page[page.index('id="m2"'):]
     assert "旁车里的读法：两队接近。" in m2 and "丁门将复出（机器底稿）" in m2
@@ -496,3 +496,85 @@ def test_a_hole_named_by_team_marks_that_team_and_no_hole_rows_are_counted_once(
     assert '<b>甲</b>（锚方）：' in one
     assert "洞在 <b>无洞</b>" in two and "hc-at" not in two
     assert "价内 1 场、未价 0 场、无洞 1 场。" in hole
+
+
+# ---------- 首页四块（2026-12-14 Jun 拍板） ----------
+
+def _save(root, doc):
+    path = root / "zucai" / f"{ISSUE}-packet.json"
+    path.write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
+
+def _ref(root):
+    reports = root / "reports"
+    reports.mkdir(exist_ok=True)
+    (reports / "2026-12-14-shape-difficulty-summary.json").write_text(json.dumps({
+        "sample": {"from": "26035", "to": "26184", "n": 3},
+        "log_p9": {"a": -9.0, "b": -1.0, "c": 0.0},
+        "fit": {"intercept": 3.0, "slope": -1.0, "resid_sd": 1.0}, "terciles": [-6.0, -0.5],
+        "shapes": {"R-1单8双": {"kind": "plain", "channel": "renjiu", "mult": 1, "singles": 1,
+                                "doubles": 8, "packs": 0, "hits": 7, "n": 150, "roi": 0.1,
+                                "roi_ex_top": -0.3}}}, ensure_ascii=False), "utf-8")
+
+
+def test_the_front_page_runs_difficulty_pick_hole_card_shapes_then_the_base(tmp_path):
+    root = _issue(tmp_path)
+    page = pp.render(pp.load(root, ISSUE))
+    at = [page.index(f'id="{x}"') for x in ("difficulty", "pick", "hole", "shapes", "base", "s0")]
+    assert at == sorted(at)
+    front = page[:page.index('id="base"')]
+    assert "空仓" not in front                                     # 不再用空仓作结论词
+    assert "难度只说明奖金量级和命中频率，不当换票形的开关。" in front
+    # 旁车没有 pick：写缺；夹具只有两场有价、没有参考文件：P9 与分位写缺
+    assert "缺：旁车没有 pick 字段" in _between(page, 'id="pick"', 'id="hole"')
+    assert "价不够 9 场，P9 算不出" in _between(page, 'id="difficulty"', 'id="pick"')
+    assert "nB 1" in front and "nD 1" in front
+    shapes = _between(page, 'id="shapes"', 'id="base"')
+    assert "参考文件缺" in shapes and "主形" in shapes
+    assert '<a href="#difficulty">难度</a>' in page and '<a href="#draw">平局</a>' in page
+
+
+def test_difficulty_reads_the_reference_and_shapes_carry_their_record(tmp_path, monkeypatch):
+    from nutmeg.decision import packet_front
+
+    root = _issue(tmp_path)
+    _ref(root)
+    doc = json.loads((root / "zucai" / f"{ISSUE}-packet.json").read_text("utf-8"))
+    doc["main_shape"]["faces"] = {"1": "3"} | {str(n): "31" for n in range(2, 10)}
+    _save(root, doc)
+    board = [{"3": 0.6, "1": 0.25, "0": 0.15}] * 14
+    monkeypatch.setattr(packet_front, "board_of", lambda *a, **k: {"board": board, "source": "测"})
+    page = pp.render(pp.load(root, ISSUE))
+    diff = _between(page, 'id="difficulty"', 'id="pick"')
+    assert f"{0.6 ** 9 * 100:.2f}%" in diff and "不高于今天的占 33%" in diff
+    assert "落在<b>中</b>段" in diff
+    import math
+    assert f"¥{math.exp(3.0 - math.log(0.6 ** 9)):,.0f}" in diff
+    shapes = _between(page, 'id="shapes"', 'id="base"')
+    assert "R-1单8双" in shapes and "7/150" in shapes and "+10%" in shapes and "-30%" in shapes
+
+
+def test_the_pick_renders_from_the_sidecar_and_names_its_deviations(tmp_path):
+    root = _issue(tmp_path)
+    doc = json.loads((root / "zucai" / f"{ISSUE}-packet.json").read_text("utf-8"))
+    doc["rows"][0]["market"] = {"3": 70.0, "1": 18.0, "0": 12.0}
+    doc["pick"] = {"label": "测试票", "faces": {"1": "30"}, "price": 4, "p": 0.82,
+                   "summary": "甲稳，防一手乙", "deviations": [
+                       {"no": "1", "face": "30", "reason": "乙反击快", "prediction": "乙进球"}]}
+    _save(root, doc)
+    pick = _between(pp.render(pp.load(root, ISSUE)), 'id="pick"', 'id="hole"')
+    for text in ("甲稳，防一手乙", "测试票", "¥4", "82.00%", "乙反击快", "乙进球", "骨架 31",
+                 'class="cell double dev"', "pick.faces 要写任九 9 场或胜负彩 14 场"):
+        assert text in pick, text
+
+
+def test_the_draw_read_table_shows_the_final_read_or_the_machine_draft(tmp_path):
+    root = _issue(tmp_path)
+    doc = json.loads((root / "zucai" / f"{ISSUE}-packet.json").read_text("utf-8"))
+    doc["rows"][0]["draw_read"] = {"tier": "最像平", "reason": "研究说两边都踢不开"}
+    _save(root, doc)
+    page = pp.render(pp.load(root, ISSUE))
+    draw = _between(page, 'id="draw"', "</section>")
+    assert "<b>最像平</b><div>研究说两边都踢不开</div>" in draw and "机器草稿：" in draw
+    assert "<b>缺</b>" in draw and "定稿 1/2 场" in draw
+    m1 = _between(page, 'id="m1"', 'id="m2"')
+    assert "<dt><b>8</b>平局判读</dt>" in m1 and "研究说两边都踢不开" in m1

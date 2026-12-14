@@ -254,3 +254,40 @@ def test_ticket_counters_need_two_bought_tickets_for_the_shared_count(tmp_path):
     got = {r["counter"] for r in it.mechanical(zdir, "26999")}
     assert "tickets.shared_excluded_open" not in got and "tickets.d_in_nine" in got
     assert "tickets." in it.MECHANICAL_PREFIXES          # 整期重算会一起替换
+
+
+def test_pick_and_the_two_draw_counters_are_mechanical(tmp_path):
+    _issue(tmp_path, "26999", "3 1 * 1 3 1 3 1 3 0 0 0 0 0")
+    doc = json.loads((tmp_path / "26999-packet.json").read_text("utf-8"))
+    doc["pick"] = {"faces": {str(n): "31" for n in range(1, 10)}}
+    for i, row in enumerate(doc["rows"]):
+        row["draw_rank"] = f"第 {i + 1}/14，估计 30%"
+    doc["rows"][1]["draw_read"] = {"tier": "最像平", "reason": "a"}        # 开平 ✓
+    doc["rows"][2]["draw_read"] = {"tier": "有明确平局理由", "reason": "b"}  # 作废，不计
+    doc["rows"][4]["draw_read"] = {"tier": "有明确平局理由", "reason": "c"}  # 开主胜 ✗
+    doc["rows"][5]["draw_read"] = {"tier": "不像平", "reason": "d"}         # 不在前两档
+    (tmp_path / "26999-packet.json").write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
+
+    got = {r["counter"]: r for r in it.mechanical(tmp_path, "26999")}
+    assert (got["shape.pick"]["hits"], got["shape.pick"]["total"]) == (1, 1)
+    assert (got["draw_read_top2"]["hits"], got["draw_read_top2"]["total"]) == (1, 2)
+    # 前 7 位：1–7 场，3 作废；开平的是 2、4、6
+    assert (got["draw_rank_top7"]["hits"], got["draw_rank_top7"]["total"]) == (3, 6)
+    assert "旁车 draw_rank 名次" in got["draw_rank_top7"]["note"]
+
+
+def test_draw_rank_falls_back_to_the_market_and_hand_records_win(tmp_path):
+    _issue(tmp_path, "26999", "3 1 * 1 3 1 3 1 3 0 0 0 0 0")
+    got = {r["counter"]: r for r in it.mechanical(tmp_path, "26999")}
+    assert "draw_read_top2" not in got                                   # 一行都没写定稿
+    assert "按市场平局概率排" in got["draw_rank_top7"]["note"]
+    ledger = tmp_path / "issue-tallies.jsonl"
+    it.upsert(ledger, it.record("26999", "draw_rank_top7", hits=2, total=7, note="手记"))
+    it.replace_mechanical(ledger, "26999", it.mechanical(tmp_path, "26999"))
+    rows = [r for r in it.load(ledger) if r["counter"] == "draw_rank_top7"]
+    assert [r["note"] for r in rows] == ["手记"]
+    ledger.unlink()
+    it.replace_mechanical(ledger, "26999", it.mechanical(tmp_path, "26999"))
+    it.replace_mechanical(ledger, "26999", it.mechanical(tmp_path, "26999"))
+    rows = [r for r in it.load(ledger) if r["counter"] == "draw_rank_top7"]
+    assert len(rows) == 1 and rows[0]["source"].startswith(it.AUTO_SOURCE)

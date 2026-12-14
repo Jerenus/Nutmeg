@@ -236,6 +236,24 @@ table.hc a{text-decoration:none}
 }
 """
 
+# 2026-12-14 首页四块：难度、推荐票、票形对照；底稿里的平局判读表
+CSS += """
+section.front h2{margin-top:28px}
+.verdict.df{border-left-color:var(--accent)}
+.df .vmain strong{font:700 34px/1.1 var(--num)}
+.df-list{margin:0;padding-left:1.1em;display:grid;gap:4px;max-width:78ch}
+.df-note{margin:8px 0 0;color:var(--accent)}
+.pk-sum{margin:6px 0 4px;max-width:78ch;font-size:17px}
+.cell.dev{outline:2px solid var(--hit);outline-offset:-2px}
+.pk-chk{margin:0 0 8px;padding-left:1.1em;font-size:14px;color:var(--muted)}
+.pk-chk li.bad{color:var(--hit)}
+table.pk,table.sh,table.dr{width:100%;border-collapse:collapse;font-size:14.5px}
+table.pk th,table.sh th,table.dr th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:8px 6px}
+table.pk td,table.sh td,table.dr td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+table.sh td.num,table.dr td.num{font-family:var(--num);white-space:nowrap}
+table.dr a{text-decoration:none}
+"""
+
 JS = """
 (function(){
   var el=document.getElementById("left"), end=el&&el.dataset.end?new Date(el.dataset.end):null;

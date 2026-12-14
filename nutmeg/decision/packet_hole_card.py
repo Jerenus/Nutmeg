@@ -1,5 +1,7 @@
 """足彩分析包页的「洞卡」：页首一张 14 行的表，每场只回答谁有洞、洞在哪、价进去没有、所以怎么排
 （2026-12-12 Jun 拍板固定成默认格式，照 26183 试用版；完整分析包留在下面当底稿，一段不删）。
+2026-12-14 起排在首页第三块（难度、推荐票之后，推荐票就是在洞卡骨架上出的）；顶上不再放「机器默认
+空仓」的大字结论框，规则 a 的许可单条数与理由照写一行（`packet_page` 负责首页顺序与「底稿」分隔条）。
 
 只读旁车 `<期>-packet.json` 每一行已有的字段：`hole`（洞位·单位·价态）、`card.gaps`（两队缺阵）、
 `flip`（弱方·标签·价态·机制 → 面(系统 P)）、`market`、`tier`、`edge_down`、`default`、`k`/`n`、
@@ -29,7 +31,7 @@ RULES = (
      "洞在热门身上、市场还没动：双选把洞指向的那一面盖上，单不翻成另一面。洞不在热门就不动。",
      "出处：Jun 2026-12-12 洞卡定稿；双选盖哪面仍按死门 P，与洞卡分家时两边都写、Jun 定（zucai-packet.md「翻车面读法」）"),
     ("许可五条 ≥4 才单",
-     "A/B/b 档许可条件成立 4 条以上才许可单；不够就双或降形，单数不够就空仓。",
+     "A/B/b 档许可条件成立 4 条以上才许可单；不够就双或降形，许可单不够本板型要的条数，规则 a 不出票。",
      "出处：RULEBOOK 规则 a；代码 packet_doc.licensed_single"),
     ("热门带 60–80 别丢热门面",
      "这一档热门历史上实开高于市场（F10 前瞻成立，n=150，CI[+3.1,+16.5]），未 deploy，只作参考。",
@@ -246,12 +248,10 @@ def render_card(view: dict, matches: dict[str, dict]) -> str:
         f'<li><b>{i} · {e(title)}</b><span>{e(body)}{e(extra.get(i, ""))}</span><small>{e(src)}</small></li>'
         for i, (title, body, src) in enumerate(RULES, 1))
     return f'''<section id="hole" class="hole"><h2>洞卡：谁有洞、洞在哪</h2>
-<div class="verdict hc-verdict"><div class="vmain"><small>机器默认</small><strong>{e(str(default.get("action") or "缺"))}</strong></div>
-<p>{e(str(default.get("reason") or ""))}</p><p>{e(count)}{e(alt_line)}</p></div>
+<div class="hc-verdict"><p><b>规则 a：本期许可单 {licensed} 条。</b>{e(str(default.get("reason") or ""))}</p><p>{e(count)}{e(alt_line)}</p></div>
 <h3 class="hc-h">归纳</h3><ol class="hc-rules">{rules}</ol>
 <h3 class="hc-h">逐场</h3>
 <table class="hc"><thead><tr><th>场</th><th>对阵 · 档 · 最大面</th><th>谁有洞、洞在哪</th><th>价</th><th>冷门路径指向</th><th>所以</th></tr></thead>
 <tbody>{"".join(h for h, _ in built)}</tbody></table>
 <p class="sub">全部取自 {e(view["issue"])}-packet.json 的决策表行（hole、card.gaps、flip、market、tier、default、k/n、flags）；缺的格写「缺」，本节不算概率、不改默认动作。完整分析包在下面，原样保留作底稿。</p>
-</section>
-<div class="basehead" id="base"><b>底稿 · 完整分析包</b><span>以下是原来的整页，一段不删</span></div>'''
+</section>'''

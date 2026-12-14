@@ -173,6 +173,32 @@ def packet_page_cmd(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo(f"- {error}")
 
 
+@judgment_app.command("draw-read")
+def draw_read_cmd(issue: str = _cli.typer.Option(..., "--issue"),
+                  data_dir: Path = _DATA_DIR) -> None:
+    """§1g 平局判读的机器草稿：每场一档一句（JSON 一行一场），出包的 agent 按判断改定后写进旁车
+    每行 `draw_read`。只读，不改包。"""
+    import json
+
+    from nutmeg.decision.draw_read import draft
+    from nutmeg.decision.packet_page import _match, load
+
+    view = load(data_dir, issue)
+    rows = view["packet"]["rows"]
+    if not rows:
+        _cli.typer.echo(f"{issue}：旁车没有决策表的行，出不了草稿")
+        raise _cli.typer.Exit(code=1)
+    view = {**view, "cards": {}}
+    for r in rows:
+        p = _match(view, r["no"])["p"]
+        got = draft(r, view["legs"].get(r["no"]), p, prescription=view["prescription"].get(r["no"]),
+                    s1_card=view["s1"].get(r["no"]))
+        _cli.typer.echo(json.dumps({"no": r["no"], "draft": {"tier": got["tier"],
+                                    "reason": got["reason"]},
+                                    "market_draw": round(p[1], 1) if p else None,
+                                    "final": r.get("draw_read")}, ensure_ascii=False))
+
+
 @judgment_app.command("recheck")
 def recheck_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                 notify: bool = _cli.typer.Option(False, "--notify",

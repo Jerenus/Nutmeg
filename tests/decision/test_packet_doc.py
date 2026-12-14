@@ -272,3 +272,29 @@ def test_marks_with_a_condition_count_out_of_range_is_an_error_not_a_crash():
     for bad in (8, 0, "五", 5.0, True):
         got = _marks_error({"n": bad, "k": 3, "marks": {"1": "✓"}})
         assert got and "n 要写成" in got
+
+
+def test_delivery_requires_the_pick_and_draw_reads_from_26185_on(tmp_path):
+    from nutmeg.decision.packet_doc import check_delivery
+
+    rows = [{"no": str(n), "tier": "D", "k": None, "n": None, "default": "丢"}
+            for n in range(1, 15)]
+    z = tmp_path / "zucai"
+    z.mkdir()
+    for issue in ("26184", "26185"):
+        (z / f"{issue}-packet.json").write_text(json.dumps({"issue": issue, "rows": rows}), "utf-8")
+
+    def front(issue):
+        return [e for e in check_delivery(tmp_path, issue)["errors"]
+                if "pick" in e or "draw_read" in e or "推荐票" in e]
+
+    assert front("26184") == []
+    new = front("26185")
+    assert new[0] == "缺 pick（Nutmeg 当日推荐票，26185 起必填）" and len(new) == 15
+    rows[0] = {**rows[0], "draw_read": {"tier": "很像平", "reason": "x"}}
+    doc = {"issue": "26184", "rows": rows,
+           "pick": {"faces": {"1": "3"}, "price": 2, "p": 0.5, "summary": "s"}}
+    (z / "26184-packet.json").write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
+    old = front("26184")                              # 写了就照核，早于 26185 也一样
+    assert "推荐票：pick.faces 要写任九 9 场或胜负彩 14 场" in old
+    assert any(e.startswith("场 1 draw_read.tier 只能是") for e in old)

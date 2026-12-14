@@ -28,6 +28,10 @@
 - `decisions` list of {`q`, `why`?, `options`: [{`label`, `effect`}], `view`, `matches`: [场号 str]}
   ——页面最上面的「要你定的事」（决策卡，2026-12-03；26177 起必填，没有就给 `[]`）。`view` 是
   我的看法，必填。写法见命令文件「决策卡」一节。
+- `pick` {`label`?, `channel`?, `faces` {场号: 面}, `price` int, `p` 小数, `summary` str,
+  `deviations` [{`no`, `face`, `reason`, `prediction`}]}——首页「Nutmeg 当日推荐票」（2026-12-14；
+  26185 起必填）：出包的 agent 在洞卡骨架上出一张（单写价格最大面、双排价格最小面），偏离骨架的格
+  逐条带理由与可核预测；不许可的单最多一条，研究预警 ≥2 条的场不当单。核对在 `packet_pick.audit`。
 
 每行（`rows[i]`）：
 
@@ -55,6 +59,9 @@
 - `d1` §1d 结构对准那一行 {`cell` 格（档·洞位·价态·标签·单位），`layer` 落到哪层（照抄，如
   「档×洞位×价态」「五维全格」），`n` int，`open` 热/平/冷 「16/2/2」，`hot_pct` 热门开出 int，
   `p1` 市场 p1 int，`diff` 差 int（pp，可负）}；D 档也写。
+- `draw_read` {`tier`, `reason`}——§1g 平局判读（2026-12-14 取代平局排序；26185 起必填）：`tier` 是
+  最像平 / 有明确平局理由 / 热门失手多半是平 / 判断低于价格 / 不像平 之一，`reason` 一句。机器草稿
+  `uv run nutmeg judgment draw-read --issue <期>`，出包的 agent 按判断改定。
 
 页面只读这个文件，从不从 packet.md 散文反解析，也不重算许可证。
 """
@@ -71,6 +78,7 @@ NOT_SCORED = ("k", "n")
 MARK_VALUES = ("✓", "✗", "?")
 MARKS_REQUIRED_FROM = 26169          # 这一期起 B/b/C 档的 marks 必填
 DECISION_CARD_FROM = 26177           # 这一期起「要你定的事」与每场四行必填（决策卡，2026-12-03）
+FRONT_FROM = 26185                   # 这一期起 pick 与每行 draw_read 必填（2026-12-14）
 CIRCLED = "①②③④⑤⑥⑦"
 LICENCE_TIERS = ("A", "B", "b")
 LICENCE_MIN = {5: 4, 6: 5}           # 条件数 → 许可单要成立几条（6＝26168 及以前的六条件）
@@ -222,7 +230,7 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
     if not isinstance(doc, dict):
         return {"issue": issue, "rows": [], "by_no": {}, "main_shape": None,
                 "alternatives": [], "default": None, "signed_bold": [], "decisions": None,
-                "errors": [f"缺 {name}（/zucai-packet 未出旁车）"]}
+                "pick": None, "errors": [f"缺 {name}（/zucai-packet 未出旁车）"]}
     errors = []
     rows = []
     for r in doc.get("rows") or []:
@@ -268,8 +276,32 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
     return {"issue": issue, "rows": rows, "by_no": {r["no"]: r for r in rows},
             "main_shape": main_shape, "alternatives": alternatives,
             "default": doc.get("default"), "signed_bold": doc.get("signed_bold") or [],
-            "decisions": decisions,
+            "decisions": decisions, "pick": doc.get("pick"),
             "built_at": doc.get("built_at"), "errors": errors}
+
+
+def _front_errors(packet: dict, issue: str, zdir: Path) -> list[str]:
+    """首页两项（2026-12-14）：`pick` 与每行 `draw_read`。FRONT_FROM 起必填；更早的包写了也照核。"""
+    from nutmeg.decision.draw_read import validate as validate_draw
+    from nutmeg.decision.packet_pick import audit
+
+    required = str(issue).isdigit() and int(issue) >= FRONT_FROM
+    out = []
+    pick = packet.get("pick")
+    if pick is None:
+        if required:
+            out.append(f"缺 pick（Nutmeg 当日推荐票，{FRONT_FROM} 起必填）")
+    else:
+        legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
+        out += [f"推荐票：{x}" for x in audit(pick, packet["by_no"], legs)["errors"]]
+    for row in packet["rows"]:
+        value = row.get("draw_read")
+        if value is None:
+            if required:
+                out.append(f"场 {row['no']} 缺 draw_read（平局判读，{FRONT_FROM} 起必填）")
+        elif (bad := validate_draw(value)) is not None:
+            out.append(f"场 {row['no']} {bad}")
+    return out
 
 
 def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -> dict:
@@ -301,6 +333,7 @@ def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -
     from nutmeg.decision.packet_decisions import missing_for_delivery
 
     errors += missing_for_delivery(packet, issue)
+    errors += _front_errors(packet, issue, zdir)
     if not packet.get("default"):
         errors.append("缺机器默认及理由")
     shape = packet.get("main_shape")

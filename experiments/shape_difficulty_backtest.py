@@ -17,7 +17,12 @@
 `white_line.reference`、`zucai_draft.drop_c_reference`），本脚本只做组合与计数。
 
     uv run python experiments/shape_difficulty_backtest.py \
-        --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data --out <tables.md> [--json <rows.json>]
+        --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data --out <tables.md> [--json <rows.json>] \
+        [--summary-json <data>/reports/<日>-shape-difficulty-summary.json]
+
+2026-12-14 页面接入：P9 的算法移到 `nutmeg/decision/board_difficulty.py`（`log_p9`，这里调用它）；
+`--summary-json` 落一份小 JSON 给分析包首页读——150 期的 log P9、§1c 回归、三分位切点、各票形
+的全样本成绩（中/期、ROI、去最大一注）。页面只读它，不在页上重算。
 """
 from __future__ import annotations
 
@@ -30,6 +35,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from nutmeg.decision.board_difficulty import log_p9
 from nutmeg.decision.crowd_model import IssueObs, load_observations
 from nutmeg.decision.tier_edge import TIER_LINE
 from nutmeg.decision.white_line import ratio as wl_ratio
@@ -81,7 +87,7 @@ def metrics(o: IssueObs) -> dict:
     return {
         "ef14": sum(ps),                                   # 14 场热门期望开出数
         "lfav14": sum(math.log(p) for p in ps),            # 价格最大面连乘（log）
-        "lfav9": sum(math.log(p) for p in ps[:9]),         # 最强 9 场最大面连乘（log）
+        "lfav9": log_p9(m.p for m in o.board),             # 最强 9 场最大面连乘（log）
         "lcov9": sum(math.log(sum(sorted(m.p.values())[1:])) for m in top9),   # 9 场全双覆盖连乘
         "H14": sum(entropy(m) for m in o.board),           # 熵和＝市场意外度 S 的期望
         "p9th": ps[8],
@@ -321,6 +327,25 @@ def rho_ci(xs, ys, rng) -> tuple[float, float, float]:
     return rho, bs[int(len(bs) * .025)], bs[int(len(bs) * .975) - 1]
 
 
+def _meta(name: str) -> dict:
+    """票形名 → 首页对形用的结构（通道、单双包、倍数、种类），由名字机械解析。"""
+    import re
+
+    channel = "renjiu" if name.startswith("R-") else "sfc"
+    mult = int(m.group(1)) if (m := re.search(r"×(\d+)", name)) else 1
+    if "白防线" in name:
+        return {"channel": channel, "kind": "white_line", "mult": mult,
+                "budget": int(re.search(r"¥(\d+)", name).group(1))}
+    if "丢光C" in name:
+        return {"channel": channel, "kind": "drop_c", "mult": mult}
+    if "字典" in name:
+        return {"channel": channel, "kind": "dictionary", "mult": mult}
+    shape = re.search(r"(\d+)单(\d+)双(?:(\d+)包)?", name)
+    kind = "ratio" if "比值" in name else "plain"
+    return {"channel": channel, "kind": kind, "mult": mult, "singles": int(shape.group(1)),
+            "doubles": int(shape.group(2)), "packs": int(shape.group(3) or 0)}
+
+
 # ───────────────────────── 主流程 ─────────────────────────
 
 def main() -> None:
@@ -328,6 +353,7 @@ def main() -> None:
     ap.add_argument("--data-dir", default=".nutmeg-data")
     ap.add_argument("--out", required=True)
     ap.add_argument("--json")
+    ap.add_argument("--summary-json", help="首页读的小 JSON（P9 参考分布、回归、各票形成绩）")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--band-key", default="lfav9", help="分段用的难度指标（默认最强 9 场热门连乘）")
     args = ap.parse_args()
@@ -500,6 +526,7 @@ def main() -> None:
         "S-8单6双×2(¥256)": ("胜负彩倍投", sfc_sd(8, mult=2)),
         "S-9单5双×4(¥256)": ("胜负彩倍投", sfc_sd(9, mult=4)),
     }
+    shape_meta = {name: _meta(name) for name in shapes}
     recs: dict[str, list[Rec]] = {}
     by_issue = {o.issue: o for o in obs}
     for name, (_, make) in shapes.items():
@@ -752,6 +779,21 @@ def main() -> None:
           f"{money(s1['stake_amount']) if s1['stake_count'] else '无人中'} | " + " | ".join(cells) + " |")
 
     Path(args.out).write_text("\n".join(out) + "\n", encoding="utf-8")
+    if args.summary_json:
+        Path(args.summary_json).write_text(json.dumps({
+            "generated_by": "experiments/shape_difficulty_backtest.py --summary-json",
+            "report": "2026-12-14-shape-difficulty-backtest.md",
+            "sample": {"from": issues[0], "to": issues[-1], "n": len(issues)},
+            "metric": "log P9＝最强 9 场最大面概率连乘的自然对数（board_difficulty.log_p9）",
+            "log_p9": {i: round(M[i]["lfav9"], 6) for i in issues},
+            "fit": {"y": "log 任九单注（官方）", "x": "log P9", "intercept": lr.intercept,
+                    "slope": lr.slope, "resid_sd": sd, "n": len(issues)},
+            "terciles": cuts,
+            "shapes": {name: {**shape_meta[name], **{k: summ[name][k] for k in (
+                "n", "hits", "exp_hits", "cost_mean", "roi", "roi_ex_top", "roi_tax", "med_prize",
+                "top")}, "ci": list(summ[name]["ci"])} for name in shapes if summ[name].get("n")},
+        }, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"wrote {args.summary_json}")
     if args.json:
         Path(args.json).write_text(json.dumps({
             "metrics": M, "realized": R,

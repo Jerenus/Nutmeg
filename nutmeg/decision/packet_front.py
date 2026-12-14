@@ -1,0 +1,120 @@
+"""分析包首页（2026-12-14 Jun 拍板）的两块：①今日盘面难度（页首第一块）、④票形对照（洞卡之后）。
+
+首页顺序：今日盘面难度 → Nutmeg 当日推荐票（`packet_pick`）→ 洞卡（`packet_hole_card`）→ 票形对照
+→ 底稿。不再用「空仓」作结论词：规则 a 的读数（许可单几条）照旧写在洞卡与底稿里，首页的结论块是
+难度，不是出不出票。
+
+只排版：P9 与它在参考分布里的位置由 `board_difficulty` 机械算（口径同回测脚本），票形历史成绩读
+回测脚本落盘的小 JSON；缺价、缺参考文件就写「缺」，不补算、不建议换形。
+"""
+# ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
+from __future__ import annotations
+
+import html
+import math
+
+from nutmeg.decision import board_difficulty as bd
+
+e = html.escape
+_TIERS = "ABbCD"
+
+
+def board_of(data_dir, issue: str, rows: list[dict], legs: dict) -> dict:
+    """今天这一板的三面概率（0–1）与出处：zgzcw 最后一张快照（与回测同一口径）优先；没有就用旁车
+    每行 `market`（出包时报价），再没有用 legs-base `fair`。→ {board: [...], source: str}"""
+    from pathlib import Path
+
+    from nutmeg.decision.crowd_source import load_board
+    from nutmeg.decision.packet_pick import market_p
+
+    try:
+        loaded = load_board(Path(data_dir) / "zucai", issue)
+    except (OSError, ValueError, KeyError):
+        loaded = None
+    if loaded is not None and len(loaded[1]) >= bd.PICK:
+        fetched, board = loaded
+        return {"board": [dict(m.p) for m in board],
+                "source": f"zgzcw 快照 {str(fetched)[:16].replace('T', ' ')}（与回测同一口径）"}
+    out = [p for r in rows if (p := market_p(r, legs.get(r["no"]) if isinstance(legs, dict) else None))]
+    return {"board": [{"3": a / 100, "1": b / 100, "0": c / 100} for a, b, c in out],
+            "source": "旁车 market / legs-base fair（没有 zgzcw 快照；回测用的是 zgzcw，口径略有差）"}
+
+
+def _money(x: float) -> str:
+    return f"¥{x:,.0f}"
+
+
+def render_difficulty(view: dict) -> str:
+    rows = view["packet"]["rows"]
+    board = view.get("board") or {"board": [], "source": "缺"}
+    ref = view.get("difficulty_ref")
+    lp9 = bd.log_p9(board["board"])
+    got = bd.read(lp9, ref)
+    counts = {t: sum(1 for r in rows if r.get("tier") == t) for t in _TIERS}
+    comp = " · ".join(f"n{t} {counts[t]}" for t in _TIERS)
+    bar = "".join(f'<span class="tbar k{t}" style="flex:{n}">{t} {n}</span>' for t, n in counts.items() if n)
+    if lp9 is None:
+        main = '<strong>缺</strong>'
+        detail = f'<p>价不够 9 场，P9 算不出（价的出处：{e(board["source"])}）。</p>'
+    else:
+        p9 = bd.p9(board["board"])
+        main = f'<strong>{p9 * 100:.2f}%</strong>'
+        if got is None:
+            detail = ("<p>参考分布缺（.nutmeg-data/reports/ 下没有 *-shape-difficulty-summary.json，"
+                      "先跑 experiments/shape_difficulty_backtest.py --summary-json），分位与奖金量级写「缺」。</p>")
+        else:
+            sample = ref.get("sample") or {}
+            cuts = ref.get("terciles") or []
+            cut_txt = (f"三分位切点 P9 {math.exp(cuts[0]) * 100:.2f}% / {math.exp(cuts[1]) * 100:.2f}%"
+                       if len(cuts) == 2 else "三分位切点缺")
+            detail = (f'<ul class="df-list"><li><b>分位</b>：{sample.get("n", got["n"])} 期'
+                      f'（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）里 P9 不高于今天的占 '
+                      f'{got["pct"] * 100:.0f}%（越低越难）；落在<b>{e(got["band"] or "缺")}</b>段（{cut_txt}）。</li>'
+                      f'<li><b>任九单注奖金（按回测回归换算）</b>：中位 {_money(got["median"])}，80% 区间 '
+                      f'{_money(got["lo"])}–{_money(got["hi"])}。同一个 P9 下单注能差两个数量级。</li></ul>')
+    src = f'价：{e(board["source"])}' + (f'；参考：reports/{e(ref["file"])}' if ref else "；参考：缺")
+    return f'''<section id="difficulty" class="front"><h2>今日盘面难度</h2>
+<div class="verdict df"><div class="vmain"><small>P9 · 最强 9 场热门全开的概率</small>{main}</div>
+<div>{detail}<p class="df-note"><b>{e(bd.NOTE)}</b></p></div>
+{f'<div class="tierbar" role="img" aria-label="板型构成：{e(comp)}">{bar}</div>' if bar else ""}
+<p class="sub">构成（旁车档位）：{e(comp)}。P9＝按最大面从高到低取前 9 场的最大面概率连乘（A→B→b→C，D 先丢），口径同 experiments/shape_difficulty_backtest.py；{src}。</p></div>
+</section>'''
+
+
+def _pct(x) -> str:
+    return f"{x * 100:+.0f}%" if isinstance(x, (int, float)) else "缺"
+
+
+def render_shapes(view: dict) -> str:
+    """包里给的票形（主形 + 全部替代，一张不删），每张旁边是同形在回测里的机械重放成绩。"""
+    packet = view["packet"]
+    ref = view.get("difficulty_ref")
+    shapes = ([packet["main_shape"]] if isinstance(packet.get("main_shape"), dict) else []) + list(
+        packet.get("alternatives") or [])
+    if not shapes:
+        return ('<section id="shapes" class="front"><h2>票形对照</h2><p class="notice">缺：旁车没有主形与替代。</p></section>')
+    trs = []
+    for i, s in enumerate(shapes):
+        role = "主形" if i == 0 and s is packet.get("main_shape") else str(s.get("role") or "替代")
+        key = bd.shape_key(s.get("faces") or {})
+        form = f"{key[1]}单{key[2]}双" + (f"{key[3]}包" if key[3] else "") if key else "缺"
+        price = f"¥{s['price']:,}" if isinstance(s.get("price"), (int, float)) else "缺"
+        p = f"{s['p'] * 100:.2f}%" if isinstance(s.get("p"), (int, float)) else "缺"
+        hist = bd.history_for(s, ref)
+        if ref is None:
+            h = '<td colspan="4" class="sub">参考文件缺</td>'
+        elif hist is None:
+            why = "研究处方形，机械重放不了" if "初稿" in str(s.get("label")) + str(s.get("role")) else "回测里没有同形"
+            h = f'<td colspan="4" class="sub">{why}</td>'
+        else:
+            h = (f'<td>{e(hist["name"])}</td><td class="num">{hist["hits"]}/{hist["n"]}</td>'
+                 f'<td class="num">{_pct(hist.get("roi"))}</td><td class="num">{_pct(hist.get("roi_ex_top"))}</td>')
+        trs.append(f'<tr><td><b>{e(str(s.get("label") or "缺"))}</b><div class="sub">{e(role)} · {e(form)}</div></td>'
+                   f'<td class="num">{price}</td><td class="num">{p}</td>{h}</tr>')
+    sample = (ref or {}).get("sample") or {}
+    return f'''<section id="shapes" class="front"><h2>票形对照</h2>
+<p class="lead">包里给的票形一张不删。右边是同一票形在 {e(str(sample.get("n", "?")))} 期（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）按当期市场价机械重出（单挑最大面、双排最小面）、用官方单注奖金结算的成绩——测的是票形底色，不含研究与许可，也不是这张票本身。</p>
+<div class="scroll"><table class="sh"><thead><tr><th>票形</th><th>价</th><th>全对（出包时）</th><th>历史同形</th><th>中/期</th><th>回报率</th><th>去掉最大一注</th></tr></thead>
+<tbody>{"".join(trs)}</tbody></table></div>
+<p class="sub">正回报率几乎都来自一两期大奖，去掉最大一注那一列更接近常态；形与形的差大多在区间里分不开（回测报告：reports/2026-12-14-shape-difficulty-backtest.md）。删哪些形由 Jun 定。</p>
+</section>'''

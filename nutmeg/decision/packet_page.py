@@ -13,6 +13,10 @@
 2026-12-12 Jun 拍板：页首固定放「洞卡」（`packet_hole_card`，锚点 `hole`）——每场只写谁有洞、洞在哪、
 价进去没有、冷门路径指向哪面、所以怎么排，顶上几条归纳；原来的整页从锚点 `base` 起原样留作底稿。
 
+2026-12-14 Jun 拍板：首页四块依次是 今日盘面难度（`packet_front`，锚点 `difficulty`）→ Nutmeg 当日推荐票
+（`packet_pick`，`pick`）→ 洞卡（`hole`）→ 票形对照（`shapes`），然后才是底稿。不再用「空仓」作结论词。
+§1g 平局排序换成「平局判读」（`draw_read`，锚点 `draw`，逐场卡第 8 格同源）。
+
 页内锚点沿用 `s0…s5` 与 `m1…m14`。命令：`nutmeg judgment packet-page --issue <期>`。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
@@ -22,7 +26,8 @@ import html
 import re
 from pathlib import Path
 
-from nutmeg.decision import packet_decisions
+from nutmeg.decision import draw_read, packet_decisions, packet_front, packet_pick
+from nutmeg.decision.board_difficulty import reference as difficulty_reference
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_hole_card import render_card
 from nutmeg.decision.packet_page_style import CSS, JS
@@ -140,7 +145,8 @@ def load(data_dir: Path | str, issue: str) -> dict:
         md = ""
     packet = load_packet(Path(data_dir), issue)
     issue_doc = read_json(zdir / f"{issue}-issue.json", {}) or {}
-    legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
+    legs_doc = read_json(zdir / f"{issue}-legs-base.json", {}) or {}
+    legs = legs_doc.get("legs") or {}
     nos = [r["no"] for r in packet["rows"]]
     sidecar = read_json(zdir / f"{issue}-packet.json", {}) or {}
     s1, research = _per_match(Path(data_dir), issue, nos, issue_doc)
@@ -153,6 +159,9 @@ def load(data_dir: Path | str, issue: str) -> dict:
             "align": _text(zdir / f"{issue}-structure-align.md"),
             "dead": _text(zdir / f"{issue}-dead-align.md"), "load_rows": load_rows,
             "results": _results(zdir, issue, nos, sidecar),
+            "prescription": legs_doc.get("prescription") if isinstance(legs_doc.get("prescription"), dict) else {},
+            "board": packet_front.board_of(data_dir, issue, packet["rows"], legs),
+            "difficulty_ref": difficulty_reference(data_dir),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
 
@@ -470,21 +479,26 @@ def _ticket(view: dict, s2_body: str) -> str:
     p = f"{shape['p'] * 100:.1f}%" if isinstance(shape.get("p"), (int, float)) else "缺"
     chip = "" if shape.get("licensed", True) else '<span class="warnchip">单未获许可</span>'
     empty = (view["packet"].get("default") or {}).get("action") == "空仓"
-    return f'''<p class="lead">{"机器默认是空仓，下面这张只是参考形。" if empty else "机器给的主形。"}票面由你定。</p>
+    return f'''<p class="lead">{"许可单不够规则 a 要的条数，下面这张只是字典参考形。" if empty else "机器给的字典主形。"}票面由你定。</p>
 <div class="tk"><div class="tkh"><b>{e(str(shape.get("label") or "主形"))}</b>{chip}</div>
 <div class="strip">{"".join(cells)}</div>
 <div class="tkn"><span><small>票价</small>{price}</span><span><small>全对概率</small>{p}</span></div>{dead}</div>'''
 
 
 def _verdict(view: dict) -> str:
+    """底稿 §0 的读数块：规则 a 的许可单条数（不再把「空仓」当结论词，2026-12-14）、理由、板型条。"""
+    from nutmeg.decision.packet_doc import licensed_single
+
     default = view["packet"].get("default") or {}
     rows = view["packet"]["rows"]
+    licensed = sum(1 for r in rows if licensed_single(r.get("tier"), r.get("k"), r.get("n")))
+    word = {"空仓": "许可单不够", "出票": "许可单够"}.get(str(default.get("action")), default.get("action") or "缺")
     counts = {t: sum(1 for r in rows if r.get("tier") == t) for t in _TIERS}
     bar = "".join(f'<span class="tbar k{t}" style="flex:{n}">{t} {n}</span>'
                   for t, n in counts.items() if n)
     label = "，".join(f"{t} 档 {n} 场" for t, n in counts.items() if n)
-    return f'''<div class="verdict"><div class="vmain"><small>机器默认</small>
-<strong>{e(str(default.get("action") or "缺"))}</strong></div>
+    return f'''<div class="verdict"><div class="vmain"><small>规则 a · 许可单 {licensed} 条</small>
+<strong>{e(str(word))}</strong></div>
 <p style="margin:0;max-width:72ch">{e(str(default.get("reason") or ""))}</p>
 {f'<div class="tierbar" role="img" aria-label="板型：{label}">{bar}</div>' if bar else ""}</div>'''
 
@@ -518,7 +532,7 @@ def _item_body(text: str) -> str:
 
 _TITLES = {1: "读法与默认动作", 2: "锚方中轴·洞·价态", 3: "翻车面与标签", 4: "许可条件",
            5: "反证矩阵（本场的行，机器底稿）", 6: "同格历史与死亡同构", 7: "赛程损耗（只列事实）",
-           8: "平局排序", 9: "人群", 10: "停售前拿不到的信息", 11: "取证", 12: "系统一类型"}
+           8: "平局判读", 9: "人群", 10: "停售前拿不到的信息", 11: "取证", 12: "系统一类型"}
 _SIDE = {"home": "主队", "away": "客队", "both": "两边", "none": "无"}
 _STRENGTH = {"none": "无", "weak": "弱", "real": "真实", "strong": "强"}
 _CITE = re.compile(r"(https?://\S+) ｜ ([^\n]+?)(?=$|[。；\n])")
@@ -632,6 +646,9 @@ def _generated(view: dict, r: dict, n: int) -> str | None:
         return (f"休息天数 主/客 {h.get('rest_days', '?')} / {a.get('rest_days', '?')}｜"
                 f"近 14 天场次 主/客 {h.get('matches_14d', '?')} / {a.get('matches_14d', '?')}")
     if n == 8:
+        read = r.get("draw_read")
+        if draw_read.validate(read) is None:
+            return f"**{read['tier']}**｜{read['reason']}" + (f"｜旧排序：{r['draw_rank']}" if r.get("draw_rank") else "")
         return r.get("draw_rank")
     if n == 9:
         return r.get("crowd")
@@ -743,6 +760,10 @@ def _split_table(body: str) -> tuple[str, str]:
     return "\n".join(lines[:idx[0]]).strip(), "\n".join(lines[idx[-1] + 1:]).strip()
 
 
+def _draw_section(view: dict) -> str:
+    return draw_read.render(view, {r["no"]: _match(view, r["no"]) for r in view["packet"]["rows"]})
+
+
 def _decision_card(view: dict) -> str:
     """最上面一屏：要 Jun 定的事 + 每场四行（`packet_decisions`）。名字与市场价和别处同一出处。"""
     return packet_decisions.render(view["packet"], lambda no: _match(view, no))
@@ -777,8 +798,9 @@ def render(view: dict, *, now: str = "") -> str:
                 '<section id="s1"><h2>14 场一览</h2><p class="lead">按档分三组，组内按把握排序；'
                 "点一行跳到那一场的卡。</p>" + _board(view)
                 + (f'<details class="sec"><summary>这张表怎么读</summary>{_prose(legend)}</details>'
-                   if legend else "") + _prose(notes) + "</section>" + _s1_section(view))
-            nav += [("s1", "一览"), ("s1x", "系统一")]
+                   if legend else "") + _prose(notes) + "</section>" + _s1_section(view)
+                + _draw_section(view))
+            nav += [("s1", "一览"), ("s1x", "系统一"), ("draw", "平局")]
         elif sid == "s2":
             blocks.append(f'<section id="s2"><h2>{e(head)}</h2>{_ticket(view, body)}{_prose(body)}</section>')
             nav.append(("s2", "票"))
@@ -804,16 +826,20 @@ def render(view: dict, *, now: str = "") -> str:
     if not parts["sections"]:
         blocks.insert(0, f'<section id="s0">{_verdict(view)}</section>{_decision_card(view)}'
                       f'<section id="s1"><h2>14 场一览</h2>'
-                      f"{_board(view)}</section>{_s1_section(view)}")
-        nav.append(("dc", "决策卡"))
+                      f"{_board(view)}</section>{_s1_section(view)}{_draw_section(view)}")
+        nav += [("dc", "决策卡"), ("draw", "平局")]
     title, _, tail = parts["title"].partition(" · ")
     deadline = str(view["issue_doc"].get("sale_deadline") or "")
     end = deadline.replace(" ", "T") + ":00+08:00" if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", deadline) else ""
     notices = "".join(f'<p class="notice">{e(x)}</p>' for x in view["packet"].get("errors") or [])
     if not view["md"]:
         notices += f'<p class="notice">缺正文 {e(issue)}-packet.md，只排得出旁车里有的部分。</p>'
-    links = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in [("hole", "洞卡"), *nav])
-    hole = render_card(view, {r["no"]: _match(view, r["no"]) for r in rows})
+    front_nav = [("difficulty", "难度"), ("pick", "推荐票"), ("hole", "洞卡"), ("shapes", "票形")]
+    links = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in [*front_nav, *nav])
+    matches = {r["no"]: _match(view, r["no"]) for r in rows}
+    front = (packet_front.render_difficulty(view) + packet_pick.render(view, matches)
+             + render_card(view, matches) + packet_front.render_shapes(view)
+             + '<div class="basehead" id="base"><b>底稿 · 完整分析包</b><span>以下是原来的整页，一段不删</span></div>')
     nos = "".join(f'<a href="#m{r["no"]}">{r["no"]}</a>' for r in rows)
     built = view["packet"].get("built_at") or "缺"
     return f'''<!DOCTYPE html>
@@ -826,7 +852,7 @@ def render(view: dict, *, now: str = "") -> str:
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>
 </header>
-{notices}{hole}{_result_strip(view)}<div class="status">{_prose(parts["lead"])}</div>
+{notices}{front}{_result_strip(view)}<div class="status">{_prose(parts["lead"])}</div>
 <nav class="jump" aria-label="页内跳转">{links}<span class="nos">{nos}</span>
 <button type="button" id="fold">全部收起</button></nav>
 {"".join(blocks)}
