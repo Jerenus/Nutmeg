@@ -17,7 +17,13 @@
 `white_line.reference`、`zucai_draft.drop_c_reference`），本脚本只做组合与计数。
 
     uv run python experiments/shape_difficulty_backtest.py \
-        --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data --out <tables.md> [--json <rows.json>]
+        --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data --out <tables.md> [--json <rows.json>] \
+        [--summary-json <data>/reports/<日>-shape-difficulty-summary.json]
+
+2026-12-14 页面接入：P9 的算法在 feat/2026-12-14-packet-front-difficulty 分支移到
+`nutmeg/decision/board_difficulty.py`（`log_p9`，与这里的 `lfav9` 同式）；
+`--summary-json` 落一份小 JSON 给分析包首页读——150 期的 log P9、§1c 回归、三分位切点、各票形
+的全样本成绩（中/期、ROI、去最大一注）。页面只读它，不在页上重算。
 """
 from __future__ import annotations
 
@@ -81,7 +87,7 @@ def metrics(o: IssueObs) -> dict:
     return {
         "ef14": sum(ps),                                   # 14 场热门期望开出数
         "lfav14": sum(math.log(p) for p in ps),            # 价格最大面连乘（log）
-        "lfav9": sum(math.log(p) for p in ps[:9]),         # 最强 9 场最大面连乘（log）
+        "lfav9": sum(math.log(p) for p in ps[:9]),         # 最强 9 场最大面连乘（log）；同 board_difficulty.log_p9
         "lcov9": sum(math.log(sum(sorted(m.p.values())[1:])) for m in top9),   # 9 场全双覆盖连乘
         "H14": sum(entropy(m) for m in o.board),           # 熵和＝市场意外度 S 的期望
         "p9th": ps[8],
@@ -194,15 +200,20 @@ def ranked(o: IssueObs):
     return sorted(o.board, key=lambda m: (-mp(m), m.no))
 
 
-def renjiu_sd(s: int, d: int, single_by: str = "maxp", mult: int = 1):
-    """9 场：选最强 9 场（A→B→b→C，D 先丢）；单 s 场（按最大面或 p1/(p1+p2) 挑）、其余双。"""
+def renjiu_sd(s: int, d: int, single_by: str = "maxp", mult: int = 1, packs: int = 0):
+    """9 场：选最强 9 场（A→B→b→C，D 先丢）；单 s 场（按最大面或 p1/(p1+p2) 挑）；
+    包 packs 场＝9 场里最大面最低的几场（与 10-12 回测 `fixed` 同口径）；其余双。"""
+    assert s + d + packs == 9
+
     def make(o: IssueObs) -> Ticket | None:
         nine = ranked(o)[:9]
         key = (lambda m: -mp(m)) if single_by == "maxp" else \
             (lambda m: -wl_ratio({"home": m.p["3"], "draw": m.p["1"], "away": m.p["0"]})[2])
         singles = {m.no for m in sorted(nine, key=key)[:s]}
-        return Ticket("renjiu", {m.no: (order(m)[0] if m.no in singles else top2(m)) for m in nine},
-                      mult)
+        rest = [m for m in nine if m.no not in singles]
+        full = {m.no for m in sorted(rest, key=lambda m: (mp(m), -m.no))[:packs]}
+        return Ticket("renjiu", {m.no: (order(m)[0] if m.no in singles else "310" if m.no in full
+                                        else top2(m)) for m in nine}, mult)
     return make
 
 
@@ -321,6 +332,26 @@ def rho_ci(xs, ys, rng) -> tuple[float, float, float]:
     return rho, bs[int(len(bs) * .025)], bs[int(len(bs) * .975) - 1]
 
 
+def _meta(name: str) -> dict:
+    """票形名 → 首页对形用的结构（通道、单双包、倍数、种类），由名字机械解析。"""
+    import re
+
+    channel = "renjiu" if name.startswith("R-") else "sfc"
+    mult = int(m.group(1)) if (m := re.search(r"×(\d+)", name)) else 1
+    if "白防线" in name:
+        return {"channel": channel, "kind": "white_line", "mult": mult,
+                "budget": int(re.search(r"¥(\d+)", name).group(1))}
+    if "丢光C" in name:
+        cap = re.search(r"帽(\d+)", name)
+        return {"channel": channel, "kind": "drop_c", "mult": mult, "cap": int(cap.group(1)) if cap else None}
+    if "字典" in name:
+        return {"channel": channel, "kind": "dictionary", "mult": mult}
+    shape = re.search(r"(\d+)单(\d+)双(?:(\d+)包)?", name)
+    kind = "ratio" if "比值" in name else "plain"
+    return {"channel": channel, "kind": kind, "mult": mult, "singles": int(shape.group(1)),
+            "doubles": int(shape.group(2)), "packs": int(shape.group(3) or 0)}
+
+
 # ───────────────────────── 主流程 ─────────────────────────
 
 def main() -> None:
@@ -328,7 +359,10 @@ def main() -> None:
     ap.add_argument("--data-dir", default=".nutmeg-data")
     ap.add_argument("--out", required=True)
     ap.add_argument("--json")
+    ap.add_argument("--summary-json", help="首页读的小 JSON（P9 参考分布、回归、各票形成绩）")
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--slip-cap", type=int, default=SLIP_CAP,
+                    help="单票帽（元）；≥800 时追加 ¥520–800 之间的票形与 ¥768 同额比较（12-14 Jun 改帽）")
     ap.add_argument("--band-key", default="lfav9", help="分段用的难度指标（默认最强 9 场热门连乘）")
     args = ap.parse_args()
     rng = random.Random(args.seed)
@@ -500,6 +534,26 @@ def main() -> None:
         "S-8单6双×2(¥256)": ("胜负彩倍投", sfc_sd(8, mult=2)),
         "S-9单5双×4(¥256)": ("胜负彩倍投", sfc_sd(9, mult=4)),
     }
+    cap800 = {    # 12-14 Jun 单票帽 ¥520 → ¥800：补测 ¥520–800 之间的形与 ¥768 同额比较
+        "R-1单7双1包(¥768)": ("任九·帽800", renjiu_sd(1, 7, packs=1)),
+        "R-1单8双(比值挑单)": ("任九·帽800", renjiu_sd(1, 8, "ratio")),
+        "R-2单6双1包(¥384)": ("任九·帽800", renjiu_sd(2, 6, packs=1)),
+        "R-2单5双2包(¥576)": ("任九·帽800", renjiu_sd(2, 5, packs=2)),
+        "R-丢光C(帽800)": ("任九·帽800", drop_c(800)),
+        "R-白防线(¥768)": ("任九·帽800", white_line("renjiu", 768)),
+        "R-2单7双×3(¥768)": ("任九倍投·¥768", renjiu_sd(2, 7, mult=3)),
+        "R-3单6双×6(¥768)": ("任九倍投·¥768", renjiu_sd(3, 6, mult=6)),
+        "R-4单5双×12(¥768)": ("任九倍投·¥768", renjiu_sd(4, 5, mult=12)),
+        "R-2单6双1包×2(¥768)": ("任九倍投·¥768", renjiu_sd(2, 6, mult=2, packs=1)),
+        "S-7单5双2包(¥576)": ("胜负彩·帽800", sfc_sd(7, 2)),
+        "S-6单7双1包(¥768)": ("胜负彩·帽800", sfc_sd(6, 1)),
+        "S-白防线(¥768)": ("胜负彩·帽800", white_line("sfc", 768)),
+        "S-7单7双×3(¥768)": ("胜负彩倍投·¥768", sfc_sd(7, mult=3)),
+        "S-8单6双×6(¥768)": ("胜负彩倍投·¥768", sfc_sd(8, mult=6)),
+    }
+    if args.slip_cap >= 800:
+        shapes.update(cap800)
+    shape_meta = {name: _meta(name) for name in shapes}
     recs: dict[str, list[Rec]] = {}
     by_issue = {o.issue: o for o in obs}
     for name, (_, make) in shapes.items():
@@ -530,8 +584,9 @@ def main() -> None:
           f"{pct(s['roi_ex_top'])} | {pct(s['roi_tax'])} | {money(s['med_prize'])} | "
           f"{money(s['top'])} | {money(s['mdd'])} | {money(s['net'])}{est} |")
     w("\n胜负彩「中」只计一等；派奖含二等。倍投与本形 ROI 只差稀释，列出是为同额比较回撤。"
-      f"除「0单9双」外每形单票 ≤¥{SLIP_CAP}、每期 ≤¥{ISSUE_CAP}。\n")
-    over = [n for n, s in summ.items() if s.get("n") and s["cost"] / s["n"] > SLIP_CAP]
+      f"除「0单9双」外每形单票 ≤¥{args.slip_cap}、每期 ≤¥{ISSUE_CAP}。\n")
+    over = [n for n, (_, mk) in shapes.items()
+            if any((t := mk(o)) is not None and t.cost > args.slip_cap for o in obs)]
     assert over == ["R-0单9双(¥1024 超帽)"], over
 
     # 配对比较：同一批期、与 2单7双 的 ROI 差（按期配对 bootstrap）
@@ -664,6 +719,54 @@ def main() -> None:
         w(f"| {name} | " + " | ".join(cells) + " |")
     w("")
 
+    # ── 3e. ¥800 帽：新增形与同额比较（只在 --slip-cap ≥800 时出）──
+    if args.slip_cap >= 800:
+        w(f"### 2e 单票帽 ¥{args.slip_cap}：¥520–800 之间的形、¥768 同额倍投（同 150 期、同口径）\n")
+        w("| 票形 | 类 | 期均价 | 中/期 | 预期 | ROI [95%] | 去最大 | 税后 | 最大回撤 | Δ vs 2单7双 [95%] | "
+          "前半 ROI · 去最大 | 后半 ROI · 去最大 | 难 中·ROI·去最大 | 中 | 易 | 月净 ≤−¥8,000 的月 |")
+        w("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+        month_of = {i: str(prizes[i].get("draw_date") or "")[:7] for i in issues}
+        base = {r.issue: r for r in recs["R-2单7双"]}
+        sfirst, ssecond = set(first), set(second)
+        show = ["R-2单7双", "R-白防线(¥256)", "R-1单8双", "R-白防线(¥512)", "R-丢光C(帽520)",
+                "S-6单8双(¥512)"] + list(cap800)
+        for name in show:
+            s = summ[name]
+            pairs = [(r, base[r.issue]) for r in recs[name] if not r.skipped]
+
+            def dd(pp):
+                c1 = sum(a.cost for a, _ in pp)
+                c0 = sum(b.cost for _, b in pp)
+                return (sum(a.pay for a, _ in pp) - c1) / c1 - (sum(b.pay for _, b in pp) - c0) / c0
+            if name == "R-2单7双":
+                delta = "—"
+            else:
+                bs = sorted(dd([rng.choice(pairs) for _ in pairs]) for _ in range(BOOTS))
+                delta = f"{pct(dd(pairs))} [{pct(bs[int(BOOTS * .025)])}, {pct(bs[int(BOOTS * .975) - 1])}]"
+            halves = []
+            for pool in (sfirst, ssecond):
+                h = summarize([r for r in recs[name] if r.issue in pool], rng)
+                halves.append(f"{pct(h['roi'])} · {pct(h['roi_ex_top'])}")
+            bands_txt = []
+            for b in range(3):
+                h = band_summ.get((name, b)) or summarize(
+                    [r for r in recs[name] if bands[r.issue] == b], rng)
+                bands_txt.append(f"{h['hits']}/{h['n']} · {pct(h['roi'])} · {pct(h['roi_ex_top'])}")
+            months: dict[str, float] = {}
+            for r in recs[name]:
+                if not r.skipped:
+                    months[month_of[r.issue]] = months.get(month_of[r.issue], 0.0) + r.pay - r.cost
+            stop = f"{sum(v <= -8000 for v in months.values())}/{len(months)}"
+            w(f"| {name} | {shapes[name][0]} | {money(s['cost_mean'])} | {s['hits']}/{s['n']} | "
+              f"{s['exp_hits']:.1f} | {pct(s['roi'])} [{pct(s['ci'][0])}, {pct(s['ci'][1])}] | "
+              f"{pct(s['roi_ex_top'])} | {pct(s['roi_tax'])} | {money(s['mdd'])} | {delta} | "
+              + " | ".join(halves) + " | " + " | ".join(bands_txt) + f" | {stop} |")
+        w("\n前六行是 ¥520 帽下已测的对照（点估计同 2a–2d；Δ 与各区间是这一节重抽的 bootstrap，和 2a 配对表差 1–2pp 属抽样噪声）。"
+          "月净按开奖日所在月合计这一形每期的净额，只看单形，不含别的票；整月只打这一形时触及月止损的月数。"
+          "包的位置：任九＝选中 9 场里最大面最低的几场；胜负彩＝14 场里最大面最低的几场。"
+          "白防线 ¥768 与 ¥512 同票（只补双，2^8＝256 注＝¥512 已到顶，第 9 条双要 ¥1,024）。"
+          "0单9双 ¥1,024 仍超 ¥800 帽。\n")
+
     # ── 4. 26152 起：系统档位与实际出过的并排形 ──
     w("### 3 出包期（26152 起）：系统档位难度与实际出过的形\n")
     pk_rows = []
@@ -752,6 +855,29 @@ def main() -> None:
           f"{money(s1['stake_amount']) if s1['stake_count'] else '无人中'} | " + " | ".join(cells) + " |")
 
     Path(args.out).write_text("\n".join(out) + "\n", encoding="utf-8")
+    if args.summary_json:
+        names = [n for n in shapes if summ[n].get("n")]
+        if "R-丢光C(帽800)" in names:      # 首页 history_for 取第一条 drop_c：生产丢光C 按 ¥800 帽出
+            names.remove("R-丢光C(帽800)")
+            names.insert(names.index("R-丢光C(帽520)"), "R-丢光C(帽800)")
+        Path(args.summary_json).write_text(json.dumps({
+            "generated_by": "experiments/shape_difficulty_backtest.py --summary-json"
+                            + (f" --slip-cap {args.slip_cap}" if args.slip_cap != SLIP_CAP else ""),
+            **({"slip_cap": args.slip_cap,
+                "note": "¥800 帽版（12-14 Jun 改帽）：旧 ¥520 版的形与字段原样保留，新增 ¥520–800 之间的形与 ¥768 同额倍投；"
+                        "丢光C 帽800 排在帽520 前（首页取第一条 drop_c）"} if args.slip_cap != SLIP_CAP else {}),
+            "report": "2026-12-14-shape-difficulty-backtest.md",
+            "sample": {"from": issues[0], "to": issues[-1], "n": len(issues)},
+            "metric": "log P9＝最强 9 场最大面概率连乘的自然对数（board_difficulty.log_p9）",
+            "log_p9": {i: round(M[i]["lfav9"], 6) for i in issues},
+            "fit": {"y": "log 任九单注（官方）", "x": "log P9", "intercept": lr.intercept,
+                    "slope": lr.slope, "resid_sd": sd, "n": len(issues)},
+            "terciles": cuts,
+            "shapes": {name: {**shape_meta[name], **{k: summ[name][k] for k in (
+                "n", "hits", "exp_hits", "cost_mean", "roi", "roi_ex_top", "roi_tax", "med_prize",
+                "top")}, "ci": list(summ[name]["ci"])} for name in names},
+        }, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"wrote {args.summary_json}")
     if args.json:
         Path(args.json).write_text(json.dumps({
             "metrics": M, "realized": R,
