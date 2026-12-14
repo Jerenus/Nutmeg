@@ -180,7 +180,7 @@ def draw_read_cmd(issue: str = _cli.typer.Option(..., "--issue"),
     每行 `draw_read`。只读，不改包。"""
     import json
 
-    from nutmeg.decision.draw_read import draft
+    from nutmeg.decision.draw_read import draft, market_rank
     from nutmeg.decision.packet_page import _match, load
 
     view = load(data_dir, issue)
@@ -189,13 +189,16 @@ def draw_read_cmd(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo(f"{issue}：旁车没有决策表的行，出不了草稿")
         raise _cli.typer.Exit(code=1)
     view = {**view, "cards": {}}
+    prices = {r["no"]: _match(view, r["no"])["p"] for r in rows}
+    rank = market_rank(rows, lambda r: prices[r["no"]])
     for r in rows:
-        p = _match(view, r["no"])["p"]
-        got = draft(r, view["legs"].get(r["no"]), p, prescription=view["prescription"].get(r["no"]),
-                    s1_card=view["s1"].get(r["no"]))
+        p = prices[r["no"]]
+        got = draft(r, view["legs"].get(r["no"]), p, draw_rank=rank.get(r["no"]),
+                    prescription=view["prescription"].get(r["no"]), s1_card=view["s1"].get(r["no"]))
         _cli.typer.echo(json.dumps({"no": r["no"], "draft": {"tier": got["tier"],
                                     "reason": got["reason"]},
                                     "market_draw": round(p[1], 1) if p else None,
+                                    "market_rank": rank.get(r["no"]),
                                     "final": r.get("draw_read")}, ensure_ascii=False))
 
 
