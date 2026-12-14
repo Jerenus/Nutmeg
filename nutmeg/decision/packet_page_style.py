@@ -146,6 +146,10 @@ a.row:hover{background:var(--panel)}
 .mg-h{font-size:12.5px;color:var(--muted);line-height:1.5}
 .mg-h b{color:var(--ink);font-weight:600}
 .mg-win{border-top:1px solid var(--line);padding-top:6px}
+.mg-sub{font-size:12px;color:var(--muted);padding-left:calc(6.5em + 12px);margin-top:-2px;line-height:1.5}
+.mg-sub.conf{color:var(--warn)}
+.msub{font-size:11.5px;color:var(--muted);white-space:nowrap;align-self:center}
+.msub.conf{color:var(--warn)}
 .tiertab table{border-collapse:collapse;font-size:13.5px;min-width:640px}
 .tiertab th,.tiertab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 .tiertab thead th{font-weight:600;font-size:12.5px;color:var(--muted)}
@@ -218,6 +222,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:14px;color:v
   .c-faces,.c-tier,.c-s1,.c-watch,.c-flip,.c-merged{grid-column:1 / -1}
   .mg-row{grid-template-columns:6.5em minmax(0,1fr)}
   .mg-h{grid-column:1 / -1}
+  .mg-sub{padding-left:0}
   details.card>summary{grid-template-columns:1fr auto}
   details.card>summary .c-faces{grid-column:1 / -1;grid-row:2}
   .items{grid-template-columns:1fr}

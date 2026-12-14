@@ -117,6 +117,22 @@ def test_card_block_and_tier_table_render_without_history_as_missing():
     table = pm.tier_table([{"no": "1", "tier": "B", "m": m}], HISTORY, "26183", html.escape)
     assert "本期各档决策项分布" in table and "70 场 · 开 75%/14%/11%" in table
 
+def test_weak_side_scores_is_small_text_under_the_hole_row_without_history():
+    """2026-12-14 Jun：「弱方能进球降成小字」——不再独立一行、不带同档历史，
+    来源与「来源不一」保留。"""
+    row = _row(marks={"2": "✗", "3": "✓"}, flip="x·弱·价内·低位 → 1(20)")
+    m = pm.merged(row, _leg(), "3")
+    block = pm.card_block(m, row, "B", HISTORY, "26183", html.escape)
+    assert block.count('class="mg-row"') == 3
+    assert '<span class="mg-k">弱方能进球</span>' not in block
+    sub = block.split('class="mg-sub', 1)[1].split("</div>", 1)[0]
+    assert "弱方能进球" in sub and "来源不一" in sub and "q3a ✓" in sub and "同档历史" not in sub
+    assert "弱方能进球＝是" not in block
+    assert block.index("洞在热门") < block.index('class="mg-sub') < block.index("否决项")
+    chips = pm.board_chips(m, html.escape)
+    assert 'class="mchip' not in chips.split("弱方能进球", 1)[0].rsplit("<", 1)[-1]
+    assert '<small class="msub conf">弱方能进球 来源不一</small>' in chips
+
 
 def test_merged_flags_are_recognised_and_others_are_not():
     for f in ("F20 洞在热门", "锚方fail", "崩塌候选", "打架", "全不成立", "洞未价"):

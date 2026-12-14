@@ -3,7 +3,8 @@
 依据 `.nutmeg-data/reports/2026-12-14-tier-decision-stats.md`「同向同事件合并建议」：
 
 1. **弱方能进球**：B/b ②（对手 xG 真低，取反）、③（翻车路径标弱且无固定招，取反）、研究 q3a、
-   翻车面标签（弱 / 真实）说的是同一件事——合成一行，一个结论加来源小字；来源之间不一致写「来源不一」。
+   翻车面标签（弱 / 真实）说的是同一件事——合成一个结论加来源；来源之间不一致写「来源不一」。
+   2026-12-14 Jun「弱方能进球降成小字」：页上不再独立一行，放在「洞在热门」行下一行小字，不带同档历史。
 2. **洞在热门**分级：0 无 → 1 洞在锚方 → 2 且弱方能进球（两道门，q3a ✓）→ 3 且翻车标真实（F20）。
    原来分开的「洞位锚方 / 两道门 / F20」三个标记在展示上合成一行，价内 / 未价写在后面。
 3. **否决项**（热门阵容 / 研究可信度组）：底部格 / 锚方 fail / 预警 ≥2，写法与判定都照 `packet_doc.licence`
@@ -298,13 +299,12 @@ def level_line(history: dict | None, tier: str | None, level) -> str:
 
 
 def card_block(m: dict, row: dict, tier: str | None, history: dict | None, issue, esc) -> str:
-    """逐场卡顶上的「合并读数」：四行结论 + 每行同档历史。`esc` 是 html.escape。"""
+    """逐场卡顶上的「合并读数」：三行结论 + 每行同档历史，「洞在热门」下一行小字弱方能进球。`esc` 是 html.escape。"""
     from nutmeg.decision.packet_doc import licence_rule
 
     veto_note = ("（26185 起口径；本期许可仍按条数，只展示）"
                  if row.get("tier") in ("B", "b") and licence_rule(issue) != "veto" else "")
     lines = (
-        ("scores", "弱方能进球", m["scores"]["text"], m["scores"]["value"], ""),
         ("hole", "洞在热门", m["hole"]["text"], event(m, "hole"), level_line(history, tier, m["hole"]["level"])),
         ("veto", "否决项", m["veto"]["text"] + veto_note, m["veto"]["value"], ""),
         ("fight", "研究与市场", m["fight"]["text"], m["fight"]["value"], ""),
@@ -323,16 +323,29 @@ def card_block(m: dict, row: dict, tier: str | None, history: dict | None, issue
                    f'<span class="mg-v {cls}">{esc(text)}</span>'
                    + (f'<span class="mg-h">{hist}{"<br>" + extra if extra else ""}</span>' if hist else "")
                    + "</div>")
+        if key == "hole":
+            out.append(scores_sub(m, esc))
     return (f'<div class="merged" aria-label="合并读数"><div class="mg-head"><b>合并读数</b>'
             f'<span>同向同事件并成一行，逐条记账照旧（2026-12-14 Jun 定）</span></div>'
             f'{"".join(out)}<div class="sub mg-win">{head}</div></div>')
 
 
-def board_chips(m: dict, esc) -> str:
-    """14 场一览里的合并标签：弱方能进球、洞在热门级别、否决项、打架。"""
+def scores_sub(m: dict, esc) -> str:
+    """洞在热门行下面一行小字「弱方能进球：结论（来源…）」——2026-12-14 Jun「弱方能进球降成小字」：
+    不再独立一行、不带同档历史；来源与「来源不一」照写，旁车与 `--merged-json` 的分组照旧。"""
+    cls = " conf" if m["scores"]["conflict"] else ""
+    return f'<div class="mg-sub{cls}">弱方能进球：{esc(m["scores"]["text"])}</div>'
+
+
+def scores_word(m: dict) -> str:
     sc = m["scores"]
-    word = "来源不一" if sc["conflict"] else {True: "是", False: "否", None: "缺"}[sc["value"]]
-    chips = [(f"弱方能进球 {word}", "conf" if sc["conflict"] else "")]
+    return "来源不一" if sc["conflict"] else {True: "是", False: "否", None: "缺"}[sc["value"]]
+
+
+def board_chips(m: dict, esc) -> str:
+    """14 场一览里的合并标签：洞在热门级别、否决项、打架；弱方能进球降成末尾小字（2026-12-14）。"""
+    sc = m["scores"]
+    chips = []
     lv = m["hole"]["level"]
     if lv:
         chips.append((f"洞在热门 {lv} 级" + (f"·{m['hole']['priced']}" if m["hole"]["priced"] else ""),
@@ -343,7 +356,8 @@ def board_chips(m: dict, esc) -> str:
         chips.append(("否决项：" + "；".join(m["veto"]["items"]), "hot"))
     if m["fight"]["value"]:
         chips.append(("打架", ""))
-    return "".join(f'<span class="mchip {cls}">{esc(t)}</span>' for t, cls in chips)
+    sub = f'<small class="msub{" conf" if sc["conflict"] else ""}">弱方能进球 {esc(scores_word(m))}</small>'
+    return "".join(f'<span class="mchip {cls}">{esc(t)}</span>' for t, cls in chips) + sub
 
 
 def tier_table(entries: list[dict], history: dict | None, issue, esc) -> str:
