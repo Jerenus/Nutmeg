@@ -177,9 +177,9 @@ def test_write_precommit_records_caps_that_issue_brake_reads(tmp_path: Path):
 
 
 def test_standing_precommit_applies_from_its_issue_and_only_tightens(tmp_path: Path):
-    """常设期前定额（2026-12-07 Jun：「预算不用每次都问我，每个月8000，每期 1000，单张最多520」）：
-    写一次，从 from_issue 起每期生效，不用再每期写；与连续全灭刹车、刹车覆盖、当期承诺一起
-    取更严——刹车覆盖放不开它，当期承诺还能再收紧；起始期之前的期不管。"""
+    """常设期前定额（2026-12-07 Jun：「预算不用每次都问我，每个月8000，每期 1000，单张最多520」；
+    2026-12-14 Jun 把单票提到 ¥800，每期 1,000 不变）：写一次，从 from_issue 起每期生效，
+    不用再每期写；与连续全灭刹车、刹车覆盖、当期承诺一起取更严——刹车覆盖放不开它，当期承诺还能再收紧；起始期之前的期不管。"""
     from nutmeg.decision.bankroll import (
         STANDING_PRECOMMIT_KEY,
         brake_check,
@@ -194,34 +194,38 @@ def test_standing_precommit_applies_from_its_issue_and_only_tightens(tmp_path: P
         (tmp_path / "scoreboard.json").write_text(json.dumps(sb), encoding="utf-8")
 
     (tmp_path / "scoreboard.json").write_text(json.dumps({"tickets": {}}), encoding="utf-8")
-    key = write_standing_precommit(tmp_path, from_issue="26180", slip_yuan=520, issue_yuan=1000,
-                                   said="每期 1000，单张最多520", now="2026-12-07T13:40:00+08:00")
+    # 2026-12-07 定 ¥520/¥1,000；2026-12-14 Jun 把单票提到 ¥800（每期 1,000 不变），自 26185 起
+    key = write_standing_precommit(tmp_path, from_issue="26185", slip_yuan=800, issue_yuan=1000,
+                                   said="单票帽从 520 提到 800，每期 1000 不变",
+                                   now="2026-12-14T13:00:00+08:00")
     sb = json.loads((tmp_path / "scoreboard.json").read_text(encoding="utf-8"))
     assert key == STANDING_PRECOMMIT_KEY == "precommit-standing"
-    assert sb["adjudications"][key]["standing"] == {"from_issue": "26180", "slip_yuan": 520,
+    assert sb["adjudications"][key]["standing"] == {"from_issue": "26185", "slip_yuan": 800,
                                                     "issue_yuan": 1000}
-    assert sb["adjudications"][key]["said"] == "每期 1000，单张最多520"
+    assert sb["adjudications"][key]["said"] == "单票帽从 520 提到 800，每期 1000 不变"
 
-    board({"26178": {"stake": 0}, "26179": {"stake": 576, "payout": 300, "net": -276}})
-    got = issue_brake(tmp_path, "26181")                            # 没有刹车也生效
-    assert got == {"reason": "常设定额 precommit-standing", "slip_yuan": 520, "issue_yuan": 1000}
-    assert issue_brake(tmp_path, "26179") is None                    # 起始期之前不管
-    assert brake_check(tmp_path, "26181", 512) is None               # 1单8双 ¥512 在帽内
-    assert brake_check(tmp_path, "26181", 576).startswith("⛔")      # 单张超 ¥520
-    assert brake_check(tmp_path, "26181", 256, already_yuan=768).startswith("⛔")  # 合计 1,024
+    board({"26183": {"stake": 0}, "26184": {"stake": 576, "payout": 300, "net": -276}})
+    got = issue_brake(tmp_path, "26186")                            # 没有刹车也生效
+    assert got == {"reason": "常设定额 precommit-standing", "slip_yuan": 800, "issue_yuan": 1000}
+    assert issue_brake(tmp_path, "26184") is None                    # 起始期之前不管
+    assert brake_check(tmp_path, "26186", 576) is None               # 旧帽 ¥520 之上、新帽之内
+    assert brake_check(tmp_path, "26186", 768) is None               # 1单7双1包 ¥768 在帽内
+    assert brake_check(tmp_path, "26186", 1024).startswith("⛔")     # 单张超 ¥800（0单9双）
+    assert brake_check(tmp_path, "26186", 256, already_yuan=768).startswith("⛔")  # 合计 1,024
 
-    wiped = {"26177": {"stake": 1152, "payout": 0}, "26179": {"stake": 576, "payout": 0}}
-    board(wiped)                                                     # 刹车在：取更严 400/800
-    both = issue_brake(tmp_path, "26180")
+    wiped = {"26182": {"stake": 1152, "payout": 0}, "26184": {"stake": 576, "payout": 0}}
+    board(wiped)                                       # 刹车在：取更严 400/800（刹车条款不变）
+    both = issue_brake(tmp_path, "26185")
     assert (both["slip_yuan"], both["issue_yuan"]) == (400, 800)
-    assert "连续两期全灭（26177、26179）" in both["reason"] and "常设定额" in both["reason"]
-    board(wiped, {"brake-override-26180": {"override": {"issue": "26180", "slip_yuan": 800,
+    assert "连续两期全灭（26182、26184）" in both["reason"] and "常设定额" in both["reason"]
+    assert brake_check(tmp_path, "26185", 512).startswith("⛔")      # 刹车期单张仍 ≤¥400
+    board(wiped, {"brake-override-26185": {"override": {"issue": "26185", "slip_yuan": 800,
                                                         "issue_yuan": 1600}}})
-    over = issue_brake(tmp_path, "26180")                            # 覆盖放不开常设帽
-    assert (over["slip_yuan"], over["issue_yuan"]) == (520, 1000)
-    board(wiped, {"precommit-26180": {"caps": {"issue": "26180", "slip_yuan": 256,
+    over = issue_brake(tmp_path, "26185")                            # 覆盖放不开常设帽的合计
+    assert (over["slip_yuan"], over["issue_yuan"]) == (800, 1000)
+    board(wiped, {"precommit-26185": {"caps": {"issue": "26185", "slip_yuan": 256,
                                                "issue_yuan": 512}}})
-    tight = issue_brake(tmp_path, "26180")                           # 当期承诺还能再收紧
+    tight = issue_brake(tmp_path, "26185")                           # 当期承诺还能再收紧
     assert (tight["slip_yuan"], tight["issue_yuan"]) == (256, 512)
 
 
@@ -231,13 +235,14 @@ def test_account_standing_cli_writes_the_standing_caps(tmp_path: Path):
     from nutmeg.interfaces.cli import app
 
     (tmp_path / "scoreboard.json").write_text(json.dumps({"tickets": {}}), encoding="utf-8")
-    out = CliRunner().invoke(app, ["account", "standing", "--from-issue", "26180",
-                                   "--slip-yuan", "520", "--issue-yuan", "1000",
-                                   "--said", "每期 1000，单张最多520", "--data-dir", str(tmp_path)])
+    out = CliRunner().invoke(app, ["account", "standing", "--from-issue", "26185",
+                                   "--slip-yuan", "800", "--issue-yuan", "1000",
+                                   "--said", "单票帽从 520 提到 800，每期 1000 不变",
+                                   "--data-dir", str(tmp_path)])
     assert out.exit_code == 0, out.output
-    assert "常设期前定额：自 26180 期起每期单票 ≤¥520、本期合计 ≤¥1,000" in out.output
+    assert "常设期前定额：自 26185 期起每期单票 ≤¥800、本期合计 ≤¥1,000" in out.output
     sb = json.loads((tmp_path / "scoreboard.json").read_text("utf-8"))
-    assert sb["adjudications"]["precommit-standing"]["standing"]["slip_yuan"] == 520
+    assert sb["adjudications"]["precommit-standing"]["standing"]["slip_yuan"] == 800
 
 
 def test_post_win_check_blocks_raising_stakes_for_three_issues(tmp_path: Path):
