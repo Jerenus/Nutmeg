@@ -17,6 +17,12 @@
 （`packet_pick`，`pick`）→ 洞卡（`hole`）→ 票形对照（`shapes`），然后才是底稿。不再用「空仓」作结论词。
 §1g 平局排序换成「平局判读」（`draw_read`，锚点 `draw`，逐场卡第 8 格同源）。
 
+2026-12-14 Jun 定「按建议合并展示」（`packet_merged`）：同向同事件的决策项在逐场卡顶上与 14 场一览里
+并成四行——弱方能进球（q3a / ② / ③ / 翻车面）、洞在热门 0–3 级、否决项、研究与市场（⑤ / 打架）；
+每行带同档（原始档）历史读数，一览顶上加「本期各档决策项分布」小表。历史取
+`reports/tier-history/<期>.json`（`experiments/tier_decision_stats.py --last <期-1> --merged-json`，不含本期），
+也可用 `--history` 指定；没有就写「缺」。只展示，逐条记账、许可、默认动作都不动。
+
 页内锚点沿用 `s0…s5` 与 `m1…m14`。命令：`nutmeg judgment packet-page --issue <期>`。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
@@ -26,7 +32,7 @@ import html
 import re
 from pathlib import Path
 
-from nutmeg.decision import draw_read, packet_decisions, packet_front, packet_pick
+from nutmeg.decision import draw_read, packet_decisions, packet_front, packet_merged, packet_pick
 from nutmeg.decision.board_difficulty import reference as difficulty_reference
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_hole_card import render_card
@@ -134,7 +140,12 @@ def _results(zdir: Path, issue: str, nos: list[str], sidecar: dict) -> dict:
     return {"label": "赛果：未开奖", "faces": {}}
 
 
-def load(data_dir: Path | str, issue: str) -> dict:
+def history_path(data_dir: Path | str, issue: str) -> Path:
+    """合并读数的同档历史默认放这里（`tier_decision_stats --last <期-1> --merged-json`）。"""
+    return Path(data_dir) / "reports" / "tier-history" / f"{issue}.json"
+
+
+def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> dict:
     from nutmeg.decision import match_types as mt
     from nutmeg.decision.packet_doc import load_packet
 
@@ -161,6 +172,8 @@ def load(data_dir: Path | str, issue: str) -> dict:
             "results": _results(zdir, issue, nos, sidecar),
             "prescription": legs_doc.get("prescription") if isinstance(legs_doc.get("prescription"), dict) else {},
             "board": packet_front.board_of(data_dir, issue, packet["rows"], legs),
+            "history": packet_merged.load_history(history if history is not None
+                                                  else history_path(data_dir, issue)),
             "difficulty_ref": difficulty_reference(data_dir),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
@@ -334,6 +347,14 @@ def _match(view: dict, no: str) -> dict:
             "p": p}
 
 
+def _merged(view: dict, r: dict) -> dict:
+    """这一场的合并四行与原始档（`packet_merged`）：价取 legs-base fair，没有再用页面的 3/1/0。"""
+    leg = view["legs"].get(r["no"]) or {}
+    price = packet_merged.price_of(leg, _match(view, r["no"])["p"])
+    fav = packet_merged.fav_face(price)
+    return {"tier": packet_merged.raw_tier(price), "m": packet_merged.merged(r, leg, fav)}
+
+
 def _board_row(view: dict, r: dict) -> str:
     m = _match(view, r["no"])
     home, _, away = m["name"].partition("-")
@@ -343,7 +364,8 @@ def _board_row(view: dict, r: dict) -> str:
         cut = f'{"若放双：" if r.get("default") == "丢" else ""}排 {e(str(cover["drop"]))}（{cover["drop_p"]:.0f}%）'
     elif r.get("dead"):
         cut = e(str(r["dead"]))
-    tags = "".join(f'<span class="tag">{e(str(f))}</span>' for f in r.get("flags") or [])
+    tags = "".join(f'<span class="tag">{e(str(f))}</span>' for f in r.get("flags") or []
+                   if not packet_merged.is_merged_flag(f))
     kept = {True: "初稿留", False: "初稿丢"}.get(r.get("draft_kept"))
     tags += f'<span class="tag">{kept}</span>' if kept else ""
     tags += '<span class="tag">◇ 研究未收敛</span>' if r.get("converged") is False else ""
@@ -357,6 +379,7 @@ def _board_row(view: dict, r: dict) -> str:
   <div class="c-s1">{_s1_line(view["s1"].get(r["no"]), view["types"])}</div>
   <div class="c-watch"><div>{e(str(r.get("watch") or ""))}</div>{_lineup(r)}</div>
   <div class="c-flip"><span class="lab">翻车面</span>{e(str(r.get("flip") or "—"))}{" " + tags if tags else ""}</div>
+  <div class="c-merged">{packet_merged.board_chips(_merged(view, r)["m"], e)}</div>
 </a>'''
 
 
@@ -384,7 +407,8 @@ def _board(view: dict) -> str:
         p = _match(view, r["no"])["p"] or [0]
         return (_TIERS.index(r["tier"]) if r.get("tier") in _TIERS else 9, -(r.get("k") or 0), -max(p))
 
-    out = []
+    out = [packet_merged.tier_table([{"no": r["no"], **_merged(view, r)} for r in rows],
+                                    view.get("history"), view["issue"], e)]
     for title, note, pick in groups:
         group = sorted((r for r in rows if pick(r)), key=order)
         if not group:
@@ -692,6 +716,11 @@ def _item_html(view: dict, r: dict, n: int, title: str, body: str | None) -> str
     return _item_body(body)
 
 
+def _merged_block(view: dict, r: dict) -> str:
+    got = _merged(view, r)
+    return packet_merged.card_block(got["m"], r, got["tier"], view.get("history"), view["issue"], e)
+
+
 def _card(view: dict, r: dict) -> str:
     no = r["no"]
     m = _match(view, no)
@@ -712,7 +741,7 @@ def _card(view: dict, r: dict) -> str:
   <div class="c-faces">{_faces(m["p"], r.get("default"))}</div>
   <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}{_reading(r)}</div>
   <div class="c-act">{_action(r.get("default"))}</div>
-</summary>{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
+</summary>{_merged_block(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
 
 
 def _result_strip(view: dict) -> str:
@@ -865,7 +894,8 @@ def render(view: dict, *, now: str = "") -> str:
 '''
 
 
-def write_page(data_dir: Path | str, issue: str, *, out: Path | None = None, now: str = "") -> Path:
+def write_page(data_dir: Path | str, issue: str, *, out: Path | None = None, now: str = "",
+               history: Path | None = None) -> Path:
     path = Path(out) if out is not None else Path(data_dir) / "zucai" / f"{issue}-packet.html"
-    path.write_text(render(load(data_dir, issue), now=now), encoding="utf-8")
+    path.write_text(render(load(data_dir, issue, history=history), now=now), encoding="utf-8")
     return path

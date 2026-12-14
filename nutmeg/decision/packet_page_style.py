@@ -131,6 +131,25 @@ a.row:hover{background:var(--panel)}
 .c-flip{grid-column:2 / -1;font-size:13px;color:var(--muted);line-height:1.45}
 .lab{font-size:12px;border:1px solid var(--line);padding:0 5px;margin-right:8px;white-space:nowrap;color:var(--muted)}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);padding:0 6px;margin:0 6px 0 0;color:var(--muted);white-space:nowrap}
+/* 合并读数（2026-12-14）：一览里的合并标签、逐场卡顶上的四行、本期各档分布小表 */
+.c-merged{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:4px 6px}
+.mchip{display:inline-block;font-size:12px;padding:0 6px;background:var(--panel);color:var(--ink);white-space:nowrap}
+.mchip.hot{background:var(--hit-soft);color:var(--hit)}
+.mchip.conf{box-shadow:inset 0 0 0 1px var(--warn);color:var(--warn);background:transparent}
+.merged{margin:4px 0 12px;padding:10px 12px;background:var(--panel);display:grid;gap:6px}
+.mg-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13px}
+.mg-head span{color:var(--muted);font-size:12px}
+.mg-row{display:grid;grid-template-columns:6.5em minmax(0,1.1fr) minmax(0,1.6fr);gap:4px 12px;align-items:baseline;border-top:1px solid var(--line);padding-top:6px}
+.mg-k{font-size:13px;color:var(--muted)}
+.mg-v{font-size:14.5px;font-weight:600}
+.mg-v.y{color:var(--hit)} .mg-v.n{color:var(--ok)} .mg-v.q{color:var(--muted)} .mg-v.conf{color:var(--warn)}
+.mg-h{font-size:12.5px;color:var(--muted);line-height:1.5}
+.mg-h b{color:var(--ink);font-weight:600}
+.mg-win{border-top:1px solid var(--line);padding-top:6px}
+.tiertab table{border-collapse:collapse;font-size:13.5px;min-width:640px}
+.tiertab th,.tiertab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tiertab thead th{font-weight:600;font-size:12.5px;color:var(--muted)}
+.tiertab td small{color:var(--muted)}
 
 .scroll{overflow-x:auto;margin:8px 0 14px}
 table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}
@@ -196,7 +215,9 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:14px;color:v
   .hdr{display:none}
   .row{grid-template-columns:1fr auto;gap:8px 12px;padding:12px 4px}
   .c-name{grid-column:1} .c-act{grid-column:2;grid-row:1;justify-self:end}
-  .c-faces,.c-tier,.c-s1,.c-watch,.c-flip{grid-column:1 / -1}
+  .c-faces,.c-tier,.c-s1,.c-watch,.c-flip,.c-merged{grid-column:1 / -1}
+  .mg-row{grid-template-columns:6.5em minmax(0,1fr)}
+  .mg-h{grid-column:1 / -1}
   details.card>summary{grid-template-columns:1fr auto}
   details.card>summary .c-faces{grid-column:1 / -1;grid-row:2}
   .items{grid-template-columns:1fr}

@@ -24,6 +24,10 @@ Jun 12-14：「同样方向和事件的判断需要合并……更好地给每�
         [--data /Users/jz71/Projects/Nutmeg/.nutmeg-data] [--first 26152] [--last 26184] \
         [--out <report.md>] [--appendix <appendix.md>] [--json <rows.json>] [--no-shapes]
 
+分析包页「同档历史」（2026-12-14 Jun 定合并展示）：给第 <期> 出页前跑一次，历史截到前一期、不含本期——
+    uv run python experiments/tier_decision_stats.py --last <期-1> --no-report \
+        --merged-json <data>/reports/tier-history/<期>.json
+
 统计口径：残差＝实开−市场 P（逐场），区间用 Σ(y−p)² 的正态近似；组间差两组方差相加。
 多重比较不校正（这是观察用的分布表，不是检验）；读的时候按「全是噪声时每 20 格约 1 格 p<0.05」打折。
 """
@@ -48,6 +52,9 @@ from nutmeg.decision.packet_doc import (
     pm_rows,
     row_marks,
 )
+from nutmeg.decision.packet_merged import MERGED_KEYS
+from nutmeg.decision.packet_merged import event as merged_event
+from nutmeg.decision.packet_merged import merged as merged_lines
 from nutmeg.decision.tier_edge import TIER_ORDER, corrected, read_tier_of, tier_of
 
 FACE = {"home": "3", "draw": "1", "away": "0"}
@@ -244,6 +251,44 @@ def items_of(row: dict, leg: dict, pm: dict | None, fav: str, draw_rank: int | N
     return x
 
 
+def merged_events(row: dict, leg: dict, fav: str) -> dict:
+    """分析包页「合并展示」四行（`packet_merged`）在这一场的成立 / 不成立，加洞在热门的级别。"""
+    m = merged_lines(row, leg, fav)
+    out: dict = {k: merged_event(m, k) for k in MERGED_KEYS}
+    out["hole_level"] = m["hole"]["level"]
+    out["scores_conflict"] = m["scores"]["conflict"]
+    return out
+
+
+def _compact(rows: list[dict]) -> dict:
+    """页面用的一组：场数、开 热/平/冷 比例、同组市场平均概率。"""
+    g = group_stats(rows)
+    return {"n": len(rows), **{f"open_{o}": g[o]["rate"] if rows else None for o in OUTS},
+            **{f"mkt_{o}": g[o]["exp"] if rows else None for o in OUTS}}
+
+
+def merged_history(rows: list[dict], first: int, last: int, meta: dict) -> dict:
+    """`--merged-json`：每个原始档里，合并四行各自成立 / 不成立两组的开出与市场，洞级逐级，全档基线。
+    分析包页「同档历史」一行与「本期各档决策项分布」小表读这份（`packet_page --history`）。"""
+    tiers = {}
+    for t in TIER_ORDER:
+        sub = [r for r in rows if r["tier"]["raw"] == t]
+        items = {}
+        for k in MERGED_KEYS:
+            yes = [r for r in sub if r["m"][k] is True]
+            no = [r for r in sub if r["m"][k] is False]
+            items[k] = {"yes": _compact(yes), "no": _compact(no),
+                        "unknown": sum(1 for r in sub if r["m"][k] is None)}
+        items["scores"]["conflict"] = sum(1 for r in sub if r["m"]["scores_conflict"])
+        levels = {str(lv): _compact([r for r in sub if r["m"]["hole_level"] == lv]) for lv in range(4)}
+        tiers[t] = {"all": _compact(sub), "items": items, "hole_levels": levels}
+    return {"kind": "tier-decision-merged-history", "first": first, "last": last,
+            "issues": meta.get("issues", 0), "rows": len(rows), "tier_view": "raw",
+            "note": "原始档＝legs-base fair 比例去水后热门概率按 tier_of 分档；成立＝"
+                    "弱方能进球是 / 洞在热门 ≥1 级 / 有否决项 / 打架（packet_merged.EVENT_CN）",
+            "tiers": tiers}
+
+
 def load_rows(data: Path, first: int, last: int) -> tuple[list[dict], dict]:
     zdir = data / "zucai"
     results = read_json(zdir / "official-results.json", {}) or {}
@@ -309,6 +354,7 @@ def load_rows(data: Path, first: int, last: int) -> tuple[list[dict], dict]:
                 "cover": None if kind == "丢" else int(opened in dflt),
                 "cover_p": None if kind == "丢" else sum(p[f] for f in set(dflt) if f in p),
                 "x": items_of(row, leg, pms.get(no), fav, ranks.get(no)),
+                "m": merged_events(row, leg, fav),
             })
     meta["rows"] = len(rows)
     meta["tier_pk_mismatch"] = sum(r["tier_pk"] != r["tier"]["raw"] for r in rows)
@@ -858,11 +904,19 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", help="主报告（原始档分档表 + 合并 + 版型）；不给则打到标准输出")
     ap.add_argument("--appendix", help="附表：边线读法档与偏差修正口径档的完整分档表")
     ap.add_argument("--json")
+    ap.add_argument("--merged-json", help="分析包页「同档历史」用的合并四行分组数据；"
+                    "给某一期出页时用 --last <期-1>，历史就不含本期")
+    ap.add_argument("--no-report", action="store_true", help="只写 --merged-json，不出报告与附表")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--no-shapes", action="store_true")
     a = ap.parse_args(argv)
     data = Path(a.data)
     rows, meta = load_rows(data, a.first, a.last)
+    if a.merged_json:
+        Path(a.merged_json).write_text(json.dumps(merged_history(rows, a.first, a.last, meta),
+                                                  ensure_ascii=False, indent=1))
+    if a.no_report:
+        return
     L: list[str] = []
     w = L.append
     w(f"# 分档决策项分布 · 原始读数（期 {a.first}–{a.last}）\n")

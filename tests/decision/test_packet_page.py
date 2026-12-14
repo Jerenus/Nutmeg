@@ -590,3 +590,28 @@ def test_the_draw_read_table_shows_the_final_read_or_the_machine_draft(tmp_path)
     assert "<b>缺</b>" in draw and "定稿 1/2 场" in draw
     m1 = _between(page, 'id="m1"', 'id="m2"')
     assert "<dt><b>8</b>平局判读</dt>" in m1 and "研究说两边都踢不开" in m1
+
+
+# ---------- 合并展示（2026-12-14 Jun 定） ----------
+
+def test_cards_and_board_show_the_merged_lines_and_history(tmp_path):
+    import copy
+
+    root = _issue(tmp_path)
+    packet = copy.deepcopy(PACKET)
+    packet["rows"][0]["flags"] = ["热门带 F10", "锚方fail", "F20 洞在热门"]
+    (root / "zucai" / f"{ISSUE}-packet.json").write_text(json.dumps(packet, ensure_ascii=False),
+                                                         "utf-8")
+    page = pp.render(pp.load(root, ISSUE))
+    assert page.count('class="merged"') == len(PACKET["rows"])
+    assert "本期各档决策项分布" in page and "同档历史：缺" in page
+    hist = {"kind": "tier-decision-merged-history", "first": 26152, "last": 26182, "issues": 31,
+            "rows": 432, "tiers": {}}
+    path = pp.history_path(root, ISSUE)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(hist), "utf-8")
+    page = pp.render(pp.load(root, ISSUE))
+    assert "样本 26152–26182" in page
+    assert '<span class="tag">热门带 F10</span>' in page
+    assert '<span class="tag">锚方fail</span>' not in page
+    assert '<span class="tag">F20 洞在热门</span>' not in page

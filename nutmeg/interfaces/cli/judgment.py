@@ -149,11 +149,14 @@ def _crowd_section(data_dir: Path, issue: str) -> str:
 
 
 _PAGE_OUT = _cli.typer.Option(None, "--out", help="写到哪里；默认 zucai/<期>-packet.html")
+_PAGE_HISTORY = _cli.typer.Option(
+    None, "--history", help="合并读数的同档历史 JSON；默认 reports/tier-history/<期>.json")
 
 
 @judgment_app.command("packet-page")
 def packet_page_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                     out: Path | None = _PAGE_OUT,
+                    history: Path | None = _PAGE_HISTORY,
                     data_dir: Path = _DATA_DIR) -> None:
     """分析包的报告页：从正文、旁车与系统一类型卡生成一页 HTML。只排版，不算数、不改包。"""
     from datetime import datetime
@@ -161,14 +164,16 @@ def packet_page_cmd(issue: str = _cli.typer.Option(..., "--issue"),
     from nutmeg.decision.bj_time import BJ
     from nutmeg.decision.packet_page import load, render
 
-    view = load(data_dir, issue)
+    view = load(data_dir, issue, history=history)
     if not view["md"] and not view["packet"]["rows"]:
         _cli.typer.echo(f"{issue}：正文与旁车都没有，不出页")
         raise _cli.typer.Exit(code=1)
     path = out if out is not None else Path(data_dir) / "zucai" / f"{issue}-packet.html"
     path.write_text(render(view, now=datetime.now(BJ).strftime("%m-%d %H:%M")), encoding="utf-8")
+    hist = view.get("history")
+    window = f"{hist['first']}–{hist['last']}" if hist else "缺"
     _cli.typer.echo(f"{issue} 报告页 → {path}（决策表 {len(view['packet']['rows'])} 行，"
-                    f"类型卡 {len(view['s1'])} 张）")
+                    f"类型卡 {len(view['s1'])} 张，同档历史 {window}）")
     for error in view["packet"]["errors"]:
         _cli.typer.echo(f"- {error}")
 

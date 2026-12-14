@@ -1,3 +1,4 @@
+import json
 import math
 
 from experiments.tier_decision_stats import (
@@ -110,3 +111,24 @@ def test_merge_section_skips_definitional_pairs():
     text = "\n".join(lines)
     assert "定义包含/互补" in text          # 洞在锚方 ↔ 两道门 是定义包含
     assert all({c["a"].key, c["b"].key} != {"hole_anchor", "two_gates"} for c in cands)
+
+
+def test_merged_history_groups_rows_by_raw_tier_and_merged_event():
+    from experiments.tier_decision_stats import merged_history
+
+    def row(tier, fav, veto, level):
+        return {"tier": {"raw": tier}, "p": {"fav": 0.7, "draw": 0.2, "dog": 0.1},
+                "y": {"fav": int(fav), "draw": int(not fav), "dog": 0},
+                "m": {"scores": True, "hole": level >= 1, "veto": veto, "fight": None,
+                      "hole_level": level, "scores_conflict": False}}
+    rows = [row("B", True, False, 0), row("B", False, True, 3), row("B", True, True, 1),
+            row("C", True, False, 0)]
+    got = merged_history(rows, 26152, 26182, {"issues": 31})
+    assert got["kind"] == "tier-decision-merged-history" and got["last"] == 26182
+    b = got["tiers"]["B"]
+    assert b["all"]["n"] == 3 and abs(b["all"]["open_fav"] - 2 / 3) < 1e-9
+    assert b["items"]["veto"]["yes"]["n"] == 2 and b["items"]["veto"]["yes"]["open_fav"] == 0.5
+    assert b["items"]["fight"]["unknown"] == 3
+    assert b["hole_levels"]["3"]["n"] == 1 and b["hole_levels"]["2"]["n"] == 0
+    assert got["tiers"]["A"]["all"]["n"] == 0 and got["tiers"]["A"]["all"]["open_fav"] is None
+    json.dumps(got)          # 页面读的是 JSON：不能带 NaN
