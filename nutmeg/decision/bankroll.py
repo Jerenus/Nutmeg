@@ -148,7 +148,9 @@ def _wiped(doc: dict) -> bool | None:
 
 STANDING_PRECOMMIT_KEY = "precommit-standing"
 """常设期前定额在记分牌 `adjudications` 里的键（2026-12-07 Jun：「预算不用每次都问我，每个月8000，
-每期 1000，单张最多520」）。数只在记分牌里，改数＝再写一次（`account standing`），不改代码。"""
+每期 1000，单张最多520」；2026-12-14 Jun 把单票提到 ¥800，每期 1,000 与月止损不变）。
+数只在记分牌里，改数＝再写一次（`account standing --from-issue 26185 --slip-yuan 800
+--issue-yuan 1000`），不改代码。"""
 
 
 def standing_caps(adjudications: dict, issue: str) -> dict | None:
