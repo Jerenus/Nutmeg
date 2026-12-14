@@ -15,7 +15,7 @@
 - 骨架是洞卡的骨架：**单写价格最大面，双排价格最小面**，包全写。
 - 偏离骨架的格（单不是最大面、双排的不是最小面）必须在 `deviations` 里带理由和**可核预测**
   （赛后能对的一句话）。
-- 不许可的单（`packet_doc.licensed_single` 为假）最多一条；优先放对手打不了的场（研究 q3a ✗）。
+- 不许可的单（`packet_doc.licensed_single` 为假；26185 起 B/b 档＝有否决项）最多一条；优先放对手打不了的场（研究 q3a ✗）。
 - 研究预警 ≥2 条（`white_line.warnings`）的场不当单。
 
 本模块只核对与排版：`audit` 逐格比骨架、数不许可的单与预警；不判票好不好，不改任何一格。
@@ -124,7 +124,7 @@ def audit(pick, rows: dict[str, dict], legs: dict) -> dict:
         skel = skeleton(p, len(face))
         deviates = skel is not None and face != skel
         single = len(face) == 1
-        licensed = licensed_single(row.get("tier"), row.get("k"), row.get("n"))
+        licensed = licensed_single(row, leg)
         warns = _warnings(leg)
         cell = {"no": no, "face": face, "skeleton": skel, "deviates": deviates,
                 "explained": no in devs, "single": single, "licensed": licensed,

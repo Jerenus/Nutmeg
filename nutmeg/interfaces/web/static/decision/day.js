@@ -299,11 +299,12 @@ window.Day = (function () {
     });
     c.appendChild(chips);
     var lic = el("div", "lic");
-    add(lic, add(el("div", "lic-head"), el("span", null, "A/B/b 许可条件 k/n（≥4/5 才许可做胆；旧包 ≥5/6）"), el("span", null, "只展示")));
+    add(lic, add(el("div", "lic-head"), el("span", null, "A/B/b 许可（26185 起 B/b 看否决项：底部格、锚方 fail、预警 ≥2；A 档与旧包按条数）"), el("span", null, "只展示")));
     if (!(g.license_rows || []).length) lic.appendChild(el("p", "muted small", "无 A/B/b 行"));
     (g.license_rows || []).forEach(function (r) {
       add(lic, add(el("div", "lic-row"), el("span", "lic-name", r.no + " " + (r.name || "")), segBar(r.k, r.n),
-        el("span", "lic-k mono", (r.k === null || r.k === undefined ? "—" : r.k) + "/" + (r.n === null || r.n === undefined ? "—" : r.n))));
+        el("span", "lic-k mono", (r.k === null || r.k === undefined ? "—" : r.k) + "/" + (r.n === null || r.n === undefined ? "—" : r.n)),
+        r.licence ? el("span", "lic-v small" + (r.licensed ? "" : " muted"), r.licence) : null));
     });
     c.appendChild(lic);
     var shapes = add(el("div", "shapes"), el("div", "shapes-head muted small", "主形与并排参考形（P＝全对概率）"));

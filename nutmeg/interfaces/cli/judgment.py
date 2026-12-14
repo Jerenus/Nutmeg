@@ -202,6 +202,46 @@ def draw_read_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                                     "final": r.get("draw_read")}, ensure_ascii=False))
 
 
+@judgment_app.command("licence")
+def licence_cmd(issue: str = _cli.typer.Option(..., "--issue"),
+                data_dir: Path = _DATA_DIR) -> None:
+    """每场的许可：现行否决项口径（26185 起；B/b 档底部格 / 锚方 fail / 预警 ≥2）与历史条数口径
+    （≥4/5）并排，C 档另给 ①② 的机械判（2026-12-14 重写）。JSON 一行一场，只读，不改包。"""
+    import json
+
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.packet_doc import (
+        c_marks_12,
+        licence,
+        licence_rule,
+        load_packet,
+        pm_rows,
+    )
+
+    packet = load_packet(data_dir, issue)
+    rows = packet["rows"]
+    if not rows:
+        _cli.typer.echo(f"{issue}：旁车没有决策表的行")
+        raise _cli.typer.Exit(code=1)
+    zdir = Path(data_dir) / "zucai"
+    legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
+    pms = pm_rows(zdir, issue)
+    _cli.typer.echo(f"# {issue} 本期口径：{licence_rule(issue)}")
+    for r in rows:
+        leg = legs.get(r["no"])
+        new, old = licence(r, leg, rule="veto"), licence(r, leg, rule="k")
+        out = {"no": r["no"], "tier": r.get("tier"), "k": r.get("k"), "n": r.get("n"),
+               "default": r.get("default"),
+               "veto": {"licensed": new["licensed"], "strong": new["strong"],
+                        "vetoes": new["vetoes"], "warnings": new["warnings"]},
+               "k_rule": {"licensed": old["licensed"]}}
+        if r.get("tier") == "C":
+            got = c_marks_12(leg, pms.get(r["no"]))
+            out["c12"] = {i: {"mark": m, "why": w} for i, (m, w) in got.items()}
+            out["c12_written"] = {i: (r.get("marks") or {}).get(i) for i in ("1", "2")}
+        _cli.typer.echo(json.dumps(out, ensure_ascii=False))
+
+
 @judgment_app.command("recheck")
 def recheck_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                 notify: bool = _cli.typer.Option(False, "--notify",

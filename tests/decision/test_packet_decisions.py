@@ -70,10 +70,16 @@ def test_without_written_decisions_the_page_lists_the_boundary_matches_by_rule(t
     marks = {"1": "✗", "2": "✓", "3": "✓", "4": "?", "5": "✓"}
     rows = [{**PACKET["rows"][0], "k": 3, "marks": marks},
             {**PACKET["rows"][1], "default_note": "**分家**：研究第二面是客胜，死门留的是平"}]
-    card = _page(_write(tmp_path, rows=rows))
+    root = _write(tmp_path, rows=rows)
+    # 26185 起 B/b 档看否决项：场 1 只因锚方 fail 一项否决
+    (root / "zucai" / f"{ISSUE}-legs-base.json").write_text(json.dumps({"legs": {
+        "1": {"anchor_integrity": "fail", "license_questions": {"q5_no_rotation_window": True}}}}),
+        encoding="utf-8")
+    card = _page(root)
     card = card[card.index('id="dc"'):card.index('id="s1"')]
     assert "机器按规则标出" in card
-    assert "1 甲-乙 差一条就能当单" in card and "2 丙-丁" in card and "分家" in card
+    assert "1 甲-乙 只因一项否决不单" in card and "锚方 fail" in card
+    assert "2 丙-丁" in card and "分家" in card
     assert "我的看法" not in card                         # 机器不代写看法
 
 

@@ -102,3 +102,27 @@ def test_b_tier_counts_five_conditions_from_2026_11_23():
     double = pdf.row_default(tier="B", k=3, n=5, fair=FAIR_B, prescription="31",
                              market_read="agree", anchor_fail=False, coin_rule_b=False)
     assert double["default"] == "31" and "标缺 3/5" in double["default_note"]
+
+
+def test_b_tier_from_26185_singles_when_there_is_no_veto():
+    """2026-12-14 Jun：B/b 档没有否决项就可单（条数只展示）；有否决项双，并写明否决哪条。"""
+    two = pdf.row_default(tier="b", k=2, n=5, fair=FAIR_B, prescription="31",
+                          market_read="agree", anchor_fail=False, coin_rule_b=False, vetoes=[])
+    assert two["default"] == "3" and two["licensed"] is True
+    vetoed = pdf.row_default(tier="B", k=5, n=5, fair=FAIR_B, prescription="31",
+                             market_read="agree", anchor_fail=False, coin_rule_b=False,
+                             vetoes=["预警 2 项（崩塌候选、轮换窗口）"])
+    assert vetoed["default"] == "31" and not vetoed["licensed"]
+    assert "否决：预警 2 项" in vetoed["default_note"] and "标缺" not in vetoed["default_note"]
+
+
+def test_more_licences_than_the_shape_wants_take_the_highest_market_p_first():
+    hi = {"home": 0.78, "draw": 0.14, "away": 0.08}
+    mid = {"home": 0.72, "draw": 0.17, "away": 0.11}
+    lo = {"home": 0.60, "draw": 0.24, "away": 0.16}
+    rows = [_row(1, "b", "3", True, lo), _row(2, "B", "3", True, mid),
+            _row(3, "B", "3", True, hi)] + [
+        _row(i, "C", "31", False, {"home": .5, "draw": .28, "away": .22}) for i in range(4, 15)]
+    out = pdf.decide_shapes(_board(rows), rows, budget_yuan=1000)
+    singles = [no for no, f in out["main_shape"]["faces"].items() if len(f) == 1]
+    assert out["main_shape"]["label"] == "2单7双" and sorted(singles) == ["2", "3"]

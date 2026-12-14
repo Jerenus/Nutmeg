@@ -3,11 +3,13 @@
 全部从 `.claude/commands/zucai-packet.md` 写死的映射搬来，模型只写散文与条件逐条标记；
 这里算出的值覆盖模型——升档难于降档，代码只许往下改：
 - 档：最大面切档；线上方 ≤2pp 的边线场与偏差修正口径会掉档的场按下一档（规则 a 补条·边线场）；
-- 默认动作：≥许可门槛单、不够双并标缺、D 档或三面相差 ≤5pp 任九丢、规则 b 硬币先丢、
+- 默认动作：B/b 档没有否决项单（2026-12-14 起：底部格、锚方 fail、预警 ≥2，`packet_doc.licence`）、
+  A 档 ≥许可门槛单，不够双并标缺；D 档或三面相差 ≤5pp 任九丢、规则 b 硬币先丢、
   读高估/锚方 fail 不反打、研究包并列两读；
 - ④ 机械判：锚方有事实反证 → ✗；轮换窗口或「休 ≤4 天且名单停售后才出」→ ?（? 在许可里算 ✗）；
-- 板型与规则 a：热 4单5双（降到 3单6双 ¥128，许可单 <3 空仓）、半热 3单6双（降到 2单7双 ¥256，
-  <2 空仓）、冷 2单7双 ¥256（<2 空仓）；票价高于刹车单票上限也空仓；空仓时字典主形照旧给、标未许可。
+- 板型与规则 a：许可单按市场 P 从高到低取；热 4单5双（降到 3单6双 ¥128，许可单 <3 空仓）、
+  半热 3单6双（降到 2单7双 ¥256，<2 空仓）、冷 2单7双 ¥256（<2 空仓）；票价高于刹车单票上限
+  也空仓；空仓时字典主形照旧给、标未许可。
 
 A 档许可（假设 6）：契约里 A 档七项，换算成 ≥6/7；shadow 首期由 Jun 确认，确认前以代码值为准。
 """
@@ -71,8 +73,10 @@ def mechanical_q4(*, contradicted: list[str], rest_days: int | None, lineup_befo
 
 def row_default(*, tier: str, k: int | None, n: int | None, fair: dict[str, float],
                 prescription: str | None, market_read: str | None, anchor_fail: bool,
-                coin_rule_b: bool) -> dict:
-    """一场的默认动作：→ {default, sfc_default, default_note, licensed, dead}。"""
+                coin_rule_b: bool, vetoes: list[str] | None = None) -> dict:
+    """一场的默认动作：→ {default, sfc_default, default_note, licensed, dead}。
+    `vetoes`（B/b 档，`packet_doc.licence` 的否决项）给了就按否决项许可：没有否决就可单；
+    不给（A 档、旧调用）按条数门槛。"""
     ps = sorted(fair.values(), reverse=True)
     spread = (ps[0] - ps[2]) * 100
     top1, top2 = _codes(fair, 1), _codes(fair, 2)
@@ -91,9 +95,14 @@ def row_default(*, tier: str, k: int | None, n: int | None, fair: dict[str, floa
         note = "C 档 ≥4/5 候选博胆（不是许可单）" if k is not None and k >= C_BOLD_K else None
         return {"default": top2, "sfc_default": "310" if prescription == "310" else None,
                 "default_note": note, "licensed": False, "dead": dead_double}
-    need = LICENSE_K.get(n or 0)
-    licensed = need is not None and k is not None and k >= need and ps[0] >= SINGLE_FLOOR
+    need = None if vetoes is not None else LICENSE_K.get(n or 0)
+    if vetoes is not None:
+        licensed = not vetoes and ps[0] >= SINGLE_FLOOR
+    else:
+        licensed = need is not None and k is not None and k >= need and ps[0] >= SINGLE_FLOOR
     notes: list[str] = []
+    if vetoes:
+        notes.append("否决：" + "；".join(vetoes))
     if licensed and (market_read == "overpriced" or anchor_fail):
         licensed = False
         notes.append("读高估/锚方 fail 不反打：单退成双")
@@ -142,8 +151,9 @@ def decide_shapes(board: dict, rows: list[dict], *, budget_yuan: int) -> dict:
     （含 tier / default / licensed）。"""
     kind = board_type(rows)
     want, least, cap = SHAPES[kind]
+    # 没有否决的候选按市场 P（最大面）从高到低取主形要的条数（2026-12-14）
     licensed = sorted((r["no"] for r in rows if r.get("licensed")),
-                      key=lambda no: -ratio(board[no]["belief"])[2])
+                      key=lambda no: (-max(board[no]["belief"].values()), int(no)))
     name = BOARD_CN[kind]
     if len(licensed) >= want:
         singles, label = licensed[:want], f"{want}单{RENJIU_PICK - want}双"

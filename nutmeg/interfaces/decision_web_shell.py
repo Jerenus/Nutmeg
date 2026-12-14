@@ -141,8 +141,11 @@ def glance(data_dir: Path, issue: str, deadline: str | None) -> dict:
             if tier in out["tiers"]:
                 out["tiers"][tier] += 1
             if tier in _LICENSE_TIERS:
+                lic = row.get("licence") or {}
                 out["license_rows"].append({"no": row["no"], "name": names.get(row["no"], ""),
-                                            "tier": tier, "k": row.get("k"), "n": row.get("n")})
+                                            "tier": tier, "k": row.get("k"), "n": row.get("n"),
+                                            "licensed": lic.get("licensed"),
+                                            "licence": lic.get("label"), "rule": lic.get("rule")})
         out["default"] = packet["default"]
         out["main_shape"] = _shape(packet["main_shape"], ("label", "price", "p", "note"))
         out["alternatives"] = [s for s in (_shape(a, ("label", "role", "price", "p", "note"))

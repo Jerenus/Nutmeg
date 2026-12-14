@@ -30,6 +30,7 @@ from nutmeg.agent.workers.packet_defaults import (
 )
 from nutmeg.decision.bj_time import parse_bj
 from nutmeg.decision.files import read_json
+from nutmeg.decision.packet_doc import VETO_TIERS, c_marks_12, licence
 
 REPO = Path(__file__).resolve().parents[3]
 MODES = ("off", "shadow", "live")
@@ -66,6 +67,7 @@ class MatchInputs:
     lineup_before_close: bool
     rotation_window: bool
     crowd_row: dict | None = None
+    leg: dict | None = None            # legs-base 这一场：许可否决项的预警、C 档 ①② 机械判
 
 
 @dataclass
@@ -230,7 +232,8 @@ def gather(data_dir, issue: str, *, now: datetime) -> DraftInputs:
             lineup_before_close=bool(lineup and lineup <= deadline),
             rotation_window=q5 is False,
             # 足彩 polymarket 快照按场号记键（2026-11 实况）；老格式「期-场」也认
-            crowd_row=poly_rows.get(no) or poly_rows.get(f"{issue}-{no}")))
+            crowd_row=poly_rows.get(no) or poly_rows.get(f"{issue}-{no}"),
+            leg=legs.get(no) if isinstance(legs.get(no), dict) else None))
     return DraftInputs(issue=str(issue), deadline=deadline, matches=matches, files=files)
 
 
@@ -263,12 +266,23 @@ def validate_row(raw: dict, m: MatchInputs) -> tuple[dict, list[str]]:
             if raw.get("consistency") != "同向" and conds[4][0] == "✓":
                 lint.append(f"场 {m.no} ⑤ 一致性为「{raw.get('consistency')}」，✓ 改 ✗")
                 conds[4] = ["✗", f"一致性「{raw.get('consistency')}」"]
+        if m.tier == "C":
+            # C 档 ①② 由代码判（2026-12-14 重写：研究保面≠市场第二面、PM 热门面 +2pp 且有量）
+            for i, (mark, why) in c_marks_12(m.leg, m.crowd_row).items():
+                idx = int(i) - 1
+                if conds[idx][0] != mark:
+                    lint.append(f"场 {m.no} C 档 {CIRCLED[idx]} 模型记 {conds[idx][0]}，"
+                                f"机械判 {mark}：{why}")
+                conds[idx] = [mark, why]
         k = sum(1 for mark, _ in conds if mark == "✓")
         cond = " ".join(f"{CIRCLED[i]} {mark} {why}".strip() for i, (mark, why) in enumerate(conds))
         marks = {str(i + 1): mark for i, (mark, _) in enumerate(conds)}
+    vetoes = None
+    if m.tier in VETO_TIERS:
+        vetoes = licence({"tier": m.tier, "k": k, "n": n, "marks": marks}, m.leg)["vetoes"]
     d = row_default(tier=m.tier, k=k, n=n, fair=m.fair, prescription=m.prescription,
                     market_read=m.market_read, anchor_fail=m.anchor_fail,
-                    coin_rule_b=bool(raw.get("rule_b_coin")))
+                    coin_rule_b=bool(raw.get("rule_b_coin")), vetoes=vetoes)
     if m.edge_down:
         lint.append(f"场 {m.no} 边线：按下一档 {m.tier}")
     if m.tier == "D" and raw.get("c1"):

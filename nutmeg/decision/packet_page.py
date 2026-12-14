@@ -215,13 +215,13 @@ def _dots(r: dict) -> str:
 
 
 def _reading_of(r: dict) -> dict | None:
-    """许可单读法（F22 试行，只展示）：边线场按低一档读（b 档线上方降成 C 就不读）。"""
+    """B/b 档许可的读法（26185 起否决项：强·可单 / 可单 / 否决 / 底部格；更早的包按条数口径）。
+    边线场按低一档读（b 档线上方降成 C 就不读）。许可本身由 `load_packet` 挂在行上，这里只排版。"""
     from nutmeg.decision.packet_doc import licence_reading
 
-    tier = r.get("tier")
-    if r.get("edge_down") and tier == "b":
+    if r.get("edge_down") and r.get("tier") == "b":
         return None
-    return licence_reading(tier, r.get("k"), r.get("n"))
+    return licence_reading(r)
 
 
 def _reading(r: dict) -> str:
@@ -366,13 +366,15 @@ def _board(view: dict) -> str:
     rows = view["packet"]["rows"]
     if not rows:
         return '<p class="notice">旁车里没有决策表的行，一览出不来。</p>'
-    licensed = sum(1 for r in rows if licensed_single(r.get("tier"), r.get("k"), r.get("n")))
-    trial = sum(1 for r in rows if (_reading_of(r) or {}).get("key") == "trial")
-    trial_note = (f"另有 {trial} 场按新读法（B/b 档成立 2–3 条，试行）可单，只展示，"
-                  "现行门槛不变。" if trial else "")
+    licensed = sum(1 for r in rows if licensed_single(r))
+    vetoed = [r["no"] for r in rows if r.get("tier") in ("B", "b")
+              and (r.get("licence") or {}).get("rule") == "veto" and not licensed_single(r)]
+    rule = ("B/b 档没有否决项（底部格、锚方 fail、预警 ≥2）就许可单，A 档仍按条件 ≥4/5；"
+            if any((r.get("licence") or {}).get("rule") == "veto" for r in rows)
+            else "许可条件成立 4 条以上才许可单（26184 及以前的条数口径）；")
+    veto_note = f"有否决项的 B/b 场：{'、'.join(vetoed)}。" if vetoed else ""
     groups = (
-        ("可单选档", "A、B、b 档。许可条件成立 4 条以上才许可单；"
-                     f"本期许可单 {licensed} 条。{trial_note}",
+        ("可单选档", f"A、B、b 档。{rule}本期许可单 {licensed} 条。{veto_note}",
          lambda r: r.get("tier") in ("A", "B", "b")),
         ("C 档", "默认放双，排掉概率最小的一面；博胆另看五条件。", lambda r: r.get("tier") == "C"),
         ("D 档", "任九默认丢；不够九场才拉进来当双。", lambda r: r.get("tier") == "D"),
@@ -491,7 +493,7 @@ def _verdict(view: dict) -> str:
 
     default = view["packet"].get("default") or {}
     rows = view["packet"]["rows"]
-    licensed = sum(1 for r in rows if licensed_single(r.get("tier"), r.get("k"), r.get("n")))
+    licensed = sum(1 for r in rows if licensed_single(r))
     word = {"空仓": "许可单不够", "出票": "许可单够"}.get(str(default.get("action")), default.get("action") or "缺")
     counts = {t: sum(1 for r in rows if r.get("tier") == t) for t in _TIERS}
     bar = "".join(f'<span class="tbar k{t}" style="flex:{n}">{t} {n}</span>'

@@ -30,9 +30,11 @@ RULES = (
     ("未价的洞只往弱方加一面，不翻单",
      "洞在热门身上、市场还没动：双选把洞指向的那一面盖上，单不翻成另一面。洞不在热门就不动。",
      "出处：Jun 2026-12-12 洞卡定稿；双选盖哪面仍按死门 P，与洞卡分家时两边都写、Jun 定（zucai-packet.md「翻车面读法」）"),
-    ("许可五条 ≥4 才单",
-     "A/B/b 档许可条件成立 4 条以上才许可单；不够就双或降形，许可单不够本板型要的条数，规则 a 不出票。",
-     "出处：RULEBOOK 规则 a；代码 packet_doc.licensed_single"),
+    ("B/b 档没有否决项才单",
+     "否决项三条：①–⑤ 全不成立（底部格）、锚方 fail、预警 ≥2（锚方 fail / 崩塌候选 / 轮换窗口任两项）；"
+     "没有否决的按市场 P 从高到低取主形要的条数，许可单不够本板型要的条数，规则 a 不出票。A 档仍按条件 ≥4/5。"
+     "26184 及以前的包按条数口径（≥4/5）。",
+     "出处：RULEBOOK 规则 a（2026-12-14 Jun 拍板改否决项）；代码 packet_doc.licence"),
     ("热门带 60–80 别丢热门面",
      "这一档热门历史上实开高于市场（F10 前瞻成立，n=150，CI[+3.1,+16.5]），未 deploy，只作参考。",
      "出处：RULEBOOK「事前登记待检验」F10；docs/ARCHITECTURE.md F10 行"),
@@ -136,26 +138,33 @@ def _top_face(p: list[float] | None) -> str:
 
 def _so(r: dict, p: list[float] | None) -> tuple[str, str | None]:
     """「所以」一格：默认动作原样（单/双、排哪面、许可几条），加洞卡读法（若与默认不同）。"""
-    from nutmeg.decision.packet_doc import licensed_single
+    from nutmeg.decision.packet_doc import licence_of
 
     default, faces = r.get("default"), _faces_of(r.get("default"))
     tier, k, n = r.get("tier"), r.get("k"), r.get("n")
-    kn = f"{k}/{n}" if k is not None and n else None
+    lic = licence_of(r)
+    veto = lic["rule"] == "veto" and tier in ("B", "b")
+    kn = lic["label"] if veto else (f"{k}/{n}" if k is not None and n else None)
     if default == "丢":
         sfc = _faces_of(r.get("sfc_default"))
         text = "丢" + (f"（胜负彩 {sfc}）" if sfc else "")
     elif not faces:
         text = str(default) if default else "缺"
     elif len(faces) == 1:
-        lic = "许可" if licensed_single(tier, k, n) else "不许可"
-        text = f"单 {faces}（{lic}{' ' + kn if kn else ''}）"
+        if veto:
+            text = f"单 {faces}（{'许可' if lic['licensed'] else '不许可'}：{kn}）"
+        else:
+            word = "许可" if lic["licensed"] else "不许可"
+            text = f"单 {faces}（{word}{' ' + kn if kn else ''}）"
     elif len(faces) == 2:
         drop = "".join(f for f in "310" if f not in faces)
         cover = r.get("cover_if_double") if isinstance(r.get("cover_if_double"), dict) else {}
         drop_p = cover.get("drop_p") if str(cover.get("drop")) == drop else None
         text = f"双 {_order(faces)}，排{_FACE_WORD[drop]}" + (
             f"（{drop_p:.1f}）" if isinstance(drop_p, (int, float)) else "")
-        if tier in ("A", "B", "b"):
+        if veto:
+            text += "，不单（" + ("没有否决项，可单" if lic["licensed"] else kn) + "）"
+        elif tier in ("A", "B", "b"):
             text += f"，不单（{kn or '条件缺'}）"
     else:
         text = "包"
@@ -240,7 +249,7 @@ def render_card(view: dict, matches: dict[str, dict]) -> str:
     alt_line = ("洞卡读法与默认不同的场：" + "；".join(alts) + "（只展示，票面由 Jun 定）。") if alts \
         else "没有一场的洞卡读法与默认动作不同。"
     default = view["packet"].get("default") or {}
-    licensed = sum(1 for r in rows if licensed_single(r.get("tier"), r.get("k"), r.get("n")))
+    licensed = sum(1 for r in rows if licensed_single(r))
     band = [r["no"] for r in rows if any(str(f).startswith("热门带") for f in r.get("flags") or [])]
     extra = {2: "", 3: f"本期许可单 {licensed} 条。",
              4: f"本期标热门带的场：{'、'.join(band)}。" if band else "本期没有场标热门带。"}

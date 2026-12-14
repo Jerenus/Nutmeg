@@ -291,3 +291,35 @@ def test_draw_rank_falls_back_to_the_market_and_hand_records_win(tmp_path):
     it.replace_mechanical(ledger, "26999", it.mechanical(tmp_path, "26999"))
     rows = [r for r in it.load(ledger) if r["counter"] == "draw_rank_top7"]
     assert len(rows) == 1 and rows[0]["source"].startswith(it.AUTO_SOURCE)
+
+
+def test_veto_two_gates_and_c_draw_counters_are_mechanical(tmp_path):
+    """2026-12-14 Jun：否决项（有/无）、两道门、C 档平局三个计数项由 `retro tally auto` 算。"""
+    _issue(tmp_path, "26999", "3 1 * 3 3 3 3 3 3 0 0 0 0 0")
+    fair = {"home": 0.60, "draw": 0.25, "away": 0.15}
+    clean = {"anchor_integrity": "pass", "license_questions": {
+        "q5_no_rotation_window": True, "q3a_opponent_scores": True}, "_hole": {"side": "home"}}
+    legs = {str(n): {"fair": fair} for n in range(1, 15)}
+    legs["1"] = {"fair": fair, **clean}                                   # 无否决、两道门开
+    legs["2"] = {"fair": fair, **clean, "anchor_integrity": "fail",       # 锚方 fail
+                 "_hole": {"side": "away"}}
+    (tmp_path / "26999-legs-base.json").write_text(json.dumps({"legs": legs}), "utf-8")
+    path = tmp_path / "26999-packet.json"
+    doc = json.loads(path.read_text("utf-8"))
+    doc["rows"][0] = {"no": "1", "tier": "B", "k": 2, "n": 5}             # 开主胜
+    doc["rows"][1] = {"no": "2", "tier": "b", "k": 3, "n": 5}             # 开平
+    doc["rows"][4] = {"no": "5", "tier": "C", "k": 1, "n": 5}             # 开主胜
+    doc["rows"][5] = {"no": "6", "tier": "C", "k": 0, "n": 5}             # 开主胜
+    path.write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
+    (tmp_path / "official-results.json").write_text(
+        json.dumps({"26999": "3 1 * 3 3 3 3 3 3 0 0 0 0 0"}), encoding="utf-8")
+
+    got = {r["counter"]: r for r in it.mechanical(tmp_path, "26999")}
+
+    assert (got["veto.none"]["hits"], got["veto.none"]["total"]) == (1, 1)
+    assert (got["veto.any"]["hits"], got["veto.any"]["total"]) == (0, 1)
+    assert (got["gates2.yes"]["hits"], got["gates2.yes"]["total"]) == (1, 1)
+    assert (got["gates2.no"]["hits"], got["gates2.no"]["total"]) == (0, 1)
+    assert (got["draw.c"]["hits"], got["draw.c"]["total"]) == (0, 2)
+    assert "市场平局 P 合计 0.50" in got["draw.c"]["note"]
+    assert {"veto.", "gates2.", "draw."} <= set(it.MECHANICAL_PREFIXES)

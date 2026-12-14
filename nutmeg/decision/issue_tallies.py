@@ -15,6 +15,11 @@ B/b 档条件分档、条件逐条、底部警告格）由 `mechanical` 重算�
 `draw_read_top2`（§1g 平局判读前两档：开平 / 场），都由 `mechanical` 算；旧 `draw_rank_top7` 也改成
 机械算（26185 起；旁车 `draw_rank` 写的名次，没有就按市场平局概率排），两者并排跟踪 10 期。
 这两个平局计数项手记过的期以手记为准，`tally auto` 不覆盖（`AUTO_KEYS`）。
+
+2026-12-14（Jun 拍板许可改否决项、C 档 ①② 重写）：新增三族机械计数——`veto.none|any`（B/b 档
+有没有否决项：热门开出 / 场；否决项按 `packet_doc.licence` 的否决口径，26184 及以前的期也按同一
+定义回算，便于跟踪）、`gates2.yes|no`（B/b 档「两道门」：洞在热门 × 弱方能进球，成立 / 不成立：
+热门开出 / 场）、`draw.c`（C 档平局：开平 / 场，备注带市场平局 P 合计）。旧计数照算。
 """
 from __future__ import annotations
 
@@ -25,6 +30,7 @@ from pathlib import Path
 from nutmeg.decision.files import locked, read_json, write_text_atomic
 from nutmeg.decision.packet_doc import (  # noqa: F401 - parse_marks 给复盘脚本从这里取
     LICENCE_CONDITIONS,
+    licence,
     parse_marks,
     passed_of_five,
     row_marks,
@@ -56,6 +62,11 @@ COUNTERS = {
     **{f"cond.c{i}.{g}": f"C 档五条件 {'①②③④⑤'[i - 1]} {'成立' if g == 'pass' else '不成立'}"
                          "的场：热门开出 / 场"
        for i in range(1, 6) for g in ("pass", "fail")},
+    "veto.none": "B/b 档没有否决项的场（底部格、锚方 fail、预警 ≥2 都不中）：热门开出 / 场",
+    "veto.any": "B/b 档有否决项的场：热门开出 / 场",
+    "gates2.yes": "B/b 档两道门成立（洞在热门 × 弱方能进球）：热门开出 / 场",
+    "gates2.no": "B/b 档两道门不成立：热门开出 / 场",
+    "draw.c": "C 档平局：开平 / 场（备注带市场平局 P 合计）",
     "c_excluded_open": "C 档排除面开出 / 格",
     "unlicensed_single_open": "不许可单开出 / 条",
     "licensed_dan_open": "许可胆开出 / 条",
@@ -126,7 +137,8 @@ def upsert(path: Path, *records: dict) -> None:
         _write(path, list(rows.values()))
 
 
-MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.")
+MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
+                       "draw.")
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
 手记的保留。"""
@@ -189,6 +201,16 @@ def _shape(issue: str, counter: str, faces: dict, results: list[str], source: st
     return record(issue, counter, hits=int(hit), total=1, note=note, source=source)
 
 
+def two_gates(leg: dict | None, fav: str) -> bool | None:
+    """Jun 的「两道门」：研究的洞在热门一方 × 弱方能进球（`q3a_opponent_scores=true`）。
+    `fav` 是 legs-base fair 的键（home/away）；字段缺 → None（不进账）。"""
+    hole = (leg or {}).get("_hole") or {}
+    q3a = ((leg or {}).get("license_questions") or {}).get("q3a_opponent_scores")
+    if fav not in ("home", "away") or not hole.get("side") or not isinstance(q3a, bool):
+        return None
+    return hole.get("side") == fav and q3a
+
+
 def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
     """能机械重算的两类：并排形 9/9（初稿、丢光 C、白防线取自 `<期>-draft.json`，主形取自
     `<期>-packet.json`）、B/b 档条件分档（新包 k/5、旧包 k/6）、条件逐条的 ✓ 组 / ✗ 组与底部
@@ -216,6 +238,7 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
     legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
     out += draw_tallies(issue, packet, legs, results)
     cells: dict[str, list[tuple[str, bool]]] = {}
+    c_draw_p: list[float] = []
     for row in packet.get("rows") or []:
         no, k, tier = str(row.get("no")), row.get("k"), row.get("tier")
         leg = legs.get(no) if isinstance(legs, dict) else None
@@ -234,7 +257,16 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
                 group = "pass" if marks[str(i)] == "✓" else "fail"
                 cells.setdefault(f"cond.{letter}{i}.{group}", []).append(cell)
         if tier == "C":
+            cells.setdefault("draw.c", []).append((no, opened == "1"))
+            c_draw_p.append(float(fair.get("draw") or 0))
             continue
+        lic = licence(row, leg, rule="veto")
+        real = [v for v in lic["vetoes"] if not v.startswith(("条件缺", "研究缺"))]
+        if real or not lic["vetoes"]:
+            cells.setdefault("veto.any" if real else "veto.none", []).append(cell)
+        gates = two_gates(leg, fav)
+        if gates is not None:
+            cells.setdefault("gates2.yes" if gates else "gates2.no", []).append(cell)
         tier_key = f"licence5.k{k}" if row.get("n") == 5 else f"licence.k{k}"
         if tier_key in COUNTERS:      # k 写坏的行不进分档账，也不带掉整期的重算
             cells.setdefault(tier_key, []).append(cell)
@@ -242,6 +274,8 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
             cells.setdefault("licence.bottom" if passed == 0 else "licence.rest", []).append(cell)
     for counter, got in sorted(cells.items()):
         note = "、".join(f"{no}{'✓' if ok else '✗'}" for no, ok in got)
+        if counter == "draw.c":
+            note += f"；市场平局 P 合计 {sum(c_draw_p):.2f}"
         out.append(record(issue, counter, hits=sum(ok for _, ok in got), total=len(got),
                           note=note, source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
     return out + ticket_tallies(zdir.parent, issue, results, packet, legs)

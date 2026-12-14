@@ -179,10 +179,9 @@ def test_glance_tier_counts_and_license_rows_match_the_sidecar(tmp_path: Path):
     g = g[0]
     assert g["tiers"] == {"A": 1, "B": 2, "b": 1, "C": 5, "D": 5}
     assert g["license_rows"] == [
-        {"no": "1", "name": "甲1-乙1", "tier": "A", "k": 3, "n": 6},
-        {"no": "2", "name": "甲2-乙2", "tier": "B", "k": 3, "n": 6},
-        {"no": "3", "name": "甲3-乙3", "tier": "b", "k": 3, "n": 6},
-        {"no": "7", "name": "甲7-乙7", "tier": "B", "k": 3, "n": 6}]
+        {"no": no, "name": f"甲{no}-乙{no}", "tier": tier, "k": 3, "n": 6, "licensed": False,
+         "licence": "不许可（3/6）", "rule": "k"}           # 26152 是旧包：条数口径
+        for no, tier in (("1", "A"), ("2", "B"), ("3", "b"), ("7", "B"))]
     assert g["default"] == {"action": "空仓", "reason": "许可胆 0"}
     assert g["main_shape"] == {"label": "W2 2单7双", "price": 256, "p": 0.0741,
                                "note": "字典主形"}

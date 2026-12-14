@@ -63,7 +63,9 @@
   最像平 / 有明确平局理由 / 热门失手多半是平 / 判断低于价格 / 不像平 之一，`reason` 一句。机器草稿
   `uv run nutmeg judgment draw-read --issue <期>`，出包的 agent 按判断改定。
 
-页面只读这个文件，从不从 packet.md 散文反解析，也不重算许可证。
+页面只读这个文件，从不从 packet.md 散文反解析。许可由 `load_packet` 按期号算一次挂在行上
+（`row["licence"]`，26185 起 B/b 档看否决项：底部格、锚方 fail、预警 ≥2；预警取 legs-base），
+页面、桥与推荐票核对都读这一份；旁车里不写这个字段。
 """
 from __future__ import annotations
 
@@ -91,35 +93,189 @@ PROVENANCE_KEYS = ("drafted_by", "run_id", "prompt_sha", "input_hash", "promoted
 """D 档不数条件：这两项可为 null。"""
 
 
-def licensed_single(tier, k, n) -> bool:
-    """这一行能不能单：A/B/b 档、条件成立数过线（≥4/5；旧包 ≥5/6）。C 档 ≥4/5 只是候选博胆，
-    A 档七项口径未定，都不算。"""
+def licensed_single_k(tier, k, n) -> bool:
+    """**历史口径**（26184 及以前的 B/b 档；A 档现行）：A/B/b 档、条件成立数过线（≥4/5；
+    26168 及以前 ≥5/6）。C 档 ≥4/5 只是候选博胆，A 档七项口径未定，都不算。
+    B/b 档 26185 起改看否决项（`licence`），这里只给旧包与 A 档用。"""
     need = LICENCE_MIN.get(n)
     return tier in LICENCE_TIERS and k is not None and need is not None and k >= need
 
 
-TRIAL_READING_EXP = "F22"
-# 许可单的新读法（2026-11-30 Jun「丰富许可单的读法」，证据
-# docs/superpowers/evidence/2026-11-29-draft-flips-and-single-factors.md）：只展示，不改
-# licensed_single、默认动作与票面；现行门槛仍是 ≥4/5，F22 前瞻成立后由 Jun 另签才改 RULEBOOK。
-_READING = {
-    5: ("strong", "强·5/5", "五条全成立：回测两段都高（26 场开 96%）"),
-    4: ("current", "可单·现行", "现行门槛 ≥4/5"),
-    3: ("trial", "新读法可单·试行", "回测 k=2–3 与 k=4 开得一样好；F22 前瞻中，只展示"),
-    2: ("trial", "新读法可单·试行", "回测 k=2–3 与 k=4 开得一样好；F22 前瞻中，只展示"),
-    1: ("weak", "不许可", "只成立一条：回测两段方向相反，n 小"),
-    0: ("bottom", "底部格", "①–⑤ 全不成立：F21 监测中"),
-}
+# —— 许可＝否决项读法（2026-12-14 Jun 拍板「直接改成否决项规则」，26185 起）——————————————
+# 证据 `.nutmeg-data/reports/2026-12-14-licence-conditions-review.md`：条数分不开热门开不开
+# （2–3 条与 4–5 条一样，门槛 ≥4/5 只挑出 12 场开 8），拖后腿的是底部格与锚方 fail。
+# B/b 档：没有否决项就可单；否决项三条——①–⑤ 全不成立（底部格）、锚方 fail、预警 ≥2（锚方 fail /
+# 崩塌候选 / 轮换窗口任两项）。没有否决的候选按市场 P 从高到低取主形要的条数（packet_defaults）；
+# ①–⑤ 全成立标「强」。①②③ 只展示、不进许可；④⑤ 保留展示（④ 的轮换与锚方另由预警管）。
+VETO_FROM = 26185
+VETO_TIERS = ("B", "b")
+VETO_WARNINGS = ("锚方 fail", "崩塌候选", "轮换窗口")
+VETO_WARN_MIN = 2
 
 
-def licence_reading(tier, k, n) -> dict | None:
-    """B/b 档 k/5 的读法（展示用）→ {key, label, note, licensed_now}；别的档、旧包（n=6）、
-    没数条件 → None。key：strong / current / trial / weak / bottom。"""
-    if tier not in ("B", "b") or n != LICENCE_CONDITIONS or k not in _READING:
+def licence_rule(issue) -> str:
+    """期号 → 这一期 B/b 档用哪种许可：`veto`（26185 起）或 `k`（历史口径）。期号缺按现行。"""
+    s = str(issue or "").strip()
+    return "k" if s.isdigit() and int(s) < VETO_FROM else "veto"
+
+
+def licence_warnings(leg: dict | None) -> list[str] | None:
+    """legs-base 一场的三项预警（与 `white_line.warnings` 同读法）：
+    锚方 fail（`anchor_integrity`）、崩塌候选（rubric `S_crash_candidate=yes`）、
+    轮换窗口（`q5_no_rotation_window=false`）。
+    没有这一场的研究转录（腿缺，或只有价格没有锚方与许可问题）→ None
+    （核不了，不当成「没有预警」）。"""
+    if not isinstance(leg, dict) or not ({"anchor_integrity", "license_questions"} & set(leg)):
+        return None          # 只有价格、没有研究转录的腿也核不了
+    rubric = leg.get("rubric") or {}
+    items = rubric.get("items") if isinstance(rubric.get("items"), dict) else rubric
+    out = []
+    if leg.get("anchor_integrity") == "fail":
+        out.append("锚方 fail")
+    if ((items or {}).get("S_crash_candidate") or {}).get("answer") == "yes":
+        out.append("崩塌候选")
+    if (leg.get("license_questions") or {}).get("q5_no_rotation_window") is False:
+        out.append("轮换窗口")
+    return out
+
+
+def _passed(row: dict) -> int | None:
+    """①–⑤ 成立几条：逐条标记优先；没有标记时 n=5 读 k、旧包 n=6 读 k−1（⑥ 恒为 ✓）。"""
+    got = passed_of_five(row)
+    if got is not None:
+        return got
+    k, n = row.get("k"), row.get("n")
+    if isinstance(k, int) and not isinstance(k, bool):
+        return k if n == LICENCE_CONDITIONS else (k - 1 if n == 6 else None)
+    return None
+
+
+def licence(row: dict, leg: dict | None = None, *, rule: str = "veto") -> dict:
+    """一行的许可 → {rule, licensed, strong, vetoes, warnings, passed, label, note}。
+    `rule="veto"`：B/b 档看否决项；`rule="k"`：历史口径（≥4/5、旧包 ≥5/6）。A 档两种都按条数
+    （A 档的否决项口径未定），C/D 档不许可。`leg` 是 legs-base 这一场（取预警）。"""
+    tier, k, n = row.get("tier"), row.get("k"), row.get("n")
+    passed = _passed(row)
+    base = {"rule": rule, "strong": False, "vetoes": [], "warnings": None, "passed": passed}
+    if tier not in VETO_TIERS or rule != "veto":
+        ok = licensed_single_k(tier, k, n)
+        kn = f"{k}/{n}" if k is not None and n is not None else "条件缺"
+        return base | {"rule": "k" if tier in LICENCE_TIERS else rule, "licensed": ok,
+                       "strong": ok and passed == LICENCE_CONDITIONS,
+                       "label": ("许可" if ok else "不许可") + f"（{kn}）",
+                       "note": "条数口径" if tier in LICENCE_TIERS else f"{tier} 档不许可单"}
+    warns = licence_warnings(leg)
+    vetoes = []
+    if passed is None:
+        vetoes.append("条件缺")
+    elif passed == 0:
+        vetoes.append("底部格（①–⑤ 全不成立）")
+    if warns is None:
+        vetoes.append("研究缺（锚方/预警核不了）")
+    else:
+        if "锚方 fail" in warns:
+            vetoes.append("锚方 fail")
+        if len(warns) >= VETO_WARN_MIN:
+            vetoes.append(f"预警 {len(warns)} 项（{'、'.join(warns)}）")
+    ok = not vetoes
+    strong = ok and passed == LICENCE_CONDITIONS
+    label = ("强·" if strong else "") + "可单" if ok else "否决：" + "；".join(vetoes)
+    shown = passed if passed is not None else "?"
+    return base | {"licensed": ok, "strong": strong, "vetoes": vetoes, "warnings": warns,
+                   "label": label, "note": f"①–⑤ 成立 {shown} 条（只展示）"}
+
+
+def licensed_single(row: dict, leg: dict | None = None, *, issue=None) -> bool:
+    """这一行能不能单。`load_packet` 读出的行已挂好 `licence`（按期号选口径、legs-base 取预警），
+    直接读它；裸行按 `issue` 选口径现算（没给期号按现行否决项口径，六条件的旧行按条数）。"""
+    return bool(licence_of(row, leg, issue=issue)["licensed"])
+
+
+def licence_of(row: dict, leg: dict | None = None, *, issue=None) -> dict:
+    got = row.get("licence") if isinstance(row, dict) else None
+    if isinstance(got, dict) and "licensed" in got:
+        return got
+    return licence(row, leg, rule=_rule_of(row, issue))
+
+
+def _rule_of(row: dict, issue) -> str:
+    """裸行的口径：给了期号按期号；没给期号时六条件的行（只出现在 26168 及以前）按历史口径。"""
+    if issue is None and row.get("n") == 6:
+        return "k"
+    return licence_rule(issue)
+
+
+def licence_reading(row: dict, leg: dict | None = None, *, issue=None) -> dict | None:
+    """B/b 档许可的读法（展示用）→ {key, label, note, licensed_now}；别的档 → None。
+    key：strong / licensed / veto / bottom（否决口径），或 current / none（历史条数口径）。"""
+    if row.get("tier") not in VETO_TIERS:
         return None
-    key, label, note = _READING[k]
-    return {"key": key, "label": label, "note": note,
-            "licensed_now": licensed_single(tier, k, n)}
+    lic = licence_of(row, leg, issue=issue)
+    if lic["rule"] != "veto":
+        key = "current" if lic["licensed"] else "none"
+        return {"key": key, "label": "可单·条数口径" if lic["licensed"] else "不许可·条数口径",
+                "note": "26184 及以前按 ≥4/5（旧包 ≥5/6）", "licensed_now": lic["licensed"]}
+    if lic["licensed"]:
+        key = "strong" if lic["strong"] else "licensed"
+        note = "没有否决项" + ("；①–⑤ 全成立" if lic["strong"] else "")
+    else:
+        key = "bottom" if any(v.startswith("底部格") for v in lic["vetoes"]) else "veto"
+        note = "否决项：" + "；".join(lic["vetoes"])
+    label = {"strong": "强·可单", "licensed": "可单", "bottom": "底部格", "veto": "否决"}[key]
+    return {"key": key, "label": label, "note": note, "licensed_now": lic["licensed"]}
+
+
+# —— C 档五条件 ①② 重写（2026-12-14 Jun 拍板「重写 ①②」；26185 起）——————————————————
+# 旧 ①「研究面≠市场模态或系统差 ≥3pp」：r3 后系统＝市场、C 档 156 场研究表态面全等于市场模态；
+# 旧 ②「人群在另一边」：要 PM 站到少买面一边 ±2pp，PM 在 C 档热门面上从没低于体彩 1pp。
+# 26152–26184 的 136 场 C 档两条一次都没成立，C 档 ≥4/5 的门打不开。新定义只用出包前已有的字段：
+# ① 研究排的第二面与市场不同：研究保面 `research_stance.cover` 不是市场第二面（没有保面记 ✗）；
+# ② 人群压在热门：Polymarket 热门面比体彩去水高 ≥2pp，且该场 PM 成交 ≥ 展示门槛（有量）。
+# 成立频率（26152–26184 C 档 156 场，只看频率、没按赛果调）：① 34 场、② 8 场。
+C_PM_EDGE_PP = 2.0
+_FACE_KEY = {"3": "home", "1": "draw", "0": "away"}
+
+
+def pm_rows(zucai_dir, issue: str) -> dict:
+    """`<期>-polymarket.json` 最后一个快照的行（键＝场号；老格式「期-场」也认）。"""
+    doc = read_json(Path(zucai_dir) / f"{issue}-polymarket.json", {}) or {}
+    snaps = doc.get("snapshots") or []
+    rows = (snaps[-1].get("rows") or {}) if snaps else {}
+    return {str(k).rpartition("-")[2]: v for k, v in rows.items() if isinstance(v, dict)}
+
+
+def c_marks_12(leg: dict | None, pm_row: dict | None) -> dict[str, tuple[str, str]]:
+    """C 档 ①② 的机械判 → {"1": (标记, 依据), "2": (标记, 依据)}。研究或市场缺 → 「?」。"""
+    from nutmeg.decision.crowd_polymarket import SHOW_MIN_VOLUME
+
+    fair = (leg or {}).get("fair") or {}
+    p = {f: fair.get(k) for f, k in _FACE_KEY.items()}
+    if not all(isinstance(v, (int, float)) for v in p.values()):
+        return {"1": ("?", "legs-base 缺 fair"), "2": ("?", "legs-base 缺 fair")}
+    fav, second = sorted("310", key=lambda f: (-p[f], "310".index(f)))[:2]
+    cover = str(((leg or {}).get("research_stance") or {}).get("cover") or "") or None
+    if not (leg or {}).get("research_stance"):
+        one = ("?", "研究缺表态")
+    elif cover is None:
+        one = ("✗", "研究不保面")
+    elif cover in (fav, second):
+        one = ("✗", f"研究保 {cover}＝市场{'热门' if cover == fav else '第二面'}")
+    else:
+        one = ("✓", f"研究保 {cover}，市场第二面是 {second}")
+    row = pm_row or {}
+    diff = (row.get("vs_market_pp") or {}).get(_FACE_KEY[fav])
+    volume = float(row.get("volume") or 0)
+    if not row:
+        two = ("✗", "PM 无此场")
+    elif not isinstance(diff, (int, float)):
+        two = ("?", "PM 缺与市场的差")
+    elif volume < SHOW_MIN_VOLUME:
+        two = ("✗", f"PM 量小 ${volume / 1000:.1f}k")
+    elif diff >= C_PM_EDGE_PP:
+        two = ("✓", f"PM 热门面 +{diff:.1f}pp（${volume / 1000:.0f}k）")
+    else:
+        two = ("✗", f"PM 热门面 {diff:+.1f}pp，不到 +{C_PM_EDGE_PP:.0f}")
+    return {"1": one, "2": two}
 
 
 def parse_marks(cond, n: int) -> dict[str, str]:
@@ -269,6 +425,13 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
         for no, face in (shape.get("faces") or {}).items():
             if (want := _face_error(face)) is not None:
                 errors.append(f"{shape.get('label')} 场 {no} 面 {face} 应写 {want}")
+    # 许可：按期号选口径（26185 起否决项），预警取 legs-base（输入产物，只在 zdir）；挂在行上，
+    # 页面、桥、推荐票核对都读这一份，不各自重算。
+    legs_doc = read_json(Path(data_dir) / "zucai" / f"{issue}-legs-base.json", {}) or {}
+    legs = legs_doc.get("legs") or {}
+    rule = licence_rule(issue)
+    for r in rows:
+        r["licence"] = licence(r, legs.get(r["no"]) if isinstance(legs, dict) else None, rule=rule)
     from nutmeg.decision.packet_decisions import validate as validate_decisions
 
     decisions, card_errors = validate_decisions({**doc, "rows": rows}, {r["no"] for r in rows})

@@ -390,8 +390,8 @@ def test_sub_sections_like_1c_are_not_mistaken_for_the_decision_table(tmp_path):
     assert page.count("14 场一览") == 1 and "矩阵原文。" in page and "对准原文。" in page
 
 
-def test_board_shows_the_trial_licence_reading_without_changing_the_licence_count(tmp_path):
-    """F22（2026-11-30）：B/b 档 k=2–3 标「新读法可单·试行」，许可单条数仍按 ≥4/5 数。"""
+def test_board_reads_b_tier_licence_by_vetoes_from_26185(tmp_path):
+    """2026-12-14 Jun：B/b 档没有否决项就可单（条数只展示）；有否决项的场在一览里点名。"""
     import copy
 
     root = _issue(tmp_path)
@@ -399,14 +399,26 @@ def test_board_shows_the_trial_licence_reading_without_changing_the_licence_coun
     packet["rows"][0] |= {"k": 3, "marks": {"1": "✓", "2": "✓", "3": "✓", "4": "?", "5": "✗"}}
     (root / "zucai" / f"{ISSUE}-packet.json").write_text(json.dumps(packet, ensure_ascii=False),
                                                          "utf-8")
-    page = pp.render(pp.load(root, ISSUE))
+    legs = root / "zucai" / f"{ISSUE}-legs-base.json"
+
+    def leg(**kw):
+        legs.write_text(json.dumps({"legs": {"1": {
+            "anchor_integrity": "pass", "license_questions": {"q5_no_rotation_window": True},
+            **kw}}}), "utf-8")
+        return pp.render(pp.load(root, ISSUE))
+
+    page = leg()
     board = page[page.index('id="s1"'):page.index('id="s1x"')]
-    assert "本期许可单 0 条" in board and "另有 1 场按新读法" in board
-    assert 'class="rd rd-trial"' in board and "新读法可单·试行" in page[page.index('id="m1"'):]
+    assert "本期许可单 1 条" in board and "没有否决项" in board
+    assert 'class="rd rd-licensed"' in board
+    page = leg(anchor_integrity="fail")
+    board = page[page.index('id="s1"'):page.index('id="s1x"')]
+    assert "本期许可单 0 条" in board and "有否决项的 B/b 场：1" in board
+    assert 'class="rd rd-veto"' in board
     packet["rows"][0] |= {"tier": "b", "edge_down": True}          # 边线场按低一档：b → C，不读
     (root / "zucai" / f"{ISSUE}-packet.json").write_text(json.dumps(packet, ensure_ascii=False),
                                                          "utf-8")
-    assert 'class="rd rd-trial"' not in pp.render(pp.load(root, ISSUE))
+    assert 'class="rd rd-' not in pp.render(pp.load(root, ISSUE))
 
 
 # ---------- 洞卡（2026-12-12 Jun 拍板固定成页首默认格式） ----------
@@ -424,8 +436,8 @@ def test_the_hole_card_sits_on_top_and_the_full_packet_stays_below_as_the_base(t
     hole = _between(page, 'id="hole"', 'id="base"')
     assert page.index('id="hole"') < page.index('id="base"') < page.index('id="s0"')
     assert page.index('id="base"') < page.index('id="m1"')
-    for title in ("价内的洞不改票", "未价的洞只往弱方加一面，不翻单", "许可五条 ≥4 才单", "热门带",
-                  "排平的双约四分之一会死在平局"):
+    for title in ("价内的洞不改票", "未价的洞只往弱方加一面，不翻单", "B/b 档没有否决项才单",
+                  "热门带", "排平的双约四分之一会死在平局"):
         assert title in hole, title
     assert hole.count('<tr class') == 2 and '<a href="#hole">洞卡</a>' in page
     # 底稿一段不少：原来那些测试里查的正文都还在
@@ -433,7 +445,7 @@ def test_the_hole_card_sits_on_top_and_the_full_packet_stays_below_as_the_base(t
         assert text in page[page.index('id="base"'):], text
     # 夹具的行里没有 hole 与 card.gaps：写「缺」，不补
     assert "洞在 <b>缺</b>" in hole and "：缺</div>" in hole
-    assert "双 31，排客胜（12.2），不单（1/5）" in hole and "丢" in hole
+    assert "双 31，排客胜（12.2），不单（否决：研究缺（锚方/预警核不了））" in hole and "丢" in hole
     assert "本期标热门带的场：1。" in hole
 
 

@@ -25,6 +25,7 @@ def _issue(root, issue="26999", deadline="2026-11-17 22:00"):
     legs = {str(i): {"fair": ({"home": 0.70, "draw": 0.18, "away": 0.12} if i == 1
                               else {"home": 0.40, "draw": 0.30, "away": 0.30})}
             for i in range(1, 15)}
+    legs["1"] |= {"anchor_integrity": "pass", "license_questions": {"q5_no_rotation_window": True}}
     (z / f"{issue}-legs-base.json").write_text(json.dumps({"legs": legs}), encoding="utf-8")
     return z
 
@@ -67,6 +68,21 @@ def test_gather_reads_polymarket_rows_keyed_by_match_no(tmp_path):
         {"snapshots": [{"rows": {"3": {"volume": 30000.0}}}]}), "utf-8")
     inputs = pd.gather(tmp_path, "26999", now=NOW)
     assert inputs.matches[2].crowd_row == {"volume": 30000.0}
+
+
+def test_validate_row_c_tier_marks_one_and_two_by_code(tmp_path):
+    """2026-12-14：C 档 ①② 由代码判（研究保面≠市场第二面；PM 热门面 +2pp 且有量），模型改不了。"""
+    z = _issue(tmp_path)
+    legs = json.loads((z / "26999-legs-base.json").read_text("utf-8"))
+    legs["legs"]["2"] = {"fair": {"home": 0.50, "draw": 0.28, "away": 0.22},
+                         "research_stance": {"face": "3", "cover": "1"}}
+    (z / "26999-legs-base.json").write_text(json.dumps(legs), "utf-8")
+    m = pd.gather(tmp_path, "26999", now=NOW).matches[1]
+    m.tier = "C"
+    row, lint = pd.validate_row(ROW, m)
+    assert row["marks"]["1"] == "✗" and row["marks"]["2"] == "✗"
+    assert any("C 档 ①" in x for x in lint) and any("C 档 ②" in x for x in lint)
+    assert "研究保 1＝市场第二面" in row["cond"] and "PM 无此场" in row["cond"]
 
 
 def test_validate_row_forces_q4_down_and_computes_k_and_default(tmp_path):

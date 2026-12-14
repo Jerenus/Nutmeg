@@ -207,29 +207,101 @@ def test_hand_written_oddities_become_errors_not_exceptions(tmp_path):
 # 2026-11-23（Jun 批）：B/b 档许可条件去掉 ⑥，改记 k/5；逐条 ✓/✗ 进机读字段 marks
 # ---------------------------------------------------------------------------
 
-def test_licensed_single_reads_both_count_conventions():
-    from nutmeg.decision.packet_doc import licensed_single
+def test_licensed_single_k_is_the_historical_count_rule():
+    from nutmeg.decision.packet_doc import licensed_single_k
 
-    assert licensed_single("B", 4, 5) and licensed_single("b", 5, 5) and licensed_single("A", 4, 5)
-    assert not licensed_single("B", 3, 5)
-    assert licensed_single("B", 5, 6) and not licensed_single("B", 4, 6)      # 26168 及以前
-    assert not licensed_single("C", 4, 5)          # C 档 ≥4/5 只是候选博胆
-    assert not licensed_single("A", 7, 7)          # 七项口径未定
-    assert not licensed_single("B", None, 5)
+    assert licensed_single_k("B", 4, 5) and licensed_single_k("b", 5, 5)
+    assert licensed_single_k("A", 4, 5)
+    assert not licensed_single_k("B", 3, 5)
+    assert licensed_single_k("B", 5, 6) and not licensed_single_k("B", 4, 6)   # 26168 及以前
+    assert not licensed_single_k("C", 4, 5)          # C 档 ≥4/5 只是候选博胆
+    assert not licensed_single_k("A", 7, 7)          # 七项口径未定
+    assert not licensed_single_k("B", None, 5)
 
 
+def _leg(fail=False, crash=False, rotation=False):
+    return {"anchor_integrity": "fail" if fail else "pass",
+            "rubric": {"version": "r3", "items": {
+                "S_crash_candidate": {"answer": "yes" if crash else "no"}}},
+            "license_questions": {"q5_no_rotation_window": not rotation}}
 
-def test_licence_reading_is_display_only_and_only_for_b_tiers_on_five_conditions():
-    """2026-11-30 Jun「丰富许可单的读法」：B/b 档 k/5 分五种读法（F22 试行）；现行许可不变。"""
+
+def _b(k, tier="B"):
+    return {"no": "1", "tier": tier, "k": k, "n": 5}
+
+
+def test_licence_rule_switches_to_vetoes_from_26185():
+    from nutmeg.decision.packet_doc import licence_rule
+
+    assert licence_rule("26184") == "k" and licence_rule(26168) == "k"
+    assert licence_rule("26185") == "veto" and licence_rule(None) == "veto"
+
+
+def test_veto_rule_b_tiers_single_unless_a_veto():
+    """2026-12-14 Jun：B/b 档许可改看否决项——底部格、锚方 fail、预警 ≥2；条数只展示。"""
+    from nutmeg.decision.packet_doc import licence
+
+    two = licence(_b(2), _leg())
+    assert two["licensed"] and not two["strong"] and two["label"] == "可单"
+    assert licence(_b(1, "b"), _leg(rotation=True))["licensed"]   # 一项预警不否决
+    five = licence(_b(5), _leg())
+    assert five["strong"] and five["label"] == "强·可单"
+    bottom = licence(_b(0), _leg())
+    assert not bottom["licensed"] and bottom["vetoes"] == ["底部格（①–⑤ 全不成立）"]
+    fail = licence(_b(4), _leg(fail=True))
+    assert not fail["licensed"] and fail["vetoes"] == ["锚方 fail"]
+    warn2 = licence(_b(4), _leg(crash=True, rotation=True))
+    assert not warn2["licensed"] and warn2["vetoes"] == ["预警 2 项（崩塌候选、轮换窗口）"]
+    assert licence(_b(4), None)["vetoes"] == ["研究缺（锚方/预警核不了）"]
+    assert "条件缺" in licence(_b(None), _leg())["vetoes"]
+    # 旧口径照旧：同一行 2/5 在 26184 及以前不许可
+    assert not licence(_b(2), _leg(), rule="k")["licensed"]
+    # A 档两种口径都按条数；C 档不许可
+    assert licence(_b(4, "A"), _leg(fail=True))["licensed"]
+    assert not licence(_b(5, "C"), _leg())["licensed"]
+
+
+def test_licensed_single_reads_the_attached_licence_or_the_issue_rule():
+    from nutmeg.decision.packet_doc import licence, licensed_single
+
+    row = _b(2) | {"licence": licence(_b(2), _leg())}
+    assert licensed_single(row)
+    assert not licensed_single(_b(2), _leg(), issue="26184")
+    assert licensed_single(_b(2), _leg(), issue="26185")
+    # 没给期号：六条件的旧行按条数，五条件的裸行没有研究就是「研究缺」
+    assert licensed_single({"tier": "B", "k": 5, "n": 6})
+    assert not licensed_single(_b(4))
+
+
+def test_licence_reading_labels_follow_the_rule_of_the_issue():
     from nutmeg.decision.packet_doc import licence_reading
 
-    keys = {k: licence_reading("B", k, 5)["key"] for k in range(6)}
-    assert keys == {0: "bottom", 1: "weak", 2: "trial", 3: "trial", 4: "current", 5: "strong"}
-    trial = licence_reading("b", 3, 5)
-    assert trial["licensed_now"] is False and "F22" in trial["note"]
-    assert licence_reading("b", 4, 5)["licensed_now"] is True
-    assert licence_reading("A", 5, 5) is None and licence_reading("C", 5, 5) is None
-    assert licence_reading("B", 5, 6) is None and licence_reading("B", None, 5) is None
+    assert licence_reading(_b(5), _leg(), issue="26185")["key"] == "strong"
+    assert licence_reading(_b(2), _leg(), issue="26185")["key"] == "licensed"
+    assert licence_reading(_b(0), _leg(), issue="26185")["key"] == "bottom"
+    v = licence_reading(_b(3), _leg(fail=True), issue="26185")
+    assert v["key"] == "veto" and v["label"] == "否决" and not v["licensed_now"]
+    assert licence_reading(_b(4), _leg(), issue="26184")["key"] == "current"
+    assert licence_reading(_b(3), _leg(), issue="26184")["key"] == "none"
+    assert licence_reading(_b(5, "A"), _leg()) is None
+    assert licence_reading(_b(5, "C"), _leg()) is None
+
+
+def test_c_tier_marks_one_and_two_use_only_pre_packet_fields():
+    """C 档 ① 研究保面不是市场第二面；② PM 热门面高体彩 ≥2pp 且成交够厚。"""
+    from nutmeg.decision.packet_doc import c_marks_12
+
+    leg = {"fair": {"home": 0.50, "draw": 0.28, "away": 0.22},
+           "research_stance": {"face": "3", "cover": "0"}}
+    got = c_marks_12(leg, {"vs_market_pp": {"home": 2.5}, "volume": 50000})
+    assert got["1"][0] == "✓" and got["2"][0] == "✓"
+    same = dict(leg, research_stance={"face": "3", "cover": "1"})
+    assert c_marks_12(same, None)["1"][0] == "✗"
+    assert c_marks_12(same, None)["2"][0] == "✗"
+    assert c_marks_12(leg, {"vs_market_pp": {"home": 2.5}, "volume": 1000})["2"][0] == "✗"
+    assert c_marks_12(leg, {"vs_market_pp": {"home": 1.0}, "volume": 50000})["2"][0] == "✗"
+    assert c_marks_12(None, None)["1"][0] == "?"
+
 
 def test_marks_must_cover_every_condition_and_agree_with_k(tmp_path):
     good = {"no": "1", "tier": "B", "k": 3, "n": 5, "default": "31",
@@ -298,3 +370,29 @@ def test_delivery_requires_the_pick_and_draw_reads_from_26185_on(tmp_path):
     old = front("26184")                              # 写了就照核，早于 26185 也一样
     assert "推荐票：pick.faces 要写任九 9 场或胜负彩 14 场" in old
     assert any(e.startswith("场 1 draw_read.tier 只能是") for e in old)
+
+
+def test_cli_licence_prints_both_rules_per_row_and_c_marks(tmp_path):
+    from typer.testing import CliRunner
+
+    from nutmeg.interfaces.cli import app
+
+    rows = [{"no": "1", "tier": "B", "k": 2, "n": 5, "default": "3",
+             "marks": {"1": "✓", "2": "✓", "3": "✗", "4": "✗", "5": "✗"}},
+            {"no": "2", "tier": "C", "k": 1, "n": 5, "default": "31",
+             "marks": {"1": "✗", "2": "✗", "3": "✓", "4": "✗", "5": "✗"}}]
+    (tmp_path / "zucai").mkdir()
+    (tmp_path / "zucai" / "26185-packet.json").write_text(
+        json.dumps({"issue": "26185", "rows": rows}, ensure_ascii=False), "utf-8")
+    (tmp_path / "zucai" / "26185-legs-base.json").write_text(json.dumps({"legs": {
+        "1": _leg(),
+        "2": {"fair": {"home": 0.5, "draw": 0.28, "away": 0.22},
+              "research_stance": {"face": "3", "cover": "0"}}}}), "utf-8")
+    r = CliRunner().invoke(app, ["judgment", "licence", "--issue", "26185",
+                                 "--data-dir", str(tmp_path)])
+    assert r.exit_code == 0, r.output
+    lines = r.output.strip().splitlines()
+    assert lines[0] == "# 26185 本期口径：veto"
+    one, two = (json.loads(x) for x in lines[1:])
+    assert one["veto"]["licensed"] is True and one["k_rule"]["licensed"] is False
+    assert two["c12"]["1"]["mark"] == "✓" and two["c12_written"]["1"] == "✗"

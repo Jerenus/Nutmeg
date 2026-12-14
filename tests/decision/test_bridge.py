@@ -248,8 +248,27 @@ def test_cli_judgment_bridge_prints_ledger(tmp_path):
 
 
 def test_check2_reads_the_five_condition_count_from_26169_on():
-    """2026-11-23（Jun 批）：B/b 档许可条件去掉 ⑥，≥4/5 才许可单；C 档 4/5 仍只是候选博胆。"""
-    packet = _packet(_row("2", "B", 4, 5), _row("4", "b", 3, 5), _row("9", "C", 4, 5))
+    """2026-11-23（Jun 批）：B/b 档许可条件去掉 ⑥，≥4/5 才许可单；C 档 4/5 仍只是候选博胆。
+    26184 及以前的包仍按这条历史口径（`load_packet` 按期号挂 `licence`）。"""
+    from nutmeg.decision.packet_doc import licence
+
+    rows = [_row("2", "B", 4, 5), _row("4", "b", 3, 5), _row("9", "C", 4, 5)]
+    packet = _packet(*[r | {"licence": licence(r, None, rule="k")} for r in rows])
     assert _check(self_checks(packet, {"2": "3"}, PRE_CLEAN), 2)["ok"] is True
     assert _check(self_checks(packet, {"4": "3"}, PRE_CLEAN), 2)["ok"] is False
     assert _check(self_checks(packet, {"9": "0"}, PRE_CLEAN), 2)["ok"] is False
+
+
+def test_check2_from_26185_b_tiers_single_unless_a_veto():
+    """2026-12-14 Jun：B/b 档没有否决项就可单；有否决项的单桥上写明否决哪条。"""
+    from nutmeg.decision.packet_doc import licence
+
+    ok_leg = {"anchor_integrity": "pass", "license_questions": {"q5_no_rotation_window": True}}
+    bad_leg = {"anchor_integrity": "fail", "license_questions": {"q5_no_rotation_window": True}}
+    two = _row("2", "B", 2, 5)
+    four = _row("4", "b", 4, 5)
+    packet = _packet(two | {"licence": licence(two, ok_leg)},
+                     four | {"licence": licence(four, bad_leg)})
+    assert _check(self_checks(packet, {"2": "3"}, PRE_CLEAN), 2)["ok"] is True
+    vetoed = _check(self_checks(packet, {"4": "3"}, PRE_CLEAN), 2)
+    assert vetoed["ok"] is False and "锚方 fail" in vetoed["detail"]

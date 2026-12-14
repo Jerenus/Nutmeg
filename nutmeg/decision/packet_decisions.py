@@ -69,14 +69,21 @@ def _tier(row: dict) -> str:
 
 def auto_decisions(rows: list[dict], name_of) -> list[dict]:
     """没写 `decisions` 时按规则标出的边界场：差一条就能当单的、分家的、边线场。不写看法。"""
-    from nutmeg.decision.packet_doc import licensed_single
+    from nutmeg.decision.packet_doc import licence_of, licensed_single_k
 
     out = []
     for r in rows:
         k, n, tier = r.get("k"), r.get("n"), r.get("tier")
         title = f"{r['no']} {name_of(r['no'])}"
-        if (isinstance(k, int) and isinstance(n, int) and not licensed_single(tier, k, n)
-                and licensed_single(tier, k + 1, n)):
+        lic = licence_of(r)
+        if lic["rule"] == "veto" and tier in ("B", "b"):
+            # 否决项口径：只差一项否决就能当单的场（底部格、锚方 fail、预警 ≥2 之一）
+            if len(lic["vetoes"]) == 1 and not lic["vetoes"][0].startswith(("条件缺", "研究缺")):
+                out.append({"q": f"{title} 只因一项否决不单", "matches": [r["no"]],
+                            "why": f"否决项：{lic['vetoes'][0]}；现在的默认是 "
+                                   f"{r.get('default') or '缺'}。"})
+        elif (isinstance(k, int) and isinstance(n, int) and not licensed_single_k(tier, k, n)
+                and licensed_single_k(tier, k + 1, n)):
             out.append({"q": f"{title} 差一条就能当单", "matches": [r["no"]],
                         "why": f"许可条件 {k}/{n}，再成立一条就够当单；现在的默认是 "
                                f"{r.get('default') or '缺'}。"})
