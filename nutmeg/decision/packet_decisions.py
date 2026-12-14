@@ -176,6 +176,8 @@ def _match(row: dict, info: dict, tags: list[str]) -> str:
                 if _is_faces(sfc) and not _is_faces(default) else "")
     excl = _excluded(row)
     tag_html = "".join(f'<span class="dctag">{e(t)}</span>' for t in tags)
+    if info.get("look"):                 # 14 场看法稿的标记（2026-12-14）
+        tag_html += f'<span class="dclook">看法 {e(str(info["look"]))}</span>'
     lines = four_lines(row)
     body = "".join(f"<dt>{label}</dt><dd>{e(lines[key])}</dd>" for key, label in LINES)
     return (f'<article class="dcm" id="dc{row["no"]}"><header><span class="dcno">{row["no"]}</span>'
@@ -240,6 +242,8 @@ CSS = """
 .dcq p{margin:0;max-width:72ch}
 .dctag{font-size:12.5px;font-weight:700;color:var(--hit);background:var(--hit-soft);border-radius:3px;
   padding:1px 6px;white-space:nowrap}
+.dclook{font-size:12.5px;font-weight:600;border:1px solid var(--ink);border-radius:3px;
+  padding:0 6px;white-space:nowrap}
 .dcopts{margin:0;padding:0;list-style:none;display:grid}
 .dcopts li{display:grid;grid-template-columns:6em 1fr;gap:10px;padding:6px 0;
   border-top:1px dashed var(--line)}

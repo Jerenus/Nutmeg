@@ -24,6 +24,10 @@
   `betslip preview` 的数，页面审票以 `/api/precheck` 重算为准。
 - `alternatives` list，元素同 `main_shape` 再加 `role`：`"替代"`（命中/奖金装置，§2 那一张）|
   `"丢光C档"`（固定并排的对照形）| `"参考"`（并排表里其余形，可不写）。替代排第一个。
+  **26185 起（2026-12-14 Jun 淘汰票形）**只列 `"初稿"`（初稿 D0：默认原价，刹车生效换刹车档）、
+  胜负彩初稿（`channel: "shengfucai"`，标签带「初稿」）、白防线形（标签带「白防线」）；不再要
+  `"替代"`，3单6双、按研究盖平的变体、4单5双、1单8双、帽内 max-P、丢光 C 档形都不列（旧包写了
+  页面票形对照也不显示）。「14 场看法稿」不写进旁车，页面从 `<期>-draft.json` 的处方读。
 - `signed_bold` list of {`no`, `face`, `note`?}——§2 胆表里 Jun 签过的博胆；A 三屏出齐时恒为 `[]`。
 - `decisions` list of {`q`, `why`?, `options`: [{`label`, `effect`}], `view`, `matches`: [场号 str]}
   ——页面最上面的「要你定的事」（决策卡，2026-12-03；26177 起必填，没有就给 `[]`）。`view` 是
@@ -62,6 +66,9 @@
 - `draw_read` {`tier`, `reason`}——§1g 平局判读（2026-12-14 取代平局排序；26185 起必填）：`tier` 是
   最像平 / 有明确平局理由 / 热门失手多半是平 / 判断低于价格 / 不像平 之一，`reason` 一句。机器草稿
   `uv run nutmeg judgment draw-read --issue <期>`，出包的 agent 按判断改定。
+- `full_lean` `"3"|"1"|"0"` 与 `full_why` str——14 场看法稿里这场是包时的倾向面与「为什么看不透」
+  一句（2026-12-14 Jun：包等于这场样本作废，所以包也必须留下一个判断；26185 起看法为包的行必填，
+  `view_draft.errors`）。看法不是包的行不写。
 
 页面只读这个文件，从不从 packet.md 散文反解析。许可由 `load_packet` 按期号算一次挂在行上
 （`row["licence"]`，26185 起 B/b 档看否决项：底部格、锚方 fail、预警 ≥2；预警取 legs-base），
@@ -497,6 +504,10 @@ def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -
 
     errors += missing_for_delivery(packet, issue)
     errors += _front_errors(packet, issue, zdir)
+    from nutmeg.decision import view_draft
+
+    errors += [f"看法稿：{x}" for x in view_draft.errors(view_draft.load(zdir, issue),
+                                                       packet["by_no"], issue)]
     if not packet.get("default"):
         errors.append("缺机器默认及理由")
     shape = packet.get("main_shape")
@@ -508,8 +519,9 @@ def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -
             errors.append(f"{candidate.get('label', '主形')} 票面须为任九9场或胜负彩14场")
         if candidate.get("price") is None or candidate.get("p") is None:
             errors.append(f"{candidate.get('label', '主形')} 缺价格/P核算")
-    if not any(s.get("role") == "替代" for s in packet["alternatives"]):
-        errors.append("缺替代参考票")
+    if (not any(s.get("role") == "替代" for s in packet["alternatives"])
+            and not (str(issue).isdigit() and int(issue) >= FRONT_FROM)):
+        errors.append("缺替代参考票")            # 26185 起票形清单不再有替代（2026-12-14）
     for suffix in DRAFTER_ARTIFACTS:
         path = (Path(overlay) if overlay is not None else zdir) / f"{issue}-{suffix}"
         if not path.exists() or not path.stat().st_size:

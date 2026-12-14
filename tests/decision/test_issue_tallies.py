@@ -63,7 +63,8 @@ def test_mechanical_counters_come_from_the_packet_the_draft_and_the_official_dra
 
     assert (got["shape.d0"]["hits"], got["shape.d0"]["total"]) == (0, 1)      # 死 2·3 开平
     assert "8/9" in got["shape.d0"]["note"] and "2·3" in got["shape.d0"]["note"]
-    assert got["shape.main"]["hits"] == 0 and got["shape.drop_c"]["hits"] == 0
+    assert got["shape.main"]["hits"] == 0
+    assert "shape.drop_c" not in got            # 2026-12-14 Jun 淘汰丢光 C：draft.json 里有也不再记
     assert "shape.white_line" not in got                                       # 这期没有白防线形
     assert (got["licence.k1"]["hits"], got["licence.k1"]["total"]) == (1, 2)
     assert "licence.k4" not in got and "licence.k5" not in got

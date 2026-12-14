@@ -20,6 +20,12 @@ B/b 档条件分档、条件逐条、底部警告格）由 `mechanical` 重算�
 有没有否决项：热门开出 / 场；否决项按 `packet_doc.licence` 的否决口径，26184 及以前的期也按同一
 定义回算，便于跟踪）、`gates2.yes|no`（B/b 档「两道门」：洞在热门 × 弱方能进球，成立 / 不成立：
 热门开出 / 场）、`draw.c`（C 档平局：开平 / 场，备注带市场平局 P 合计）。旧计数照算。
+
+2026-12-14（Jun 拍板加回「14 场看法稿」、淘汰不用的票形）：新增 `view.*` 四项（`view_tallies`，读
+`<期>-draft.json` 的研究处方与旁车 `full_lean`）——单、双各记命中 / 场数并带市场预期（`expected`，
+按 draft.json 的 legs-base 去水价求和），包记包的场 / 有效场，倾向面记命中 / 写了倾向的包（旧期没写
+倾向记成只有文字的「缺」，不编）。`shape.drop_c`（丢光 C 档形）不再新记，历史记录保留：
+`RETIRED_KEYS` 在整期重算时也不清。
 """
 from __future__ import annotations
 
@@ -41,16 +47,21 @@ LEDGER = Path("experiments/issue-tallies.jsonl")
 BASELINE = "≤26161"                      # RULEBOOK 旧账迁移来的累计（逐期明细在 RULEBOOK-archive）
 BASELINE_END = BASELINE.removeprefix("≤")
 _FACE = {"home": "3", "draw": "1", "away": "0"}
-_DRAFT_SHAPES = {"shape.d0": "初稿", "shape.drop_c": "参考·丢光C档形",
-                 "shape.white_line": "参考·白防线形"}
+_DRAFT_SHAPES = {"shape.d0": "初稿", "shape.white_line": "参考·白防线形"}
+RETIRED_KEYS = ("shape.drop_c",)
+"""不再新记、历史保留的计数项（2026-12-14 Jun 淘汰丢光 C 档形）：重算时不清这些行。"""
 
 # 封闭词表：键 → 这一格数的是什么（hits/total 的含义）
 COUNTERS = {
     "shape.d0": "机器初稿 9/9（中的期 / 期）",
     "shape.main": "分析包主形 9/9（中的期 / 期）",
-    "shape.drop_c": "丢光 C 档形 9/9（中的期 / 期）",
+    "shape.drop_c": "丢光 C 档形 9/9（中的期 / 期；2026-12-14 起不再记，历史保留）",
     "shape.white_line": "白防线形 9/9（中的期 / 期）",
     "shape.pick": "Nutmeg 当日推荐票 9/9（中的期 / 期；旁车 pick，2026-12-14 起）",
+    "view.single": "14 场看法稿的单：开中 / 场（带市场预期；draft.json 研究处方，2026-12-14 起）",
+    "view.double": "14 场看法稿的双：盖住 / 场（带市场预期）",
+    "view.full": "14 场看法稿的包：包的场 / 有效场",
+    "view.full_lean": "14 场看法稿包的倾向面：开中 / 写了倾向的包（带市场预期；没写记「缺」）",
     **{f"licence.k{k}": f"B/b 档六条件 {k}/6 格：热门开出 / 场" for k in range(0, 7)},
     **{f"licence5.k{k}": f"B/b 档许可条件 {k}/5 格（26169 起，去掉 ⑥）：热门开出 / 场"
        for k in range(0, 6)},
@@ -99,14 +110,17 @@ COUNTERS = {
 
 
 def record(issue: str, counter: str, *, hits: int | None = None, total: int | None = None,
-           note: str = "", source: str = "") -> dict:
+           note: str = "", source: str = "", expected: float | None = None) -> dict:
     if counter not in COUNTERS:
         raise ValueError(f"没有这个计数项：{counter}（词表在 issue_tallies.COUNTERS，"
                          "新增计数项先改词表）")
     if (hits is None) != (total is None):
         raise ValueError("hits 与 total 要成对给，或都不给（只存文字）")
-    return {"issue": str(issue), "counter": counter, "hits": hits, "total": total,
-            "note": note, "source": source}
+    out = {"issue": str(issue), "counter": counter, "hits": hits, "total": total,
+           "note": note, "source": source}
+    if expected is not None:          # 市场预期命中（同一批场按去水价求和）；没有的计数项不带这个键
+        out["expected"] = round(float(expected), 4)
+    return out
 
 
 def _order(row: dict) -> tuple:
@@ -138,23 +152,27 @@ def upsert(path: Path, *records: dict) -> None:
 
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
-                       "draw.")
+                       "draw.", "view.")
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
 手记的保留。"""
 AUTO_SOURCE = "auto："
 
 
-def replace_mechanical(path: Path, issue: str, records: list[dict]) -> None:
+def replace_mechanical(path: Path, issue: str, records: list[dict], *,
+                       prefixes: tuple[str, ...] = MECHANICAL_PREFIXES) -> None:
     """重算一期：先清掉这一期全部机械计数项（`mechanical` 出的那几族），再写新的。
     只 upsert 的话，定义改了以后不再出现的格会留着旧记录（2026-11-23：底部格读成 8/13）。
-    清与写是同一次原子写（此前分两次写，中途被打断会丢掉这一期的机械计数）。"""
+    清与写是同一次原子写（此前分两次写，中途被打断会丢掉这一期的机械计数）。
+    `prefixes` 收窄到某几族时只清、只写那几族（回填用，如 `("view.",)`）；`RETIRED_KEYS` 从不清。"""
     path = Path(path)
+    full = tuple(prefixes) == MECHANICAL_PREFIXES        # 整期重算：连同 AUTO_KEYS 一起
+    records = [r for r in records if full or r["counter"].startswith(prefixes)]
     with locked(path):
         rows = {(r["issue"], r["counter"]): r for r in load(path)
-                if not (r["issue"] == str(issue)
-                        and (r["counter"].startswith(MECHANICAL_PREFIXES)
-                             or (r["counter"] in AUTO_KEYS
+                if not (r["issue"] == str(issue) and r["counter"] not in RETIRED_KEYS
+                        and (r["counter"].startswith(prefixes)
+                             or (full and r["counter"] in AUTO_KEYS
                                  and str(r.get("source") or "").startswith(AUTO_SOURCE))))}
         for rec in records:
             if rec["counter"] in AUTO_KEYS and (rec["issue"], rec["counter"]) in rows:
@@ -173,7 +191,7 @@ def summary(rows: list[dict]) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for r in rows:
         s = out.setdefault(r["counter"], {"hits": 0, "total": 0, "issues": 0, "text_only": 0,
-                                          "rows": [], "in_baseline": []})
+                                          "rows": [], "in_baseline": [], "expected": None})
         s["rows"].append(r)
         if r["hits"] is None:
             s["text_only"] += 1
@@ -184,6 +202,10 @@ def summary(rows: list[dict]) -> dict[str, dict]:
         s["hits"] += r["hits"]
         s["total"] += r["total"]
         s["issues"] += r["issue"] != BASELINE
+        if isinstance(r.get("expected"), (int, float)):
+            s["expected"] = (s["expected"] or 0) + r["expected"]
+        else:
+            s["expected_gaps"] = s.get("expected_gaps", 0) + 1
     return out
 
 
@@ -237,6 +259,7 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         out.append(_shape(issue, "shape.pick", pick, results, f"{issue}-packet.json pick"))
     legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
     out += draw_tallies(issue, packet, legs, results)
+    out += view_tallies(issue, zdir, packet, results)
     cells: dict[str, list[tuple[str, bool]]] = {}
     c_draw_p: list[float] = []
     for row in packet.get("rows") or []:
@@ -279,6 +302,66 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         out.append(record(issue, counter, hits=sum(ok for _, ok in got), total=len(got),
                           note=note, source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
     return out + ticket_tallies(zdir.parent, issue, results, packet, legs)
+
+
+def view_tallies(issue: str, zucai_dir: Path, packet: dict, results: list[str]) -> list[dict]:
+    """14 场看法稿的四项（2026-12-14）：面取 `<期>-draft.json` 的研究处方，市场预期按同一文件每场的
+    legs-base 去水价求和，倾向面取旁车 `full_lean`。作废场不计。没有处方 → []。
+    - `view.single` / `view.double`：开中（盖住）/ 场，`expected`＝盖住面的市场概率之和；
+    - `view.full`：包的场 / 有效场；
+    - `view.full_lean`：倾向面开中 / 写了倾向的包；一场都没写 → 只有文字的记录「倾向面缺」，
+      不编。"""
+    from nutmeg.decision import view_draft
+
+    doc = view_draft.load(zucai_dir, issue)
+    if doc is None:
+        return []
+    rows = {str(r.get("no")).strip(): r for r in packet.get("rows") or [] if isinstance(r, dict)}
+    rows = {str(int(no)): r for no, r in rows.items() if no.isdigit()}
+    source = f"{AUTO_SOURCE}{issue}-draft.json prescription＋官方开奖"
+    groups: dict[str, list[tuple[str, str, str]]] = {"single": [], "double": [], "full": []}
+    for no, face in doc["faces"].items():
+        opened = results[int(no) - 1]
+        if opened != VOID:
+            groups[view_draft.kind(face)].append((no, face, opened))
+    market = doc["market"]
+
+    def exp_of(cells, face_of) -> float | None:
+        if not cells or any(no not in market for no, *_ in cells):
+            return None
+        return sum(sum(market[no][c] for c in face_of(no, face)) for no, face, _ in cells)
+
+    out = []
+    for key, counter in (("single", "view.single"), ("double", "view.double")):
+        cells = groups[key]
+        if not cells:
+            continue
+        exp = exp_of(cells, lambda no, face: face)
+        note = "、".join(f"{no}·{face} 开{o}{'✓' if o in face else '✗'}" for no, face, o in cells)
+        note += f"；市场预期 {exp:.2f}" if exp is not None else "；市场预期缺"
+        out.append(record(issue, counter, hits=sum(o in face for _, face, o in cells),
+                          total=len(cells), note=note, source=source, expected=exp))
+    fulls = groups["full"]
+    valid = sum(len(v) for v in groups.values())
+    out.append(record(issue, "view.full", hits=len(fulls), total=valid,
+                      note=("包 " + "、".join(no for no, *_ in fulls)) if fulls else "无包",
+                      source=source))
+    if fulls:
+        leaned = [(no, lean, o) for no, _, o in fulls if (lean := view_draft.lean_of(rows.get(no)))]
+        missing = [no for no, *_ in fulls if not view_draft.lean_of(rows.get(no))]
+        if leaned:
+            exp = exp_of(leaned, lambda no, lean: lean)
+            note = "、".join(f"{no} 倾{lean} 开{o}{'✓' if o == lean else '✗'}"
+                            for no, lean, o in leaned)
+            note += f"；市场预期 {exp:.2f}" if exp is not None else "；市场预期缺"
+            note += f"；倾向缺 {'、'.join(missing)}" if missing else ""
+            out.append(record(issue, "view.full_lean", hits=sum(o == lean for _, lean, o in leaned),
+                              total=len(leaned), note=note, source=source, expected=exp))
+        else:
+            why = "旧期没写，不编" if not view_draft.required(issue) else "旁车没写"
+            out.append(record(issue, "view.full_lean",
+                              note=f"包 {'、'.join(missing)}：倾向面缺（{why}）", source=source))
+    return out
 
 
 _RANK = re.compile(r"第\s*(\d+)\s*/\s*\d+")
@@ -429,6 +512,9 @@ def render(rows: list[dict], *, counter: str | None = None, issue: str | None = 
         if s["total"]:
             head += f"：累计 {s['hits']}/{s['total']}（{s['issues']} 期"
             head += "＋迁移基线）" if any(r["issue"] == BASELINE for r in s["rows"]) else "）"
+        if s["total"] and s["expected"] is not None and not s.get("expected_gaps"):
+            head += (f"；命中 {s['hits'] / s['total'] * 100:.0f}%，市场预期 {s['expected']:.1f}"
+                     f"（{s['expected'] / s['total'] * 100:.0f}%）")
         if s["text_only"]:
             head += f"；只有文字 {s['text_only']} 条"
         lines.append(head)

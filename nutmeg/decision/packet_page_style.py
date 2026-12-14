@@ -190,6 +190,12 @@ td{font-variant-numeric:tabular-nums}
 .cell.single{background:var(--accent);color:var(--on-accent)}.cell.single .cn{color:var(--on-accent);opacity:.75}
 .cell.double{background:var(--accent-soft)}
 .cell.none{box-shadow:inset 0 0 0 1px var(--line);color:var(--drop)}
+.cell.full{background:repeating-linear-gradient(135deg,var(--accent-soft) 0 4px,transparent 4px 8px);box-shadow:inset 0 0 0 1px var(--accent-soft)}
+.tk.look{border-style:dashed}
+.tkn{flex-wrap:wrap}
+.lookwhy{margin:0;padding-left:1.2em;font-size:14px;display:grid;gap:3px}
+.tag.look{border-color:var(--ink);color:var(--ink);font-weight:600}
+table.sh tr.view td{background:var(--panel)}
 .tkn{display:flex;gap:32px;font:600 26px/1.1 var(--num)}
 .tkn small{display:block;font:400 12px var(--body);margin-bottom:3px}
 .dead ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;max-width:420px}

@@ -85,36 +85,110 @@ def _pct(x) -> str:
     return f"{x * 100:+.0f}%" if isinstance(x, (int, float)) else "缺"
 
 
-def render_shapes(view: dict) -> str:
-    """包里给的票形（主形 + 并排形，照 SOP 票形清单），每张旁边是同形在回测里的机械重放成绩。"""
+DRAFT_CAP = 800                     # 初稿原价的帽（zucai_draft.DEFAULT_CAP）；刹车单票低于它＝刹车生效
+
+
+def _braked(view: dict) -> bool:
+    brake = view.get("brake")
+    return isinstance(brake, dict) and isinstance(brake.get("slip_yuan"), (int, float)) \
+        and brake["slip_yuan"] < DRAFT_CAP
+
+
+def _channel(s: dict) -> str:
+    if s.get("channel"):
+        return str(s["channel"])
+    return "shengfucai" if len(s.get("faces") or {}) == 14 else "renjiu"
+
+
+def _from_draft(view: dict, channel: str, label: str) -> dict | None:
+    for c in (view.get("draft") or {}).get("candidates") or []:
+        if c.get("channel") == channel and c.get("label") == label and isinstance(c.get("faces"), dict):
+            return {"label": label, "faces": c["faces"], "price": c.get("stake_yuan"),
+                    "p": c.get("p_all"), "src": f"draft.json「{label}」"}
+    return None
+
+
+def _draft_slot(view: dict, listed: list[dict], channel: str) -> dict | None:
+    """初稿 D0（任九）/ 胜负彩初稿：默认原价，刹车生效（单票帽 <¥800）换刹车档。旁车列了对应那一版
+    （标签带不带「刹车」）就用旁车的（出包时的预审数）；没列从 draft.json 取对应那一版；都没有才退到
+    旁车里同通道的另一版。"""
+    braked = _braked(view)
+    mine = [s for s in listed if "初稿" in str(s.get("label")) and _channel(s) == channel]
+    pref = [s for s in mine if ("刹车" in str(s.get("label"))) == braked]
+    if pref:
+        return {**pref[0], "src": "旁车"}
+    got = _from_draft(view, channel, "刹车档" if braked else "初稿")
+    return got or ({**mine[0], "src": "旁车"} if mine else None)
+
+
+def five_shapes(view: dict) -> list[dict]:
+    """票形对照的五行（2026-12-14 Jun 拍板，只留五形）：① 14 场看法稿 ② 初稿 D0 ③ 胜负彩初稿
+    ④ 字典主形 ⑤ 白防线形。旁车 `alternatives` 里别的形（替代 3单6双、按研究盖平的变体、4单5双、
+    1单8双、帽内 max-P、丢光 C 档形）不再显示。每项 {slot, shape|None, note}。"""
+    from nutmeg.decision import view_draft
+
     packet = view["packet"]
+    listed = [s for s in packet.get("alternatives") or [] if isinstance(s, dict)]
+    doc = view.get("view_draft")
+    look = None
+    if doc:
+        look = {"label": view_draft.LABEL, "faces": doc["faces"], "price": doc.get("sfc_yuan"),
+                "p": doc.get("p"), "src": "draft.json 研究处方", "view": True}
+    main = packet.get("main_shape") if isinstance(packet.get("main_shape"), dict) else None
+    white = next((s for s in listed if "白防线" in str(s.get("label")) and _channel(s) == "renjiu"), None)
+    white = {**white, "src": "旁车"} if white else _from_draft(view, "renjiu", "参考·白防线形")
+    return [
+        {"slot": "① 14 场看法稿", "shape": look, "note": "缺 draft.json 的研究处方"},
+        {"slot": "② 初稿 D0", "shape": _draft_slot(view, listed, "renjiu"),
+         "note": "旁车与 draft.json 都没有"},
+        {"slot": "③ 胜负彩初稿", "shape": _draft_slot(view, listed, "shengfucai"),
+         "note": "旁车与 draft.json 都没有"},
+        {"slot": "④ 字典主形", "shape": {**main, "src": "旁车"} if main else None,
+         "note": "旁车没有主形"},
+        {"slot": "⑤ 白防线形", "shape": white, "note": "旁车与 draft.json 都没有"},
+    ]
+
+
+def render_shapes(view: dict) -> str:
+    """票形对照：只列五形（2026-12-14），每张旁边是同形在回测里的机械重放成绩。"""
+    from nutmeg.decision import view_draft
+
     ref = view.get("difficulty_ref")
-    shapes = ([packet["main_shape"]] if isinstance(packet.get("main_shape"), dict) else []) + list(
-        packet.get("alternatives") or [])
-    if not shapes:
-        return ('<section id="shapes" class="front"><h2>票形对照</h2><p class="notice">缺：旁车没有主形与替代。</p></section>')
     trs = []
-    for i, s in enumerate(shapes):
-        role = "主形" if i == 0 and s is packet.get("main_shape") else str(s.get("role") or "替代")
-        key = bd.shape_key(s.get("faces") or {})
-        form = f"{key[1]}单{key[2]}双" + (f"{key[3]}包" if key[3] else "") if key else "缺"
-        price = f"¥{s['price']:,}" if isinstance(s.get("price"), (int, float)) else "缺"
-        p = f"{s['p'] * 100:.2f}%" if isinstance(s.get("p"), (int, float)) else "缺"
-        hist = bd.history_for(s, ref)
-        if ref is None:
-            h = '<td colspan="4" class="sub">参考文件缺</td>'
-        elif hist is None:
-            why = "研究处方形，机械重放不了" if "初稿" in str(s.get("label")) + str(s.get("role")) else "回测里没有同形"
-            h = f'<td colspan="4" class="sub">{why}</td>'
+    for item in five_shapes(view):
+        s = item["shape"]
+        if s is None:
+            trs.append(f'<tr><td><b>{e(item["slot"])}</b></td><td colspan="6" class="sub">缺：{e(item["note"])}</td></tr>')
+            continue
+        if s.get("view"):
+            doc = view["view_draft"]
+            form = f"{view_draft.shape_text(doc)}（14 场）"
+            h = '<td colspan="4" class="sub">不是票，不回测</td>'
+            p_txt = f"{s['p'] * 100:.4f}%（按市场价）" if isinstance(s.get("p"), (int, float)) else "缺"
+            price = (f"¥{s['price']:,}（胜负彩全买）" if isinstance(s.get("price"), (int, float)) else "缺")
         else:
-            h = (f'<td>{e(hist["name"])}</td><td class="num">{hist["hits"]}/{hist["n"]}</td>'
-                 f'<td class="num">{_pct(hist.get("roi"))}</td><td class="num">{_pct(hist.get("roi_ex_top"))}</td>')
-        trs.append(f'<tr><td><b>{e(str(s.get("label") or "缺"))}</b><div class="sub">{e(role)} · {e(form)}</div></td>'
-                   f'<td class="num">{price}</td><td class="num">{p}</td>{h}</tr>')
+            key = bd.shape_key(s.get("faces") or {})
+            form = f"{key[1]}单{key[2]}双" + (f"{key[3]}包" if key[3] else "") if key else "缺"
+            price = f"¥{s['price']:,}" if isinstance(s.get("price"), (int, float)) else "缺"
+            p_txt = f"{s['p'] * 100:.2f}%" if isinstance(s.get("p"), (int, float)) else "缺"
+            hist = bd.history_for(s, ref)
+            if ref is None:
+                h = '<td colspan="4" class="sub">参考文件缺</td>'
+            elif hist is None:
+                why = "研究处方形，机械重放不了" if "初稿" in str(s.get("label")) + str(s.get("role")) else "回测里没有同形"
+                h = f'<td colspan="4" class="sub">{why}</td>'
+            else:
+                h = (f'<td>{e(hist["name"])}</td><td class="num">{hist["hits"]}/{hist["n"]}</td>'
+                     f'<td class="num">{_pct(hist.get("roi"))}</td><td class="num">{_pct(hist.get("roi_ex_top"))}</td>')
+        sub = " · ".join(x for x in (str(s.get("label") or ""), form, f"取自{s.get('src')}") if x)
+        cls = ' class="view"' if s.get("view") else ""
+        trs.append(f'<tr{cls}><td><b>{e(item["slot"])}</b><div class="sub">{e(sub)}</div></td>'
+                   f'<td class="num">{price}</td><td class="num">{p_txt}</td>{h}</tr>')
     sample = (ref or {}).get("sample") or {}
+    brake = "刹车生效，初稿取刹车档" if _braked(view) else "初稿取原价（刹车生效时换刹车档）"
     return f'''<section id="shapes" class="front"><h2>票形对照</h2>
-<p class="lead">包里给的票形全部列出（26185 起按 SOP 票形清单：单票帽 ¥800，2026-12-14 Jun 定）。右边是同一票形在 {e(str(sample.get("n", "?")))} 期（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）按当期市场价机械重出（单挑最大面、双排最小面）、用官方单注奖金结算的成绩——测的是票形底色，不含研究与许可，也不是这张票本身。</p>
+<p class="lead">只列五形（2026-12-14 Jun 定）：14 场看法稿（不计成本，只看不买）、初稿 D0、胜负彩初稿、字典主形、白防线形；{brake}。右边是同一票形在 {e(str(sample.get("n", "?")))} 期（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）按当期市场价机械重出（单挑最大面、双排最小面）、用官方单注奖金结算的成绩——测的是票形底色，不含研究与许可，也不是这张票本身。</p>
 <div class="scroll"><table class="sh"><thead><tr><th>票形</th><th>价</th><th>全对（出包时）</th><th>历史同形</th><th>中/期</th><th>回报率</th><th>去掉最大一注</th></tr></thead>
 <tbody>{"".join(trs)}</tbody></table></div>
-<p class="sub">正回报率几乎都来自一两期大奖，去掉最大一注那一列更接近常态；形与形的差大多在区间里分不开（回测报告：reports/2026-12-14-shape-difficulty-backtest.md；参考文件 {e(str((ref or {}).get("file") or "缺"))}）。</p>
+<p class="sub">不再列：替代 3单6双、按研究盖平的变体、易段 4单5双、1单8双、帽内 max-P、丢光 C 档形（2026-12-14 Jun 淘汰；旁车里旧包写了的也不显示）。正回报率几乎都来自一两期大奖，去掉最大一注那一列更接近常态；形与形的差大多在区间里分不开（回测报告：reports/2026-12-14-shape-difficulty-backtest.md；参考文件 {e(str((ref or {}).get("file") or "缺"))}）。</p>
 </section>'''

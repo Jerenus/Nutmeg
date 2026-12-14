@@ -23,6 +23,10 @@
 `reports/tier-history/<期>.json`（`experiments/tier_decision_stats.py --last <期-1> --merged-json`，不含本期），
 也可用 `--history` 指定；没有就写「缺」。只展示，逐条记账、许可、默认动作都不动。
 
+2026-12-14 Jun 拍板加回「14 场看法稿」（`view_draft`，取 `<期>-draft.json` 的研究处方）：票形对照只留五形
+（看法稿、初稿 D0、胜负彩初稿、字典主形、白防线形，旁车里旧包列的其余形不显示）；§2 票一节多一张 14 格的
+看法稿；14 场一览与决策卡每场带「看法 单 X / 双 XY / 包（倾向 X）」小标记，包没写倾向写「包（倾向 缺）」。
+
 页内锚点沿用 `s0…s5` 与 `m1…m14`。命令：`nutmeg judgment packet-page --issue <期>`。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
@@ -32,7 +36,14 @@ import html
 import re
 from pathlib import Path
 
-from nutmeg.decision import draw_read, packet_decisions, packet_front, packet_merged, packet_pick
+from nutmeg.decision import (
+    draw_read,
+    packet_decisions,
+    packet_front,
+    packet_merged,
+    packet_pick,
+    view_draft,
+)
 from nutmeg.decision.board_difficulty import reference as difficulty_reference
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_hole_card import render_card
@@ -161,6 +172,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
     nos = [r["no"] for r in packet["rows"]]
     sidecar = read_json(zdir / f"{issue}-packet.json", {}) or {}
     s1, research = _per_match(Path(data_dir), issue, nos, issue_doc)
+    draft_doc = read_json(zdir / f"{issue}-draft.json", {}) or {}
     load_rows = {str(r.get("key", "")).rpartition("-")[2]: r for r in
                  (read_json(zdir / f"{issue}-team-load.json", {}) or {}).get("rows") or []
                  if isinstance(r, dict)}
@@ -170,6 +182,8 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "align": _text(zdir / f"{issue}-structure-align.md"),
             "dead": _text(zdir / f"{issue}-dead-align.md"), "load_rows": load_rows,
             "results": _results(zdir, issue, nos, sidecar),
+            "draft": draft_doc, "view_draft": view_draft.of_draft(draft_doc),
+            "brake": _brake(data_dir, issue),
             "prescription": legs_doc.get("prescription") if isinstance(legs_doc.get("prescription"), dict) else {},
             "board": packet_front.board_of(data_dir, issue, packet["rows"], legs),
             "history": packet_merged.load_history(history if history is not None
@@ -179,7 +193,25 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
                       for t in mt.TYPES]}
 
 
+def _brake(data_dir: Path | str, issue: str) -> dict | None:
+    """这一期的刹车 / 期前定额（`bankroll.issue_brake`）；读不了 → None（票形对照按原价初稿）。"""
+    from nutmeg.decision.bankroll import issue_brake
+
+    try:
+        return issue_brake(Path(data_dir), issue)
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+
+
 # ---------- 小件 ----------
+
+def _view_label(view: dict, no: str) -> str | None:
+    """这一场在 14 场看法稿里的标记：单 X / 双 XY / 包（倾向 X）。没有看法稿 → None。"""
+    doc = view.get("view_draft")
+    if not doc or no not in doc["faces"]:
+        return None
+    return view_draft.label(doc["faces"][no], view["packet"]["by_no"].get(no))
+
 
 def _markdown():
     from markdown_it import MarkdownIt
@@ -364,8 +396,10 @@ def _board_row(view: dict, r: dict) -> str:
         cut = f'{"若放双：" if r.get("default") == "丢" else ""}排 {e(str(cover["drop"]))}（{cover["drop_p"]:.0f}%）'
     elif r.get("dead"):
         cut = e(str(r["dead"]))
-    tags = "".join(f'<span class="tag">{e(str(f))}</span>' for f in r.get("flags") or []
-                   if not packet_merged.is_merged_flag(f))
+    look = _view_label(view, r["no"])
+    tags = f'<span class="tag look">看法 {e(look)}</span>' if look else ""
+    tags += "".join(f'<span class="tag">{e(str(f))}</span>' for f in r.get("flags") or []
+                    if not packet_merged.is_merged_flag(f))
     kept = {True: "初稿留", False: "初稿丢"}.get(r.get("draft_kept"))
     tags += f'<span class="tag">{kept}</span>' if kept else ""
     tags += '<span class="tag">◇ 研究未收敛</span>' if r.get("converged") is False else ""
@@ -483,10 +517,36 @@ def _deaths(view: dict, shape: dict, s2_body: str) -> list[tuple[str, str, float
     return [(no, face, float(p)) for no, face, p in _DEATH.findall(line)][:5]
 
 
+def _view_ticket(view: dict) -> str:
+    """§2 的 14 场看法稿：14 格完整面，包的格下面写倾向面（缺写「缺」）。"""
+    doc = view.get("view_draft")
+    if not doc:
+        return '<p class="notice">14 场看法稿：缺（draft.json 没有研究处方）。</p>'
+    by_no = view["packet"]["by_no"]
+    cells = []
+    for no, face in doc["faces"].items():
+        k = view_draft.kind(face)
+        lean = view_draft.lean_of(by_no.get(no))
+        sub = f'<span class="cn">倾 {e(lean or "缺")}</span>' if k == "full" else ""
+        cells.append(f'<div class="cell {k}"><span class="cn">{no}</span><span class="cf">{e(face)}</span>{sub}</div>')
+    c = doc["counts"]
+    price = f"¥{doc['sfc_yuan']:,}" if isinstance(doc.get("sfc_yuan"), (int, float)) else "缺"
+    p = f"{doc['p'] * 100:.4f}%" if isinstance(doc.get("p"), (int, float)) else "缺"
+    whys = "".join(f'<li><b>{e(no)}</b> 包（倾向 {e(view_draft.lean_of(by_no.get(no)) or "缺")}）：'
+                   f'{e(str((by_no.get(no) or {}).get("full_why") or "缺（为什么看不透没写）"))}</li>'
+                   for no, face in doc["faces"].items() if view_draft.kind(face) == "full")
+    return f'''<div class="tk look"><div class="tkh"><b>{e(view_draft.LABEL)}</b><span class="warnchip">不是票</span></div>
+<div class="strip">{"".join(cells)}</div>
+<div class="tkn"><span><small>单 / 双 / 包</small>{c["single"]} / {c["double"]} / {c["full"]}</span><span><small>胜负彩全买</small>{price}</span><span><small>全对（按市场价）</small>{p}</span></div>
+{f'<ul class="lookwhy">{whys}</ul>' if whys else ""}
+<p class="sub">我们对 14 场每一场的最终看法（研究处方，draft.json），不计成本。单和双判得严；包只在实在看不透时用——包等于这场样本作废，所以包也留一个倾向面和看不透的理由（26185 起必填）。</p></div>'''
+
+
 def _ticket(view: dict, s2_body: str) -> str:
+    look = _view_ticket(view)
     shape = view["packet"].get("main_shape")
     if not isinstance(shape, dict) or not shape.get("faces"):
-        return ""
+        return look
     faces = shape["faces"]
     cells = []
     for r in view["packet"]["rows"]:
@@ -508,7 +568,7 @@ def _ticket(view: dict, s2_body: str) -> str:
     return f'''<p class="lead">{"许可单不够规则 a 要的条数，下面这张只是字典参考形。" if empty else "机器给的字典主形。"}票面由你定。</p>
 <div class="tk"><div class="tkh"><b>{e(str(shape.get("label") or "主形"))}</b>{chip}</div>
 <div class="strip">{"".join(cells)}</div>
-<div class="tkn"><span><small>票价</small>{price}</span><span><small>全对概率</small>{p}</span></div>{dead}</div>'''
+<div class="tkn"><span><small>票价</small>{price}</span><span><small>全对概率</small>{p}</span></div>{dead}</div>{look}'''
 
 
 def _verdict(view: dict) -> str:
@@ -797,7 +857,8 @@ def _draw_section(view: dict) -> str:
 
 def _decision_card(view: dict) -> str:
     """最上面一屏：要 Jun 定的事 + 每场四行（`packet_decisions`）。名字与市场价和别处同一出处。"""
-    return packet_decisions.render(view["packet"], lambda no: _match(view, no))
+    return packet_decisions.render(view["packet"], lambda no: {**_match(view, no),
+                                                                "look": _view_label(view, no)})
 
 
 def render(view: dict, *, now: str = "") -> str:
