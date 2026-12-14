@@ -17,7 +17,7 @@
   字段里没有，出包时由 agent 核。
 
 分档（12-14 收紧，自上而下取第一条成立的）：
-- 最像平：市场平局概率排本期前 3（`market_rank`），且至少一个推高因素；
+- 最像平：市场平局概率排本期前 3（`market_rank`，概率相同并列同一名次），且至少一个推高因素；
 - 有明确平局理由：至少两个推高因素，且没有压低因素；
 - 热门失手多半是平：q3a ✗，或翻车面指向平且弱方机制是低位拖平；
 - 判断低于价格：有压低因素且市场平 ≥25%；
@@ -113,11 +113,11 @@ def validate(value) -> str | None:
 
 
 def market_rank(rows: list[dict], price_of) -> dict[str, int]:
-    """按市场平局概率从高到低的名次（旧 §1g 的机械排序；平局概率同则场号小的在前）。
+    """按市场平局概率从高到低的名次（旧 §1g 的机械排序）。平局概率相同（按页面显示的一位小数比）
+    的场并列同一名次，下一名跳过并列的场数（30.3、30.3、27.9、27.9 → 1、1、3、3；2026-12-14）。
     `price_of(row)` → 3/1/0 百分数或 None；没有价的场不排。"""
-    priced = [(r["no"], p[1]) for r in rows if (p := price_of(r))]
-    order = sorted(priced, key=lambda x: (-x[1], int(x[0])))
-    return {no: i for i, (no, _) in enumerate(order, 1)}
+    draws = {r["no"]: round(float(p[1]), 1) for r in rows if (p := price_of(r))}
+    return {no: 1 + sum(1 for x in draws.values() if x > d) for no, d in draws.items()}
 
 
 def render(view: dict, matches: dict[str, dict]) -> str:

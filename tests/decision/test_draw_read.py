@@ -61,4 +61,14 @@ def test_the_final_read_is_one_of_five_tiers_with_a_reason():
 def test_market_rank_orders_by_draw_price_and_skips_unpriced_rows():
     rows = [{"no": "1", "p": [50, 25, 25]}, {"no": "2", "p": [40, 31, 29]},
             {"no": "3", "p": None}, {"no": "4", "p": [45, 25, 30]}]
-    assert dr.market_rank(rows, lambda r: r["p"]) == {"2": 1, "1": 2, "4": 3}
+    assert dr.market_rank(rows, lambda r: r["p"]) == {"2": 1, "1": 2, "4": 2}
+
+
+def test_equal_draw_prices_share_a_rank_and_the_next_rank_skips():
+    rows = [{"no": "2", "p": [40, 30.3, 29.7]}, {"no": "13", "p": [39, 30.3, 30.7]},
+            {"no": "10", "p": [41, 27.9, 31.1]}, {"no": "11", "p": [29, 27.94, 43.06]},
+            {"no": "5", "p": [46, 26.8, 27.2]}]
+    rank = dr.market_rank(rows, lambda r: r["p"])
+    assert rank == {"2": 1, "13": 1, "10": 3, "11": 3, "5": 5}
+    cover = {"research_stance": {"face": "3", "cover": "1"}}
+    assert dr.draft({"no": "11"}, cover, [29, 27.9, 43.1], draw_rank=rank["11"])["tier"] == "最像平"
