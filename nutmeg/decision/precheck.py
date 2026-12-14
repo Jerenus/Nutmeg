@@ -154,6 +154,16 @@ def white_line_reminders(slip: BetSlip, data_dir: Path) -> list[str]:
                           stake_yuan=slip.stake_yuan)
 
 
+def min_face_reminders(slip: BetSlip) -> list[str]:
+    """双排掉的不是最小面（P-611b2b61；只提醒不否决）：同价换成排最小面后全对概率变多少。"""
+    if slip.channel == "jczq" or not slip.faces:
+        return []
+    from nutmeg.decision.min_face import reminder_lines
+
+    fair = {leg.key: leg.fair for leg in slip.legs if leg.fair}
+    return reminder_lines(slip.faces, fair, p=slip.hit_probability)
+
+
 def ttg_reminders(slip: BetSlip, data_dir: Path) -> list[str]:
     """竞彩总进球腿的水位与历史回报（2026-11-20，只提醒不否决；V1 / V2 不变）。"""
     if slip.channel != "jczq" or not any(leg.market == "ttg" for leg in slip.legs):
@@ -241,7 +251,7 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
             "diagnosis_lines": diagnosis.get("lines", []), "verdicts": verdict["verdicts"],
             "ratio": verdict["ratio"], "review_lines": verdict["lines"],
             "discipline": discipline, "brake_line": brake, "vetoed": vetoed,
-            "reminders": [*white_line_reminders(slip, data_dir),
+            "reminders": [*white_line_reminders(slip, data_dir), *min_face_reminders(slip),
                           *ttg_reminders(slip, data_dir)],
             "log_warning": warning}
 
