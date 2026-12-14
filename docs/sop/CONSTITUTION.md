@@ -56,5 +56,9 @@ edge/概率/CLV/Brier 数字必须来自决策 store 或本体函数（devig/dcf
 
 - 现行规则：`RULEBOOK.md`；2026-09-27 前的判读条文与 audit 代码映射：`RULEBOOK-archive.md`
 - 实体画像：store League/Team `profile_notes`（`nutmeg decision-profile`），不靠 chat 记忆
+  - **画像分常设与时效（2026-12-14，Jun「每场比赛每支队伍的情况跟着最新的状况来」）**：赛季级画像（基线、体系、中轴、攻防、主客场）是常设，照发；伤停、停赛、排名积分、近况、欧战与杯赛进度、赛程、首发连续性是时效，有有效期。分类是代码里的一张表（`profile_notes.RULES`），不靠模型猜。
+  - 研究提示与前提卡只带当前有效的笔记：退役的不发；时效笔记每族只发最新的、过了有效期的不发，发出的一律标「截至 <日期>，赛前须按本场最新消息重核」。被取代或过期的笔记留在 store 作历史，不删。
+  - 每次研究后，分析员核实过、带 URL 的双方当前状态自动写回画像（`state_<日>`、`availability_<日>` 与研究里的 `premise_corrections`），取代同族旧笔记；没证据的不写。
+  - 退役是软退役（`decision-profile --retire-note`，留谁、何时、理由），种子回灌不会把它复活。
 - 研究底座：`docs/research/INDEX.md`（权威序与取代规则）
 - 深度分析与审票流程：`docs/jczq-mixed-bet-judge-process.md`

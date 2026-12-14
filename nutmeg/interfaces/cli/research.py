@@ -67,9 +67,13 @@ def _board_rows(rows: list[dict], *, codes: dict[str, str], leagues: dict[str, s
     ]
 
 
-def _profile_lookup(jczq_dir: Path, day: str, data_dir: Path | None = None):
+def _profile_lookup(jczq_dir: Path, day: str, data_dir: Path | None = None,
+                    lang: str = "zh"):
+    from datetime import date
+
     from nutmeg.decision.entities import load_team_alias_table, profiles_for_board, resolve_team
     from nutmeg.decision.pool import zucai_pool_entries
+    from nutmeg.decision.profile_notes import render_profile
     from nutmeg.decision.store import DecisionStore
 
     board_path = Path(jczq_dir) / "daily" / day / "jczq-legs-base.json"
@@ -87,10 +91,11 @@ def _profile_lookup(jczq_dir: Path, day: str, data_dir: Path | None = None):
         [str(leg.get("competition") or "") for leg in legs],
         teams,
     )
+    # 只发当前有效的笔记（2026-12-14，26184 勒沃库森带着 11-04 的伤停进了 12-13 的研究）：
+    # 退役的不发；时效笔记每族只发最新一天的、过了有效期的不发，发出的标「截至 <日>，须重核」
+    today = date.fromisoformat(day)
     notes_by_name = {
-        item["board_name"]: "；".join(
-            str(note.get("note") or "") for note in item.get("profile_notes") or []
-        )
+        item["board_name"]: render_profile(item.get("profile_notes"), today, lang=lang)
         for item in profiles["teams"]
     }
     table = load_team_alias_table()
@@ -165,7 +170,7 @@ def run(
         data_dir=data_dir,
         claude=_claude,
         fulfill=_fulfill,
-        profile=_profile_lookup(jczq_dir, day, data_dir),
+        profile=_profile_lookup(jczq_dir, day, data_dir, lang=lang),
         budget=budget if budget is not None else RESEARCH_DAILY_BUDGET,
         code=code,
         concurrency=concurrency,
@@ -291,6 +296,25 @@ def _refresh(day: str, data_dir: Path) -> None:
     if summary.get("team_load_error"):
         typer.echo(f"⚠️损耗台账未重写：{summary['team_load_error']}", err=True)
     _read_pending(data_dir)
+    _profile_writeback(day, data_dir)
+
+
+def _profile_writeback(day: str, data_dir: Path) -> None:
+    """研究落盘后把分析员核实的双方当前状态写回画像（2026-12-14）。每次刷新都跑：
+    定时 `research run` 写的、主循环子 agent 手写进同一路径的研究都在这里回写；同 key 同内容
+    跳过，所以重复跑不改 store。失败只告警，不挡刷新。"""
+    from nutmeg.decision.profile_notes import day_research_targets, writeback_targets
+    from nutmeg.decision.store import DecisionStore
+
+    try:
+        store = DecisionStore(Path(data_dir) / "jczq" / "decision")
+        report = writeback_targets(store, day_research_targets(day, Path(data_dir)))
+    except Exception as exc:  # noqa: BLE001 画像回写是旁路，不能拖垮刷新
+        typer.echo(f"⚠️画像回写失败（不影响刷新）：{exc}", err=True)
+        return
+    if report["files"]:
+        typer.echo(f"画像回写：研究 {report['files']} 份，新写 {report['written']} 条"
+                   + (f"，跳过 {len(report['skipped'])} 处" if report["skipped"] else ""))
 
 
 def _read_pending(data_dir: Path) -> None:

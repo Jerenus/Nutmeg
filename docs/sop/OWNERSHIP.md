@@ -118,6 +118,8 @@
 | 封闭词典 | 词典外的剥离进 note，不阻断 | 乙 | 事故 `INCIDENTS.md` §B3b | `research_intake.py`、`legs_audit.py` | |
 | 身份脊柱 | 一场一个内核 `match_id`，别名只走别名表 | 乙 | 事故：26122 场 2 / 6 / 7 被反查抢错身份 | `zucai_identity.py`（守卫 `channel_map`） | |
 | 前提卡 | 只写 store 里有的，其余写「未提供」 | 乙 | 事故 `INCIDENTS.md` §B3a（26128、26130） | `premise_card.py` | |
+| 画像只发当前有效的笔记 | 常设照发；时效笔记每族只发最新的、过期不发、标「截至 <日>，须重核」；研究后自动回写双方状态；软退役不被种子复活 | 乙 | Jun 2026-12-14 原话「每一场比赛每支队伍的情况是跟着最新的状况来的，而不是一开始过期的笔记追进去的」；事故 `INCIDENTS.md` §B3a（26184） | `profile_notes.RULES`、`select_notes`、`writeback_research`；`entities.merge_profile_notes` | 分类表按 2026-12-14 全库 3,088 条笔记的 key 普查定 |
+| 时效笔记有效期 | 伤停 10 天、状态快照 / 排名 / 近况 / 赛程 14 天、首发 / 欧战 / 杯赛 21 天、观察清单 / 情境标签 / 旧前提纠正 30 天、长伤 45 天 | 丙 | 机器 2026-12-14 定的默认（联赛一周一轮、欧战两到三周一轮）；没有回测，等 Jun 定 | `profile_notes.TTL_DAYS`；环境变量 `NUTMEG_PROFILE_TTL` 覆盖；笔记自带 `valid_until` 优先 | 改数＝Jun 定；只影响进不进提示，不删笔记 |
 | 赛果三源制、禁嘴算 | 数字只来自 store 或本体函数 | 乙 | 宪法 §5 | 守卫 `devig`、`outcome_90`、`brier` | |
 | 前瞻样本首次入选即冻结 | 样本账有锁与原子写 | 乙 | `evidence/2026-10-05-sample-ledger.md` | `rsi_samples.py` | |
 | 首发复核窗口 | 开球前 20–75 分 | 乙 | 2026-10-26 去会话化（26150 的首发复核没发出）；10-27 下限 45→20（事故 `INCIDENTS.md` §B8） | `lineup_watch.LINEUP_WINDOW_MIN` | 来源顺序 Jun 2026-11-23 定 |

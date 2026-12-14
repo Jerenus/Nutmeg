@@ -1,5 +1,6 @@
 # tests/decision/test_premise_card.py
 """前提卡 —— 派研究前把「我记得的」换成「store 里有的」。"""
+from datetime import date
 
 from nutmeg.decision.premise_card import (
     UNKNOWN,
@@ -90,6 +91,7 @@ def test_both_sides_get_their_own_lines():
     card = build_card(
         MATCH, match_no=11, fair=FAIR,
         profiles={"诺维奇": [_note("league_position", "英冠第 9")]},
+        today=date(2026, 9, 18),   # 排名是时效笔记：按笔记当时的日子看（今天看早已过期）
     )
     assert all(not line.known for line in card.home_lines)
     assert any(line.known for line in card.away_lines)

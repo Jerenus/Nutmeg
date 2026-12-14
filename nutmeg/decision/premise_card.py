@@ -21,7 +21,8 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date
 
 UNKNOWN = "本卡未提供（store 无记录）——请独立取证，不要替我补全"
 """⛔这句话是本模块的要害。上一版的等价物是我凭记忆填的一句话，六条里错了六条。"""
@@ -86,41 +87,47 @@ class PremiseCard:
         return "\n".join(out)
 
 
-def _lines_from_notes(notes: list[dict] | None) -> list[PremiseLine]:
-    """store 的 `profile_notes` → 前提行。**有什么发什么**，不推断、不补默认值。
+def _lines_from_notes(notes: list[dict] | None, today: date | None = None) -> list[PremiseLine]:
+    """store 的 `profile_notes` → 前提行。只发**当前有效**的笔记，不推断、不补默认值。
 
     出生事故 2026-09-17：首版把笔记硬塞进我发明的五个字段（coach / league_position
     / …），而 store 的键是策展式的、按主题自由命名（`coach_system_2026_27`、
     `squad_spine_2026_27`、`availability_2026_08_20`…）。于是一支**有 15 条笔记**的
     球队在卡上显示为「本卡未提供」——把接线 bug 读成了数据缺失，我据此向用户报告
     「store 画像 0/140 覆盖」。
+
+    出生事故 2026-12-14（26184）：上一版「有什么发什么」，勒沃库森带着 11-04 的伤停与
+    七条排名笔记进了 12-13 的卡。现在按 `profile_notes.select_notes` 挑：退役的不发，
+    时效笔记每族只发最新一天的、过期的不发，发出的时效行标「截至 <日>，须重核」。
     """
-    by_key: dict[str, dict] = {}
-    for note in notes or []:
-        if not isinstance(note, dict):
-            continue
-        key = str(note.get("key", "") or "")
-        current = by_key.get(key)
-        if current is None or str(note.get("at", "")) >= str(current.get("at", "")):
-            by_key[key] = note
-    if not by_key:
+    from nutmeg.decision.profile_notes import render_note, select_notes
+
+    rows = select_notes(notes, today or today_bj_date())
+    if not rows:
         return [PremiseLine("", "画像", UNKNOWN, "", "")]
     lines: list[PremiseLine] = []
-    for key in sorted(by_key):
-        note = by_key[key]
-        text = str(note.get("note", "") or "").strip()
-        if len(text) > MAX_NOTE_CHARS:
-            text = text[:MAX_NOTE_CHARS] + "…"
+    for row in sorted(rows, key=lambda r: (r.timely, str(r.note.get("key") or ""))):
+        key = str(row.note.get("key", "") or "")
+        body = str(row.note.get("note", "") or "").strip()
+        if len(body) > MAX_NOTE_CHARS:
+            body = body[:MAX_NOTE_CHARS] + "…"
+        text = render_note(replace(row, note={**row.note, "note": body})) if body else ""
         lines.append(
             PremiseLine(
                 key,
                 key,
                 text or UNKNOWN,
-                str(note.get("evidence", "") or "无出处"),
-                str(note.get("at", "") or "无日期"),
+                str(row.note.get("evidence", "") or "无出处"),
+                str(row.note.get("at", "") or row.as_of or "无日期"),
             )
         )
     return lines
+
+
+def today_bj_date() -> date:
+    from nutmeg.decision.bj_time import today_bj
+
+    return date.fromisoformat(str(today_bj())[:10])
 
 
 def build_card(
@@ -129,8 +136,9 @@ def build_card(
     match_no: int,
     fair: dict[str, float],
     profiles: dict[str, list[dict]],
+    today: date | None = None,
 ) -> PremiseCard:
-    """一场的前提卡。`profiles` = {队名: profile_notes}。"""
+    """一场的前提卡。`profiles` = {队名: profile_notes}；`today` 判时效（缺省北京今天）。"""
     home = str(match.get("home") or match.get("home_team") or "")
     away = str(match.get("away") or match.get("away_team") or "")
     return PremiseCard(
@@ -142,8 +150,8 @@ def build_card(
             or match.get("match_time") or ""
         ),
         fair=fair,
-        home_lines=_lines_from_notes(profiles.get(home)),
-        away_lines=_lines_from_notes(profiles.get(away)),
+        home_lines=_lines_from_notes(profiles.get(home), today),
+        away_lines=_lines_from_notes(profiles.get(away), today),
     )
 
 
@@ -154,6 +162,7 @@ def format_cards(
     leagues: list[dict] | None = None,
     unresolved_leagues: list[str] | None = None,
     unresolved_teams: list[str] | None = None,
+    today: date | None = None,
 ) -> str:
     known = sum(
         1
@@ -174,17 +183,18 @@ def format_cards(
         if any(line.known for line in lines)
     )
     tail: list[str] = []
+    from nutmeg.decision.profile_notes import render_note, select_notes
+
     for league in leagues or []:
-        notes = league.get("profile_notes") or []
-        if not notes:
+        rows = select_notes(league.get("profile_notes") or [], today or today_bj_date())
+        if not rows:
             continue
         tail.append(
             f"## 联赛画像 · {league.get('name_zh') or league.get('board_name')}\n"
             + "\n".join(
-                f"  - {n.get('key')}：{n.get('note')}  ［{n.get('evidence', '')}"
-                f"｜{n.get('at', '')}］"
-                for n in notes
-                if isinstance(n, dict)
+                f"  - {r.note.get('key')}：{render_note(r)}  ［{r.note.get('evidence', '')}"
+                f"｜{r.note.get('at', '')}］"
+                for r in rows
             )
         )
     if unresolved_leagues:

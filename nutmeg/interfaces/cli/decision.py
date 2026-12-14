@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import nutmeg.interfaces.cli as _cli
@@ -17,6 +18,10 @@ _READS_FILE_OPTION = _cli.typer.Option(..., "--reads-file", help="Read JSON 数�
 _ZUCAI_DIR_OPTION = _cli.typer.Option(
     Path(".nutmeg-data/zucai"), "--zucai-dir", help="zucai 源快照目录")
 _AUDIT_DATA_DIR_OPTION = _cli.typer.Option(Path(".nutmeg-data"), "--data-dir")
+_CLEANUP_SHOW_OPTION = _cli.typer.Option(
+    [], "--show", help="逐条列出这些 team_id/league_id 的清单（可重复）")
+_CLEANUP_BACKUP_OPTION = _cli.typer.Option(
+    Path(".nutmeg-data/backups"), "--backup-dir", help="执行前备份 store 的目录")
 _OPS_OPENCLAW_DB_OPTION = _cli.typer.Option(
     None, "--openclaw-db", help="OpenClaw sqlite；默认 ~/.openclaw/state/openclaw.sqlite")
 
@@ -67,20 +72,49 @@ def decision_profile(
     note: str = _cli.typer.Option("", "--note"),
     evidence: str = _cli.typer.Option("", "--evidence", help="必填:URL 或数据出处"),
     at: str = _cli.typer.Option("", "--at", help="YYYY-MM-DD"),
+    valid_until: str = _cli.typer.Option(
+        "", "--valid-until", help="选填 YYYY-MM-DD：这条时效笔记的有效期（不给按族的有效期）"),
+    kind: str = _cli.typer.Option(
+        "", "--kind", help="选填 standing|timely（不给按 key 分类表）"),
+    family: str = _cli.typer.Option("", "--family", help="选填：族名（不给按 key 分类表）"),
+    retire_note: bool = _cli.typer.Option(
+        False, "--retire-note", help="软退役 --key 那条笔记（留在 store，不进提示）"),
+    restore_note: bool = _cli.typer.Option(False, "--restore-note", help="恢复已退役的笔记"),
+    reason: str = _cli.typer.Option("", "--reason", help="退役/恢复的理由（退役必填）"),
+    by: str = _cli.typer.Option("", "--by", help="谁做的（退役必填，如 jun / claude）"),
+    current: bool = _cli.typer.Option(
+        False, "--current", help="只列今天会进研究提示的笔记（时效挑选之后）"),
 ) -> None:
-    """决策本体 · 联赛/球队画像读写(证据式笔记,evidence 必填)。"""
+    """决策本体 · 联赛/球队画像读写(证据式笔记,evidence 必填)。
+
+    列表模式每条标状态：常设 / 时效·族·截至；退役、被取代、过期的照列（是历史），不进提示。"""
     import json as _json
 
     from nutmeg.decision.entities import add_profile_note, profiles_for_board
     from nutmeg.decision.ontology import League, Team
+    from nutmeg.decision.profile_notes import assess_notes
+    from nutmeg.decision.profile_notes import restore_note as _restore
+    from nutmeg.decision.profile_notes import retire_note as _retire
     from nutmeg.decision.store import DecisionStore
 
     store = DecisionStore(Path(output_dir) / "decision")
-    if add_note:
+    if sum((add_note, retire_note, restore_note)) > 1:
+        _cli.typer.echo("❌ --add-note / --retire-note / --restore-note 一次只做一件", err=True)
+        raise _cli.typer.Exit(code=2)
+    if add_note or retire_note or restore_note:
         try:
-            _cli.typer.echo(add_profile_note(
-                store, league_id=league, team_id=team,
-                key=key, note=note, evidence=evidence, at=at))
+            if add_note:
+                message = add_profile_note(
+                    store, league_id=league, team_id=team, key=key, note=note,
+                    evidence=evidence, at=at, valid_until=valid_until, kind=kind,
+                    family=family)
+            elif retire_note:
+                message = _retire(store, league_id=league, team_id=team, key=key,
+                                  reason=reason, by=by)
+            else:
+                message = _restore(store, league_id=league, team_id=team, key=key,
+                                   reason=reason, by=by or "unknown")
+            _cli.typer.echo(message)
         except ValueError as exc:
             _cli.typer.echo(f"❌ {exc}", err=True)
             raise _cli.typer.Exit(code=1) from exc
@@ -108,11 +142,96 @@ def decision_profile(
         if entity is None:
             _cli.typer.echo("❌ 实体不在 store(先建种子再 decision-entities-sync)", err=True)
             raise _cli.typer.Exit(code=1)
-        _cli.typer.echo(f"== {entity.id} {entity.name_zh} ({len(entity.profile_notes)} 条)")
-        for row in entity.profile_notes:
+        today = date.fromisoformat(str(today_bj())[:10])
+        rows = assess_notes(entity.profile_notes, today)
+        shown = [r for r in rows if r.current] if current else rows
+        _cli.typer.echo(f"== {entity.id} {entity.name_zh} ({len(entity.profile_notes)} 条，"
+                        f"今天进提示 {sum(r.current for r in rows)} 条)")
+        for row in shown:
+            kind = f"时效·{row.family}·截至 {row.as_of or '无日期'}" if row.timely else "常设"
+            state = {"current": "", "retired": "⛔退役", "expired": "⌛过期",
+                     "superseded": "↺已取代", "undated": "？无日期"}[row.status]
+            tail = f"｜{state}：{row.reason}" if state else ""
+            note = row.note
             _cli.typer.echo(
-                f"   [{row.get('key')}] {row.get('note')}"
-                f"\n      证据 {row.get('evidence')} · {row.get('at')}")
+                f"   [{note.get('key')}]（{kind}{tail}） {note.get('note')}"
+                f"\n      证据 {note.get('evidence')} · {note.get('at')}")
+
+
+@_cli.app.command("decision-profile-cleanup")
+def decision_profile_cleanup(
+    output_dir: Path = _OUTPUT_DIR_OPTION,
+    apply: bool = _cli.typer.Option(False, "--apply", help="执行（缺省只预演）"),
+    today: str = _cli.typer.Option("", "--today", help="YYYY-MM-DD；缺省北京今天"),
+    show_team: list[str] = _CLEANUP_SHOW_OPTION,
+    by: str = _cli.typer.Option("cleanup-2026-12-14", "--by", help="退役记在谁名下"),
+    backup_dir: Path = _CLEANUP_BACKUP_OPTION,
+) -> None:
+    """画像一次性清理：已被同族更新笔记取代、或过了有效期、或无日期的**时效**笔记软退役；
+    同时给全库笔记补 kind/family（迁移归类）。常设笔记不动。执行前先备份 store。"""
+    from collections import Counter
+
+    from nutmeg.decision.profile_notes import apply_cleanup, backup_store, plan_cleanup
+    from nutmeg.decision.store import DecisionStore
+
+    store = DecisionStore(Path(output_dir) / "decision")
+    day = date.fromisoformat(today) if today else date.fromisoformat(str(today_bj())[:10])
+    plan = plan_cleanup(store, day)
+    per = Counter(f"{row['id']} {row['name_zh']}" for row in plan)
+    status = Counter(row["status"] for row in plan)
+    family = Counter(row["family"] for row in plan)
+    _cli.typer.echo(f"画像清理预演（今天按 {day}）：退役 {len(plan)} 条，涉及 {len(per)} 个实体")
+    _cli.typer.echo("  按理由：" + "、".join(f"{k} {v}" for k, v in status.most_common()))
+    _cli.typer.echo("  按族：" + "、".join(f"{k} {v}" for k, v in family.most_common()))
+    _cli.typer.echo("  按实体（前 30）：")
+    for name, count in per.most_common(30):
+        _cli.typer.echo(f"    {count:>3}  {name}")
+    for entity_id in show_team:
+        _cli.typer.echo(f"  == {entity_id} 逐条：")
+        for row in [r for r in plan if r["id"] == entity_id]:
+            _cli.typer.echo(f"    [{row['key']}] {row['at']} {row['status']}：{row['reason']}"
+                            f"\n       {row['note'][:120]}")
+    if not apply:
+        _cli.typer.echo("（预演。加 --apply 执行；执行前自动备份 store）")
+        return
+    target = backup_store(store, backup_dir)
+    stats = apply_cleanup(store, day, by=by)
+    _cli.typer.echo(f"已备份 → {target}")
+    _cli.typer.echo(f"已退役 {stats['retired']} 条（{stats['entities']} 个实体），"
+                    f"补归类 {stats['classified']} 条")
+
+
+@_cli.app.command("decision-profile-writeback")
+def decision_profile_writeback(
+    data_dir: Path = _AUDIT_DATA_DIR_OPTION,
+    day: str = _cli.typer.Option("", "--day", help="按日：竞彩板 + 当天截止的足彩并集池"),
+    issue: str = _cli.typer.Option("", "--issue", help="按期：该期 14 场研究（含竞彩侧重叠场）"),
+    dry_run: bool = _cli.typer.Option(False, "--dry-run", help="只列要写的，不落库"),
+) -> None:
+    """研究 → 画像回写：分析员核实的双方当前状态（state_<日>、availability_<日>）与
+    premise_corrections 写回球队时效笔记，取代同族旧笔记。同 key 同内容跳过（可重复跑）。
+    `research refresh` 每次刷新自动跑按日这一路；手工研究落在别处时用这条补。"""
+    from nutmeg.decision.profile_notes import (
+        day_research_targets,
+        issue_research_targets,
+        writeback_targets,
+    )
+    from nutmeg.decision.store import DecisionStore
+
+    if bool(day) == bool(issue):
+        _cli.typer.echo("❌ --day 与 --issue 二选一", err=True)
+        raise _cli.typer.Exit(code=2)
+    targets = (day_research_targets(day, Path(data_dir)) if day
+               else issue_research_targets(issue, Path(data_dir)))
+    store = DecisionStore(Path(data_dir) / "jczq" / "decision")
+    report = writeback_targets(store, targets, dry_run=dry_run)
+    verb = "将写" if dry_run else "新写"
+    _cli.typer.echo(f"画像回写：研究 {report['files']} 份，{verb} {len(report['planned'])} 条"
+                    + ("" if dry_run else f"（实际变更 {report['written']} 条）"))
+    for team_id, note_key in report["planned"]:
+        _cli.typer.echo(f"  {team_id} ← {note_key}")
+    for line in report["skipped"]:
+        _cli.typer.echo(f"  ⚠️{line}")
 
 
 _ISSUE_OPTION = _cli.typer.Option(None, "--issue", help="传统足彩期号(带则纳入 zucai)")

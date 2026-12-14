@@ -77,9 +77,21 @@ def seed_path() -> Path:
     return Path(str(resources.files("nutmeg.data").joinpath(_ENTITIES_RESOURCE)))
 
 
+def _newer(incoming: dict, current: dict) -> bool:
+    """同 key 两条笔记谁赢：事实日期 ``at`` 新的赢；``at`` 相同比 ``updated_at``
+    （最后一次写入 / 退役 / 恢复的时刻）——退役、恢复都盖这个戳，所以种子里没退役的旧副本
+    （没有 ``updated_at``）回灌时赢不了 store 里已退役的那条，退役不会被复活。全平时取后来者。"""
+    a_at, c_at = str(incoming.get("at") or ""), str(current.get("at") or "")
+    if a_at != c_at:
+        return a_at > c_at
+    return str(incoming.get("updated_at") or "") >= str(current.get("updated_at") or "")
+
+
 def merge_profile_notes(existing: list[dict], incoming: list[dict]) -> list[dict]:
-    """画像笔记按 key 合并:同 key 取 ``at`` 更新的一条,新 key 追加在后。
-    两侧都不丢——store 里现场追加的笔记与种子里策展的笔记同为一等公民。"""
+    """画像笔记按 key 合并:同 key 取更新的一条(见 ``_newer``),新 key 追加在后。
+    两侧都不丢——store 里现场追加的笔记与种子里策展的笔记同为一等公民。
+    退役（``retired``）是笔记的一个状态而不是删除：同一条事实的退役版本比未退役副本新，
+    种子回灌不会把它复活；同 key 的**新事实**（``at`` 更新）照常覆盖。"""
     by_key: dict[str, dict] = {}
     order: list[str] = []
     for note in [*(existing or []), *(incoming or [])]:
@@ -89,7 +101,7 @@ def merge_profile_notes(existing: list[dict], incoming: list[dict]) -> list[dict
         if key not in by_key:
             by_key[key] = note
             order.append(key)
-        elif str(note.get("at") or "") >= str(by_key[key].get("at") or ""):
+        elif _newer(note, by_key[key]):
             by_key[key] = note
     return [by_key[k] for k in order]
 
@@ -161,8 +173,12 @@ def export_entities_to_seed(store, path: Path | None = None) -> dict[str, int]:
 
 
 def add_profile_note(store, *, league_id: str | None = None, team_id: str | None = None,
-                     key: str, note: str, evidence: str, at: str) -> str:
+                     key: str, note: str, evidence: str, at: str,
+                     valid_until: str = "", kind: str = "", family: str = "") -> str:
     """给已有 League/Team 追加一条画像笔记。同 key 覆盖(新的 at 更新)。
+
+    落库时按 ``profile_notes.classify`` 补 ``kind``/``family``（显式给了以显式为准）；
+    ``valid_until`` 选填，给了就按它判过期，不给按族的有效期。
 
     ``evidence`` 必填且拒绝空值——画像是**证据式笔记**不是规则;没有证据的断言
     应该走 Read 的 factor 走双轴检验,而不是沉淀成永久画像。
@@ -182,11 +198,25 @@ def add_profile_note(store, *, league_id: str | None = None, team_id: str | None
             f"建实体(League 的 name_zh 必须精确等于体彩 leagueAbbName),"
             f"再跑 nutmeg decision-entities-sync"
         )
+    from nutmeg.decision.profile_notes import STANDING, TIMELY, classify, now_iso
+
+    if kind and kind not in (STANDING, TIMELY):
+        raise ValueError(f"--kind 须为 {STANDING} 或 {TIMELY}")
+    for prior in current.profile_notes:
+        if (isinstance(prior, dict) and str(prior.get("key") or "") == key
+                and (prior.get("note"), prior.get("evidence"), str(prior.get("at") or ""))
+                == (note, evidence, at)):
+            # 同一条事实重放（复盘重跑 --apply）不刷戳：已退役的不会因此复活
+            state = "已退役，未复活" if prior.get("retired") else "已在"
+            return f"{cls.__name__} {entity_id}: 笔记 {key} {state}（内容相同，未改）"
+    auto_family, auto_kind = classify(key)
+    row = {"key": key, "note": note, "evidence": evidence, "at": at,
+           "kind": kind or auto_kind, "family": family or auto_family,
+           "updated_at": now_iso()}
+    if valid_until:
+        row["valid_until"] = valid_until
     payload = current.to_dict()
-    payload["profile_notes"] = merge_profile_notes(
-        current.profile_notes,
-        [{"key": key, "note": note, "evidence": evidence, "at": at}],
-    )
+    payload["profile_notes"] = merge_profile_notes(current.profile_notes, [row])
     store.upsert(cls.from_dict(payload))
     return f"{cls.__name__} {entity_id}: 笔记 {key} 已落库({len(payload['profile_notes'])} 条)"
 

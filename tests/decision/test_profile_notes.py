@@ -1,0 +1,319 @@
+# tests/decision/test_profile_notes.py
+"""画像笔记时效层（2026-12-14，26184 勒沃库森带着 11-04 伤停进研究）。"""
+import json
+from datetime import date
+
+import pytest
+
+from nutmeg.decision.entities import add_profile_note, merge_profile_notes, sync_entities
+from nutmeg.decision.ontology import Team
+from nutmeg.decision.premise_card import build_card
+from nutmeg.decision.profile_notes import (
+    STANDING,
+    TIMELY,
+    apply_cleanup,
+    assess_notes,
+    backup_store,
+    classify,
+    plan_cleanup,
+    render_profile,
+    research_state_notes,
+    restore_note,
+    retire_note,
+    select_notes,
+    writeback_research,
+)
+from nutmeg.decision.store import DecisionStore
+
+TODAY = date(2026, 12, 14)
+
+
+def _note(key, at, text=None, **extra):
+    return {"key": key, "note": text or key, "evidence": "https://x.test/a", "at": at, **extra}
+
+
+LEVERKUSEN = [
+    _note("strength_baseline_2026_27", "2026-08-20", "上季德甲第6"),
+    _note("coach_system_2026_27", "2026-08-20", "主帅 Carles Martínez Novell"),
+    _note("availability_2026_08_20", "2026-08-20"),
+    _note("injury_terrier_2026_10_17", "2026-10-17", "Terrier 12月前回不来"),
+    _note("injuries_2026_11_04", "2026-11-04", "Kofane、Ben Seghir、Diaby、Doué、Badé缺阵"),
+    _note("league_position_2026_10_18", "2026-10-18", "第6"),
+    _note("league_position_2026_12_04", "2026-12-04", "第5"),
+    _note("league_position_2026_12_09", "2026-12-09", "25分第3"),
+    _note("injury_andrich_2026_12_04", "2026-12-04", "Andrich小腿伤缺"),
+    _note("medina_domestic_ban_2026_12", "2026-12-05", "Medina德甲禁赛3场"),
+    _note("cup_path_2026_12_02", "2026-12-04", "德国杯出局"),
+    _note("europa_league_path_2026_12_09", "2026-12-09", "欧联第4"),
+]
+
+
+@pytest.mark.parametrize(("key", "family", "kind"), [
+    ("strength_baseline_2026_27", "strength_baseline", STANDING),
+    ("coach_system_2026_27", "coach_system", STANDING),
+    ("squad_spine_2026_27", "squad_spine", STANDING),
+    ("attack_profile_2026_27", "attack_profile", STANDING),
+    ("home_away_profile_2025_26", "home_away_profile", STANDING),
+    ("coach_2026_10_08", "coach", STANDING),
+    ("injuries_2026_11_04", "availability", TIMELY),
+    ("injury_terrier_2026_10_17", "availability", TIMELY),
+    ("medina_domestic_ban_2026_12", "availability", TIMELY),
+    ("baleba_status", "availability", TIMELY),
+    ("availability_2026_10_window", "availability", TIMELY),
+    ("long_term_injuries_2026_11", "long_absence", TIMELY),
+    ("league_position_2026_12_09", "standing", TIMELY),
+    ("league_pos_2026_10_31", "standing", TIMELY),
+    ("status_2026_12_08", "standing", TIMELY),
+    ("nl_standing_2026_11", "standing", TIMELY),
+    ("form_2026_10_window", "form", TIMELY),
+    ("cup_path_2026_12_02", "cup", TIMELY),
+    ("europa_league_path_2026_12_09", "europe", TIMELY),
+    ("ucl_league_phase_2026_12_07", "europe", TIMELY),
+    ("starting_xi_continuity_2026_08_20", "lineup", TIMELY),
+    ("state-2026-09-07", "state", TIMELY),
+    ("state_2026_12_13", "state", TIMELY),
+    ("watchlist_2026_08_20", "watchlist", TIMELY),
+    ("tag:new_cb_pairing", "tag:new_cb_pairing", TIMELY),
+    ("tag:promoted", "tag:promoted", STANDING),            # 赛季内有效的标签是常设
+    ("result_baseline_2025_26", "result_baseline", STANDING),
+    ("season_format", "season_format", STANDING),          # 表外：常设、照发
+    ("uefa_list_chavez", "uefa_registration", STANDING),   # 欧战名单是赛季级
+])
+def test_classify_table(key, family, kind):
+    assert classify(key) == (family, kind)
+
+
+def test_note_fields_override_table():
+    rows = assess_notes([_note("odd_key", "2026-12-01", kind=TIMELY, family="availability")],
+                        TODAY)
+    assert (rows[0].family, rows[0].kind) == ("availability", TIMELY)
+
+
+def test_select_latest_per_family_and_drop_expired():
+    keys = [str(r.note["key"]) for r in select_notes(LEVERKUSEN, TODAY)]
+    # 常设照发
+    assert "strength_baseline_2026_27" in keys and "coach_system_2026_27" in keys
+    # 11-04 的伤停、10-17 的 Terrier 过期不发
+    assert "injuries_2026_11_04" not in keys and "injury_terrier_2026_10_17" not in keys
+    # 排名族只发最新一条
+    assert [k for k in keys if k.startswith("league_position")] == ["league_position_2026_12_09"]
+    # 单人伤停互不取代；国内杯赛不被欧战取代
+    assert {"injury_andrich_2026_12_04", "medina_domestic_ban_2026_12",
+            "cup_path_2026_12_02", "europa_league_path_2026_12_09"} <= set(keys)
+
+
+def test_newer_team_snapshot_supersedes_single_player_notes():
+    notes = [*LEVERKUSEN, _note("availability_2026_12_13", "2026-12-13", "Andrich伤缺、Medina停赛")]
+    keys = [str(r.note["key"]) for r in select_notes(notes, TODAY)]
+    assert "availability_2026_12_13" in keys
+    assert "injury_andrich_2026_12_04" not in keys
+    assert "medina_domestic_ban_2026_12" not in keys
+
+
+def test_state_snapshot_covers_older_standing_and_availability():
+    notes = [*LEVERKUSEN, _note("state_2026_12_13", "2026-12-13", "25分第3；Andrich伤缺")]
+    rows = {str(r.note["key"]): r for r in assess_notes(notes, TODAY)}
+    assert rows["state_2026_12_13"].current
+    assert rows["league_position_2026_12_09"].status == "superseded"
+    assert rows["injury_andrich_2026_12_04"].status == "superseded"
+    assert rows["europa_league_path_2026_12_09"].current      # 欧战不归 state 覆盖
+
+
+def test_valid_until_and_undated_and_ttl_override(monkeypatch):
+    notes = [_note("injury_x", "2026-11-01", valid_until="2026-12-31"),
+             {"key": "injuries", "note": "无日期", "evidence": "e"}]
+    rows = {str(r.note["key"]): r for r in assess_notes(notes, TODAY)}
+    assert rows["injury_x"].current                       # 笔记自带有效期优先
+    assert rows["injuries"].status == "undated"           # 无日期的时效笔记不发
+    monkeypatch.setenv("NUTMEG_PROFILE_TTL", "standing=1")
+    rows = assess_notes([_note("league_position_2026_12_12", "2026-12-12")], TODAY)
+    assert rows[0].status == "expired"
+
+
+def test_render_marks_timely_notes_and_keeps_standing_plain():
+    text = render_profile(LEVERKUSEN, TODAY)
+    assert "上季德甲第6" in text and "上季德甲第6（截至" not in text
+    assert "25分第3（截至 2026-12-09，赛前须按本场最新消息重核）" in text
+    assert "Kofane" not in text and "12月前回不来" not in text
+    assert "as of 2026-12-09; re-verify" in render_profile(LEVERKUSEN, TODAY, lang="en")
+
+
+def test_premise_card_only_carries_current_notes():
+    card = build_card({"home": "不来梅", "away": "勒沃"}, match_no=7, fair={},
+                      profiles={"勒沃": LEVERKUSEN}, today=TODAY)
+    rendered = card.render()
+    assert "Kofane" not in rendered and "league_position_2026_10_18" not in rendered
+    assert "截至 2026-12-09，赛前须按本场最新消息重核" in rendered
+
+
+# ── 退役 / 恢复 / 种子回灌 ──────────────────────────────────────────────────────
+
+def _store(tmp_path, notes=None):
+    store = DecisionStore(tmp_path / "decision")
+    store.upsert(Team(team_id="ger-bayer-leverkusen", name_zh="勒沃库森",
+                      profile_notes=list(notes if notes is not None else LEVERKUSEN)))
+    return store
+
+
+def test_retire_is_soft_and_leaves_trace(tmp_path):
+    store = _store(tmp_path)
+    with pytest.raises(ValueError):
+        retire_note(store, team_id="ger-bayer-leverkusen", key="injuries_2026_11_04",
+                    reason="", by="jun")
+    retire_note(store, team_id="ger-bayer-leverkusen", key="injuries_2026_11_04",
+                reason="Kofane 已复出", by="jun")
+    notes = store.get(Team, "ger-bayer-leverkusen").profile_notes
+    note = next(n for n in notes if n["key"] == "injuries_2026_11_04")
+    assert note["retired"]["by"] == "jun" and note["retired"]["reason"] == "Kofane 已复出"
+    assert note["history"][-1]["op"] == "retire"
+    assert len(notes) == len(LEVERKUSEN)                   # 留在 store
+    restore_note(store, team_id="ger-bayer-leverkusen", key="injuries_2026_11_04", by="jun")
+    note = next(n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes
+                if n["key"] == "injuries_2026_11_04")
+    assert "retired" not in note and [h["op"] for h in note["history"]] == ["retire", "restore"]
+
+
+def test_retired_note_not_revived_by_seed_merge_but_new_fact_overrides():
+    seed = [_note("injuries_2026_11_04", "2026-11-04")]
+    store_side = [{**seed[0], "retired": {"at": "2026-12-14T10:00:00+08:00", "by": "jun",
+                                          "reason": "过期"},
+                   "updated_at": "2026-12-14T10:00:00+08:00"}]
+    assert merge_profile_notes(store_side, seed)[0].get("retired")        # 种子→store
+    assert merge_profile_notes(seed, store_side)[0].get("retired")        # store→种子
+    newer = [_note("injuries_2026_11_04", "2026-12-13", "新事实")]
+    merged = merge_profile_notes(store_side, newer)[0]
+    assert merged["note"] == "新事实" and not merged.get("retired")
+
+
+def test_sync_entities_does_not_revive_retired_seed_note(tmp_path, monkeypatch):
+    import nutmeg.decision.entities as entities
+
+    seed_team = Team(team_id="ger-bayer-leverkusen", name_zh="勒沃库森",
+                     profile_notes=[_note("injuries_2026_11_04", "2026-11-04")])
+    monkeypatch.setattr(entities, "load_seed_entities", lambda: ([seed_team], []))
+    store = _store(tmp_path, [_note("injuries_2026_11_04", "2026-11-04")])
+    retire_note(store, team_id="ger-bayer-leverkusen", key="injuries_2026_11_04",
+                reason="过期", by="cleanup")
+    sync_entities(store)
+    note = store.get(Team, "ger-bayer-leverkusen").profile_notes[0]
+    assert note.get("retired")
+
+
+def test_add_note_classifies_and_replay_does_not_revive(tmp_path):
+    store = _store(tmp_path, [])
+    add_profile_note(store, team_id="ger-bayer-leverkusen", key="league_position_2026_12_12",
+                     note="第3", evidence="https://x.test", at="2026-12-12")
+    note = store.get(Team, "ger-bayer-leverkusen").profile_notes[0]
+    assert (note["kind"], note["family"]) == (TIMELY, "standing")
+    retire_note(store, team_id="ger-bayer-leverkusen", key="league_position_2026_12_12",
+                reason="r", by="b")
+    message = add_profile_note(store, team_id="ger-bayer-leverkusen",
+                               key="league_position_2026_12_12", note="第3",
+                               evidence="https://x.test", at="2026-12-12")
+    assert "未复活" in message
+    assert store.get(Team, "ger-bayer-leverkusen").profile_notes[0].get("retired")
+
+
+# ── 一次性清理 ──────────────────────────────────────────────────────────────────
+
+def test_cleanup_retires_superseded_and_expired_timely_notes_only(tmp_path):
+    store = _store(tmp_path)
+    plan = plan_cleanup(store, TODAY)
+    keys = {row["key"] for row in plan}
+    assert {"injuries_2026_11_04", "injury_terrier_2026_10_17",
+            "league_position_2026_12_04", "league_position_2026_10_18"} <= keys
+    assert "strength_baseline_2026_27" not in keys and "league_position_2026_12_09" not in keys
+    backup = backup_store(store, tmp_path / "backups")
+    assert (backup / "teams.jsonl").exists()
+    stats = apply_cleanup(store, TODAY, by="cleanup")
+    assert stats["retired"] == len(plan) and stats["entities"] == 1
+    notes = store.get(Team, "ger-bayer-leverkusen").profile_notes
+    assert len(notes) == len(LEVERKUSEN)
+    assert all(n.get("family") and n.get("kind") for n in notes)
+    assert plan_cleanup(store, TODAY) == []                # 幂等
+
+
+# ── 研究后回写 ─────────────────────────────────────────────────────────────────
+
+RESEARCH = {
+    "captured_at": "2026-12-13T01:49:25+08:00",
+    "strength_balance": {
+        "home_state": "12轮19分第6；左后卫三人缺阵。https://a.test/bremen ｜ all injured",
+        "away_state": "25分第3；Andrich伤缺、Medina停赛。https://a.test/lev ｜ only ones out",
+    },
+    "schedule": {"away_prev": "12-10 欧联4-0胜贝西克塔斯"},
+    "rubric": {"items": {
+        "F_absence_home": {"answer": "yes", "note": "Stage缺阵", "source": "https://a.test/h"},
+        "F_absence_away": {"answer": "yes", "note": "Andrich缺阵", "source": "https://a.test/l"},
+        "F_suspension": {"answer": "away", "note": "Medina停赛", "source": "https://a.test/s"},
+        "O_other_event": {"answer": "away", "note": "Schick存疑", "source": ""},
+    }},
+    "premise_corrections": [
+        {"subject": "ger-werder-bremen", "subject_type": "team", "field": "standing_2026_12_12",
+         "correct": "19分第6", "evidence": "https://a.test/b", "as_of": "2026-12-12"},
+        {"subject": "ger-werder-bremen", "subject_type": "team", "field": "coach",
+         "correct": "无证据", "evidence": "", "as_of": "2026-12-12"},
+    ],
+}
+
+
+def test_research_state_notes_need_url_and_date():
+    notes = research_state_notes(RESEARCH, "away")
+    by_key = {n["key"]: n for n in notes}
+    assert by_key["state_2026_12_13"]["note"].startswith("25分第3")
+    assert "https://a.test/lev" in by_key["state_2026_12_13"]["evidence"]
+    assert "上一场：12-10" in by_key["state_2026_12_13"]["note"]
+    avail = by_key["availability_2026_12_13"]
+    assert "Andrich缺阵" in avail["note"] and "Medina停赛" in avail["note"]
+    assert "Schick" not in avail["note"]                 # 无 URL 的不写
+    no_url = {**RESEARCH, "strength_balance": {"home_state": "第6，没有出处"}, "rubric": {}}
+    assert research_state_notes(no_url, "home") == []
+    assert research_state_notes({**RESEARCH, "captured_at": ""}, "home") == []
+
+
+def test_writeback_supersedes_old_notes_and_is_idempotent(tmp_path):
+    store = _store(tmp_path)
+    store.upsert(Team(team_id="ger-werder-bremen", name_zh="不来梅", profile_notes=[]))
+    report = writeback_research(store, RESEARCH, home_id="ger-werder-bremen",
+                                away_id="ger-bayer-leverkusen", origin="m7.json")
+    assert report["written"] == 5        # 双方 state+availability 共 4 条 + 1 条有证据的纠正
+    again = writeback_research(store, RESEARCH, home_id="ger-werder-bremen",
+                               away_id="ger-bayer-leverkusen", origin="m7.json")
+    assert again["written"] == 0
+    lev = store.get(Team, "ger-bayer-leverkusen").profile_notes
+    text = render_profile(lev, TODAY)
+    assert ("25分第3；Andrich伤缺、Medina停赛；上一场：12-10 欧联4-0胜贝西克塔斯"
+            "（截至 2026-12-13") in text
+    assert "第5" not in text and "Andrich小腿伤缺" not in text
+    bremen = {n["key"]: n for n in store.get(Team, "ger-werder-bremen").profile_notes}
+    assert bremen["standing_2026_12_12"]["family"] == "standing"
+    assert "coach" not in bremen
+
+
+def test_writeback_does_not_revive_retired_identical_note(tmp_path):
+    store = _store(tmp_path, [])
+    writeback_research(store, RESEARCH, home_id=None, away_id="ger-bayer-leverkusen")
+    retire_note(store, team_id="ger-bayer-leverkusen", key="state_2026_12_13",
+                reason="人工判错", by="jun")
+    writeback_research(store, RESEARCH, home_id=None, away_id="ger-bayer-leverkusen")
+    note = next(n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes
+                if n["key"] == "state_2026_12_13")
+    assert note.get("retired")
+
+
+def test_refresh_hook_writes_back_day_research(tmp_path, monkeypatch):
+    from nutmeg.interfaces.cli import research as research_cli
+
+    day = "2026-12-13"
+    day_dir = tmp_path / "jczq" / "daily" / day
+    day_dir.mkdir(parents=True)
+    (day_dir / "jczq-legs-base.json").write_text(json.dumps({"legs": {"周日007": {
+        "home_team": "不来梅", "away_team": "勒沃库森"}}}), encoding="utf-8")
+    (day_dir / "research-周日007.json").write_text(json.dumps(RESEARCH), encoding="utf-8")
+    store = DecisionStore(tmp_path / "jczq" / "decision")
+    store.upsert(Team(team_id="ger-bayer-leverkusen", name_zh="勒沃库森", profile_notes=[]))
+    monkeypatch.setattr("nutmeg.decision.profile_notes._team_ids",
+                        lambda home, away: (None, "ger-bayer-leverkusen"))
+    research_cli._profile_writeback(day, tmp_path)
+    keys = {n["key"] for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
+    assert {"state_2026_12_13", "availability_2026_12_13"} <= keys
