@@ -86,7 +86,7 @@ def _pct(x) -> str:
 
 
 def render_shapes(view: dict) -> str:
-    """包里给的票形（主形 + 全部替代，一张不删），每张旁边是同形在回测里的机械重放成绩。"""
+    """包里给的票形（主形 + 并排形，照 SOP 票形清单），每张旁边是同形在回测里的机械重放成绩。"""
     packet = view["packet"]
     ref = view.get("difficulty_ref")
     shapes = ([packet["main_shape"]] if isinstance(packet.get("main_shape"), dict) else []) + list(
@@ -113,8 +113,8 @@ def render_shapes(view: dict) -> str:
                    f'<td class="num">{price}</td><td class="num">{p}</td>{h}</tr>')
     sample = (ref or {}).get("sample") or {}
     return f'''<section id="shapes" class="front"><h2>票形对照</h2>
-<p class="lead">包里给的票形一张不删。右边是同一票形在 {e(str(sample.get("n", "?")))} 期（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）按当期市场价机械重出（单挑最大面、双排最小面）、用官方单注奖金结算的成绩——测的是票形底色，不含研究与许可，也不是这张票本身。</p>
+<p class="lead">包里给的票形全部列出（26185 起按 SOP 票形清单：单票帽 ¥800，2026-12-14 Jun 定）。右边是同一票形在 {e(str(sample.get("n", "?")))} 期（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）按当期市场价机械重出（单挑最大面、双排最小面）、用官方单注奖金结算的成绩——测的是票形底色，不含研究与许可，也不是这张票本身。</p>
 <div class="scroll"><table class="sh"><thead><tr><th>票形</th><th>价</th><th>全对（出包时）</th><th>历史同形</th><th>中/期</th><th>回报率</th><th>去掉最大一注</th></tr></thead>
 <tbody>{"".join(trs)}</tbody></table></div>
-<p class="sub">正回报率几乎都来自一两期大奖，去掉最大一注那一列更接近常态；形与形的差大多在区间里分不开（回测报告：reports/2026-12-14-shape-difficulty-backtest.md）。删哪些形由 Jun 定。</p>
+<p class="sub">正回报率几乎都来自一两期大奖，去掉最大一注那一列更接近常态；形与形的差大多在区间里分不开（回测报告：reports/2026-12-14-shape-difficulty-backtest.md；参考文件 {e(str((ref or {}).get("file") or "缺"))}）。</p>
 </section>'''

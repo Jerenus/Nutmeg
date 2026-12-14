@@ -95,3 +95,38 @@ def test_packet_shapes_find_their_mechanical_twin_in_the_backtest():
     assert sfc["name"] == "S-7单7双(¥256)"
     assert bd.history_for({"label": "x", "faces": {"1": "3"}}, REF) is None
     assert bd.history_for({"label": "x", "faces": nine}, None) is None
+
+
+def test_reference_prefers_the_800_cap_summary_and_falls_back_to_the_old_one(tmp_path):
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "2026-12-14-shape-difficulty-summary.json").write_text(json.dumps(REF), "utf-8")
+    assert bd.reference(tmp_path)["file"] == "2026-12-14-shape-difficulty-summary.json"
+    (reports / "2026-12-13-shape-difficulty-summary-800.json").write_text(
+        json.dumps({**REF, "slip_cap": 800}), "utf-8")
+    ref = bd.reference(tmp_path)
+    assert ref["file"] == "2026-12-13-shape-difficulty-summary-800.json" and ref["slip_cap"] == 800
+
+
+REF800 = {**REF, "slip_cap": 800, "shapes": {
+    "R-丢光C(帽800)": {"kind": "drop_c", "channel": "renjiu", "mult": 1, "cap": 800,
+                      "hits": 22, "n": 149},
+    **REF["shapes"],
+    "R-2单6双1包(¥384)": {"kind": "plain", "channel": "renjiu", "mult": 1, "singles": 2,
+                         "doubles": 6, "packs": 1, "hits": 30, "n": 150},
+    "R-白防线(¥768)": {"kind": "white_line", "channel": "renjiu", "mult": 1, "budget": 768,
+                      "hits": 25, "n": 150}}}
+
+
+def test_the_800_cap_summary_matches_drop_c_at_800_the_pack_shape_and_the_768_white_line():
+    nine = {str(n): "31" for n in range(1, 8)} | {"8": "3", "9": "0"}
+    drop = bd.history_for({"label": "丢光 C 档形", "faces": nine}, REF800)
+    assert drop["name"] == "R-丢光C(帽800)"
+    packed = {**nine, "1": "310"}
+    got = bd.history_for({"label": "2单6双1包（跟踪）", "faces": packed}, REF800)
+    assert got["name"] == "R-2单6双1包(¥384)"
+    white = {"label": "白防线形", "faces": nine}
+    assert bd.history_for({**white, "price": 256}, REF800)["name"] == "R-白防线(¥256)"
+    assert bd.history_for({**white, "price": 300}, REF800)["name"] == "R-白防线(¥512)"
+    assert bd.history_for({**white, "price": 768}, REF800)["name"] == "R-白防线(¥768)"
+    assert bd.history_for(white, REF800)["name"] == "R-白防线(¥256)"

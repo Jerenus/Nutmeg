@@ -8,9 +8,11 @@
 
 本模块只做三件机械的事，不出建议：
 - `p9`：给一板三面概率，算 P9；
-- `reference`：读回测脚本落盘的小 JSON（`.nutmeg-data/reports/*-shape-difficulty-summary.json`，
-  `--summary-json` 产出）——150 期的 P9、log 任九单注对 log P9 的回归、三分位切点、各票形的
-  机械重放成绩；
+- `reference`：读回测脚本落盘的小 JSON（`--summary-json` 产出）——150 期的 P9、log 任九单注对
+  log P9 的回归、三分位切点、各票形的机械重放成绩。优先读 ¥800 帽版
+  `.nutmeg-data/reports/*-shape-difficulty-summary-800.json`（2026-12-14 Jun 改单票帽 ¥800：
+  旧形原样保留，另加 ¥520–800 之间的形与丢光 C 帽 800），没有再回落到旧的
+  `*-shape-difficulty-summary.json`；
 - `read`：把今天的 P9 放进参考分布——分位、所在段、按回归换算的单注奖金中位与 80% 区间。
 
 页面只排版这些数；缺参考文件或缺价时写「缺」，不补算。
@@ -26,7 +28,8 @@ from nutmeg.decision.files import read_json
 FACES = ("3", "1", "0")
 PICK = 9
 Z80 = 1.2816                     # 正态 80% 区间的单侧分位（回测 §1c 同一个数）
-SUMMARY_GLOB = "*-shape-difficulty-summary.json"
+SUMMARY_GLOBS = ("*-shape-difficulty-summary-800.json",   # ¥800 帽版优先（2026-12-14）
+                 "*-shape-difficulty-summary.json")       # 旧 ¥520 版回落
 BANDS = ("难", "中", "易")         # 三分位：P9 低＝难
 NOTE = "难度只说明奖金量级和命中频率，不当换票形的开关。"
 
@@ -54,8 +57,13 @@ def log_p9(board: Iterable[Mapping[str, float]]) -> float | None:
 
 
 def latest_summary(data_dir: Path | str) -> Path | None:
-    files = sorted((Path(data_dir) / "reports").glob(SUMMARY_GLOB))
-    return files[-1] if files else None
+    """¥800 帽版有就取最新一份，没有再取旧版最新一份。"""
+    reports = Path(data_dir) / "reports"
+    for pattern in SUMMARY_GLOBS:
+        files = sorted(reports.glob(pattern))
+        if files:
+            return files[-1]
+    return None
 
 
 def reference(data_dir: Path | str) -> dict | None:
@@ -101,9 +109,10 @@ def shape_key(faces: Mapping[str, str]) -> tuple[str, int, int, int] | None:
 def history_for(shape: Mapping, ref: dict | None) -> dict | None:
     """包里的一种票形 → 它在回测里的机械重放成绩（`ref["shapes"]` 的一项）。
 
-    认法：标签带「白防线」→ 同通道白防线形（价 ≤¥256 取 ¥256 档，否则 ¥512）；带「丢光」→ 丢光 C；
-    带「初稿」或含包的形 → 没有机械同形（研究处方形重放不了）；其余按（通道, 单, 双, 包）找
-    `kind=plain`、不倍投的那一形。找不到 → None。"""
+    认法：标签带「白防线」→ 同通道白防线形，取预算不低于票价的最小一档（¥256 / ¥512 / ¥768；
+    没有价取 ¥256）；带「丢光」→ 丢光 C，有帽与参考文件 `slip_cap` 相同的那条就取它（¥800 版是
+    帽 800），否则取第一条；带「初稿」→ 没有机械同形（研究处方形重放不了）；其余按（通道, 单,
+    双, 包）找 `kind=plain`、不倍投的那一形（¥800 版有 2单6双1包 等含包形）。找不到 → None。"""
     if not ref or not isinstance(ref.get("shapes"), dict):
         return None
     label = str(shape.get("label") or "") + str(shape.get("role") or "")
@@ -114,11 +123,16 @@ def history_for(shape: Mapping, ref: dict | None) -> dict | None:
     entries = [{"name": name, **v} for name, v in ref["shapes"].items() if isinstance(v, dict)]
     price = shape.get("price")
     if "白防线" in label:
-        want = 256 if not isinstance(price, (int, float)) or price <= 256 else 512
-        return next((x for x in entries if x.get("kind") == "white_line"
-                     and x.get("channel") == channel and x.get("budget") == want), None)
+        lines = sorted((x for x in entries if x.get("kind") == "white_line"
+                        and x.get("channel") == channel
+                        and isinstance(x.get("budget"), (int, float))),
+                       key=lambda x: x["budget"])
+        floor = price if isinstance(price, (int, float)) else 256
+        return next((x for x in lines if x["budget"] >= floor), lines[-1] if lines else None)
     if "丢光" in label:
-        return next((x for x in entries if x.get("kind") == "drop_c"), None)
+        drops = [x for x in entries if x.get("kind") == "drop_c"]
+        same_cap = (x for x in drops if x.get("cap") == ref.get("slip_cap"))
+        return next(same_cap, drops[0] if drops else None)
     return next((x for x in entries if x.get("kind") == "plain" and x.get("mult", 1) == 1
                  and (x.get("channel"), x.get("singles"), x.get("doubles"), x.get("packs"))
                  == key), None)
