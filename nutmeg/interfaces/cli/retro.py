@@ -72,15 +72,17 @@ def tally_auto(issue: str = _T_ISSUE, zucai_dir: Path = _ZUCAI_DIR,
                ledger: Path = _LEDGER,
                only: str | None = typer.Option(
                    None, "--only", help="只重算并替换这一族（键前缀，如 view.；回填用）")) -> None:
-    """机械重算并排形 9/9、B/b 档条件分档、条件逐条与底部警告格、14 场看法稿（view.*），
-    整期替换进计数账（官方开奖后跑）。丢光 C 档形 2026-12-14 起不再记，历史行保留。"""
+    """机械重算并排形 9/9、B/b 档条件分档、条件逐条与底部警告格、14 场看法稿（view.*）、
+    翻车形状（upset_shape.*，26161 起），整期替换进计数账（官方开奖后跑）。丢光 C 档形
+    2026-12-14 起不再记，历史行保留；手记过的 AUTO_KEYS 不覆盖。"""
     from nutmeg.decision import issue_tallies as it
 
     records = it.mechanical(zucai_dir, issue)
     prefixes = (only,) if only else it.MECHANICAL_PREFIXES
     if only:
-        if not only.startswith(it.MECHANICAL_PREFIXES):
-            fams = "、".join(it.MECHANICAL_PREFIXES)
+        if not (only.startswith(it.MECHANICAL_PREFIXES)
+                or any(k.startswith(only) for k in it.AUTO_KEYS)):
+            fams = "、".join(it.MECHANICAL_PREFIXES + ("upset_shape.",))
             typer.echo(f"retro error: --only 要是机械计数族的前缀（{fams}）", err=True)
             raise typer.Exit(code=1)
         records = [r for r in records if r["counter"].startswith(only)]

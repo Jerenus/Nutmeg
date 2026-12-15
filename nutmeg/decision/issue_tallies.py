@@ -45,6 +45,12 @@ n=2 不改规则，新增 `licence.single*` 三项（`licence_single_tallies`）
 手记照留，26185 起由它接着记，手记键不再新记，两键不相加。`licence.single_draw` 记开平，
 `licence.single_draw_flip1` 记其中研究翻车面写平（旁车 `flip`，没有读 `c1.path`）的开平，都带市场
 预期。**26185 起记**，旧期不回填；只计数，不进许可、默认动作与 packet-check。
+
+2026-12-15（Jun「翻车形状改成机器自动记并补齐」）：复盘 D 段「形状平/负各记一笔、标弱/标真实分开
+计数（n=40 前只记不用）」原是手改 `scoreboard.tags.upset_shape`，停在 26160。改成 `upset_shape.all|
+weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanical` 算、26161 起记；26160 及以前
+手记的五期原样迁进来、来源写明，机械重算不覆盖（`AUTO_KEYS`）。读数门槛照原文按场数 n≥40
+（`READ_AT_N`），不按期数。
 """
 from __future__ import annotations
 
@@ -52,6 +58,7 @@ import json
 import re
 from pathlib import Path
 
+from nutmeg.decision import upset_shape
 from nutmeg.decision.files import locked, read_json, write_text_atomic
 from nutmeg.decision.packet_doc import (  # noqa: F401 - parse_marks 给复盘脚本从这里取
     LICENCE_CONDITIONS,
@@ -121,6 +128,10 @@ COUNTERS = {
     "edge_licence_single": "边线许可单开出 / 条",
     "upset_weak_flip": "翻车面标弱的场：翻了 / 场",
     "upset_real_face_right": "标真实的翻车面：面写对 / 场",
+    "upset_shape.all": "翻车场（市场模态没开）：开平 / 场，其余开负"
+                       "（26161 起机器记，之前手记迁入）",
+    "upset_shape.weak": "翻车面标弱的翻车场：开平 / 场，其余开负",
+    "upset_shape.real": "翻车面标真实的翻车场：开平 / 场，其余开负",
     "d1_flag_direction": "§1d |差|≥10pp 的格：方向对 / 格",
     "e1_coin": "§1e 硬币与分家格：死门对 / 格（其余为研究对）",
     "e1_fail_cell": "§1e 锚方 fail 格：热门开出 / 场",
@@ -194,10 +205,17 @@ def upsert(path: Path, *records: dict) -> None:
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
                        "draw.", "view.", "fatigue2.")
-AUTO_KEYS = ("draw_rank_top7", "draw_read_top2")
+AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
+             "upset_shape.real")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
 手记的保留。"""
 AUTO_SOURCE = "auto："
+READ_AT_N = {"upset_shape.": 40}
+"""按累计场数而不是期数读的计数项（键前缀 → 场数门槛，照各自原文）：翻车形状「n=40 前只记不用」。"""
+
+
+def read_at_n(counter: str) -> int | None:
+    return next((n for prefix, n in READ_AT_N.items() if counter.startswith(prefix)), None)
 
 
 def replace_mechanical(path: Path, issue: str, records: list[dict], *,
@@ -209,12 +227,17 @@ def replace_mechanical(path: Path, issue: str, records: list[dict], *,
     path = Path(path)
     full = tuple(prefixes) == MECHANICAL_PREFIXES        # 整期重算：连同 AUTO_KEYS 一起
     records = [r for r in records if full or r["counter"].startswith(prefixes)]
+
+    def cleared(r: dict) -> bool:
+        if r["issue"] != str(issue) or r["counter"] in RETIRED_KEYS:
+            return False
+        if r["counter"] in AUTO_KEYS:              # 只清机械记的；手记的留着
+            return ((full or r["counter"].startswith(prefixes))
+                    and str(r.get("source") or "").startswith(AUTO_SOURCE))
+        return r["counter"].startswith(prefixes)
+
     with locked(path):
-        rows = {(r["issue"], r["counter"]): r for r in load(path)
-                if not (r["issue"] == str(issue) and r["counter"] not in RETIRED_KEYS
-                        and (r["counter"].startswith(prefixes)
-                             or (full and r["counter"] in AUTO_KEYS
-                                 and str(r.get("source") or "").startswith(AUTO_SOURCE))))}
+        rows = {(r["issue"], r["counter"]): r for r in load(path) if not cleared(r)}
         for rec in records:
             if rec["counter"] in AUTO_KEYS and (rec["issue"], rec["counter"]) in rows:
                 continue                              # 手记过的期以手记为准
@@ -300,6 +323,9 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         out.append(_shape(issue, "shape.pick", pick, results, f"{issue}-packet.json pick"))
     legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
     out += draw_tallies(issue, packet, legs, results)
+    out += [record(issue, **rec) for rec in upset_shape.tallies(
+        issue, packet, legs, results,
+        source=f"{AUTO_SOURCE}{issue}-packet.json flip＋legs-base fair＋官方开奖")]
     out += view_tallies(issue, zdir, packet, results)
     cells: dict[str, list[tuple[str, bool]]] = {}
     c_draw_p: list[float] = []

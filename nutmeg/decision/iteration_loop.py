@@ -135,13 +135,18 @@ def jqc_unsettled(data_dir: Path) -> list[str]:
 
 
 def counters_ready(tally_rows: list[dict]) -> list[dict]:
-    """到读数门槛的计数项：逐期行满 10 期；并排形每期一格，累计满 10 期即算。"""
+    """到读数门槛的计数项：逐期行满 10 期；并排形每期一格，累计满 10 期即算；原文按场数定门槛的
+    （`issue_tallies.READ_AT_N`，如翻车形状 n≥40）只看累计场数。"""
     out = []
     for key, s in issue_tallies.summary(tally_rows).items():
         if not s["total"]:
             continue
         per_issue_cell = key.startswith("shape.")
-        if not (s["issues"] >= READ_AT or (per_issue_cell and s["total"] >= READ_AT)):
+        gate_n = issue_tallies.read_at_n(key)
+        if gate_n is not None:
+            if s["total"] < gate_n:
+                continue
+        elif not (s["issues"] >= READ_AT or (per_issue_cell and s["total"] >= READ_AT)):
             continue
         lo, hi = wilson(s["hits"], s["total"])
         # 带市场预期的计数项（view.*、fatigue2.*、licence.single* 等）一并给出，读数时能和市场比；
@@ -149,7 +154,8 @@ def counters_ready(tally_rows: list[dict]) -> list[dict]:
         expected = s["expected"] if not s.get("expected_gaps") else None
         out.append({"counter": key, "what": issue_tallies.COUNTERS.get(key, "?"),
                     "hits": s["hits"], "total": s["total"], "issues": s["issues"],
-                    "rate": s["hits"] / s["total"], "ci": (lo, hi), "expected": expected})
+                    "rate": s["hits"] / s["total"], "ci": (lo, hi), "expected": expected,
+                    "gate_n": gate_n})
     return out
 
 
@@ -308,15 +314,17 @@ def render(status: dict) -> str:
         lines.append(f"  进球彩未结：{'、'.join(status['jqc_unsettled'])}"
                      " → uv run nutmeg retro encode --jqc-issue <期>")
     ready = status["counters_ready"]
-    lines += ["", f"## 2 计数项到读数门槛（满 {READ_AT} 期才读；区间是 Wilson 95%）"]
+    lines += ["", f"## 2 计数项到读数门槛（满 {READ_AT} 期才读，原文按场数定的照场数；"
+              "区间是 Wilson 95%）"]
     if not ready:
         lines.append("  没有")
     for c in ready:
         lo, hi = c["ci"]
         market = (f"，市场预期 {c['expected']:.1f}（{c['expected'] / c['total']:.0%}）"
                   if c.get("expected") is not None else "")
+        gate = f"（门槛按场数 n≥{c['gate_n']}）" if c.get("gate_n") else ""
         lines.append(f"  {c['counter']}  {c['hits']}/{c['total']}＝{c['rate']:.0%} "
-                     f"[{lo:.0%}, {hi:.0%}]{market}  {c['what']}")
+                     f"[{lo:.0%}, {hi:.0%}]{market}  {c['what']}{gate}")
     p = status["proposals"]
     lines += ["", f"## 3 提案（待签 {p['pending']} 条）"]
     for r in p["signed_not_done"]:

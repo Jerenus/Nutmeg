@@ -394,3 +394,66 @@ def test_licensed_singles_count_draws_and_the_draw_flip_from_26185(tmp_path):
     gap = {r["counter"]: r for r in it.licence_single_tallies(
         "26185", {"rows": only_missing}, legs, results.split())}["licence.single_draw_flip1"]
     assert gap["hits"] is None and "翻车面读不到 5" in gap["note"]
+
+
+def _upset_issue(zdir: Path, issue: str, results: str) -> None:
+    """翻车形状：1 主 60 开平（标真实、写平）、2 主 60 开客（标弱、写平）、3 作废、4 平局是模态
+    开客（不计）、5 主 60 开主（没翻）、6 主 60 开平（翻车面列认不出标签，研究写 weak；写两面）、
+    7 legs-base 没有，旁车 market 客 50 开主（标强、写主）；其余主 60 开主。"""
+    _issue(zdir, issue, results)
+    legs = json.loads((zdir / f"{issue}-legs-base.json").read_text(encoding="utf-8"))["legs"]
+    legs["4"] = {"fair": {"home": 0.30, "draw": 0.40, "away": 0.30}}
+    legs["6"]["strength_balance"] = {"underdog_path": {"strength": "weak"}}
+    del legs["7"]
+    (zdir / f"{issue}-legs-base.json").write_text(json.dumps({"legs": legs}), encoding="utf-8")
+    rows = [{"no": str(n), "tier": "D", "k": None} for n in range(1, 15)]
+    rows[0]["flip"] = "乙·真实·价内·低位拖平 → 1(25)"
+    rows[1]["flip"] = "乙·弱·价内·定位球 → 1(25)"
+    rows[5]["flip"] = "乙·价内 → 研究第二面 1(25)／系统第二面 0(15)"
+    rows[6].update(flip="甲·强·价内·主场 → 3(30)", market={"3": 30.0, "1": 20.0, "0": 50.0})
+    (zdir / f"{issue}-packet.json").write_text(json.dumps({"rows": rows}), encoding="utf-8")
+
+
+def test_upset_shape_is_counted_by_the_machine_from_26161(tmp_path):
+    """Jun 2026-12-15「翻车形状改成机器自动记并补齐」：模态没开＝翻车，开平记平、开第三面记负，
+    标弱 / 标真实分开；平局是模态、作废场不计；26161 以前的期是手记，不回算。"""
+    _upset_issue(tmp_path, "26999", "1 0 * 0 3 1 3 3 3 3 3 3 3 3")
+    got = {r["counter"]: r for r in it.mechanical(tmp_path, "26999")
+           if r["counter"].startswith("upset_shape.")}
+    assert {k: (r["hits"], r["total"]) for k, r in got.items()} == {
+        "upset_shape.all": (2, 4), "upset_shape.weak": (1, 2), "upset_shape.real": (1, 1)}
+    note = got["upset_shape.all"]["note"]
+    assert note.startswith("平 2 / 负 2：1 模3·60→1 写1✓ 真实、2 模3·60→0 写1✗ 弱")
+    assert "6 模3·60→1 写两面 弱(研究)" in note and "7 模0·50→3 写3✓ 强" in note
+    assert "写面对 2/3" in note and "平局为模态不计 4" in note
+    assert all(r["source"].startswith(it.AUTO_SOURCE) for r in got.values())
+
+    _upset_issue(tmp_path, "26160", "1 0 * 0 3 1 3 3 3 3 3 3 3 3")
+    assert not [r for r in it.mechanical(tmp_path, "26160")
+                if r["counter"].startswith("upset_shape.")]
+
+
+def test_upset_shape_hand_records_survive_recompute_and_only_backfill(tmp_path):
+    _upset_issue(tmp_path, "26999", "1 0 * 0 3 1 3 3 3 3 3 3 3 3")
+    ledger = tmp_path / "issue-tallies.jsonl"
+    it.upsert(ledger, it.record("26999", "upset_shape.all", hits=3, total=5, note="手记",
+                                source="scoreboard.tags.upset_shape"),
+              it.record("26999", "shape.d0", hits=0, total=1, note="旧"))
+    it.replace_mechanical(ledger, "26999", it.mechanical(tmp_path, "26999"))
+    rows = {r["counter"]: r for r in it.load(ledger)}
+    assert rows["upset_shape.all"]["note"] == "手记"                 # 手记的不覆盖
+    assert rows["upset_shape.real"]["hits"] == 1                      # 没手记的照写
+
+    ledger.unlink()
+    it.upsert(ledger, it.record("26999", "shape.d0", hits=0, total=1, note="旧"))
+    result = runner.invoke(app, ["retro", "tally", "auto", "--issue", "26999", "--zucai-dir",
+                                 str(tmp_path), "--ledger", str(ledger), "--only", "upset_shape."])
+    assert result.exit_code == 0, result.output
+    rows = {r["counter"]: r for r in it.load(ledger)}
+    assert rows["shape.d0"]["note"] == "旧"                            # 只回填这一族
+    assert sorted(k for k in rows if k.startswith("upset_shape.")) == [
+        "upset_shape.all", "upset_shape.real", "upset_shape.weak"]
+    # 重跑同值覆盖，不重复
+    runner.invoke(app, ["retro", "tally", "auto", "--issue", "26999", "--zucai-dir",
+                        str(tmp_path), "--ledger", str(ledger), "--only", "upset_shape."])
+    assert len([r for r in it.load(ledger) if r["counter"] == "upset_shape.all"]) == 1

@@ -128,3 +128,14 @@ def test_cli_prints_every_section_and_writes_nothing(tmp_path):
         assert head in result.output
     # 连内核库都不建：读路径只读
     assert sorted(p.relative_to(data).as_posix() for p in data.rglob("*") if p.is_file()) == before
+
+
+def test_upset_shape_is_read_by_match_count_not_issue_count():
+    """翻车形状原文「n=40 前只记不用」：按累计场数读，不按满 10 期。"""
+    few = [it.record(str(26161 + i), "upset_shape.all", hits=2, total=3) for i in range(12)]
+    assert not [c for c in il.counters_ready(few) if c["counter"] == "upset_shape.all"]
+    enough = few + [it.record("26173", "upset_shape.all", hits=2, total=4)]
+    ready = {c["counter"]: c for c in il.counters_ready(enough)}
+    assert (ready["upset_shape.all"]["total"], ready["upset_shape.all"]["gate_n"]) == (40, 40)
+    weak = [it.record(str(26161 + i), "upset_shape.weak", hits=1, total=2) for i in range(15)]
+    assert not [c for c in il.counters_ready(weak) if c["counter"] == "upset_shape.weak"]
