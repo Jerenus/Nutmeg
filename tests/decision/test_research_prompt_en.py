@@ -214,3 +214,12 @@ def test_english_brief_for_a_zucai_only_match_without_a_handicap_line():
     assert en[3] == "Handicap line: none"
     assert en[6] == ("Home side store id: (not in store) | "
                      "Away side store id: (not in store)")
+
+
+def test_both_contracts_fix_the_two_mandatory_schedule_items():
+    """2026-12-15 Jun「让研究每场必答轮换和上一场」：四个键名固定，查不到写 not_found。"""
+    for contract in (RESEARCH_JSON_CONTRACT, RESEARCH_JSON_CONTRACT_EN):
+        for key in ("home_prev", "away_prev", "home_rotation", "away_rotation"):
+            assert f'"{key}"' in contract, key
+        assert '"window": "yes|no|not_found"' in contract
+        assert '"kind": "league|cup|continental|national|not_found"' in contract

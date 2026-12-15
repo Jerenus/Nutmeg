@@ -68,7 +68,14 @@ research JSON, plus "lang" and "names_en":
      "verdict": "alive|dead", "detail": str}},
  "directional_flags": [[flag, "3|1|0"]], "nondirectional_flags": [str],
  "crash_markers": [str], "precedents": [["3|1|0", str, "alive|dead|none"]],
- "schedule": {...}, "market_snapshot": {...},
+ "schedule": {"home_prev": {"date": "YYYY-MM-DD|not_found", "competition": str,
+                            "kind": "league|cup|continental|national|not_found",
+                            "rest_days": int|"not_found", "source": "URL | quote"},
+              "away_prev": {same as home_prev},
+              "home_rotation": {"window": "yes|no|not_found", "basis": str,
+                                "source": "URL | quote"},
+              "away_rotation": {same as home_rotation}, ...},
+ "market_snapshot": {...},
  "stance": {"face": "3|1|0", "structure": "single|double|full", "cover": "3|1|0|null",
      "confidence": 1-5,
      "falsifier": "one sentence: a condition, checkable after the match, that voids the stance",
@@ -136,6 +143,16 @@ window is open);
 the anchor side has had no European / cup match in the last 4 days, or the line-up is officially
 announced with the first-choice players all in → true; if unsure write null. Answer the fact
 only; do not infer a probability.
+**Two schedule items are mandatory (2026-12-15)**: in `schedule`, answer for both sides, with these
+four key names fixed --
+1. previous match `home_prev` / `away_prev`: date, competition name, kind (league / cup = domestic
+cup / continental = European or other continental / national = national team), and rest days to
+this match (difference of the two match dates);
+2. rotation window `home_rotation` / `away_rotation`: is there a European, cup or top-of-the-table
+match within roughly 3-4 days before or after this one -- window is yes / no / not_found, and basis
+gives the grounds (what the previous and next matches are, and how many days apart).
+Write "not_found" for anything you cannot find; never leave a field blank or omit it. Other schedule
+facts (motivation, travel, congestion) still go under other keys of schedule.
 hole_location semantics: attack = the finishing end (centre-forward / goalscorer) is missing;
 creation = the creative end (attacking midfielder / main playmaker) is missing;
 spine = the holding-midfield screen is missing; defense = the centre-back pairing is missing;

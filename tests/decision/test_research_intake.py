@@ -575,3 +575,24 @@ def test_fully_cited_research_is_silent_on_source_codes_and_keeps_runner_fields(
         & set(result.leg["intake_warn"])
     assert result.leg["evidence_sources"]["probe_ok"] == 1          # 原件带回抓结果就用原件的
     assert result.leg["coverage"] == {"converged": True, "stop_reason": "coverage"}
+
+
+def test_unanswered_schedule_items_are_marked_not_blocked():
+    """2026-12-15 Jun「让研究每场必答轮换和上一场」：没答的只打 WARN、随腿入库，原件不动；
+    明说「查不到」的不标。"""
+    research = _research(schedule={
+        "home_prev": {"date": "2026-12-06", "competition": "西甲", "kind": "league",
+                      "rest_days": 6},
+        "away_prev": {"date": "not_found", "competition": "not_found", "kind": "not_found",
+                      "rest_days": "not_found"},
+        "home_rotation": {"window": "no", "basis": "前后各一场联赛"}})
+    before = repr(research)
+    result = intake(research, _leg())
+    assert repr(research) == before and not result.blocked
+    warns = [(i.code, i.message) for i in result.issues if i.code.startswith("schedule_")]
+    assert warns == [("schedule_rotation_unanswered", "客队没答轮换窗口（查不到要写 not_found）")]
+    assert result.leg["schedule_answers"] == {"home_prev": "答了", "away_prev": "查不到",
+                                              "home_rotation": "答了", "away_rotation": "没答"}
+    old = intake(_research(), _leg())
+    codes = set(old.leg["intake_warn"])
+    assert {"schedule_prev_unanswered", "schedule_rotation_unanswered"} <= codes

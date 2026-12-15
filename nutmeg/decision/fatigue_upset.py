@@ -7,9 +7,9 @@ Jun 的逻辑：**先找疲劳程度高的队，再看对手有没有能力抓�
 
 | 信号 | 读法 | 出处 |
 |---|---|---|
-| 休息 | 休息 ≤3 天，或比对手少休 ≥2 天（两样说的是同一件事，只记一条） | 台账 `rest_days`（与系统一「热门短休」「热门少休」同线）；任一方 >30 天按缺赛程处理 |
+| 休息 | 休息 ≤3 天，或比对手少休 ≥2 天（两样说的是同一件事，只记一条） | 台账 `rest_days`（与系统一「热门短休」「热门少休」同线）；任一方 >30 天按缺赛程处理（国家队除外：国际比赛日之间隔一个多月是真的）；台账缺时用研究 `<side>_prev.rest_days` 补，读数里写「休息天数取研究」 |
 | 密集 | 14 天 4–5 场 | 台账 `matches_14d`（`team_load.CONGESTED`）；>5 场按台账重复计数处理，真实场数不知道＝缺 |
-| 周中欧战/杯赛·轮换窗口 | 上一场是洲际或杯赛且休息不超过 4 天；或研究说这一方有轮换窗口 | 研究 `schedule` 的「上一场」（`PREV_KEYS`：`_prev` / `_last` / `_last_match` / `_previous` / `<side>.last`，只读第一句，否定说明先剥掉）赛事名 + 台账；`F_rotation` 答这一方，或锚方 `q5_no_rotation_window=false`（q5 的定义就是欧战/杯赛后 ≤4 天，所以并成一条） |
+| 周中欧战/杯赛·轮换窗口 | 上一场是洲际或杯赛且休息不超过 4 天；或研究说这一方有轮换窗口 | 2026-12-15 起契约必答 `schedule.<side>_prev`（{date, competition, kind, rest_days, source}，先读 `kind`）与 `schedule.<side>_rotation.window`（yes/no/not_found）；旧研究读 `PREV_KEYS`（`_prev` / `_last` / `_last_match` / `_previous` / `<side>.last` 的字符串，只读第一句，否定说明先剥掉）赛事名 + 台账；`F_rotation` 答这一方，或锚方 `q5_no_rotation_window=false`（q5 的定义就是欧战/杯赛后 ≤4 天，所以并成一条）。研究答了窗口 yes/no，这条就定了：F_rotation（问的是「官方确认轮换」）、q5、上一场只能把它加成「有」，没答的不再算缺 |
 | 伤停叠加 | 上面任一条成立、且中轴缺人 | 锚方读 `S_spine_intact=no` 或 `q1_spine=false`；非锚方读 `F_absence_<side>=yes`（只当放大器，不单独算疲劳） |
 
 分级：0 条＝**无**，1 条＝**中**，≥2 条＝**高**。
@@ -22,7 +22,9 @@ Jun 的逻辑：**先找疲劳程度高的队，再看对手有没有能力抓�
 「缺全当有」(`hi`) 各算一次，相同才给确定级别，不同写 **unknown**（页面写「缺」，写明缺哪一项、补上
 可能到哪一级）。已经 ≥2 条「有」的就是高。长途客场
 没有稳定来源，不进规则（研究文字里有也不读）。台账的已知毛病：多源归日不一会把同一场记两次
-（14 天记到 6–8 场）、赛程缺时休息天数虚长（35–160 天），所以有上面两道读数闸。
+（14 天记到 6–8 场）、赛程缺时休息天数虚长（35–160 天），所以有上面两道读数闸。2026-12-15 台账修了计数
+（`team_load.LoadIndex.appearances` ±1 天归一场、`bridge_names` 对手接名、球队 id 分同名队），闸照留：
+旧台账文件不回改，12-15 前的日程行没有球队 id。
 
 第二步「对手能抓」（抓热门疲劳的是弱方）：
 
@@ -56,7 +58,7 @@ import itertools
 import re
 
 from nutmeg.decision.s1_situations import LESS_REST, SHORT_REST, competition_kind
-from nutmeg.decision.team_load import CONGESTED, GAP_SUSPECT_DAYS
+from nutmeg.decision.team_load import CONGESTED, GAP_SUSPECT_DAYS, is_national
 
 FATIGUE_FROM = 26185                 # 期计数账 `fatigue2.*` 从这一期起记（合并日之后第一期）
 EURO_REST_MAX = 4                    # 周中欧战/杯赛：上一场到本场不超过 4 天（同许可 ④ 的机械判）
@@ -72,7 +74,7 @@ PREV_KEYS = ("{side}_prev", "{side}_last", "{side}_last_match", "{side}_previous
 """研究 `schedule` 里「上一场」的写法（自由格式，2026-12-15 数过 26152–26186：`_last` 256 份、`_prev` 95、
 `_last_match` 10、`_previous` 少量；另有 `<side>: {last: …}`）。`<side>` 直接是一段字符串的（整段赛程
 连写，先后不定）、`_recent`（近几场列表）不读——认不出哪一场是上一场，按缺。"""
-_NOT_FOUND = re.compile(r"未查到|没查到|未找到|查不到|不详|未知|^unknown|not found", re.I)
+_NOT_FOUND = re.compile(r"未查到|没查到|未找到|查不到|不详|未知|^unknown|not[ _]found", re.I)
 _NEGATED = re.compile(r"(?:不是|并非|没有|未见|无|非(?!洲)|\bnot an?\b|\bno\b)\s*[^，,；;。）)]*?"
                       r"(?:欧战|洲际|杯赛|杯|cup|europe)[^，,；;。）)]*", re.I)
 """「（联赛，不是欧战/杯赛）」「无欧战/杯赛，休 3 天」这类否定说明先剥掉，再认赛事类型。"""
@@ -103,16 +105,86 @@ def _rubric(leg: dict | None, item: str):
     return got.get("answer") if isinstance(got, dict) else None
 
 
-def _rest(load: dict) -> int | None:
-    got = load.get("rest_days")
-    return got if isinstance(got, int) and not isinstance(got, bool) and got <= GAP_SUSPECT_DAYS else None
+def _int(x) -> int | None:
+    return x if isinstance(x, int) and not isinstance(x, bool) else None
+
+
+def _rest(load: dict, key: str | None = None) -> int | None:
+    """台账休息天数；>30 天按缺赛程处理——国家队除外（国际比赛日之间隔一个多月是真的）。"""
+    got = _int(load.get("rest_days"))
+    if got is None:
+        return None
+    return got if got <= GAP_SUSPECT_DAYS or is_national(key) else None
+
+
+def _schedule(research: dict | None) -> dict:
+    sch = (research or {}).get("schedule")
+    return sch if isinstance(sch, dict) else {}
+
+
+def _found(value) -> bool:
+    return value not in (None, "", [], {}) and not (isinstance(value, str) and _NOT_FOUND.search(value))
+
+
+def prev_struct(research: dict | None, side: str) -> dict | None:
+    """2026-12-15 起契约的固定写法 `schedule.<side>_prev = {date, competition, kind, rest_days, source}`；
+    旧研究里 `_prev` 是一段字符串，这里不认（交给 `prev_text`）。"""
+    got = _schedule(research).get(f"{side}_prev")
+    return got if isinstance(got, dict) else None
+
+
+def research_rest(research: dict | None, side: str) -> int | None:
+    """研究答的「上一场到本场」休息天数（只当台账缺时的后备）。"""
+    got = _int((prev_struct(research, side) or {}).get("rest_days"))
+    return got if got is not None and 0 < got <= 400 else None
+
+
+def rotation_window(research: dict | None, side: str) -> bool | None:
+    """研究答的轮换窗口（`schedule.<side>_rotation.window`）：yes/是 → True，no/否 → False，其余 → None。"""
+    got = _schedule(research).get(f"{side}_rotation")
+    win = got.get("window") if isinstance(got, dict) else None
+    if isinstance(win, bool):
+        return win
+    win = str(win or "").strip().lower()
+    return True if win in ("yes", "是", "true") else False if win in ("no", "否", "false") else None
+
+
+_KINDS = {"league": "league", "cup": "cup", "continental": "continental", "national": "national",
+          "联赛": "league", "杯赛": "cup", "国内杯赛": "cup", "欧战": "continental", "洲际": "continental",
+          "国家队": "national"}
+
+
+def schedule_answers(research: dict | None) -> dict[str, str]:
+    """赛程必答两项的作答情况（收货检查与 `nutmeg load schedule-check` 用）：
+    {home_prev, away_prev, home_rotation, away_rotation} → 答了 / 查不到 / 旧写法 / 没答。
+    「查不到」是明说查不到（算作答）；「旧写法」是 2026-12-15 前的一段字符串（翻车两步仍按旧读法读）。"""
+    sch = _schedule(research)
+    out = {}
+    for side in ("home", "away"):
+        prev = sch.get(f"{side}_prev")
+        if isinstance(prev, dict):
+            fields = [prev.get(k) for k in ("date", "competition", "kind", "rest_days")]
+            out[f"{side}_prev"] = ("答了" if any(_found(f) for f in fields)
+                                   else "查不到" if any(f not in (None, "") for f in fields) else "没答")
+        else:
+            out[f"{side}_prev"] = "旧写法" if prev_text(research, side) else "没答"
+        rot = sch.get(f"{side}_rotation")
+        win = rot.get("window") if isinstance(rot, dict) else None
+        out[f"{side}_rotation"] = ("答了" if rotation_window(research, side) is not None
+                                   else "查不到" if str(win or "").strip() else "没答")
+    return out
 
 
 def prev_text(research: dict | None, side: str) -> str | None:
-    """研究写的这一方「上一场」（第一句）；没写、写了「没查到」→ None。"""
-    sch = (research or {}).get("schedule")
-    if not isinstance(sch, dict):
+    """研究写的这一方「上一场」（第一句）；没写、写了「没查到」→ None。固定写法的对象取
+    `competition`（赛事名）。"""
+    sch = _schedule(research)
+    if not sch:
         return None
+    got = prev_struct(research, side)
+    if got is not None:
+        comp = str(got.get("competition") or "").strip()
+        return comp if comp and not _NOT_FOUND.search(comp) else None
     cands = [sch.get(k.format(side=side)) for k in PREV_KEYS]
     nest = sch.get(side)
     if isinstance(nest, dict):
@@ -128,6 +200,17 @@ def prev_text(research: dict | None, side: str) -> str | None:
 def prev_kind(prev: str) -> str | None:
     """上一场的赛事类型（`competition_kind`），否定说明先剥掉。"""
     return competition_kind(_NEGATED.sub("", prev))
+
+
+def _prev_kind_of(research: dict | None, side: str) -> tuple[bool, str | None]:
+    """(答了没有, 赛事类型)。固定写法先读 `kind`，没写类型再按赛事名认；旧写法按第一句认。"""
+    got = prev_struct(research, side)
+    if got is not None:
+        kind = _KINDS.get(str(got.get("kind") or "").strip().lower())
+        if kind is not None:
+            return True, kind
+    prev = prev_text(research, side)
+    return (False, None) if prev is None else (True, prev_kind(prev))
 
 
 def _spine_gap(side: str, leg: dict | None, anchor: str | None) -> bool | None:
@@ -160,7 +243,15 @@ def fatigue(side: str, *, load_row: dict | None, leg: dict | None = None,
     两者相同才给确定级别，否则 unknown（缺的补上可能改级别）。已经 ≥2 条「有」的就是高。"""
     opp = "away" if side == "home" else "home"
     mine, theirs = _side_load(load_row, side), _side_load(load_row, opp)
-    rest, opp_rest = _rest(mine), _rest(theirs)
+    rest = _rest(mine, (load_row or {}).get(f"{side}_key"))
+    opp_rest = _rest(theirs, (load_row or {}).get(f"{opp}_key"))
+    # 台账缺时用研究答的休息天数（2026-12-15 起契约必答），读数里写明出处
+    rest_src = []
+    if rest is None and (got := research_rest(research, side)) is not None:
+        rest = got
+        rest_src.append("休息天数取研究")
+    if opp_rest is None and (got := research_rest(research, opp)) is not None:
+        opp_rest = got
     signals: list[str] = []
     missing: list[str] = []
     state: list[bool | None] = []      # 除叠加中轴缺人以外的三条
@@ -192,13 +283,12 @@ def fatigue(side: str, *, load_row: dict | None, leg: dict | None = None,
         missing.append(f"台账 14 天场数（记到 {n14} 场，疑重复计数）" if isinstance(n14, int) else "台账 14 天场数")
         state.append(None)
 
-    # ③ 周中欧战/杯赛·轮换窗口（并成一条）：上一场赛事 + 休息、rubric F_rotation、锚方 q5
-    prev = prev_text(research, side)
-    if prev is None:
+    # ③ 周中欧战/杯赛·轮换窗口（并成一条）：上一场赛事 + 休息、研究轮换窗口、rubric F_rotation、锚方 q5
+    answered, kind = _prev_kind_of(research, side)
+    if not answered:
         prev_on = None
         missing.append("研究上一场")
     else:
-        kind = prev_kind(prev)
         if kind not in ("continental", "cup"):
             prev_on = False
         elif rest is None:
@@ -207,22 +297,28 @@ def fatigue(side: str, *, load_row: dict | None, leg: dict | None = None,
             prev_on = rest <= EURO_REST_MAX
     rot = _rubric(leg, "F_rotation")
     rot_on = True if rot in (side, "both") else False if rot in ("none", opp) else None
-    if rot_on is None:
-        missing.append("研究轮换（F_rotation）")
     q5_on: bool | None = False
     if side == anchor:
         q5 = ((leg or {}).get("license_questions") or {}).get("q5_no_rotation_window")
         q5_on = (q5 is False) if isinstance(q5, bool) else None
-        if q5_on is None:
-            missing.append("许可 q5 轮换窗口")
+    window = rotation_window(research, side)
     midweek = []
     if prev_on:
         midweek.append("上一场" + ("欧战/洲际" if kind == "continental" else "杯赛"))
-    if rot_on or q5_on:
+    if rot_on or q5_on or window:
         midweek.append("轮换窗口")
     if midweek:
         signals.append("·".join(midweek))
-    state.append(_any(prev_on, rot_on, q5_on))
+    if window is not None:
+        # 研究正面答了轮换窗口（2026-12-15 起必答）：这条就定了——F_rotation（问的是「官方确认轮换」）、
+        # q5、上一场只能把它加成「有」，没答的不再算缺
+        state.append(bool(window or prev_on or rot_on or q5_on))
+    else:
+        if rot_on is None:
+            missing.append("研究轮换（F_rotation）")
+        if q5_on is None:
+            missing.append("许可 q5 轮换窗口")
+        state.append(_any(prev_on, rot_on, q5_on))
 
     # ④ 叠加中轴缺人：只在别的信号成立时才算（放大器）
     spine = _spine_gap(side, leg, anchor)
@@ -244,6 +340,8 @@ def fatigue(side: str, *, load_row: dict | None, leg: dict | None = None,
             keep.append(m)
     level = lo if lo == hi else UNKNOWN
     body = "、".join(signals) if signals else "无信号"
+    if rest_src:
+        body += f"（{rest_src[0]}）"
     if level == UNKNOWN:
         have = f"已有 {body}" if signals else "没有已成立的信号"
         text = f"缺（{have}；缺{'、'.join(keep)}，补上可能到 {hi}）"

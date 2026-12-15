@@ -136,6 +136,10 @@ INTAKE_CODES: dict[str, str] = {
     "source_url_missing": "WARN",       # 事实项答「是/有效选项」而 source 里没有 URL
     "event_source_no_url": "WARN",      # strength_balance.events[].source 没有 URL
     "sources_consulted_missing": "WARN",  # 研究员没列实际打开过的页面
+    # 赛程必答两项（2026-12-15 Jun「让研究每场必答轮换和上一场」）：只标不拦，原件不动；
+    # 「查不到」是明说了，不标；2026-12-15 前的旧写法上一场不标、轮换窗口没有这一键照标
+    "schedule_prev_unanswered": "WARN",      # schedule.home_prev / away_prev 没答
+    "schedule_rotation_unanswered": "WARN",  # schedule.home_rotation / away_rotation 没答
 }
 """拒收/警告码表，**只在这一处**定级。`intake_warn` 就是一场里命中的 WARN 码集合。"""
 
@@ -631,6 +635,23 @@ def _check_sources(research: dict, *, match_no: int, issues: list[IntakeIssue]) 
     return sources
 
 
+def _check_schedule_answers(research: dict, *, match_no: int, issues: list[IntakeIssue]) -> dict:
+    """赛程必答两项的作答情况（`fatigue_upset.schedule_answers`），没答的打 WARN。"""
+    from nutmeg.decision.fatigue_upset import schedule_answers
+
+    got = schedule_answers(research)
+    for item, code, label in (("prev", "schedule_prev_unanswered", "上一场"),
+                              ("rotation", "schedule_rotation_unanswered", "轮换窗口")):
+        sides = [_SIDE_LABEL[side] for side in ("home", "away") if got[f"{side}_{item}"] == "没答"]
+        if sides:
+            issues.append(_issue(code, match_no, f"schedule.<side>_{item}",
+                                 f"{'、'.join(sides)}没答{label}（查不到要写 not_found）"))
+    return got
+
+
+_SIDE_LABEL = {"home": "主队", "away": "客队"}
+
+
 def intake(research: dict, leg: dict, *, match_no: int | None = None) -> IntakeResult:
     """一场研究 JSON → 可入库的 leg 字段 + 问题清单。**不改 faces、不产生判断。**
 
@@ -728,6 +749,7 @@ def intake(research: dict, leg: dict, *, match_no: int | None = None) -> IntakeR
         research.get("strength_balance"), match_no=match_no, issues=issues
     )
     sources = _check_sources(research, match_no=match_no, issues=issues)
+    schedule_answers = _check_schedule_answers(research, match_no=match_no, issues=issues)
 
     note =str(research.get("summary", "") or "")[:400]
     if stripped:
@@ -760,6 +782,8 @@ def intake(research: dict, leg: dict, *, match_no: int | None = None) -> IntakeR
         # coverage 只有 runner 算（要归一前的 rubric 项）
         "evidence_sources": research.get("evidence_sources") or sources,
         "coverage": research.get("coverage"),
+        # 赛程必答两项的作答情况（2026-12-15）：答了 / 查不到 / 旧写法 / 没答
+        "schedule_answers": schedule_answers,
     }
     result = IntakeResult(match_no=match_no, leg=merged, issues=issues, stripped=stripped)
     merged["intake_warn"] = result.intake_warn   # 形式类问题随腿入库，样本表/复盘按码筛

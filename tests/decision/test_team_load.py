@@ -229,3 +229,103 @@ def test_schedule_store_counts_fixtures_that_never_reached_the_board(tmp_path):
     idx = build_index(tmp_path, resolve=lambda n: {"VfL Bochum": "ger-vfl-bochum"}.get(n))
     f = idx.features("VfL Bochum", date(2026, 10, 24))
     assert f["rest_days"] == 7 and f["matches_14d"] == 1
+
+
+def test_one_match_recorded_on_adjacent_days_by_two_sources_counts_once():
+    # 2026-12-15：API-Football 记当地日、体彩/足彩记北京日，晚场被记成相邻两天
+    # （罗马 10-24/10-25…），14 天场数记到 6–8 场。±1 天归成一场；相隔 2 天的两场仍是两场
+    idx = _index()
+    for day in ("2026-10-24", "2026-10-25", "2026-10-27", "2026-10-28",
+                "2026-10-31", "2026-11-01", "2026-11-03"):
+        idx.add("罗马", date.fromisoformat(day))
+    f = idx.features("罗马", date(2026, 11, 6))
+    assert f["matches_14d"] == 4 and f["rest_days"] == 3
+    idx2 = _index()
+    for day in ("2026-10-20", "2026-10-22"):
+        idx2.add("甲", date.fromisoformat(day))
+    assert len(idx2.appearances("甲")) == 2
+
+
+def test_build_index_bridges_names_each_side_cannot_resolve_through_the_opponent(tmp_path: Path):
+    """中文简称解析不了、英文名解析得了（卡萨 → Casa Pia），或者反过来（哈马比 → Hammarby FF）：
+    同一场的对手两边都认得，就把这一方接上；那天对得上的行不止一行的不接。"""
+    data = tmp_path
+    _write(data / "zucai" / "26150-issue.json", {"issue_id": "26150", "matches": [
+        {"match_no": 1, "home_team": "卡萨", "away_team": "里斯本",
+         "kickoff_bj": "2026-10-31 03:15"},
+        {"match_no": 2, "home_team": "哈马比", "away_team": "米亚尔",
+         "kickoff_bj": "2026-10-27 02:00"}]})
+    _write(data / "schedule" / "apifootball" / "2026-10-30.json", [
+        {"date": "2026-10-30", "home": "Casa Pia", "away": "Sporting CP"}])
+    _write(data / "schedule" / "apifootball" / "2026-10-26.json", [
+        {"date": "2026-10-26", "home": "Hammarby FF", "away": "Mjallby AIF"}])
+    _write(data / "schedule" / "apifootball" / "2026-11-08.json", [
+        {"date": "2026-11-08", "home": "Casa Pia", "away": "Estrela"},
+        {"date": "2026-11-08", "home": "Hammarby FF", "away": "Gais"}])
+    table = {"casa pia": "por-casa-pia", "里斯本": "por-sporting", "sporting cp": "por-sporting",
+             "哈马比": "swe-hammarby", "米亚尔": "swe-mjallby", "mjallby aif": "swe-mjallby"}
+    idx = build_index(data, resolve=lambda n: table.get(n.strip().lower()))
+    assert idx.key("卡萨") == "por-casa-pia"
+    on = date(2026, 11, 12)
+    assert idx.features("卡萨", on)["rest_days"] == 4          # 11-08 Casa Pia 对 Estrela 算进来了
+    assert idx.features("哈马比", on)["rest_days"] == 4        # 11-08 Hammarby FF 对 Gais 算进来了
+
+
+def test_build_index_does_not_bridge_a_name_onto_a_team_already_known_in_the_schedule(
+        tmp_path: Path):
+    # 2026-10-23 巴西乙级 Operario-PR 对 Athletic Club（巴西那支也解析成毕尔巴鄂）：莱万特在日程里
+    # 本来就认得出，不再给它接第二个英文名
+    data = tmp_path
+    _write(data / "zucai" / "26150-issue.json", {"issue_id": "26150", "matches": [
+        {"match_no": 1, "home_team": "莱万特", "away_team": "毕尔巴鄂",
+         "kickoff_bj": "2026-10-22 03:00"}]})
+    _write(data / "schedule" / "apifootball" / "2026-10-23.json", [
+        {"date": "2026-10-23", "home": "Operario-PR", "away": "Athletic Club"}])
+    _write(data / "schedule" / "apifootball" / "2026-10-26.json", [
+        {"date": "2026-10-26", "home": "Real Sociedad", "away": "Levante"},
+        {"date": "2026-11-01", "home": "Operario-PR", "away": "Sport Recife"}])
+    table = {"莱万特": "esp-levante", "levante": "esp-levante", "毕尔巴鄂": "esp-athletic-club",
+             "athletic club": "esp-athletic-club", "real sociedad": "esp-real-sociedad"}
+    idx = build_index(data, resolve=lambda n: table.get(n.strip().lower()))
+    assert date(2026, 11, 1) not in idx._days["esp-levante"]
+
+
+def test_build_index_drops_a_namesake_once_the_team_id_is_learned(tmp_path: Path):
+    """2026-12-15 起日程行带球队 id：从两队都对得上中文来源的那场学到阿森纳的 id，白俄罗斯的
+    Arsenal（同名、也解析成阿森纳）id 不同，不算出场。"""
+    data = tmp_path
+    _write(data / "zucai" / "26190-issue.json", {"issue_id": "26190", "matches": [
+        {"match_no": 1, "home_team": "阿森纳", "away_team": "切尔西",
+         "kickoff_bj": "2026-12-20 23:00"}]})
+    _write(data / "schedule" / "apifootball" / "2026-12-20.json", [
+        {"date": "2026-12-20", "home": "Arsenal", "away": "Chelsea", "home_id": 42,
+         "away_id": 49},
+        {"date": "2026-12-26", "home": "Arsenal", "away": "Bate Borisov", "home_id": 2001,
+         "away_id": 2002},
+        {"date": "2026-12-27", "home": "Brighton", "away": "Arsenal", "home_id": 51,
+         "away_id": 42}])
+    table = {"阿森纳": "eng-arsenal", "arsenal": "eng-arsenal", "切尔西": "eng-chelsea",
+             "chelsea": "eng-chelsea", "brighton": "eng-brighton"}
+    idx = build_index(data, resolve=lambda n: table.get(n.strip().lower()))
+    days = {g[0] for g in idx.appearances("阿森纳")}
+    assert date(2026, 12, 26) not in days and date(2026, 12, 27) in days
+
+
+def test_store_fixtures_keeps_team_and_league_ids(tmp_path: Path):
+    from types import SimpleNamespace
+
+    from nutmeg.decision.team_load import store_fixtures
+
+    fx = SimpleNamespace(home_team="Arsenal", away_team="Chelsea", status="NS",
+                         league_code="Premier League", home_team_id=42, away_team_id=49,
+                         provider_league_id=39)
+    path = store_fixtures(tmp_path, date(2026, 12, 20), [fx])
+    row = json.loads(path.read_text("utf-8"))[0]
+    assert (row["home_id"], row["away_id"], row["league_id"]) == (42, 49, 39)
+
+
+def test_national_team_keys_come_from_the_national_alias_table():
+    from nutmeg.decision.team_load import is_national
+
+    assert is_national("spain") and is_national("england")
+    assert not is_national("eng-arsenal") and not is_national(None)

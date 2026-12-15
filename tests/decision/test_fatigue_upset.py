@@ -217,3 +217,85 @@ def test_two_step_with_a_missing_step():
     path_gap["license_questions"] |= {"q3a_opponent_scores": True}
     got = fu.two_step({"no": "1"}, path_gap, load_row=_load(3, 4, 6, 2), research=LEAGUE, fav="3")
     assert got["state"] == fu.UNKNOWN and got["yes"] is None
+
+
+def _new(home_prev=None, away_prev=None, home_win=None, away_win=None):
+    """2026-12-15 起契约的固定写法。"""
+    sch = {}
+    for side, prev, win in (("home", home_prev, home_win), ("away", away_prev, away_win)):
+        if prev is not None:
+            sch[f"{side}_prev"] = prev
+        if win is not None:
+            sch[f"{side}_rotation"] = {"window": win, "basis": "前后各一场联赛"}
+    return {"schedule": sch}
+
+
+LEAGUE_PREV = {"date": "2026-12-06", "competition": "西甲", "kind": "league", "rest_days": 6,
+               "source": "https://x ｜ 原句"}
+
+
+def test_structured_previous_match_and_rotation_window_are_read():
+    research = _new(LEAGUE_PREV, LEAGUE_PREV, "no", "no")
+    assert _fat(_load(6, 2, 6, 2), research=research)["level"] == "无"
+    # 结构化的 kind 优先：杯赛 + 休 3 天 → 有
+    cup = dict(LEAGUE_PREV, competition="Copa del Rey", kind="cup", rest_days=3)
+    got = _fat(_load(3, 2, 6, 2), research=_new(cup, LEAGUE_PREV, "no", "no"))
+    assert "上一场杯赛" in got["signals"][-1]
+    # 轮换窗口 yes 本身就是这条信号
+    got = _fat(_load(6, 2, 6, 2), research=_new(LEAGUE_PREV, LEAGUE_PREV, "yes", "no"))
+    assert got["level"] == "中" and got["signals"] == ["轮换窗口"]
+    # 中文写法也认
+    assert fu.rotation_window(_new(home_win="是"), "home") is True
+    assert fu.rotation_window(_new(home_win="否"), "home") is False
+
+
+def test_answered_rotation_window_settles_the_signal_without_f_rotation_or_q5():
+    """研究答了轮换窗口「否」：F_rotation（问的是官方确认轮换）unknown、q5 没答都不再算缺。"""
+    leg = _leg(q5=None, F_rotation="unknown")
+    got = _fat(_load(6, 2, 6, 2), leg=leg, research=_new(LEAGUE_PREV, LEAGUE_PREV, "no", "no"))
+    assert got["level"] == "无" and got["missing"] == []
+    # 没答窗口：照旧读，F_rotation unknown / q5 没答 → 缺
+    got = _fat(_load(6, 2, 6, 2), leg=leg, research=_new(LEAGUE_PREV, LEAGUE_PREV))
+    assert got["level"] == fu.UNKNOWN
+    assert "研究轮换（F_rotation）" in got["missing"] and "许可 q5 轮换窗口" in got["missing"]
+    # 窗口「查不到」＝没定，照旧读
+    got = _fat(_load(6, 2, 6, 2), leg=leg, research=_new(LEAGUE_PREV, LEAGUE_PREV, "not_found", "no"))
+    assert got["level"] == fu.UNKNOWN
+
+
+def test_not_found_previous_match_is_still_missing():
+    nf = {"date": "not_found", "competition": "not_found", "kind": "not_found",
+          "rest_days": "not_found", "source": ""}
+    got = _fat(_load(6, 2, 6, 2), research=_new(nf, LEAGUE_PREV))
+    assert got["level"] == fu.UNKNOWN and "研究上一场" in got["missing"]
+
+
+def test_research_rest_days_fill_in_when_the_ledger_has_none():
+    research = _new(dict(LEAGUE_PREV, rest_days=3), LEAGUE_PREV, "no", "no")
+    got = _fat(_load(None, 2, 6, 2), research=research)
+    assert got["level"] == "中" and got["signals"][0].startswith("短休 3 天")
+    assert "休息天数取研究" in got["text"]
+    # 台账有的不被研究覆盖
+    assert _fat(_load(6, 2, 6, 2), research=research)["level"] == "无"
+
+
+def test_a_long_break_is_real_for_national_teams_but_a_gap_for_clubs():
+    load = {"home_key": "spain", "away_key": "georgia",
+            "home_load": {"rest_days": 37, "matches_14d": 0},
+            "away_load": {"rest_days": 37, "matches_14d": 0}}
+    research = _new(dict(LEAGUE_PREV, kind="national"), dict(LEAGUE_PREV, kind="national"), "no", "no")
+    assert _fat(load, research=research)["level"] == "无"
+    club = dict(load, home_key="esp-levante", away_key="esp-elche")
+    no_rest = dict(LEAGUE_PREV, rest_days="not_found")
+    got = _fat(club, research=_new(no_rest, no_rest, "no", "no"))
+    assert got["level"] == fu.UNKNOWN and "台账休息天数" in got["missing"]
+
+
+def test_schedule_answers_tell_answered_not_found_old_style_and_missing_apart():
+    research = _new(LEAGUE_PREV, {"date": "not_found", "competition": "not_found",
+                                  "kind": "not_found", "rest_days": "not_found"}, "yes", "not_found")
+    assert fu.schedule_answers(research) == {"home_prev": "答了", "away_prev": "查不到",
+                                             "home_rotation": "答了", "away_rotation": "查不到"}
+    assert fu.schedule_answers(LEAGUE) == {"home_prev": "旧写法", "away_prev": "旧写法",
+                                           "home_rotation": "没答", "away_rotation": "没答"}
+    assert set(fu.schedule_answers(None).values()) == {"没答"}

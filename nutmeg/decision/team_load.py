@@ -23,7 +23,8 @@ from nutmeg.decision.research_ledger import _atomic_json_write
 COVERAGE = ("竞彩/足彩开售场次（jc-history + 体彩板面 + 足彩期次）+ API-Football 全联赛日程"
             "（`schedule/apifootball/<日>.json`，2026-10-24 起按日累计；免费档只到 today±1，"
             "累计满 14 天前低级别联赛的休息天数仍可能偏长）；国家队出场分钟数没有；"
-            "各源深夜场归日不一，误差 ±1 天")
+            "各源深夜场归日不一，±1 天归成一场（2026-12-15 起）；两边都没别名的队接不上，"
+            "2026-12-15 前的日程行没有球队 id，同名队（白俄罗斯 Arsenal）分不开")
 SCHEDULE_DIR = Path("schedule") / "apifootball"
 WINDOW_DAYS = 14
 LOOKAHEAD_DAYS = 10
@@ -44,28 +45,61 @@ def default_resolver() -> Resolve:
     return lambda name: resolve_team(name, table)
 
 
+_NATIONAL: set[str] | None = None
+
+
+def is_national(key: str | None) -> bool:
+    """队键是不是国家队（国家队别名表 `jczq_national_team_aliases.json` 的 id）。国家队两个国际
+    比赛日之间隔 30–50 天是真的，不是缺赛程（2026-12-15）；球员在俱乐部的负荷台账看不到。"""
+    global _NATIONAL
+    if not key:
+        return False
+    if _NATIONAL is None:
+        from nutmeg.decision.entities import _NATIONAL_RESOURCE, _load_resource, slugify
+
+        _NATIONAL = {slugify(en) for zh, en in _load_resource(_NATIONAL_RESOURCE).items()
+                     if not zh.startswith("_")}
+    return key in _NATIONAL
+
+
 class LoadIndex:
-    """每队出场日期索引。同一队相邻 ≤1 天的出场按同一场处理（各源归日不一）。"""
+    """每队出场日期索引。同一队相邻 ≤1 天的出场按同一场处理（各源归日不一；`appearances`）。"""
 
     def __init__(self, resolve: Resolve):
         self._resolve = resolve
         self._days: dict[str, set[date]] = {}
+        self.alias: dict[str, str] = {}      # `name:` 键 → 种子键（`bridge_names` 从对手接上的）
 
-    def key(self, name: str) -> str:
-        name = str(name or "").strip()
-        return self._resolve(name) or f"name:{norm_team(name)}"
+    def key(self, name: str, *aliases: str) -> str:
+        """队名 → 队键；`aliases`（如体彩全称）用于简称解析不了时再试一次。"""
+        key = next((k for k in (self._resolve(str(n).strip()) for n in (name, *aliases) if n)
+                    if k), None) or f"name:{norm_team(str(name or '').strip())}"
+        return self.alias.get(key, key)
 
     def add(self, name: str, day: date, *aliases: str) -> None:
-        """记一次出场；`aliases`（如体彩全称）用于简称解析不了时再试一次。"""
-        key = next((k for k in (self._resolve(n) for n in (name, *aliases) if n) if k), None)
-        key = key or self.key(name)
-        self._days.setdefault(key, set()).add(day)
+        """记一次出场。"""
+        self._days.setdefault(self.key(name, *aliases), set()).add(day)
+
+    def appearances(self, name: str) -> list[list[date]]:
+        """出场日期按场归并：从最早一天起，与这一场第一天相差 ≤1 天的日期都算同一场
+        （2026-12-15 修：以前只是日期集合，API-Football 记当地日、体彩/足彩记北京日，晚场
+        同一场被记成相邻两天，14 天场数记到 6–8 场）。以「第一天」为锚，相隔 2 天的两场不会
+        被串成一场。"""
+        out: list[list[date]] = []
+        for d in sorted(self._days.get(self.key(name), ())):
+            if out and (d - out[-1][0]).days <= 1:
+                out[-1].append(d)
+            else:
+                out.append([d])
+        return out
 
     def features(self, name: str, on: date) -> dict:
-        days = sorted(self._days.get(self.key(name), ()))
-        before = [d for d in days if d <= on - timedelta(days=2)]
+        edge = on - timedelta(days=2)
         ahead = on + timedelta(days=LOOKAHEAD_DAYS)
-        after = [d for d in days if on + timedelta(days=2) <= d <= ahead]
+        games = self.appearances(name)
+        # 前面的场：这一场最早的日期不晚于开球前 2 天；休息天数按它不晚于开球前 2 天的最后一天算
+        before = [max(d for d in g if d <= edge) for g in games if g[0] <= edge]
+        after = [g[0] for g in games if on + timedelta(days=2) <= g[0] <= ahead]
         rest = (on - before[-1]).days if before else None
         return {
             "rest_days": rest,
@@ -85,63 +119,173 @@ def _date_of(value) -> date | None:
         return None
 
 
-def build_index(data_dir: Path, resolve: Resolve | None = None) -> LoadIndex:
-    """jc-history（业务日）+ 体彩每日板面（matchDate）+ 足彩期次（kickoff_bj）→ 出场索引。"""
-    data_dir = Path(data_dir)
-    idx = LoadIndex(resolve or default_resolver())
+def _cn_fixtures(data_dir: Path) -> list[tuple]:
+    """中文来源的对阵：(主, 客, 日, 主全称, 客全称)。jc-history（业务日）+ 体彩每日板面（matchDate）
+    + 足彩期次（kickoff_bj）。"""
+    out = []
     history = read_json(data_dir / "jczq" / "jc-history.json", {}) or {}
     for day, board in history.items():
         when = _date_of(day)
         if when is None or not isinstance(board, dict):
             continue
         for match in board.values():
-            for side in ("home", "away"):
-                if isinstance(match, dict) and match.get(side):
-                    idx.add(match[side], when)
+            if isinstance(match, dict):
+                out.append((match.get("home"), match.get("away"), when, "", ""))
     boards = data_dir / "jczq" / "daily" / "*" / "sporttery_markets.json"
     for path in sorted(glob.glob(str(boards))):
         doc = read_json(path, {}) or {}
         for raw in flatten(doc.get("value", doc) if isinstance(doc, dict) else {}):
             when = _date_of(raw.get("matchDate"))
-            if when is None:
-                continue
-            for side in ("home", "away"):
-                name = raw.get(f"{side}TeamAbbName")
-                if name:
-                    idx.add(name, when, raw.get(f"{side}TeamAllName") or "")
+            if when is not None:
+                out.append((raw.get("homeTeamAbbName"), raw.get("awayTeamAbbName"), when,
+                            raw.get("homeTeamAllName") or "", raw.get("awayTeamAllName") or ""))
     for path in sorted(glob.glob(str(data_dir / "zucai" / "*-issue.json"))):
         for match in (read_json(path, {}) or {}).get("matches") or []:
             when = _date_of(match.get("kickoff_bj") or match.get("match_date"))
-            if when is None:
-                continue
-            for side in ("home_team", "away_team"):
-                if match.get(side):
-                    idx.add(match[side], when)
-    # 2026-10-24（26148 复盘结论 2）：全联赛日程补覆盖——没上板的场次也算出场。
+            if when is not None:
+                out.append((match.get("home_team"), match.get("away_team"), when, "", ""))
+    return out
+
+
+def _schedule_rows(data_dir: Path) -> list[dict]:
+    rows = []
     for path in sorted(glob.glob(str(data_dir / SCHEDULE_DIR / "*.json"))):
         for fx in (read_json(path, []) or []):
-            if not isinstance(fx, dict):
+            if isinstance(fx, dict) and _date_of(fx.get("date")) is not None:
+                rows.append(fx)
+    return rows
+
+
+def bridge_names(cn: list[tuple[str, str, date]], sched: list[dict],
+                 resolve: Resolve) -> tuple[dict[str, str], dict[str, str]]:
+    """两边各缺一半别名时，用同一场的对手互相接上（2026-12-15，Jun「修台账计数」）。
+
+    `cn` 是中文来源已解析的对阵 (主键, 客键, 日)；`sched` 是 API-Football 日程行。同一场在两边各有
+    一行：一方两边是同一个键（±1 天），另一方就是同一支队。返回两张表：
+    - 英文名 → 队键：日程里这支队的英文名解析不了（Hammarby FF、Casa Pia 以外的大量低级别队）；
+    - `name:` 键 → 种子键：中文简称解析不了、英文名解析得了（卡萨 → por-casa-pia）。
+    只收没有歧义的：那一天日程里只有一行对得上（同名队撞车的不算）；一个名字指向两个键的整条丢掉；
+    目标队在日程里本来就认得出英文名的不再接第二个英文名（2026-10-23 巴西乙级 Operario-PR 对
+    Athletic Club，巴西那支也解析成毕尔巴鄂，Operario-PR 差点被接成莱万特）；英文名的其他行落在
+    目标队中文来源某场 ±1 天内、对手又认得出来的，对手必须对得上。走两遍，第一遍接上的名字第二遍
+    可以当锚。"""
+    by_day: dict[date, list[dict]] = {}
+    for fx in sched:
+        by_day.setdefault(_date_of(fx["date"]), []).append(fx)
+    direct = {resolve(fx.get(side) or "") for fx in sched for side in ("home", "away")}
+    en_map: dict[str, str] = {}
+    cn_map: dict[str, str] = {}
+    for _ in range(2):
+        def api_key(name, _en=en_map):
+            return resolve(name or "") or _en.get(name)
+
+        en_votes: dict[str, set[str]] = {}
+        cn_votes: dict[str, set[str]] = {}
+        for kh, ka, when in cn:
+            kh, ka = cn_map.get(kh, kh), cn_map.get(ka, ka)
+            hits = []
+            for delta in (-1, 0, 1):
+                for fx in by_day.get(when + timedelta(days=delta), ()):
+                    rh, ra = api_key(fx.get("home")), api_key(fx.get("away"))
+                    if {rh, ra} & {kh, ka}:
+                        hits.append((fx, rh, ra))
+            if len(hits) != 1 or kh == ka:
                 continue
-            when = _date_of(fx.get("date"))
-            if when is None:
+            fx, rh, ra = hits[0]
+            if rh in (kh, ka):
+                cn_other, api_name, api_other = (ka if rh == kh else kh), fx.get("away"), ra
+            else:
+                cn_other, api_name, api_other = (kh if ra == ka else ka), fx.get("home"), rh
+            if api_other is None and api_name:
+                en_votes.setdefault(api_name, set()).add(cn_other)
+            elif api_other != cn_other and cn_other.startswith("name:"):
+                cn_votes.setdefault(cn_other, set()).add(api_other)
+        for en, keys in en_votes.items():
+            if len(keys) == 1 and next(iter(keys)) not in direct:
+                en_map[en] = next(iter(keys))
+        for name_key, keys in cn_votes.items():
+            if len(keys) == 1:
+                cn_map[name_key] = next(iter(keys))
+    opp_by_key: dict[str, list[tuple[date, str]]] = {}
+    for kh, ka, when in cn:
+        kh, ka = cn_map.get(kh, kh), cn_map.get(ka, ka)
+        opp_by_key.setdefault(kh, []).append((when, ka))
+        opp_by_key.setdefault(ka, []).append((when, kh))
+    for en, target in list(en_map.items()):
+        for fx in sched:
+            if en not in (fx.get("home"), fx.get("away")):
                 continue
-            for side in ("home", "away"):
-                if fx.get(side):
-                    idx.add(fx[side], when)
+            other = fx.get("away") if fx.get("home") == en else fx.get("home")
+            opp = resolve(other or "") or en_map.get(other)
+            when = _date_of(fx["date"])
+            near = [o for d, o in opp_by_key.get(target, ()) if abs((d - when).days) <= 1]
+            if opp is not None and near and opp not in near:
+                en_map.pop(en)
+                break
+    return en_map, cn_map
+
+
+def build_index(data_dir: Path, resolve: Resolve | None = None) -> LoadIndex:
+    """jc-history（业务日）+ 体彩每日板面（matchDate）+ 足彩期次（kickoff_bj）+ API-Football 全联赛
+    日程 → 出场索引。
+
+    2026-12-15（Jun「修台账计数」）：①同一场被两个来源记成相邻两天的，`LoadIndex.appearances`
+    归成一场；②中文简称或英文名有一边解析不了的，用同一场的对手互相接上（`bridge_names`）；
+    ③日程行带 API-Football 球队 id 的（2026-12-15 起落盘），每个队键从「两队都对得上中文来源同一场」
+    的行学到自己的 id，之后 id 对不上的同名队（白俄罗斯的 Arsenal 对英格兰的阿森纳）不算出场。
+    旧日程行没有 id，同名撞车修不了。"""
+    data_dir = Path(data_dir)
+    idx = LoadIndex(resolve or default_resolver())
+    resolve_fn = idx._resolve
+    cn = [(idx.key(home, home_all), idx.key(away, away_all), when)
+          for home, away, when, home_all, away_all in _cn_fixtures(data_dir) if home and away]
+    # 2026-10-24（26148 复盘结论 2）：全联赛日程补覆盖——没上板的场次也算出场。
+    sched = _schedule_rows(data_dir)
+    en_map, cn_map = bridge_names(cn, sched, resolve_fn)
+    idx.alias.update(cn_map)
+    cn = [(idx.alias.get(kh, kh), idx.alias.get(ka, ka), when) for kh, ka, when in cn]
+    pairs: set[tuple[date, frozenset]] = set()
+    for kh, ka, when in cn:
+        idx._days.setdefault(kh, set()).add(when)
+        idx._days.setdefault(ka, set()).add(when)
+        pairs.add((when, frozenset((kh, ka))))
+    keyed = []
+    for fx in sched:
+        when = _date_of(fx.get("date"))
+        keys = {side: resolve_fn(fx.get(side) or "") or en_map.get(fx.get(side))
+                or idx.key(fx.get(side)) for side in ("home", "away") if fx.get(side)}
+        same = len(keys) == 2 and any((when + timedelta(days=d), frozenset(keys.values()))
+                                      in pairs for d in (-1, 0, 1))
+        for side, key in keys.items():
+            keyed.append((key, when, fx.get(f"{side}_id"), same))
+    # 只从「两队都对得上中文来源同一场」的行学 id——同名队那天碰巧也踢球学不进来
+    learned: dict[str, set] = {}
+    for key, _when, api_id, same in keyed:
+        if api_id is not None and same:
+            learned.setdefault(key, set()).add(api_id)
+    for key, when, api_id, _same in keyed:
+        if api_id is not None and key in learned and api_id not in learned[key]:
+            continue                                  # 同名的另一支队
+        idx._days.setdefault(key, set()).add(when)
     return idx
 
 
 def store_fixtures(data_dir: Path, day: date, fixtures: list, *,
                    source: str = "api-football") -> Path:
-    """把一天的全联赛日程落成 `schedule/apifootball/<日>.json`（只存 日期/主/客/联赛；已完赛与
-    未赛都算出场，取消/延期不算）。幂等：同日重跑整文件覆盖。"""
+    """把一天的全联赛日程落成 `schedule/apifootball/<日>.json`（存 日期/主/客/联赛与球队、联赛
+    id；已完赛与未赛都算出场，取消/延期不算）。幂等：同日重跑整文件覆盖。"""
     rows = []
     for fx in fixtures:
         status = str(getattr(fx, "status", "") or "")
         if any(x in status.lower() for x in ("cancel", "postpone", "abandon")):
             continue
         rows.append({"date": day.isoformat(), "home": fx.home_team, "away": fx.away_team,
-                     "league": getattr(fx, "league_code", None), "source": source})
+                     "league": getattr(fx, "league_code", None),
+                     # 2026-12-15：球队 id 一起落盘，台账靠它分开同名队（`build_index` ③）
+                     "home_id": getattr(fx, "home_team_id", None),
+                     "away_id": getattr(fx, "away_team_id", None),
+                     "league_id": getattr(fx, "provider_league_id", None),
+                     "source": source})
     path = Path(data_dir) / SCHEDULE_DIR / f"{day.isoformat()}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(rows, ensure_ascii=False, indent=0), encoding="utf-8")

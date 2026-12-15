@@ -86,3 +86,52 @@ def fetch_schedule_cmd(
         typer.echo(f"{d}: {n} 场 → {path}")
     for d, err in (out.get("errors") or {}).items():
         typer.echo(f"{d}: ✗ {err}")
+
+
+@load_app.command("schedule-check")
+def schedule_check_cmd(
+    day: str | None = typer.Option(
+        None, "--day", help="竞彩当日研究（jczq/daily/<日>/research-*.json）"),
+    issue: str | None = typer.Option(
+        None, "--issue", help="足彩一期 14 场的研究（与分析包同一定位）"),
+    data_dir: Path = _DATA_DIR,
+) -> None:
+    """赛程必答两项（上一场、轮换窗口）每场答了没有——只读（2026-12-15 Jun「让研究每场必答
+    轮换和上一场」）。答了 / 查不到（明说了）/ 旧写法（12-15 前的字符串）/ 没答；
+    没研究的场写「无研究」。"""
+    import glob
+    import json
+
+    from nutmeg.decision.fatigue_upset import load_inputs, schedule_answers
+
+    if not day and not issue:
+        raise typer.BadParameter("需要 --day 或 --issue")
+    docs: dict[str, dict | None] = {}
+    if issue:
+        nos = [str(n) for n in range(1, 15)]
+        _, studies = load_inputs(data_dir, issue, nos)
+        docs = {no: studies.get(no) for no in nos}
+    else:
+        pattern = str(Path(data_dir) / "jczq" / "daily" / day / "research-*.json")
+        for path in sorted(glob.glob(pattern)):
+            name = Path(path).name
+            if name.endswith(".rejected.json") or name.startswith("research-run"):
+                continue
+            try:
+                key = name[len("research-"):-len(".json")]
+                docs[key] = json.loads(Path(path).read_text("utf-8"))
+            except (OSError, ValueError):
+                docs[name] = None
+    cols = ("home_prev", "away_prev", "home_rotation", "away_rotation")
+    tally = {c: {} for c in cols}
+    typer.echo("场 | " + " | ".join(cols))
+    for no, doc in docs.items():
+        if not isinstance(doc, dict):
+            typer.echo(f"{no} | 无研究")
+            continue
+        got = schedule_answers(doc)
+        for c in cols:
+            tally[c][got[c]] = tally[c].get(got[c], 0) + 1
+        typer.echo(f"{no} | " + " | ".join(got[c] for c in cols))
+    for c in cols:
+        typer.echo(f"{c}: " + "，".join(f"{k} {v}" for k, v in sorted(tally[c].items())))

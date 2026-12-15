@@ -29,7 +29,14 @@ RESEARCH_JSON_CONTRACT = """
      "verdict": "alive|dead", "detail": str}},
  "directional_flags": [[flag, "3|1|0"]], "nondirectional_flags": [str],
  "crash_markers": [str], "precedents": [["3|1|0", str, "alive|dead|none"]],
- "schedule": {...}, "market_snapshot": {...},
+ "schedule": {"home_prev": {"date": "YYYY-MM-DD|not_found", "competition": str,
+                            "kind": "league|cup|continental|national|not_found",
+                            "rest_days": int|"not_found", "source": "URL ｜ 原句"},
+              "away_prev": {同 home_prev},
+              "home_rotation": {"window": "yes|no|not_found", "basis": str,
+                                "source": "URL ｜ 原句"},
+              "away_rotation": {同 home_rotation}, ...},
+ "market_snapshot": {...},
  "stance": {"face": "3|1|0", "structure": "single|double|full", "cover": "3|1|0|null",
      "confidence": 1-5, "falsifier": "一句赛后可核验的作废条件",
      "why_not_market": "none|tilt_evidence|structure", "tilt": null,
@@ -63,6 +70,14 @@ stance.confidence 必须等于顶层 confidence。
 license_questions.q5_no_rotation_window（2026-10-24，26148 斯图加特欧冠后 3 天六换）：
 锚方上一场是**欧战或杯赛**且距本场 ≤4 天、而本场名单在足彩停售前看不到 → false（轮换窗开着）；
 锚方近 4 天无欧战/杯赛，或名单已官宣且主力齐 → true；拿不准写 null。只答事实，不推概率。
+**赛程必答两项（2026-12-15，Jun「让研究每场必答轮换和上一场」）**：`schedule` 里主客各答，
+四个键名固定——
+①上一场 `home_prev` / `away_prev`：日期、赛事名、kind（league 联赛 / cup 国内杯赛 /
+continental 欧战或洲际 / national 国家队）、到本场的休息天数（两场的日期相减）；
+②轮换窗口 `home_rotation` / `away_rotation`：本场前后约 3–4 天内有没有欧战、杯赛或强强对话——
+window 写 yes（是）/ no（否）/ not_found（查不到），basis 写依据（前一场、后一场各是什么赛事、
+隔几天）。查不到的格子写 "not_found"，不留空、不省略；动机、旅行、密度等其他赛程信息照写在
+schedule 的其他键里。
 hole_location 语义绑定：attack = 破门端（中锋/射手）缺；creation = 组织端（前腰/组织核）缺；
 spine = 后腰屏障格缺；defense = 中卫对缺；goalkeeper = 门将缺；
 both = 攻防两端同时缺（对称崩塌）；none = 无结构性洞。
