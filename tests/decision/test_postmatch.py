@@ -338,3 +338,16 @@ def test_watch_counters_registered():
         for verdict in ("held", "not_held", "insufficient"):
             assert f"watch.{kind}.{verdict}" in issue_tallies.COUNTERS
     assert not any(p.startswith("watch") for p in issue_tallies.MECHANICAL_PREFIXES)
+
+
+def test_team_load_name_placeholder_falls_back_to_alias_table_and_unknown_load():
+    """26184#11：损耗表没解析出「拉科鲁」，home_key 写成 `name:拉科鲁`——不能当 team_id，
+    它按名字拼出的负荷（休 14 天、14 天 1 场）也不可信。"""
+    from nutmeg.decision.postmatch import _ids, _loads
+
+    row = {"home_key": "name:拉科鲁", "away_key": "esp-athletic-club",
+           "home_load": {"rest_days": 14, "matches_14d": 1},
+           "away_load": {"rest_days": 4, "matches_14d": 3}}
+    table = {norm_team("拉科鲁"): "esp-deportivo-la-coruna"}
+    assert _ids("拉科鲁", "毕尔巴", row, table) == ("esp-deportivo-la-coruna", "esp-athletic-club")
+    assert _loads(row) == {"home": {}, "away": {"rest_days": 4, "matches_14d": 3}}

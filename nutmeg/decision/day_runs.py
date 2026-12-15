@@ -395,7 +395,7 @@ JOBS: dict[str, JobSpec] = {
         _log_tail_today("jczq.results-backfill", warn_markers=("RESULTS_STALE",)),
         rolling_log=True),
     "com.nutmeg.day.settle": JobSpec(
-        "结算与复盘", "system", "结算昨天的票，生成复盘底稿", _timeline_runs("settle"),
+        "结算与复盘", "system", "结算昨天的票，生成复盘底稿，记赛后画像", _timeline_runs("settle"),
         since=_TIMELINE_SINCE),
     "com.nutmeg.jczq.research": JobSpec(
         "竞彩研究", "jczq", "逐场深研，写判读草稿", _research),

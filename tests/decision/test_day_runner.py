@@ -235,3 +235,70 @@ def test_consecutive_idle_broadcasts_collapse_into_one_timeline_row(tmp_path: Pa
         "broadcast sent=0 failed=0", "broadcast sent=1 failed=0",
         "broadcast sent=0 failed=0", "settle 完成", "broadcast sent=0 failed=0",
     ]
+
+
+def _postmatch_sources(ctx: DayContext) -> None:
+    (ctx.data_dir / "jczq" / "jc-results.json").write_text(json.dumps({
+        "2026-09-22": {"周二001": {"ft_home": 1, "ft_away": 0}},
+        "2026-09-18": {"周五001": {"ft_home": 2, "ft_away": 2}},   # 超出回看三天
+    }), encoding="utf-8")
+    zc = ctx.data_dir / "zucai"
+    zc.mkdir(parents=True, exist_ok=True)
+    (zc / "official-results.json").write_text(json.dumps(
+        {"26140": "3 1 0", "26141": "", "26120": "0 0 0"}), encoding="utf-8")
+    for issue, kick in (("26140", "2026-09-21 03:00"), ("26141", "2026-09-22 03:00"),
+                        ("26120", "2026-09-01 03:00")):
+        (zc / f"{issue}-issue.json").write_text(json.dumps(
+            {"matches": [{"kickoff_bj": kick[:10] + " 00:30"}, {"kickoff_bj": kick}]}),
+            encoding="utf-8")
+
+
+def test_postmatch_targets_pick_sealed_days_and_freshly_drawn_issues(tmp_path: Path):
+    from nutmeg.decision.day_runner import postmatch_targets
+
+    ctx = _ctx(tmp_path, [])
+    _postmatch_sources(ctx)
+    # 26141 未开奖、26120 太旧、09-18 超出回看
+    assert postmatch_targets(ctx.data_dir, "2026-09-23") == [
+        ("issue", "26140"), ("day", "2026-09-22")]
+
+
+def test_settle_runs_postmatch_last_and_a_failure_only_marks_the_job(tmp_path: Path):
+    log: list[list[str]] = []
+    ctx = _ctx(tmp_path, log)
+    _postmatch_sources(ctx)
+    calls: list[tuple] = []
+
+    def fake(data_dir, store, *, issue=None, day=None, today, fetch, ledger):
+        calls.append((issue, day, fetch, ledger))
+        if issue:
+            raise RuntimeError("store 写锁超时")
+        return {"run": f"jczq-{day}", "notes_written": 4, "opened": ["a"], "closed": [],
+                "league_written": 1, "fetch": {"2026-27": {"failed": []}}}
+
+    ctx.postmatch = fake
+    rec = run_job(ctx, "settle")
+    assert (day_dir(ctx.data_dir, "2026-09-23") / "retro.md").exists()   # 结算照常
+    assert [c[:3] for c in calls] == [("26140", None, True), (None, "2026-09-22", True)]
+    assert calls[0][3] == tmp_path / "experiments" / "issue-tallies.jsonl"
+    assert rec.exit == 1
+    assert "赛后画像 jczq-2026-09-22 笔记 4·开 1·结 0·联赛 1" in rec.summary
+    assert "赛后画像失败 26140" in rec.summary
+    row = read_timeline(ctx.data_dir, "2026-09-23")[-1]["commands"][-1]
+    assert row["cmd"].startswith("decision-profile-postmatch --issue 26140 --day 2026-09-22")
+    assert row["exit"] == 1 and "写锁超时" in row["tail"]
+    # 底稿已在时结算跳过，赛后画像仍跑
+    calls.clear()
+    ctx.postmatch = lambda *a, **k: {"run": "x", "notes_written": 0, "opened": [],
+                                     "closed": [], "league_written": 0, "fetch": None}
+    again = run_job(ctx, "settle")
+    assert again.summary.startswith("skipped") and "赛后画像 x 笔记 0" in again.summary
+
+
+def test_settle_without_postmatch_targets_adds_no_command_row(tmp_path: Path):
+    ctx = _ctx(tmp_path, [])
+    ctx.postmatch = lambda *a, **k: (_ for _ in ()).throw(AssertionError("不该跑"))
+    rec = run_job(ctx, "settle")
+    assert "赛后画像：没有" in rec.summary
+    cmds = read_timeline(ctx.data_dir, "2026-09-23")[-1]["commands"]
+    assert not any(str(c["cmd"]).startswith("decision-profile-postmatch") for c in cmds), cmds

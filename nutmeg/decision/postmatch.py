@@ -247,17 +247,26 @@ def _kick_day(text: str, fallback: str) -> date:
     raise ValueError(f"没有开球日：{text!r} / {fallback!r}")
 
 
+def _load_key(load_row: dict, side: str) -> str:
+    """损耗表里解析到的 team_id；`name:<中文名>` 是它没解析出来时的占位，不算数。"""
+    key = str(load_row.get(f"{side}_key") or "")
+    return "" if key.startswith("name:") else key
+
+
 def _ids(home: str, away: str, load_row: dict | None, table: dict) -> tuple:
     from nutmeg.decision.entities import resolve_team
 
     load_row = load_row or {}
-    return (load_row.get("home_key") or resolve_team(home, table),
-            load_row.get("away_key") or resolve_team(away, table))
+    return (_load_key(load_row, "home") or resolve_team(home, table),
+            _load_key(load_row, "away") or resolve_team(away, table))
 
 
 def _loads(load_row: dict | None) -> dict:
+    """两队赛前负荷；损耗表没解析出这队（`name:` 占位）时，它按名字拼出的赛程不可信，
+    记空＝unknown。"""
     load_row = load_row or {}
-    return {"home": load_row.get("home_load") or {}, "away": load_row.get("away_load") or {}}
+    return {side: {} if str(load_row.get(f"{side}_key") or "").startswith("name:")
+            else (load_row.get(f"{side}_load") or {}) for side in ("home", "away")}
 
 
 def day_fixtures(data_dir: Path, day: str, table: dict | None = None) -> list[Fixture]:

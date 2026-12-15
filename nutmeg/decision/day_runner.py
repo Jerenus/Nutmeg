@@ -26,6 +26,9 @@ Claude = Callable[[str, str], tuple[int, str]]
 
 JOBS = ("settle", "brief", "session", "results", "broadcast")
 RESULTS_LOOKBACK_DAYS = 3  # 赛果桥追补：美洲晚场 09:45 常未封存，回看三天补缺（2026-09-30）
+POSTMATCH_LOOKBACK_DAYS = 3
+"""赛后画像（2026-12-15 Jun「挂进去，每天自动跑」）每次结算回看的天数：竞彩板面日 D-1…D-3 里
+赛果已封存的、最后一场开球在 D-4 之后且官方彩果已出的足彩期。都是幂等的，重跑写 0 条。"""
 
 
 @dataclass
@@ -37,6 +40,7 @@ class DayContext:
     now: Now
     sender: Callable[[str], None] | None = None
     claude: Claude | None = None
+    postmatch: Callable[..., dict] | None = None  # 测试注入；None＝postmatch.run_postmatch
 
     @property
     def out_dir(self) -> Path:
@@ -96,6 +100,74 @@ def _encode_retro(ctx: DayContext, day: str) -> str:
             f"Brier 市场 {out['market_brier']} / 终判 {out['final_brier']}")
 
 
+def postmatch_targets(data_dir: Path, date: str) -> list[tuple[str, str]]:
+    """这一轮结算要记赛后画像的 [("day", 板面日) | ("issue", 期号)]，按比赛先后排。"""
+    from nutmeg.decision.match_results import board_outcomes
+
+    data_dir = Path(data_dir)
+    today = _date.fromisoformat(date)
+    out: list[tuple[str, str, str]] = []
+    for back in range(1, POSTMATCH_LOOKBACK_DAYS + 1):
+        day = (today - timedelta(days=back)).isoformat()
+        if board_outcomes(data_dir, day):
+            out.append((day, "day", day))
+    floor = (today - timedelta(days=POSTMATCH_LOOKBACK_DAYS + 1)).isoformat()
+    draws = read_json(data_dir / "zucai" / "official-results.json", {}) or {}
+    for issue, draw in draws.items():
+        if not str(draw or "").strip():
+            continue
+        doc = read_json(data_dir / "zucai" / f"{issue}-issue.json", {}) or {}
+        kicks = [str(m.get("kickoff_bj") or m.get("match_date") or "")[:10]
+                 for m in doc.get("matches") or []]
+        last = max((k for k in kicks if k), default="")
+        if last and floor <= last <= date:
+            out.append((last, "issue", str(issue)))
+    return [(kind, key) for _, kind, key in sorted(out)]
+
+
+def _postmatch(ctx: DayContext) -> tuple[str, dict | None]:
+    """赛后画像：竞彩日与刚开奖的足彩期逐个跑 `postmatch.run_postmatch`（进程内，只留痕不抛）。
+    出错的目标记进运行记录的 commands（exit=1）与摘要；结算前面几步不受影响。"""
+    from nutmeg.decision.store import DecisionStore
+
+    if ctx.postmatch is not None:
+        run_postmatch = ctx.postmatch
+    else:
+        from nutmeg.decision.postmatch import run_postmatch
+
+    try:
+        targets = postmatch_targets(ctx.data_dir, ctx.date)
+    except Exception as exc:  # noqa: BLE001 — 只留痕不抛
+        return f"｜赛后画像失败 {exc!r}"[:300], {"cmd": "decision-profile-postmatch",
+                                               "exit": 1, "tail": repr(exc)[:600]}
+    if not targets:
+        return "｜赛后画像：没有已封存的竞彩日或刚开奖的足彩期", None
+    store = DecisionStore(ctx.data_dir / "jczq" / "decision")
+    today = ctx.now().date()
+    ledger = ctx.root / "experiments" / "issue-tallies.jsonl"
+    parts, failed, fetched = [], [], False
+    for kind, key in targets:
+        try:
+            report = run_postmatch(ctx.data_dir, store, issue=key if kind == "issue" else None,
+                                   day=key if kind == "day" else None, today=today,
+                                   fetch=not fetched, ledger=ledger)
+            fetched = fetched or bool(report.get("fetch"))
+            for season, got in (report.get("fetch") or {}).items():
+                if got.get("failed"):
+                    parts.append(f"football-data {season} 失败 {'、'.join(got['failed'])}")
+            parts.append(f"{report['run']} 笔记 {report['notes_written']}·开 "
+                         f"{len(report['opened'])}·结 {len(report['closed'])}·联赛 "
+                         f"{report['league_written']}")
+        except Exception as exc:  # noqa: BLE001 — 一个目标失败不挡其余，也不挡结算
+            failed.append(f"{key}: {exc!r}"[:200])
+    summary = "｜赛后画像 " + "；".join(parts) if parts else "｜赛后画像"
+    if failed:
+        summary += "｜赛后画像失败 " + "；".join(failed)
+    row = {"cmd": "decision-profile-postmatch " + " ".join(f"--{k} {v}" for k, v in targets),
+           "exit": 1 if failed else 0, "tail": "；".join([*parts, *failed])[:600]}
+    return summary, row
+
+
 def _brief_pipeline(ctx: DayContext, with_logic: bool = False) -> str:
     brief = compile_brief(data_dir=ctx.data_dir, date=ctx.date, root=ctx.root, now=ctx.now())
     if with_logic:
@@ -152,6 +224,13 @@ def run_job(ctx: DayContext, job: str, *, force: bool = False,
             summary = "settle 完成" if not failed else "失败: " + ", ".join(failed)
             summary += _encode_retro(ctx, _yesterday(ctx.date))
             evidence = str(retro) if retro.exists() else None
+        # 赛后画像放在最后、底稿已在时也跑（15:45 才封存的赛果要等第二次）；失败只把本作业标红
+        line, row = _postmatch(ctx)
+        summary += line
+        if row is not None:
+            commands = [*commands, row]
+            if row["exit"] != 0:
+                exit_code = 1
     elif job == "brief":
         try:
             summary, exit_code = _brief_pipeline(ctx, with_logic), 0

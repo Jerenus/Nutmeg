@@ -196,7 +196,7 @@ gantt
 | `decision.am` | 08:00（失败等 30 分重试） | `nutmeg_scheduler_ops.py run-strict --stage am` → `decision-am` | 内核板面、深研、RSI 义务排程 | 当天没有板面；体彩**一场都没开售**（含完全为空）记为合法空盘 |
 | `decision.settle`（2026-12-04 由 OpenClaw 迁入） | 08:10 | `ops-run decision.settle` → `decision-settle --run-date <昨日> --no-dry-run --format json` → `nutmeg_scheduler_ops.py build-context` | 内核 reconcile → calibrate → 复盘报告；分析投影（`analytics.duckdb`）重算；当日 `scheduler-context.json` | 昨日内核账未结（09:45 `day.settle` 只结实票，不替它）；当日板面上下文停在 08:00 那一份 |
 | `jczq.results-backfill` | 09:30 / 15:30 | `scripts/jczq_result_backfill.py` | `jc-results.json` → 结算、语料、夜账 | 结算与语料停在旧日期（lag>2 天退出 2） |
-| `day.settle` | 09:45 / 15:45 | `day run --job results` + `--job settle` | 实票结算、记分牌复盘编码、处方预测记账、人群线索结算（`crowd settle --pending`）；09:45 时 jc-results 常未封存，15:45 赛果到了结算段重跑（2026-10-08 起） | 昨日票未结、账房缺数 |
+| `day.settle` | 09:45 / 15:45 | `day run --job results` + `--job settle` | 实票结算、记分牌复盘编码、处方预测记账、人群线索结算（`crowd settle --pending`）、赛后画像（回看三天的竞彩日与刚开奖的足彩期，2026-12-15 起，见 RUNBOOK B10p）；09:45 时 jc-results 常未封存，15:45 赛果到了结算段重跑（2026-10-08 起） | 昨日票未结、账房缺数 |
 | `jczq.research` | 10:00 | `decision-am` → `research run` → `research refresh` → `research situations --day`（系统一局面卡，影子；2026-12-01） | 研究文件、Read、内核 revision、足彩自动 legs-base、`situ-*.json` | 判断层零产出；空盘日两步自动跳过；局面卡缺当天份 |
 | `schedule.fixtures` | 10:05 | `load fetch-schedule --back 1 --ahead 1` | `schedule/apifootball/<日>.json`（API-Football 全联赛日程）→ 损耗台账的休息天数、六条件④机械判 | 台账覆盖变窄，休息天数缺或标「?」 |
 | `decision.pm`（2026-12-04 由 OpenClaw 迁入） | 17:15（超时 900 秒，`scripts/with_timeout.pl`） | `nutmeg_scheduler_ops.py run-strict --stage am`（与 08:00 同一条，合并不覆盖） | 午后开售与加场的场上板、赔率快照刷新；18:45 晚版判决页、路由的加场研究 | 17:15 之后上板的场没有板面行，晚版判决页与研究看不到它们 |
