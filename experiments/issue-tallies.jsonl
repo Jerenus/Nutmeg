@@ -49,6 +49,9 @@
 {"issue": "26141", "counter": "tickets.d_in_nine", "hits": 1, "total": 5, "note": "2 张实购任九：T5·4(10) 开3✗、T5·9(30) 开0✓、T5·10(10) 开3✗、T5·14(30) 开1✗、T6·4(10) 开3✗（含按 legs-base 重算的档）", "source": "betslips 实购＋26141-packet/legs-base＋官方开奖"}
 {"issue": "26141", "counter": "tickets.shared_excluded_open", "hits": 3, "total": 5, "note": "3 张实票：4排3 35% 开3✓、5排10 53% 开0✓、6排10 53% 开3✗、7排31 52% 开0✗、10排3 38% 开3✓（按价期望开出 2.31）", "source": "betslips 实购＋26141-packet/legs-base＋官方开奖"}
 {"issue": "26142", "counter": "tickets.d_in_nine", "hits": 0, "total": 0, "note": "1 张实购任九：无 D 档场", "source": "betslips 实购＋26142-packet/legs-base＋官方开奖"}
+{"issue": "26142", "counter": "upset_shape.all", "hits": 3, "total": 5, "note": "平 3 / 负 2：4 平弱、6 平真实、11 负真实、12 负真实、13 平真实", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26142", "counter": "upset_shape.real", "hits": 2, "total": 4, "note": "平 2 / 负 2：6、11、12、13", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26142", "counter": "upset_shape.weak", "hits": 1, "total": 1, "note": "平 1 / 负 0：4", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
 {"issue": "26144", "counter": "tickets.d_in_nine", "hits": 1, "total": 1, "note": "1 张实购任九：T1·14(310) 开1✓（含按 legs-base 重算的档）", "source": "betslips 实购＋26144-packet/legs-base＋官方开奖"}
 {"issue": "26144", "counter": "tickets.shared_excluded_open", "hits": 0, "total": 2, "note": "2 张实票：2排10 44% 开3✗、13排31 35% 开0✗（按价期望开出 0.79）", "source": "betslips 实购＋26144-packet/legs-base＋官方开奖"}
 {"issue": "26145", "counter": "tickets.d_in_nine", "hits": 3, "total": 3, "note": "1 张实购任九：T1·1(31) 开3✓、T1·5(10) 开0✓、T1·10(10) 开0✓（含按 legs-base 重算的档）", "source": "betslips 实购＋26145-packet/legs-base＋官方开奖"}
@@ -56,6 +59,9 @@
 {"issue": "26146", "counter": "tickets.shared_excluded_open", "hits": 1, "total": 4, "note": "3 张实票：1排10 40% 开3✗、4排10 35% 开0✓、12排10 58% 开3✗、13排10 39% 开3✗（按价期望开出 1.72）", "source": "betslips 实购＋26146-packet/legs-base＋官方开奖"}
 {"issue": "26147", "counter": "tickets.d_in_nine", "hits": 2, "total": 2, "note": "1 张实购任九：T1·7(31) 开1✓、T1·9(10) 开0✓（含按 legs-base 重算的档）", "source": "betslips 实购＋26147-packet/legs-base＋官方开奖"}
 {"issue": "26147", "counter": "tickets.shared_excluded_open", "hits": 0, "total": 3, "note": "2 张实票：7排0 32% 开1✗、8排10 52% 开3✗、9排3 35% 开0✗（按价期望开出 1.19）", "source": "betslips 实购＋26147-packet/legs-base＋官方开奖"}
+{"issue": "26148", "counter": "upset_shape.all", "hits": 3, "total": 5, "note": "平 3 / 负 2：3 负弱、4 平弱、7 平弱、13 平真实、14 负弱", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26148", "counter": "upset_shape.real", "hits": 1, "total": 1, "note": "平 1 / 负 0：13", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26148", "counter": "upset_shape.weak", "hits": 2, "total": 4, "note": "平 2 / 负 2：3、4、7、14", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
 {"issue": "26149", "counter": "tickets.d_in_nine", "hits": 3, "total": 3, "note": "2 张实购任九：T1·10(10) 开1✓、T1·12(310) 开3✓、T2·10(10) 开1✓（含按 legs-base 重算的档）", "source": "betslips 实购＋26149-packet/legs-base＋官方开奖"}
 {"issue": "26149", "counter": "tickets.shared_excluded_open", "hits": 0, "total": 2, "note": "2 张实票：10排3 36% 开1✗、11排10 36% 开3✗（按价期望开出 0.71）", "source": "betslips 实购＋26149-packet/legs-base＋官方开奖"}
 {"issue": "26150", "counter": "tickets.d_in_nine", "hits": 5, "total": 6, "note": "2 张实购任九：T1·1(310) 开0✓、T2·1(10) 开0✓、T2·3(310) 开0✓、T2·4(31) 开1✓、T2·8(310) 开3✓、T2·11(0) 开1✗（含按 legs-base 重算的档）", "source": "betslips 实购＋26150-packet/legs-base＋官方开奖"}
@@ -165,6 +171,9 @@
 {"issue": "26158", "counter": "shape.d0", "hits": 0, "total": 1, "note": "7/9，死 11·30 开 1、12·10 开 3", "source": "26158-draft.json「初稿」"}
 {"issue": "26158", "counter": "shape.drop_c", "hits": 0, "total": 1, "note": "8/9，死 3·0 开 3", "source": "26158-draft.json「参考·丢光C档形」"}
 {"issue": "26158", "counter": "shape.main", "hits": 0, "total": 1, "note": "6/9，死 3·10 开 3、11·30 开 1、12·10 开 3", "source": "26158-packet.json main_shape"}
+{"issue": "26158", "counter": "upset_shape.all", "hits": 3, "total": 6, "note": "平 3 / 负 3：1 平弱、2 平真实、3 负真实、7 负真实、11 平真实、12 负真实", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26158", "counter": "upset_shape.real", "hits": 2, "total": 5, "note": "平 2 / 负 3：2、3、7、11、12", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26158", "counter": "upset_shape.weak", "hits": 1, "total": 1, "note": "平 1 / 负 0：1", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
 {"issue": "26158", "counter": "view.double", "hits": 8, "total": 10, "note": "1·10 开1✓、2·10 开1✓、4·30 开3✓、5·30 开0✓、6·31 开3✓、7·30 开0✓、8·30 开0✓、11·30 开1✗、12·10 开3✗、13·10 开0✓；市场预期 7.58", "source": "auto：26158-draft.json prescription＋官方开奖", "expected": 7.5806}
 {"issue": "26158", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26158-draft.json prescription＋官方开奖"}
 {"issue": "26158", "counter": "view.single", "hits": 3, "total": 4, "note": "3·0 开3✗、9·0 开0✓、10·3 开3✓、14·3 开3✓；市场预期 2.88", "source": "auto：26158-draft.json prescription＋官方开奖", "expected": 2.8765}
@@ -194,6 +203,8 @@
 {"issue": "26159", "counter": "shape.main", "hits": 0, "total": 1, "note": "4/9，死 1·31 开 0、3·30 开 1、6·30 开 1、13·31 开 0、14·31 开 0", "source": "26159-packet.json main_shape"}
 {"issue": "26159", "counter": "tickets.d_in_nine", "hits": 3, "total": 5, "note": "3 张实购任九：T1·4(0) 开0✓、T2·11(10) 开3✗、T2·12(310) 开0✓、T4·4(30) 开0✓、T4·11(0) 开3✗（packet 档）", "source": "betslips 实购＋26159-packet/legs-base＋官方开奖"}
 {"issue": "26159", "counter": "tickets.shared_excluded_open", "hits": 4, "total": 6, "note": "4 张实票：3排10 51% 开1✓、4排31 57% 开0✗、7排31 37% 开0✗、11排3 32% 开3✓、13排10 31% 开0✓、14排10 36% 开0✓（按价期望开出 2.43）", "source": "betslips 实购＋26159-packet/legs-base＋官方开奖"}
+{"issue": "26159", "counter": "upset_shape.all", "hits": 2, "total": 7, "note": "平 2 / 负 5：1 负真实、3 平真实、6 平真实、11 负真实、12 负强、13 负真实、14 负真实", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26159", "counter": "upset_shape.real", "hits": 2, "total": 6, "note": "平 2 / 负 4：1、3、6、11、13、14", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
 {"issue": "26159", "counter": "view.double", "hits": 7, "total": 10, "note": "2·30 开3✓、3·30 开1✗、4·30 开0✓、5·30 开3✓、6·30 开1✗、8·30 开3✓、9·10 开0✓、11·30 开3✓、12·30 开0✓、14·31 开0✗；市场预期 7.57", "source": "auto：26159-draft.json prescription＋官方开奖", "expected": 7.5705}
 {"issue": "26159", "counter": "view.full", "hits": 1, "total": 14, "note": "包 1", "source": "auto：26159-draft.json prescription＋官方开奖"}
 {"issue": "26159", "counter": "view.full_lean", "hits": null, "total": null, "note": "包 1：倾向面缺（旧期没写，不编）", "source": "auto：26159-draft.json prescription＋官方开奖"}
@@ -218,6 +229,9 @@
 {"issue": "26160", "counter": "shape.main", "hits": 0, "total": 1, "note": "5/9，死 4·30 开 1、10·10 开 3、11·31 开 0、12·30 开 1", "source": "26160-packet.json main_shape"}
 {"issue": "26160", "counter": "tickets.d_in_nine", "hits": 2, "total": 6, "note": "2 张实购任九：T1·2(30) 开3✓、T1·3(0) 开3✗、T1·6(1) 开3✗、T1·9(0) 开3✗、T3·2(30) 开3✓、T3·12(30) 开1✗（packet 档）", "source": "betslips 实购＋26160-packet/legs-base＋官方开奖"}
 {"issue": "26160", "counter": "tickets.shared_excluded_open", "hits": 3, "total": 6, "note": "3 张实票：1排10 44% 开3✗、3排31 67% 开3✓、6排30 72% 开3✓、7排30 72% 开1✗、9排31 63% 开3✓、14排10 31% 开3✗（按价期望开出 3.48）", "source": "betslips 实购＋26160-packet/legs-base＋官方开奖"}
+{"issue": "26160", "counter": "upset_shape.all", "hits": 3, "total": 6, "note": "平 3 / 负 3：4 平真实、7 平真实、9 负真实、10 负弱、11 负真实、12 平弱（11:00 模态口径）", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26160", "counter": "upset_shape.real", "hits": 2, "total": 4, "note": "平 2 / 负 2：4、7、9、11", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
+{"issue": "26160", "counter": "upset_shape.weak", "hits": 1, "total": 2, "note": "平 1 / 负 1：10、12", "source": "scoreboard.tags.upset_shape 手记（2026-12-15 原样迁入；逐场明细在记分牌 detail）"}
 {"issue": "26160", "counter": "view.double", "hits": 6, "total": 10, "note": "2·30 开3✓、4·30 开1✗、5·30 开3✓、6·30 开3✓、9·30 开3✓、10·10 开3✗、11·31 开0✗、12·30 开1✗、13·30 开3✓、14·31 开3✓；市场预期 7.52", "source": "auto：26160-draft.json prescription＋官方开奖", "expected": 7.5163}
 {"issue": "26160", "counter": "view.full", "hits": 1, "total": 14, "note": "包 3", "source": "auto：26160-draft.json prescription＋官方开奖"}
 {"issue": "26160", "counter": "view.full_lean", "hits": null, "total": null, "note": "包 3：倾向面缺（旧期没写，不编）", "source": "auto：26160-draft.json prescription＋官方开奖"}
@@ -241,6 +255,9 @@
 {"issue": "26161", "counter": "shape.d0", "hits": 0, "total": 1, "note": "7/9，死 10·10 开 3、13·30 开 1", "source": "26161-draft.json「初稿」"}
 {"issue": "26161", "counter": "shape.drop_c", "hits": 1, "total": 1, "note": "9/9", "source": "26161-draft.json「参考·丢光C档形」"}
 {"issue": "26161", "counter": "shape.main", "hits": 0, "total": 1, "note": "8/9，死 3·10 开 3", "source": "26161-packet.json main_shape"}
+{"issue": "26161", "counter": "upset_shape.all", "hits": 5, "total": 7, "note": "平 5 / 负 2：2 模3·47→1 写两面 真实、3 模0·55→3 写1✗ 真实、6 模0·42→1 写1✓ 真实、9 模3·52→1 写1✓ 弱、10 模0·42→3 写3✓ 真实、13 模3·39→1 写0✗ 真实、14 模0·46→1 写1✓ 真实；写面对 4/6", "source": "auto：26161-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26161", "counter": "upset_shape.real", "hits": 4, "total": 6, "note": "平 4 / 负 2：2 模3·47→1 写两面 真实、3 模0·55→3 写1✗ 真实、6 模0·42→1 写1✓ 真实、10 模0·42→3 写3✓ 真实、13 模3·39→1 写0✗ 真实、14 模0·46→1 写1✓ 真实", "source": "auto：26161-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26161", "counter": "upset_shape.weak", "hits": 1, "total": 1, "note": "平 1 / 负 0：9 模3·52→1 写1✓ 弱", "source": "auto：26161-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26161", "counter": "view.double", "hits": 3, "total": 5, "note": "6·10 开1✓、8·30 开3✓、9·31 开1✓、10·10 开3✗、13·30 开1✗；市场预期 3.62", "source": "auto：26161-draft.json prescription＋官方开奖", "expected": 3.6249}
 {"issue": "26161", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26161-draft.json prescription＋官方开奖"}
 {"issue": "26161", "counter": "view.single", "hits": 6, "total": 9, "note": "1·3 开3✓、2·3 开1✗、3·0 开3✗、4·3 开3✓、5·0 开0✓、7·3 开3✓、11·0 开0✓、12·3 开3✓、14·0 开1✗；市场预期 5.67", "source": "auto：26161-draft.json prescription＋官方开奖", "expected": 5.6671}
@@ -277,6 +294,9 @@
 {"issue": "26162", "counter": "tickets.d_in_nine", "hits": 1, "total": 1, "note": "1 张实购任九：T2·4(31) 开1✓（packet 档）", "source": "betslips 实购＋26162-packet/legs-base＋官方开奖"}
 {"issue": "26162", "counter": "tickets.shared_excluded_open", "hits": 0, "total": 2, "note": "2 张实票：4排0 31% 开1✗、7排10 41% 开3✗（按价期望开出 0.71）", "source": "betslips 实购＋26162-packet/legs-base＋官方开奖"}
 {"issue": "26162", "counter": "unlicensed_single_open", "hits": 4, "total": 4, "note": "并排形未许可单 1/6/7/13", "source": "26162-packet.md §5"}
+{"issue": "26162", "counter": "upset_shape.all", "hits": 2, "total": 3, "note": "平 2 / 负 1：3 模0·48→3 写1✗ 弱、4 模3·44→1 写0✗ 真实、11 模0·44→1 写两面 真实；写面对 0/2", "source": "auto：26162-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26162", "counter": "upset_shape.real", "hits": 2, "total": 2, "note": "平 2 / 负 0：4 模3·44→1 写0✗ 真实、11 模0·44→1 写两面 真实", "source": "auto：26162-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26162", "counter": "upset_shape.weak", "hits": 0, "total": 1, "note": "平 0 / 负 1：3 模0·48→3 写1✗ 弱", "source": "auto：26162-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26162", "counter": "view.double", "hits": 6, "total": 8, "note": "2·30 开0✓、3·10 开3✗、4·30 开1✗、5·30 开0✓、9·30 开0✓、10·30 开3✓、13·31 开3✓、14·30 开0✓；市场预期 6.14", "source": "auto：26162-draft.json prescription＋官方开奖", "expected": 6.1412}
 {"issue": "26162", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26162-draft.json prescription＋官方开奖"}
 {"issue": "26162", "counter": "view.single", "hits": 5, "total": 6, "note": "1·0 开0✓、6·3 开3✓、7·3 开3✓、8·0 开0✓、11·0 开1✗、12·3 开3✓；市场预期 3.31", "source": "auto：26162-draft.json prescription＋官方开奖", "expected": 3.3149}
@@ -309,6 +329,8 @@
 {"issue": "26163", "counter": "shape.white_line", "hits": 1, "total": 1, "note": "9/9", "source": "26163-draft.json「参考·白防线形」"}
 {"issue": "26163", "counter": "tickets.d_in_nine", "hits": 5, "total": 7, "note": "4 张实购任九：T1·1(310) 开1✓、T1·7(0) 开3✗、T1·9(0) 开0✓、T2·1(1) 开1✓、T3·1(1) 开1✓、T3·7(0) 开3✗、T4·7(310) 开3✓（packet 档）", "source": "betslips 实购＋26163-packet/legs-base＋官方开奖"}
 {"issue": "26163", "counter": "tickets.shared_excluded_open", "hits": 3, "total": 6, "note": "5 张实票：1排30 71% 开1✗、2排31 50% 开0✗、3排30 69% 开3✓、7排31 67% 开3✓、9排3 44% 开0✗、10排3 63% 开3✓（按价期望开出 3.64）", "source": "betslips 实购＋26163-packet/legs-base＋官方开奖"}
+{"issue": "26163", "counter": "upset_shape.all", "hits": 3, "total": 4, "note": "平 3 / 负 1：1 模3·36→1 写0✗ 真实、9 模3·44→0 写1✗ 真实、13 模0·56→1 写1✓ 真实、14 模3·69→1 写1✓ 真实；写面对 2/4", "source": "auto：26163-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26163", "counter": "upset_shape.real", "hits": 3, "total": 4, "note": "平 3 / 负 1：1 模3·36→1 写0✗ 真实、9 模3·44→0 写1✗ 真实、13 模0·56→1 写1✓ 真实、14 模3·69→1 写1✓ 真实", "source": "auto：26163-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26163", "counter": "view.double", "hits": 5, "total": 5, "note": "1·10 开1✓、2·30 开0✓、8·10 开0✓、9·10 开0✓、13·10 开1✓；市场预期 3.57", "source": "auto：26163-draft.json prescription＋官方开奖", "expected": 3.5651}
 {"issue": "26163", "counter": "view.full", "hits": 1, "total": 14, "note": "包 7", "source": "auto：26163-draft.json prescription＋官方开奖"}
 {"issue": "26163", "counter": "view.full_lean", "hits": null, "total": null, "note": "包 7：倾向面缺（旧期没写，不编）", "source": "auto：26163-draft.json prescription＋官方开奖"}
@@ -344,6 +366,8 @@
 {"issue": "26164", "counter": "shape.main", "hits": 0, "total": 1, "note": "6/9，死 5·31 开 0、6·10 开 3、13·31 开 0", "source": "26164-packet.json main_shape"}
 {"issue": "26164", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 5·31 开 0、6·10 开 3、13·31 开 0", "source": "26164-draft.json「参考·白防线形」"}
 {"issue": "26164", "counter": "upset_real_face_right", "hits": 2, "total": 5, "note": "5、6、9、13、14 翻；9、14 写平开平", "source": "26164-packet.md §5"}
+{"issue": "26164", "counter": "upset_shape.all", "hits": 2, "total": 5, "note": "平 2 / 负 3：5 模3·62→0 写1✗ 真实、6 模0·54→3 写1✗ 真实、9 模0·40→1 写1✓ 真实、13 模3·55→0 写1✗ 真实、14 模3·48→1 写1✓ 真实；写面对 2/5", "source": "auto：26164-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26164", "counter": "upset_shape.real", "hits": 2, "total": 5, "note": "平 2 / 负 3：5 模3·62→0 写1✗ 真实、6 模0·54→3 写1✗ 真实、9 模0·40→1 写1✓ 真实、13 模3·55→0 写1✗ 真实、14 模3·48→1 写1✓ 真实", "source": "auto：26164-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26164", "counter": "upset_weak_flip", "hits": 0, "total": 2, "note": "2、10 都没翻", "source": "26164-packet.md §5"}
 {"issue": "26164", "counter": "view.double", "hits": 5, "total": 6, "note": "1·31 开3✓、2·10 开0✓、6·10 开3✗、9·10 开1✓、11·30 开3✓、14·31 开1✓；市场预期 4.49", "source": "auto：26164-draft.json prescription＋官方开奖", "expected": 4.4899}
 {"issue": "26164", "counter": "view.full", "hits": 1, "total": 14, "note": "包 8", "source": "auto：26164-draft.json prescription＋官方开奖"}
@@ -384,6 +408,8 @@
 {"issue": "26165", "counter": "shape.white_line", "hits": 1, "total": 1, "note": "9/9", "source": "26165-draft.json「参考·白防线形」"}
 {"issue": "26165", "counter": "tickets.d_in_nine", "hits": 3, "total": 3, "note": "2 张实购任九：T1·3(30) 开3✓、T1·10(310) 开0✓、T3·10(30) 开0✓（packet 档）", "source": "betslips 实购＋26165-packet/legs-base＋官方开奖"}
 {"issue": "26165", "counter": "tickets.shared_excluded_open", "hits": 0, "total": 6, "note": "3 张实票：1排3 49% 开1✗、3排1 30% 开3✗、6排10 34% 开3✗、7排31 39% 开0✗、8排10 47% 开3✗、14排31 33% 开0✗（按价期望开出 2.33）", "source": "betslips 实购＋26165-packet/legs-base＋官方开奖"}
+{"issue": "26165", "counter": "upset_shape.all", "hits": 3, "total": 4, "note": "平 3 / 负 1：1 模3·48→1 写0✗ 真实、10 模3·40→0 写0✓ 强、11 模3·48→1 写1✓ 真实、13 模3·42→1 写0✗ 强；写面对 2/4", "source": "auto：26165-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26165", "counter": "upset_shape.real", "hits": 2, "total": 2, "note": "平 2 / 负 0：1 模3·48→1 写0✗ 真实、11 模3·48→1 写1✓ 真实", "source": "auto：26165-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26165", "counter": "view.double", "hits": 10, "total": 12, "note": "1·30 开1✗、2·31 开3✓、3·31 开3✓、5·30 开3✓、7·10 开0✓、8·30 开3✓、9·30 开3✓、10·30 开0✓、11·31 开1✓、12·31 开3✓、13·30 开1✗、14·10 开0✓；市场预期 9.26", "source": "auto：26165-draft.json prescription＋官方开奖", "expected": 9.2627}
 {"issue": "26165", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26165-draft.json prescription＋官方开奖"}
 {"issue": "26165", "counter": "view.single", "hits": 2, "total": 2, "note": "4·3 开3✓、6·3 开3✓；市场预期 1.44", "source": "auto：26165-draft.json prescription＋官方开奖", "expected": 1.4351}
@@ -415,6 +441,9 @@
 {"issue": "26166", "counter": "tickets.d_in_nine", "hits": 3, "total": 6, "note": "2 张实购任九：T1·2(310) 开0✓、T1·6(31) 开3✓、T1·11(30) 开0✓、T2·2(3) 开0✗、T2·5(1) 开3✗、T2·9(1) 开3✗（packet 档）", "source": "betslips 实购＋26166-packet/legs-base＋官方开奖"}
 {"issue": "26166", "counter": "tickets.shared_excluded_open", "hits": 3, "total": 6, "note": "3 张实票：2排0 32% 开0✓、5排30 72% 开3✓、9排30 72% 开3✓、10排10 54% 开3✗、12排10 55% 开3✗、14排31 50% 开0✗（按价期望开出 3.35）", "source": "betslips 实购＋26166-packet/legs-base＋官方开奖"}
 {"issue": "26166", "counter": "unlicensed_single_open", "hits": 0, "total": 2, "note": "参考形未许可单", "source": "26166-packet.md §5"}
+{"issue": "26166", "counter": "upset_shape.all", "hits": 1, "total": 6, "note": "平 1 / 负 5：1 模3·88→1 写1✓ 弱、2 模3·42→0 写0✓ 真实、3 模0·46→3 写3✓ 弱、4 模3·64→0 写1✗ 真实、8 模3·46→0 写1✗ 真实、13 模0·49→3 写3✓ 真实；写面对 4/6", "source": "auto：26166-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26166", "counter": "upset_shape.real", "hits": 0, "total": 4, "note": "平 0 / 负 4：2 模3·42→0 写0✓ 真实、4 模3·64→0 写1✗ 真实、8 模3·46→0 写1✗ 真实、13 模0·49→3 写3✓ 真实", "source": "auto：26166-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26166", "counter": "upset_shape.weak", "hits": 1, "total": 2, "note": "平 1 / 负 1：1 模3·88→1 写1✓ 弱、3 模0·46→3 写3✓ 弱", "source": "auto：26166-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26166", "counter": "view.double", "hits": 8, "total": 11, "note": "2·30 开0✓、3·10 开3✗、5·31 开3✓、6·31 开3✓、8·31 开0✗、9·31 开3✓、10·30 开3✓、11·30 开0✓、12·30 开3✓、13·10 开3✗、14·30 开0✓；市场预期 8.09", "source": "auto：26166-draft.json prescription＋官方开奖", "expected": 8.0887}
 {"issue": "26166", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26166-draft.json prescription＋官方开奖"}
 {"issue": "26166", "counter": "view.single", "hits": 1, "total": 3, "note": "1·3 开1✗、4·3 开0✗、7·3 开3✓；市场预期 2.04", "source": "auto：26166-draft.json prescription＋官方开奖", "expected": 2.039}
@@ -453,6 +482,9 @@
 {"issue": "26167", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "8/9，死 12·30 开 1", "source": "26167-draft.json「参考·白防线形」"}
 {"issue": "26167", "counter": "unlicensed_single_open", "hits": 5, "total": 5, "note": "并排形 9、13、5、10、11 全开", "source": "26167-packet.md §5"}
 {"issue": "26167", "counter": "upset_real_face_right", "hits": 1, "total": 2, "note": "标真实翻 2（1 写平开平 ✓、3 写平开客 ✗）", "source": "26167-packet.md §5"}
+{"issue": "26167", "counter": "upset_shape.all", "hits": 4, "total": 5, "note": "平 4 / 负 1：1 模3·54→1 写1✓ 真实、3 模3·48→0 写1✗ 真实、6 模0·61→1 写1✓ 弱、12 模0·52→1 写1✓ 弱、14 模0·39→1 写3✗ 真实；写面对 3/5", "source": "auto：26167-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26167", "counter": "upset_shape.real", "hits": 2, "total": 3, "note": "平 2 / 负 1：1 模3·54→1 写1✓ 真实、3 模3·48→0 写1✗ 真实、14 模0·39→1 写3✗ 真实", "source": "auto：26167-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26167", "counter": "upset_shape.weak", "hits": 2, "total": 2, "note": "平 2 / 负 0：6 模0·61→1 写1✓ 弱、12 模0·52→1 写1✓ 弱", "source": "auto：26167-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26167", "counter": "upset_weak_flip", "hits": 2, "total": 4, "note": "标弱 4 场翻 2（6、12）", "source": "26167-packet.md §5"}
 {"issue": "26167", "counter": "view.double", "hits": 7, "total": 9, "note": "1·31 开1✓、3·31 开0✗、7·30 开0✓、8·30 开3✓、9·31 开3✓、10·10 开0✓、11·10 开0✓、12·10 开1✓、14·30 开1✗；市场预期 7.05", "source": "auto：26167-draft.json prescription＋官方开奖", "expected": 7.0514}
 {"issue": "26167", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26167-draft.json prescription＋官方开奖"}
@@ -493,6 +525,9 @@
 {"issue": "26168", "counter": "tickets.d_in_nine", "hits": 4, "total": 4, "note": "1 张实购任九：T2·2(30) 开3✓、T2·5(10) 开0✓、T2·9(30) 开3✓、T2·13(310) 开1✓（packet 档）", "source": "betslips 实购＋26168-packet/legs-base＋官方开奖"}
 {"issue": "26168", "counter": "tickets.shared_excluded_open", "hits": 0, "total": 1, "note": "2 张实票：5排3 35% 开0✗（按价期望开出 0.35）", "source": "betslips 实购＋26168-packet/legs-base＋官方开奖"}
 {"issue": "26168", "counter": "upset_real_face_right", "hits": 1, "total": 1, "note": "标真实翻 1（7 写平开平）", "source": "26168-packet.md §5"}
+{"issue": "26168", "counter": "upset_shape.all", "hits": 3, "total": 6, "note": "平 3 / 负 3：2 模0·39→3 写3✓ 真实、4 模3·55→1 写1✓ 弱、7 模0·60→1 写1✓ 真实、9 模0·47→3 写1✗ 真实、13 模0·39→1 写1✓ 真实、14 模3·65→0 写1✗ 弱；写面对 4/6", "source": "auto：26168-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26168", "counter": "upset_shape.real", "hits": 2, "total": 4, "note": "平 2 / 负 2：2 模0·39→3 写3✓ 真实、7 模0·60→1 写1✓ 真实、9 模0·47→3 写1✗ 真实、13 模0·39→1 写1✓ 真实", "source": "auto：26168-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26168", "counter": "upset_shape.weak", "hits": 1, "total": 2, "note": "平 1 / 负 1：4 模3·55→1 写1✓ 弱、14 模3·65→0 写1✗ 弱", "source": "auto：26168-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26168", "counter": "upset_weak_flip", "hits": 2, "total": 3, "note": "标弱 3 场翻 2（4、14）", "source": "26168-packet.md §5"}
 {"issue": "26168", "counter": "view.double", "hits": 4, "total": 5, "note": "2·30 开3✓、4·31 开1✓、10·31 开3✓、11·10 开0✓、14·31 开0✗；市场预期 4.04", "source": "auto：26168-draft.json prescription＋官方开奖", "expected": 4.0391}
 {"issue": "26168", "counter": "view.full", "hits": 2, "total": 14, "note": "包 5、13", "source": "auto：26168-draft.json prescription＋官方开奖"}
@@ -526,6 +561,8 @@
 {"issue": "26169", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "7/9，死 6·3 开 1、11·10 开 3", "source": "26169-draft.json「参考·白防线形」"}
 {"issue": "26169", "counter": "tickets.d_in_nine", "hits": 1, "total": 3, "note": "2 张实购任九：T2·2(30) 开3✓、T3·2(0) 开3✗、T3·12(0) 开1✗（packet 档）", "source": "betslips 实购＋26169-packet/legs-base＋官方开奖"}
 {"issue": "26169", "counter": "tickets.shared_excluded_open", "hits": 1, "total": 3, "note": "3 张实票：2排31 58% 开3✓、3排30 80% 开1✗、7排10 31% 开3✗（按价期望开出 1.68）", "source": "betslips 实购＋26169-packet/legs-base＋官方开奖"}
+{"issue": "26169", "counter": "upset_shape.all", "hits": 5, "total": 7, "note": "平 5 / 负 2：2 模0·42→3 写3✓ 真实、3 模3·66→1 写1✓ 真实、6 模3·74→1 写1✓ 真实、9 模3·39→1 写0✗ 真实、11 模0·51→3 写1✗ 真实、12 模3·37→1 写0✗ 强、13 模3·48→1 写0✗ 真实；写面对 3/7", "source": "auto：26169-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26169", "counter": "upset_shape.real", "hits": 4, "total": 6, "note": "平 4 / 负 2：2 模0·42→3 写3✓ 真实、3 模3·66→1 写1✓ 真实、6 模3·74→1 写1✓ 真实、9 模3·39→1 写0✗ 真实、11 模0·51→3 写1✗ 真实、13 模3·48→1 写0✗ 真实", "source": "auto：26169-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26169", "counter": "view.double", "hits": 4, "total": 7, "note": "2·30 开3✓、3·31 开1✓、5·10 开0✓、9·30 开1✗、11·10 开3✗、12·10 开1✓、13·30 开1✗；市场预期 5.15", "source": "auto：26169-draft.json prescription＋官方开奖", "expected": 5.1537}
 {"issue": "26169", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26169-draft.json prescription＋官方开奖"}
 {"issue": "26169", "counter": "view.single", "hits": 6, "total": 7, "note": "1·3 开3✓、4·3 开3✓、6·3 开1✗、7·3 开3✓、8·0 开0✓、10·3 开3✓、14·3 开3✓；市场预期 4.94", "source": "auto：26169-draft.json prescription＋官方开奖", "expected": 4.9437}
@@ -564,6 +601,8 @@
 {"issue": "26170", "counter": "tickets.shared_excluded_open", "hits": 0, "total": 1, "note": "2 张实票：2排10 39% 开3✗（按价期望开出 0.39）", "source": "betslips 实购＋26170-packet/legs-base＋官方开奖"}
 {"issue": "26170", "counter": "unlicensed_single_open", "hits": 4, "total": 6, "note": "两张实票去重的未许可单：2·3、3·0、5·3、10·1 开；9·3、13·1 没开（按价期望 3.55）；本期许可单 0 条（12-15 补记，按 §5 与旁车机读）", "source": "26170-packet.md §5"}
 {"issue": "26170", "counter": "upset_real_face_right", "hits": 1, "total": 4, "note": "标真实 12 场翻 4 场：13 面写对（写客开客）；8（写平开主）、9（写客开平）、10（写客开平）写错（12-15 补记，按 §5 与旁车机读）", "source": "26170-packet.md §5"}
+{"issue": "26170", "counter": "upset_shape.all", "hits": 2, "total": 4, "note": "平 2 / 负 2：8 模0·59→3 写1✗ 真实、9 模3·66→1 写0✗ 真实、10 模3·38→1 写0✗ 真实、13 模3·38→0 写0✓ 真实；写面对 1/4", "source": "auto：26170-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26170", "counter": "upset_shape.real", "hits": 2, "total": 4, "note": "平 2 / 负 2：8 模0·59→3 写1✗ 真实、9 模3·66→1 写0✗ 真实、10 模3·38→1 写0✗ 真实、13 模3·38→0 写0✓ 真实", "source": "auto：26170-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26170", "counter": "upset_weak_flip", "hits": 0, "total": 2, "note": "标弱 3 巴萨（客 4-1）、14 斯托克（主 2-1）都没翻（12-15 补记，按 §5 与旁车机读）", "source": "26170-packet.md §5"}
 {"issue": "26170", "counter": "v2_halves", "hits": 2, "total": 2, "note": "共享裸单 2·3、5·3 全开；T1 9/9 中、T2 8/14（12-15 补记，按 §5 与旁车机读）", "source": "26170-packet.md §5"}
 {"issue": "26170", "counter": "view.double", "hits": 9, "total": 11, "note": "1·31 开3✓、2·31 开3✓、4·30 开0✓、6·30 开0✓、7·31 开3✓、8·10 开3✗、10·30 开1✗、11·10 开0✓、12·10 开0✓、13·30 开0✓、14·31 开3✓；市场预期 8.47", "source": "auto：26170-draft.json prescription＋官方开奖", "expected": 8.4732}
@@ -600,6 +639,9 @@
 {"issue": "26171", "counter": "shape.main", "hits": 0, "total": 1, "note": "5/9，死 5·3 开 1、6·10 开 3、10·3 开 1、13·3 开 1", "source": "26171-packet.json main_shape"}
 {"issue": "26171", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 6·10 开 3、10·3 开 1、13·3 开 1", "source": "26171-draft.json「参考·白防线形」"}
 {"issue": "26171", "counter": "upset_real_face_right", "hits": 2, "total": 2, "note": "标真实 11 场翻 2 场：11 雷恩（未价，写主开主）、13（写平开平）都写对（12-15 补记，按 §5 与旁车机读）", "source": "26171-packet.md §5"}
+{"issue": "26171", "counter": "upset_shape.all", "hits": 3, "total": 5, "note": "平 3 / 负 2：5 模3·70→1 写1✓ 弱、6 模0·65→3 写1✗ 弱、10 模3·79→1 写1✓ 弱、11 模0·45→3 写3✓ 真实、13 模3·76→1 写1✓ 真实；写面对 4/5", "source": "auto：26171-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26171", "counter": "upset_shape.real", "hits": 1, "total": 2, "note": "平 1 / 负 1：11 模0·45→3 写3✓ 真实、13 模3·76→1 写1✓ 真实", "source": "auto：26171-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26171", "counter": "upset_shape.weak", "hits": 2, "total": 3, "note": "平 2 / 负 1：5 模3·70→1 写1✓ 弱、6 模0·65→3 写1✗ 弱、10 模3·79→1 写1✓ 弱", "source": "auto：26171-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26171", "counter": "upset_weak_flip", "hits": 3, "total": 3, "note": "标弱 5 圣吉尔（开平）、6 比尔森（开主）、10 里昂（开平）全翻（12-15 补记，按 §5 与旁车机读）", "source": "26171-packet.md §5"}
 {"issue": "26171", "counter": "view.double", "hits": 8, "total": 8, "note": "1·10 开0✓、2·30 开0✓、4·30 开0✓、7·30 开3✓、11·30 开3✓、12·30 开0✓、13·31 开1✓、14·30 开0✓；市场预期 6.18", "source": "auto：26171-draft.json prescription＋官方开奖", "expected": 6.1835}
 {"issue": "26171", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26171-draft.json prescription＋官方开奖"}
@@ -627,6 +669,9 @@
 {"issue": "26172", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 9·3 开 1、11·0 开 1、14·31 开 0", "source": "26172-draft.json「参考·白防线形」"}
 {"issue": "26172", "counter": "tickets.d_in_nine", "hits": 2, "total": 4, "note": "1 张实购任九：T1·2(10) 开3✗、T1·5(310) 开3✓、T1·7(30) 开0✓、T1·8(10) 开3✗（packet 档）", "source": "betslips 实购＋26172-packet/legs-base＋官方开奖"}
 {"issue": "26172", "counter": "tickets.shared_excluded_open", "hits": 1, "total": 2, "note": "2 张实票：2排3 32% 开3✓、12排10 34% 开3✗（按价期望开出 0.66）", "source": "betslips 实购＋26172-packet/legs-base＋官方开奖"}
+{"issue": "26172", "counter": "upset_shape.all", "hits": 4, "total": 8, "note": "平 4 / 负 4：2 模0·42→3 写3✓ 真实、3 模3·57→1 写1✓ 弱、6 模0·40→1 写3✗ 真实、7 模3·47→0 写0✓ 真实、8 模0·44→3 写3✓ 真实、9 模3·72→1 写1✓ 弱、11 模0·66→1 写1✓ 真实、14 模3·43→0 写0✓ 真实；写面对 7/8", "source": "auto：26172-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26172", "counter": "upset_shape.real", "hits": 2, "total": 6, "note": "平 2 / 负 4：2 模0·42→3 写3✓ 真实、6 模0·40→1 写3✗ 真实、7 模3·47→0 写0✓ 真实、8 模0·44→3 写3✓ 真实、11 模0·66→1 写1✓ 真实、14 模3·43→0 写0✓ 真实", "source": "auto：26172-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26172", "counter": "upset_shape.weak", "hits": 2, "total": 2, "note": "平 2 / 负 0：3 模3·57→1 写1✓ 弱、9 模3·72→1 写1✓ 弱", "source": "auto：26172-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26172", "counter": "view.double", "hits": 7, "total": 7, "note": "1·30 开3✓、2·30 开3✓、3·31 开1✓、4·31 开3✓、7·30 开0✓、8·30 开3✓、14·30 开0✓；市场预期 5.23", "source": "auto：26172-draft.json prescription＋官方开奖", "expected": 5.2293}
 {"issue": "26172", "counter": "view.full", "hits": 1, "total": 12, "note": "包 5", "source": "auto：26172-draft.json prescription＋官方开奖"}
 {"issue": "26172", "counter": "view.full_lean", "hits": null, "total": null, "note": "包 5：倾向面缺（旧期没写，不编）", "source": "auto：26172-draft.json prescription＋官方开奖"}
@@ -659,6 +704,9 @@
 {"issue": "26173", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "7/9，死 5·0 开 1、8·30 开 1", "source": "26173-draft.json「参考·白防线形」"}
 {"issue": "26173", "counter": "tickets.d_in_nine", "hits": 1, "total": 1, "note": "2 张实购任九：T4·2(310) 开0✓（packet 档）", "source": "betslips 实购＋26173-packet/legs-base＋官方开奖"}
 {"issue": "26173", "counter": "tickets.shared_excluded_open", "hits": 5, "total": 8, "note": "4 张实票：1排10 36% 开3✗、2排30 75% 开0✓、3排0 47% 开1✗、4排3 47% 开3✓、7排30 73% 开3✓、9排0 44% 开0✓、12排31 36% 开0✗、14排0 43% 开0✓（按价期望开出 4.00）", "source": "betslips 实购＋26173-packet/legs-base＋官方开奖"}
+{"issue": "26173", "counter": "upset_shape.all", "hits": 3, "total": 4, "note": "平 3 / 负 1：2 模3·42→0 写0✓ 真实、3 模0·47→1 写3✗ 真实、5 模0·72→1 写1✓ 弱、8 模3·53→1 写0✗ 真实；写面对 2/4", "source": "auto：26173-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26173", "counter": "upset_shape.real", "hits": 2, "total": 3, "note": "平 2 / 负 1：2 模3·42→0 写0✓ 真实、3 模0·47→1 写3✗ 真实、8 模3·53→1 写0✗ 真实", "source": "auto：26173-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26173", "counter": "upset_shape.weak", "hits": 1, "total": 1, "note": "平 1 / 负 0：5 模0·72→1 写1✓ 弱", "source": "auto：26173-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26173", "counter": "view.double", "hits": 12, "total": 13, "note": "1·31 开3✓、2·30 开0✓、3·10 开1✓、4·30 开3✓、5·10 开1✓、6·31 开3✓、7·31 开3✓、8·30 开1✗、9·10 开0✓、11·10 开0✓、12·10 开0✓、13·10 开0✓、14·30 开0✓；市场预期 10.10", "source": "auto：26173-draft.json prescription＋官方开奖", "expected": 10.1046}
 {"issue": "26173", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26173-draft.json prescription＋官方开奖"}
 {"issue": "26173", "counter": "view.single", "hits": 1, "total": 1, "note": "10·3 开3✓；市场预期 0.74", "source": "auto：26173-draft.json prescription＋官方开奖", "expected": 0.737}
@@ -695,6 +743,8 @@
 {"issue": "26174", "counter": "tickets.shared_excluded_open", "hits": 1, "total": 3, "note": "2 张实票：2排31 62% 开0✗、3排31 51% 开0✗、6排10 47% 开0✓（按价期望开出 1.60）", "source": "betslips 实购＋26174-packet/legs-base＋官方开奖"}
 {"issue": "26174", "counter": "unlicensed_single_open", "hits": 3, "total": 4, "note": "两张足彩票共用的未许可单 2·0 ✓、3·0 ✓、6·3 ✗、8·3 ✓", "source": "26174-packet.md §5"}
 {"issue": "26174", "counter": "upset_real_face_right", "hits": 5, "total": 7, "note": "标真实七场全翻；面写对 1、6、7、12、14，写错 4、5（都开平）", "source": "26174-packet.md §5"}
+{"issue": "26174", "counter": "upset_shape.all", "hits": 2, "total": 7, "note": "平 2 / 负 5：1 模3·49→0 写0✓ 真实、4 模3·48→1 写0✗ 真实、5 模0·38→1 写3✗ 真实、6 模3·53→0 写0✓ 真实、7 模3·44→0 写0✓ 真实、12 模3·45→0 写0✓ 真实、14 模3·41→0 写0✓ 真实；写面对 5/7", "source": "auto：26174-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26174", "counter": "upset_shape.real", "hits": 2, "total": 7, "note": "平 2 / 负 5：1 模3·49→0 写0✓ 真实、4 模3·48→1 写0✗ 真实、5 模0·38→1 写3✗ 真实、6 模3·53→0 写0✓ 真实、7 模3·44→0 写0✓ 真实、12 模3·45→0 写0✓ 真实、14 模3·41→0 写0✓ 真实", "source": "auto：26174-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26174", "counter": "upset_weak_flip", "hits": 0, "total": 1, "note": "标弱 10 巴萨 5-1 没翻", "source": "26174-packet.md §5"}
 {"issue": "26174", "counter": "view.double", "hits": 8, "total": 10, "note": "1·31 开0✗、2·30 开0✓、3·10 开0✓、5·30 开1✗、6·30 开0✓、7·30 开0✓、11·10 开0✓、12·30 开0✓、13·31 开3✓、14·30 开0✓；市场预期 7.29", "source": "auto：26174-draft.json prescription＋官方开奖", "expected": 7.2939}
 {"issue": "26174", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26174-draft.json prescription＋官方开奖"}
@@ -731,6 +781,9 @@
 {"issue": "26175", "counter": "tickets.d_in_nine", "hits": 1, "total": 2, "note": "1 张实购任九：T1·1(10) 开3✗、T1·11(31) 开1✓（packet 档）", "source": "betslips 实购＋26175-packet/legs-base＋官方开奖"}
 {"issue": "26175", "counter": "tickets.shared_excluded_open", "hits": 1, "total": 1, "note": "2 张实票：1排3 33% 开3✓（按价期望开出 0.33）", "source": "betslips 实购＋26175-packet/legs-base＋官方开奖"}
 {"issue": "26175", "counter": "unlicensed_single_open", "hits": 3, "total": 3, "note": "两张足彩票共用的未许可单 6·3 ✓（单源）、10·3 ✓、12·3 ✓；死因在共享排除面（1 开 3、3 开 0），媒体赛报待官方", "source": "26175-packet.md §5"}
+{"issue": "26175", "counter": "upset_shape.all", "hits": 2, "total": 4, "note": "平 2 / 负 2：1 模0·40→3 写3✓ 真实、3 模3·64→0 写1✗ 真实、11 模3·46→1 写1✓ 真实、13 模0·65→1 写1✓ 弱；写面对 3/4", "source": "auto：26175-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26175", "counter": "upset_shape.real", "hits": 1, "total": 3, "note": "平 1 / 负 2：1 模0·40→3 写3✓ 真实、3 模3·64→0 写1✗ 真实、11 模3·46→1 写1✓ 真实", "source": "auto：26175-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26175", "counter": "upset_shape.weak", "hits": 1, "total": 1, "note": "平 1 / 负 0：13 模0·65→1 写1✓ 弱", "source": "auto：26175-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26175", "counter": "view.double", "hits": 8, "total": 9, "note": "1·30 开3✓、2·30 开3✓、3·31 开0✗、5·30 开3✓、6·31 开3✓、7·31 开3✓、8·10 开0✓、11·31 开1✓、14·31 开3✓；市场预期 7.11", "source": "auto：26175-draft.json prescription＋官方开奖", "expected": 7.1088}
 {"issue": "26175", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26175-draft.json prescription＋官方开奖"}
 {"issue": "26175", "counter": "view.single", "hits": 4, "total": 5, "note": "4·3 开3✓、9·0 开0✓、10·3 开3✓、12·3 开3✓、13·0 开1✗；市场预期 3.35", "source": "auto：26175-draft.json prescription＋官方开奖", "expected": 3.3496}
@@ -768,6 +821,8 @@
 {"issue": "26176", "counter": "tickets.d_in_nine", "hits": null, "total": null, "note": "unknown：26176 只有桥上终稿 B1（胜负彩 ¥256）、B2（任九 ¥384），登记为未付款试玩；是否付款仍待 Jun 说明（26177 复盘待定事项 5），实票张数不知道，不猜", "source": "betslips（26176-B1/B2 试玩）"}
 {"issue": "26176", "counter": "tickets.shared_excluded_open", "hits": null, "total": null, "note": "unknown：26176 只有桥上终稿 B1（胜负彩 ¥256）、B2（任九 ¥384），登记为未付款试玩；是否付款仍待 Jun 说明（26177 复盘待定事项 5），实票张数不知道，不猜", "source": "betslips（26176-B1/B2 试玩）"}
 {"issue": "26176", "counter": "upset_real_face_right", "hits": 4, "total": 5, "note": "标真实 12 场翻 5 场：面写对 2 平、6 平、8 平、12 主胜；写错 10（写客胜，开平）", "source": "26176-packet.md §5"}
+{"issue": "26176", "counter": "upset_shape.all", "hits": 4, "total": 5, "note": "平 4 / 负 1：2 模0·48→1 写1✓ 真实、6 模0·49→1 写1✓ 真实、8 模3·54→1 写1✓ 真实、10 模3·49→1 写0✗ 真实、12 模0·47→3 写3✓ 真实；写面对 4/5", "source": "auto：26176-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26176", "counter": "upset_shape.real", "hits": 4, "total": 5, "note": "平 4 / 负 1：2 模0·48→1 写1✓ 真实、6 模0·49→1 写1✓ 真实、8 模3·54→1 写1✓ 真实、10 模3·49→1 写0✗ 真实、12 模0·47→3 写3✓ 真实", "source": "auto：26176-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26176", "counter": "upset_weak_flip", "hits": 0, "total": 2, "note": "标弱 3 利物浦 2-1、5 维拉 2-1 都没翻", "source": "26176-packet.md §5"}
 {"issue": "26176", "counter": "view.double", "hits": 8, "total": 9, "note": "2·10 开1✓、4·31 开3✓、5·31 开3✓、6·10 开1✓、9·10 开0✓、10·30 开1✗、11·30 开0✓、12·30 开3✓、13·31 开3✓；市场预期 7.01", "source": "auto：26176-draft.json prescription＋官方开奖", "expected": 7.0126}
 {"issue": "26176", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26176-draft.json prescription＋官方开奖"}
@@ -809,6 +864,8 @@
 {"issue": "26177", "counter": "tickets.shared_excluded_open", "hits": 1, "total": 5, "note": "4 张实票：1排30 73% 开1✗、4排3 37% 开3✓、8排30 72% 开1✗、9排10 60% 开3✗、14排31 51% 开0✗（按价期望开出 2.92）", "source": "betslips 实购＋26177-packet/legs-base＋官方开奖"}
 {"issue": "26177", "counter": "unlicensed_single_open", "hits": 6, "total": 9, "note": "四张实票的未许可单（去重）：1·1、2·3、8·1、9·3、13·3、14·0 中；4·1、6·0、12·0 没中", "source": "26177-packet.md §5"}
 {"issue": "26177", "counter": "upset_real_face_right", "hits": 3, "total": 7, "note": "翻车 7 场全标真实：3（未价）、6、11 面写对；1、5、8、12 写错；形状平 6、负 1", "source": "26177-packet.md §5"}
+{"issue": "26177", "counter": "upset_shape.all", "hits": 6, "total": 7, "note": "平 6 / 负 1：1 模0·40→1 写3✗ 真实、3 模3·51→1 写1✓ 真实、5 模0·53→3 写1✗ 真实、6 模3·49→1 写1✓ 真实、8 模3·42→1 写0✗ 真实、11 模3·50→1 写1✓ 真实、12 模0·43→1 写3✗ 真实；写面对 3/7", "source": "auto：26177-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26177", "counter": "upset_shape.real", "hits": 6, "total": 7, "note": "平 6 / 负 1：1 模0·40→1 写3✗ 真实、3 模3·51→1 写1✓ 真实、5 模0·53→3 写1✗ 真实、6 模3·49→1 写1✓ 真实、8 模3·42→1 写0✗ 真实、11 模3·50→1 写1✓ 真实、12 模0·43→1 写3✗ 真实", "source": "auto：26177-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26177", "counter": "v2_halves", "hits": 6, "total": 6, "note": "共享裸单 13·3、14·0、2·3、1·1、8·1、9·3 全开；另一半共享排除面 4·3（37.0%）开出，四张同死", "source": "26177-packet.md §5"}
 {"issue": "26177", "counter": "view.double", "hits": 8, "total": 12, "note": "1·30 开1✗、2·31 开3✓、3·31 开1✓、4·30 开3✓、5·10 开3✗、6·31 开1✓、8·30 开1✗、9·31 开3✓、10·10 开0✓、11·31 开1✓、12·30 开1✗、14·30 开0✓；市场预期 9.13", "source": "auto：26177-draft.json prescription＋官方开奖", "expected": 9.1282}
 {"issue": "26177", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26177-draft.json prescription＋官方开奖"}
@@ -855,6 +912,9 @@
 {"issue": "26178", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 2·31 开 0、9·31 开 0", "source": "26178-packet.json main_shape"}
 {"issue": "26178", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "6/9，死 2·31 开 0、7·30 开 1、9·31 开 0", "source": "26178-draft.json「参考·白防线形」"}
 {"issue": "26178", "counter": "upset_real_face_right", "hits": 3, "total": 5, "note": "标真实且翻车 5 场：1、7、12 面写对（平）；5（写 3 开平）、10（写 1 开客）写错", "source": "26178-packet.md §5"}
+{"issue": "26178", "counter": "upset_shape.all", "hits": 4, "total": 7, "note": "平 4 / 负 3：1 模3·57→1 写1✓ 真实、2 模3·69→0 写1✗ 弱、5 模0·47→1 写3✗ 真实、7 模3·52→1 写1✓ 真实、9 模3·62→0 写1✗ 弱、10 模3·38→0 写1✗ 真实、12 模0·64→1 写1✓ 真实；写面对 3/7", "source": "auto：26178-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26178", "counter": "upset_shape.real", "hits": 4, "total": 5, "note": "平 4 / 负 1：1 模3·57→1 写1✓ 真实、5 模0·47→1 写3✗ 真实、7 模3·52→1 写1✓ 真实、10 模3·38→0 写1✗ 真实、12 模0·64→1 写1✓ 真实", "source": "auto：26178-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26178", "counter": "upset_shape.weak", "hits": 0, "total": 2, "note": "平 0 / 负 2：2 模3·69→0 写1✗ 弱、9 模3·62→0 写1✗ 弱", "source": "auto：26178-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26178", "counter": "upset_weak_flip", "hits": 2, "total": 4, "note": "标弱 2、3、9、14：2、9 翻（都开负，写的是平）；3、14 热门开出", "source": "26178-packet.md §5"}
 {"issue": "26178", "counter": "view.double", "hits": 5, "total": 8, "note": "1·31 开1✓、4·30 开3✓、5·30 开1✗、6·30 开3✓、9·31 开0✗、10·31 开0✗、11·30 开3✓、13·30 开3✓；市场预期 6.11", "source": "auto：26178-draft.json prescription＋官方开奖", "expected": 6.1092}
 {"issue": "26178", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26178-draft.json prescription＋官方开奖"}
@@ -892,6 +952,9 @@
 {"issue": "26179", "counter": "tickets.shared_excluded_open", "hits": 2, "total": 6, "note": "3 张实票：1排10 60% 开1✓、4排31 41% 开0✗、6排3 48% 开1✗、9排1 33% 开0✗、10排3 60% 开0✗、11排0 48% 开0✓（按价期望开出 2.89）", "source": "betslips 实购＋26179-packet/legs-base＋官方开奖"}
 {"issue": "26179", "counter": "unlicensed_single_open", "hits": 5, "total": 9, "note": "三张实票去重的未许可单：3·1、4·0、7·3、8·3、9·0开；1·3、11·3、12·0、14·1没开", "source": "26179-packet.md §5"}
 {"issue": "26179", "counter": "upset_real_face_right", "hits": 4, "total": 6, "note": "标真实翻了6场：1、3、5、9面写对；6写0开1、10写1开0", "source": "26179-packet.md §5"}
+{"issue": "26179", "counter": "upset_shape.all", "hits": 3, "total": 7, "note": "平 3 / 负 4：1 模3·40→1 写1✓ 真实、2 模3·54→0 写1✗ 弱、3 模0·48→1 写1✓ 真实、5 模0·49→3 写3✓ 真实、6 模3·49→1 写0✗ 真实、9 模3·35→0 写0✓ 真实、10 模3·62→0 写1✗ 真实；写面对 4/7", "source": "auto：26179-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26179", "counter": "upset_shape.real", "hits": 3, "total": 6, "note": "平 3 / 负 3：1 模3·40→1 写1✓ 真实、3 模0·48→1 写1✓ 真实、5 模0·49→3 写3✓ 真实、6 模3·49→1 写0✗ 真实、9 模3·35→0 写0✓ 真实、10 模3·62→0 写1✗ 真实", "source": "auto：26179-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26179", "counter": "upset_shape.weak", "hits": 0, "total": 1, "note": "平 0 / 负 1：2 模3·54→0 写1✗ 弱", "source": "auto：26179-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26179", "counter": "upset_weak_flip", "hits": 1, "total": 4, "note": "标弱2、4、7、8翻了2（开负，写的平）", "source": "26179-packet.md §5"}
 {"issue": "26179", "counter": "view.double", "hits": 8, "total": 9, "note": "1·31 开1✓、3·10 开1✓、4·10 开0✓、5·30 开3✓、9·10 开0✓、11·10 开0✓、12·10 开3✗、13·30 开3✓、14·30 开3✓；市场预期 6.39", "source": "auto：26179-draft.json prescription＋官方开奖", "expected": 6.3922}
 {"issue": "26179", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26179-draft.json prescription＋官方开奖"}
@@ -931,6 +994,9 @@
 {"issue": "26180", "counter": "tickets.shared_excluded_open", "hits": 8, "total": 11, "note": "5 张实票：1排0 33% 开3✗、2排31 52% 开1✓、3排3 47% 开3✓、5排31 70% 开1✓、6排3 52% 开3✓、7排10 37% 开1✓、9排10 62% 开3✗、10排30 76% 开3✓、11排30 80% 开0✓、12排0 41% 开1✗、13排31 52% 开1✓（按价期望开出 6.02）", "source": "betslips 实购＋26180-packet/legs-base＋官方开奖"}
 {"issue": "26180", "counter": "unlicensed_single_open", "hits": 2, "total": 11, "note": "五张实票去重的未许可单：9·3、12·1 开；1·1、2·0、4·3、5·0、7·3、8·3、10·1、11·1、13·0 没开（按价期望 4.37）", "source": "26180-packet.md §5"}
 {"issue": "26180", "counter": "upset_real_face_right", "hits": 2, "total": 7, "note": "标真实翻了 8 场，2 写两面不计；7、14 面写对；5、8、11、12、13 写错", "source": "26180-packet.md §5"}
+{"issue": "26180", "counter": "upset_shape.all", "hits": 6, "total": 9, "note": "平 6 / 负 3：2 模0·48→1 写两面 真实、4 模3·80→0 写1✗ 弱、5 模3·47→1 写0✗ 真实、7 模3·63→1 写1✓ 真实、8 模0·38→1 写3✗ 真实、11 模3·64→0 写1✗ 真实、12 模0·41→1 写3✗ 真实、13 模0·48→1 写3✗ 真实、14 模3·52→0 写0✓ 真实；写面对 2/8", "source": "auto：26180-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26180", "counter": "upset_shape.real", "hits": 6, "total": 8, "note": "平 6 / 负 2：2 模0·48→1 写两面 真实、5 模3·47→1 写0✗ 真实、7 模3·63→1 写1✓ 真实、8 模0·38→1 写3✗ 真实、11 模3·64→0 写1✗ 真实、12 模0·41→1 写3✗ 真实、13 模0·48→1 写3✗ 真实、14 模3·52→0 写0✓ 真实", "source": "auto：26180-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26180", "counter": "upset_shape.weak", "hits": 0, "total": 1, "note": "平 0 / 负 1：4 模3·80→0 写1✗ 弱", "source": "auto：26180-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26180", "counter": "upset_weak_flip", "hits": 1, "total": 1, "note": "标弱只有 4 拜仁，翻了（开负，写的平）", "source": "26180-packet.md §5"}
 {"issue": "26180", "counter": "v2_halves", "hits": 1, "total": 8, "note": "共享裸单 2·0、4·3、5·0、7·3、9·3、10·1、11·1、13·0，开出 9·3", "source": "26180-packet.md §5"}
 {"issue": "26180", "counter": "view.double", "hits": 8, "total": 13, "note": "1·30 开3✓、2·10 开1✓、3·30 开3✓、5·30 开1✗、6·30 开3✓、7·31 开1✓、8·30 开1✗、9·30 开3✓、10·30 开3✓、11·31 开0✗、12·30 开1✗、13·30 开1✗、14·30 开0✓；市场预期 10.00", "source": "auto：26180-draft.json prescription＋官方开奖", "expected": 10.0033}
@@ -971,6 +1037,8 @@
 {"issue": "26181", "counter": "tickets.shared_excluded_open", "hits": 3, "total": 6, "note": "3 张实票：1排10 63% 开0✓、4排0 55% 开1✗、5排0 31% 开1✗、10排10 46% 开1✓、11排3 67% 开3✓、12排30 72% 开1✗（按价期望开出 3.33）", "source": "betslips 实购＋26181-packet/legs-base＋官方开奖"}
 {"issue": "26181", "counter": "unlicensed_single_open", "hits": 5, "total": 9, "note": "三张实票去重的未许可单：3·3、4·1、5·1、8·3、12·1 开；1·3、7·1、10·3、11·0 没开（按价期望 3.61）；本期许可单 0 条", "source": "26181-packet.md §5"}
 {"issue": "26181", "counter": "upset_real_face_right", "hits": 2, "total": 5, "note": "标真实翻了 5 场：4、10 面写对；5、9、12 写错（5、12 写负开平，9 写平开负）；标弱 0 场", "source": "26181-packet.md §5"}
+{"issue": "26181", "counter": "upset_shape.all", "hits": 4, "total": 6, "note": "平 4 / 负 2：1 模3·37→0 写3✗ 真实、4 模0·55→1 写1✓ 真实、5 模3·42→1 写0✗ 真实、9 模3·75→0 写1✗ 真实、10 模3·54→1 写1✓ 真实、12 模3·40→1 写0✗ 真实；写面对 2/6", "source": "auto：26181-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26181", "counter": "upset_shape.real", "hits": 4, "total": 6, "note": "平 4 / 负 2：1 模3·37→0 写3✗ 真实、4 模0·55→1 写1✓ 真实、5 模3·42→1 写0✗ 真实、9 模3·75→0 写1✗ 真实、10 模3·54→1 写1✓ 真实、12 模3·40→1 写0✗ 真实", "source": "auto：26181-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26181", "counter": "view.double", "hits": 8, "total": 10, "note": "1·30 开0✓、2·10 开0✓、4·10 开1✓、5·30 开1✗、6·30 开3✓、7·31 开3✓、10·31 开1✓、11·31 开3✓、12·30 开1✗、14·30 开3✓；市场预期 7.76", "source": "auto：26181-draft.json prescription＋官方开奖", "expected": 7.759}
 {"issue": "26181", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26181-draft.json prescription＋官方开奖"}
 {"issue": "26181", "counter": "view.single", "hits": 3, "total": 4, "note": "3·3 开3✓、8·3 开3✓、9·3 开0✗、13·3 开3✓；市场预期 3.10", "source": "auto：26181-draft.json prescription＋官方开奖", "expected": 3.1006}
@@ -1010,6 +1078,9 @@
 {"issue": "26182", "counter": "tickets.shared_excluded_open", "hits": 2, "total": 3, "note": "2 张实票：4排10 48% 开1✓、5排3 32% 开0✗、8排10 37% 开1✓（按价期望开出 1.17）", "source": "betslips 实购＋26182-packet/legs-base＋官方开奖"}
 {"issue": "26182", "counter": "unlicensed_single_open", "hits": 3, "total": 6, "note": "两张实票去重的未许可单：5·0、7·1、10·0 开；2·1、4·3、6·0 没开（按价期望 2.27）；许可单 8·3 另记（12-15 补记，按 §5 与旁车机读）", "source": "26182-packet.md §5"}
 {"issue": "26182", "counter": "upset_real_face_right", "hits": 7, "total": 10, "note": "标真实 13 场翻 10 场：1、3、6、7、10、11（未价）、12 面写对；2（写平开客）、4（写客开平）、14（写主开平）写错（12-15 补记，按 §5 与旁车机读）", "source": "26182-packet.md §5"}
+{"issue": "26182", "counter": "upset_shape.all", "hits": 7, "total": 11, "note": "平 7 / 负 4：1 模0·37→3 写3✓ 真实、2 模3·42→0 写1✗ 真实、3 模3·47→1 写1✓ 真实、4 模3·53→1 写0✗ 真实、6 模0·49→1 写1✓ 真实、7 模0·51→1 写1✓ 真实、8 模3·62→1 写1✓ 弱、10 模3·41→0 写0✓ 真实、11 模3·41→0 写0✓ 真实、12 模3·60→1 写1✓ 真实、14 模0·37→1 写3✗ 真实；写面对 8/11", "source": "auto：26182-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26182", "counter": "upset_shape.real", "hits": 6, "total": 10, "note": "平 6 / 负 4：1 模0·37→3 写3✓ 真实、2 模3·42→0 写1✗ 真实、3 模3·47→1 写1✓ 真实、4 模3·53→1 写0✗ 真实、6 模0·49→1 写1✓ 真实、7 模0·51→1 写1✓ 真实、10 模3·41→0 写0✓ 真实、11 模3·41→0 写0✓ 真实、12 模3·60→1 写1✓ 真实、14 模0·37→1 写3✗ 真实", "source": "auto：26182-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26182", "counter": "upset_shape.weak", "hits": 1, "total": 1, "note": "平 1 / 负 0：8 模3·62→1 写1✓ 弱", "source": "auto：26182-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26182", "counter": "upset_weak_flip", "hits": 1, "total": 1, "note": "标弱只有 8 南锡，翻了（开平 1-1，写的平）（12-15 补记，按 §5 与旁车机读）", "source": "26182-packet.md §5"}
 {"issue": "26182", "counter": "v2_halves", "hits": 0, "total": 2, "note": "共享裸单 4·3、8·3 都没开（都开平）（12-15 补记，按 §5 与旁车机读）", "source": "26182-packet.md §5"}
 {"issue": "26182", "counter": "view.double", "hits": 9, "total": 11, "note": "2·31 开0✗、3·31 开1✓、5·30 开0✓、6·10 开1✓、7·10 开1✓、9·30 开3✓、10·30 开0✓、11·30 开0✓、12·31 开1✓、13·30 开3✓、14·30 开1✗；市场预期 8.17", "source": "auto：26182-draft.json prescription＋官方开奖", "expected": 8.1743}
@@ -1041,6 +1112,8 @@
 {"issue": "26183", "counter": "shape.white_line", "hits": 1, "total": 1, "note": "9/9", "source": "26183-draft.json「参考·白防线形」"}
 {"issue": "26183", "counter": "tickets.d_in_nine", "hits": 3, "total": 5, "note": "4 张实购任九：T2·10(310) 开0✓、T3·1(31) 开0✗、T3·2(31) 开0✗、T4·9(31) 开1✓、T4·10(30) 开0✓（packet 档）", "source": "betslips 实购＋26183-packet/legs-base＋官方开奖"}
 {"issue": "26183", "counter": "tickets.shared_excluded_open", "hits": 7, "total": 11, "note": "7 张实票：1排0 43% 开0✓、2排0 46% 开0✓、3排31 74% 开1✓、4排10 41% 开1✓、5排30 77% 开3✓、6排31 80% 开3✓、9排0 43% 开1✗、10排3 35% 开0✗、11排3 60% 开3✓、12排10 43% 开3✗、14排30 81% 开1✗（按价期望开出 6.24）", "source": "betslips 实购＋26183-packet/legs-base＋官方开奖"}
+{"issue": "26183", "counter": "upset_shape.all", "hits": 4, "total": 6, "note": "平 4 / 负 2：3 模3·49→1 写0✗ 真实、4 模3·59→1 写0✗ 真实、5 模0·51→3 写3✓ 真实、7 模3·40→0 写0✓ 真实、9 模0·43→1 写3✗ 真实、14 模3·65→1 写1✓ 真实；写面对 3/6", "source": "auto：26183-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26183", "counter": "upset_shape.real", "hits": 4, "total": 6, "note": "平 4 / 负 2：3 模3·49→1 写0✗ 真实、4 模3·59→1 写0✗ 真实、5 模0·51→3 写3✓ 真实、7 模3·40→0 写0✓ 真实、9 模0·43→1 写3✗ 真实、14 模3·65→1 写1✓ 真实", "source": "auto：26183-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26183", "counter": "view.double", "hits": 8, "total": 10, "note": "1·10 开0✓、2·10 开0✓、3·30 开1✗、4·30 开1✗、5·30 开3✓、6·30 开3✓、7·30 开0✓、9·10 开1✓、10·30 开0✓、11·31 开3✓；市场预期 7.49", "source": "auto：26183-draft.json prescription＋官方开奖", "expected": 7.4873}
 {"issue": "26183", "counter": "view.full", "hits": 0, "total": 14, "note": "无包", "source": "auto：26183-draft.json prescription＋官方开奖"}
 {"issue": "26183", "counter": "view.single", "hits": 3, "total": 4, "note": "8·3 开3✓、12·3 开3✓、13·0 开0✓、14·3 开1✗；市场预期 2.69", "source": "auto：26183-draft.json prescription＋官方开奖", "expected": 2.6865}
@@ -1075,6 +1148,9 @@
 {"issue": "26184", "counter": "shape.main", "hits": 0, "total": 1, "note": "7/9，死 8·3 开 1、9·10 开 3", "source": "26184-packet.json main_shape"}
 {"issue": "26184", "counter": "shape.white_line", "hits": 0, "total": 1, "note": "7/9，死 8·3 开 1、9·10 开 3", "source": "26184-draft.json「参考·白防线形」"}
 {"issue": "26184", "counter": "upset_real_face_right", "hits": 6, "total": 9, "note": "标真实 12 场翻 9 场：4、5、6、8、11、14 面写对；9（写平开主）、10（写客开平）、13（写平开主）写错（12-15 补记，按 §5 与旁车机读）", "source": "26184-packet.md §5"}
+{"issue": "26184", "counter": "upset_shape.all", "hits": 4, "total": 10, "note": "平 4 / 负 6：2 模0·44→1 写1✓ 弱、4 模0·45→3 写3✓ 真实、5 模3·38→0 写0✓ 真实、6 模0·50→3 写3✓ 真实、8 模3·74→1 写1✓ 真实、9 模0·57→3 写1✗ 真实、10 模3·42→1 写0✗ 真实、11 模0·44→1 写1✓ 真实、13 模0·39→3 写1✗ 真实、14 模3·43→0 写0✓ 真实；写面对 7/10", "source": "auto：26184-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26184", "counter": "upset_shape.real", "hits": 3, "total": 9, "note": "平 3 / 负 6：4 模0·45→3 写3✓ 真实、5 模3·38→0 写0✓ 真实、6 模0·50→3 写3✓ 真实、8 模3·74→1 写1✓ 真实、9 模0·57→3 写1✗ 真实、10 模3·42→1 写0✗ 真实、11 模0·44→1 写1✓ 真实、13 模0·39→3 写1✗ 真实、14 模3·43→0 写0✓ 真实", "source": "auto：26184-packet.json flip＋legs-base fair＋官方开奖"}
+{"issue": "26184", "counter": "upset_shape.weak", "hits": 1, "total": 1, "note": "平 1 / 负 0：2 模0·44→1 写1✓ 弱", "source": "auto：26184-packet.json flip＋legs-base fair＋官方开奖"}
 {"issue": "26184", "counter": "upset_weak_flip", "hits": 1, "total": 2, "note": "标弱 2 桑德兰-森林翻了（开平 2-2，写的平）；12 皇家社会 2-0 没翻（12-15 补记，按 §5 与旁车机读）", "source": "26184-packet.md §5"}
 {"issue": "26184", "counter": "view.double", "hits": 7, "total": 10, "note": "2·10 开1✓、3·30 开0✓、5·10 开0✓、6·10 开3✗、9·10 开3✗、10·10 开1✓、11·10 开1✓、12·31 开3✓、13·10 开3✗、14·10 开0✓；市场预期 7.04", "source": "auto：26184-draft.json prescription＋官方开奖", "expected": 7.0382}
 {"issue": "26184", "counter": "view.full", "hits": 1, "total": 14, "note": "包 4", "source": "auto：26184-draft.json prescription＋官方开奖"}
