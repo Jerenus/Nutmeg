@@ -374,7 +374,8 @@ def test_default_resolver_joins_club_table_short_names_to_the_schedule_english_n
     for zh, en in (("柔佛", "Johor Darul Takzim FC"), ("格罗宁", "Groningen"),
                    ("格罗宁根", "Groningen"), ("雅典", "AEK Athens FC"), ("汉坎", "Ham-Kam"),
                    ("利勒斯特", "Lillestrom"), ("特罗姆瑟", "Tromso"),
-                   ("叻武里", "Ratchaburi")):                # Jun 2026-12-15 确认补的
+                   ("叻武里", "Ratchaburi"), ("巡游者", "QPR"), ("惠灵顿", "Wellington Phoenix"),
+                   ("赫火花", "Gnistan")):                   # Jun 2026-12-15 确认补的
         assert idx.key(zh) == idx.key(en), zh
     assert idx.key("阿尔梅勒") == "ned-almere-city" and idx.key("米堡") == "eng-middlesbrough"
     assert idx.key("巴林") == "bahrain" and is_national("bahrain")
