@@ -20406,7 +20406,9 @@
    "name_zh": "埃尔夫斯堡",
    "name_en": "Elfsborg",
    "aliases": [
-    "埃尔夫"
+    "埃尔夫",
+    "埃夫斯堡",
+    "IF Elfsborg"
    ],
    "competition_ids": [
     "swe-allsvenskan"
