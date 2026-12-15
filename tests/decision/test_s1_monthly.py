@@ -34,6 +34,7 @@ def _samples(tmp_path, n_days=60):
     return p, s
 
 
+NOW = "2026-11-30T14:00:00+08:00"
 FAIR = {"price_read_time": {"fair": {"3": .5, "1": .3, "0": .2}}}
 
 
@@ -130,7 +131,8 @@ def test_cli_fit_situations_monthly(tmp_path):
     assert r.exit_code == 0, r.output
     assert "热门胜" in r.output
     _jczq_day(tmp_path)
-    r = run(app, ["research", "situations", "--day", "2026-11-30", "--data-dir", str(tmp_path)])
+    r = run(app, ["research", "situations", "--day", "2026-11-30", "--now", NOW,
+                  "--data-dir", str(tmp_path)])
     assert r.exit_code == 0, r.output
     assert "锚方 fail" in r.output
     r = run(app, ["research", "s1-monthly", "--month", "2026-10", "--samples", str(p),
@@ -166,7 +168,7 @@ def test_situations_day_includes_closing_zucai_issue(tmp_path):
     (z / "26999-research-m1.json").write_text(json.dumps({
         "captured_at": "2026-11-30T13:00:00+08:00",
         "price_given": {"home": 0.73, "draw": 0.15, "away": 0.12}}))
-    r = CliRunner().invoke(app, ["research", "situations", "--day", "2026-11-30",
+    r = CliRunner().invoke(app, ["research", "situations", "--day", "2026-11-30", "--now", NOW,
                                  "--data-dir", str(tmp_path)])
     assert r.exit_code == 0, r.output
     assert (z / "26999-situ-m1.json").exists() and "国内杯赛" in r.output

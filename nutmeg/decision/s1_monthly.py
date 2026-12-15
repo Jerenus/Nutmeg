@@ -46,6 +46,7 @@ from nutmeg.decision.s1_situations import (
 SAMPLES = Path("experiments/decision-samples-v1.jsonl")
 SCORES = Path("experiments/s1-scores.json")
 MODEL_PREFIX = "s1-situ-"
+SITU_LOG = "situ-log.jsonl"     # 被换下来的局面卡（只增；2026-12-15）
 MODE = {"market": "照市场", "intercept": "只校准常数", "situations": "局面修正"}
 STALE_DAYS = 7
 SIGN_PP = 0.0025          # 预期走向分组：≤ −0.25pp / 中间 / ≥ +0.25pp
@@ -258,14 +259,40 @@ def build_card(research_path: Path, *, data_dir: Path, model_dir: Path | None, n
 
 
 def score_research(research_path: Path, *, data_dir: Path, model_dir: Path | None,
-                   now: str, ext_model_dir: Path | None = None) -> dict:
+                   now: str, ext_model_dir: Path | None = None, library=None) -> dict:
     """一份研究 → 局面卡侧车 `situ-*.json`（影子）。没有价只写局面缺失；没有模型只写局面。
     `ext_model_dir`（2026-12-03）：外部场版校准器的模型目录，给了就在卡上并排多放一栏
-    `predictions_ext`。2026-12-15 起多记一栏 `forward`（只能往后攒的信号，训练时从这里取）。"""
+    `predictions_ext`。2026-12-15 起多记一栏 `forward`（只能往后攒的信号，训练时从这里取）。
+
+    2026-12-15（每期自检）三条：
+    - **开球后不写**：`now` ≥ 开球就不动盘上那张（返回 `skipped="after_kickoff"`）——留在盘上的
+      就是开球前最后一版，训练与每期对照只认它；
+    - **换下来的旧版留痕**：覆盖前把旧卡整份追加进同目录 `situ-log.jsonl`（只增不改）；
+    - 给了样本库（`library`）就把「最像的 k 场」当时的结果一并记进 `near`（开球前留存，
+      赛后对照不用事后重算）。"""
+    from nutmeg.decision.bj_time import parse_bj
+
     doc = build_card(research_path, data_dir=data_dir, model_dir=model_dir, now=now,
                      ext_model_dir=ext_model_dir)
-    write_text_atomic(situ_path(Path(research_path)),
-                      json.dumps(doc, ensure_ascii=False, indent=1))
+    kick, at = parse_bj(doc.get("kickoff")), parse_bj(now)
+    if kick is not None and at is not None and at >= kick:
+        return {**doc, "skipped": "after_kickoff"}
+    if library is not None and doc.get("situations") is not None:
+        from nutmeg.decision import packet_situ
+        from nutmeg.decision import s1_library as sl
+
+        q = packet_situ.case_from_card(doc, key=str(doc.get("match_id") or doc.get("key")))
+        if q is not None:
+            near = sl.nearest(q, [c for c in library if c.day < q.day])
+            doc["near"] = {**near, "k_target": sl.K, "library_n": len(library)}
+    target = situ_path(Path(research_path))
+    old = read_json(target, None)
+    if isinstance(old, dict):
+        log = target.parent / SITU_LOG
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"replaced_at": now, "file": target.name, "doc": old},
+                                ensure_ascii=False) + "\n")
+    write_text_atomic(target, json.dumps(doc, ensure_ascii=False, indent=1))
     return doc
 
 

@@ -304,6 +304,26 @@ _LW_DRY_RUN_OPTION = _cli.typer.Option(False, "--dry-run", help="只打印不推
 _LW_NOW_OPTION = _cli.typer.Option(None, "--now", help="伪造当前时刻（北京时间 ISO），测试用")
 
 
+def _s1_refresh(data_dir, *, now, dry_run: bool) -> None:
+    """系统一开球前补齐（2026-12-15 Jun「每一期都能正确地工作」）：搭这条每 15 分钟的巡检，
+    不新增作业。没开球的场局面卡不是现行就重出、类型卡缺就补；零模型、不联网、只写侧车。
+    出错只打一行，不挡巡检本身。"""
+    from nutmeg.decision import s1_check
+
+    try:
+        r = s1_check.refresh(data_dir, now=now, dry_run=dry_run)
+    except Exception as exc:  # noqa: BLE001 — 影子环节，不挡巡检
+        _cli.typer.echo(f"s1-refresh: 出错 {exc!r}"[:300])
+        return
+    if r["situ"] or r["types"] or r["errors"]:
+        head = "（演练，未写）" if dry_run else ""
+        _cli.typer.echo(f"s1-refresh{head}: 看了 {r['checked']} 场未开球；"
+                        f"局面卡重出 {len(r['situ'])}、类型卡补 {len(r['types'])}、"
+                        f"出错 {len(r['errors'])}")
+        for line in r["situ"] + r["errors"]:
+            _cli.typer.echo(f"  {line}")
+
+
 @_cli.app.command("zucai-lineup-watch")
 def zucai_lineup_watch(
     issue: str | None = _LW_ISSUE_OPTION,
@@ -320,6 +340,7 @@ def zucai_lineup_watch(
 
     report = watch(_cli.Path(data_dir), issue=issue, dry_run=dry_run,
                    now=aware(now) if now else None, void_watch=True)
+    _s1_refresh(_cli.Path(data_dir), now=aware(now) if now else None, dry_run=dry_run)
     if not report["issues"]:
         _cli.typer.echo(f"{report['now']} lineup-watch: 无未踢完的期")
         return

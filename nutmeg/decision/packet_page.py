@@ -174,6 +174,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
     nos = [r["no"] for r in packet["rows"]]
     sidecar = read_json(zdir / f"{issue}-packet.json", {}) or {}
     s1, research = _per_match(Path(data_dir), issue, nos, issue_doc)
+    library = _s1_library(data_dir)
     draft_doc = read_json(zdir / f"{issue}-draft.json", {}) or {}
     raw_load = (read_json(zdir / f"{issue}-team-load.json", {}) or {}).get("rows") or {}
     # 台账 `rows` 是 {场号: 行}（`team_load._write`）；旧写法按列表迭代只拿到键，§1f 回落一直是空的
@@ -193,17 +194,51 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "history": packet_merged.load_history(history if history is not None
                                                   else history_path(data_dir, issue)),
             "difficulty_ref": difficulty_reference(data_dir),
-            "situ": _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10]),
+            "situ": _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10], library),
+            "s1_status": _s1_status(data_dir, issue, library),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
 
 
-def _situ(data_dir: Path | str, research: dict, deadline_day: str) -> dict:
+def _s1_library(data_dir: Path | str):
+    """样本库建一次，局面格与自检共用；建不出来就是 None（两处都写缺）。"""
+    from nutmeg.decision import s1_check
+
+    try:
+        return s1_check.load_library(Path(data_dir), packet_situ.SAMPLES, packet_situ.SCORES)
+    except Exception:          # noqa: BLE001  影子格
+        return None
+
+
+def _situ(data_dir: Path | str, research: dict, deadline_day: str, library=None) -> dict:
     """系统一工作版的局面卡与最像的 k 场（`packet_situ`，影子）；出错只让这一格写缺，不拦整页。"""
     try:
-        return packet_situ.load(data_dir, research, deadline_day)
+        return packet_situ.load(data_dir, research, deadline_day, library=library)
     except Exception:          # noqa: BLE001  影子格：任何读数出错都不影响分析包其余部分
         return {}
+
+
+def _s1_status(data_dir: Path | str, issue: str, library=None) -> dict | None:
+    """系统一本期自检（`s1_check.check_issue`，影子）：页首一行「系统一本期工作状态 N/14」。"""
+    from nutmeg.decision import s1_check
+
+    try:
+        return s1_check.check_issue(data_dir, issue, library=library)
+    except Exception:          # noqa: BLE001  影子：自检出错不拦整页
+        return None
+
+
+def _s1_status_html(view: dict) -> str:
+    rep = view.get("s1_status")
+    if not rep:
+        return '<p class="sub s1-status">系统一本期工作状态：自检没跑出来（影子，不影响本页其余部分）。</p>'
+    head = (f"系统一本期工作状态 {rep['ok']}/{rep['total']}（开球前有局面卡 {rep['pre_kickoff']}/"
+            f"{rep['total']}，现行口径 {rep['current']}/{rep['total']}；影子，只展示、不拦票）")
+    if not rep["missing"]:
+        return f'<p class="sub s1-status">{e(head)}</p>'
+    items = "".join(f"<li>{e(x)}</li>" for x in rep["missing"])
+    return (f'<div class="notice s1-status"><b>{e(head)}</b>'
+            f"<ul>{items}</ul></div>")
 
 
 def _brake(data_dir: Path | str, issue: str) -> dict | None:
@@ -948,7 +983,7 @@ def render(view: dict, *, now: str = "") -> str:
     front_nav = [("difficulty", "难度"), ("pick", "推荐票"), ("hole", "洞卡"), ("shapes", "票形")]
     links = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in [*front_nav, *nav])
     matches = {r["no"]: _match(view, r["no"]) for r in rows}
-    front = (packet_front.render_difficulty(view) + packet_pick.render(view, matches)
+    front = (_s1_status_html(view) + packet_front.render_difficulty(view) + packet_pick.render(view, matches)
              + render_card(view, matches) + packet_front.render_shapes(view)
              + '<div class="basehead" id="base"><b>底稿 · 完整分析包</b><span>以下是原来的整页，一段不删</span></div>')
     nos = "".join(f'<a href="#m{r["no"]}">{r["no"]}</a>' for r in rows)

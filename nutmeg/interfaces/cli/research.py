@@ -767,6 +767,9 @@ def _s1_fit_live(sm, NAMES: dict, *, cutoff: str, samples: Path, scores: Path, b
 def situations_cmd(day: str | None = typer.Option(None, "--day"),
                    issue: str | None = typer.Option(None, "--issue"),
                    model_dir: Path | None = _S1_MODEL_DIR,
+                   samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
+                   now_at: str | None = typer.Option(None, "--now", hidden=True,
+                                                     help="伪造当前时刻（北京时间 ISO），测试用"),
                    data_dir: Path = _DATA_DIR) -> None:
     """系统一工作版·局面卡（影子）：每份研究写 `situ-<场次>.json`——触发了哪些局面、热门 / 平局 /
     四类比分形态的修正、预期盘口走向。`--day` 连当天截止的足彩期一起出（深研定时作业的末段）。
@@ -783,13 +786,20 @@ def situations_cmd(day: str | None = typer.Option(None, "--day"),
         for iss, doc in closing_issues(Path(data_dir) / "zucai", day):
             paths += [p for p in issue_research(data_dir, iss, doc) if p not in paths]
     from nutmeg.decision import s1_calib_ext as sx
+    from nutmeg.decision import s1_check
+    from nutmeg.decision.bj_time import aware
 
-    now = datetime.now(BJ).isoformat(timespec="seconds")
+    now = (aware(now_at) if now_at else datetime.now(BJ)).isoformat(timespec="seconds")
     model_dir = model_dir or sm.latest_model(data_dir, now[:10])
     ext_dir = sx.latest_model(data_dir, now[:10])      # 外部场版（影子）：有就并排多放一栏
+    library = s1_check.load_library(Path(data_dir), samples, scores)   # 最像的 k 场开球前留存
+    late = 0
     for path in paths:
         doc = sm.score_research(path, data_dir=data_dir, model_dir=model_dir, now=now,
-                                ext_model_dir=ext_dir)
+                                ext_model_dir=ext_dir, library=library)
+        if doc.get("skipped") == "after_kickoff":
+            late += 1
+            continue
         if doc.get("skipped"):
             typer.echo(f"  {path.name}：没有价，只记局面缺失")
             continue
@@ -805,7 +815,52 @@ def situations_cmd(day: str | None = typer.Option(None, "--day"),
         typer.echo(f"  {path.name} {on}{extra}")
     used = model_dir.name if model_dir else "无（只记局面）"
     also = f"；外部场版 {ext_dir.name}" if ext_dir else ""
-    typer.echo(f"局面卡 {len(paths)} 份（影子）；模型 {used}{also}")
+    after = f"；已开球不动 {late} 份" if late else ""
+    typer.echo(f"局面卡 {len(paths) - late} 份（影子）；模型 {used}{also}{after}")
+
+
+@research_app.command("s1-check")
+def s1_check_cmd(issue: str | None = typer.Option(None, "--issue"),
+                 day: str | None = typer.Option(None, "--day"),
+                 samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
+                 as_json: bool = typer.Option(False, "--json"),
+                 data_dir: Path = _DATA_DIR) -> None:
+    """系统一每期自检（只读，影子）：逐场看类型卡、局面卡（开球前写的？当时的最新模型？标签版本与
+    启用门是写卡时的现行版？）、两条往后攒的信号、分析包那一格、最像的 k 场。首行
+    「系统一本期 N/14 场正常」；缺的逐场列原因。2026-12-15 Jun「每一期都能正确地工作」。"""
+    from nutmeg.decision import s1_check
+
+    if bool(issue) == bool(day):
+        typer.echo("--issue 与 --day 给一个")
+        raise typer.Exit(2)
+    rep = (s1_check.check_issue(data_dir, issue, samples=samples, scores=scores) if issue
+           else s1_check.check_day(data_dir, day, samples=samples, scores=scores))
+    if as_json:
+        typer.echo(json.dumps(rep, ensure_ascii=False, indent=1))
+        return
+    typer.echo(s1_check.render_check(rep))
+    if rep["missing"]:
+        typer.echo("缺的场：")
+        for line in rep["missing"]:
+            typer.echo(f"  {line}")
+
+
+@research_app.command("s1-record")
+def s1_record_cmd(issue: str | None = typer.Option(None, "--issue", help="不给＝所有该记没记的期"),
+                  samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
+                  data_dir: Path = _DATA_DIR) -> None:
+    """系统一每期对照记录（只增）：官方彩果出了的期落 `s1/issues/<期>.{json,md}` 并重算滚动汇总。
+    已有记录不重写；每日结算的赛后画像之后自动跑同一段，这里是手动补跑口。"""
+    from nutmeg.decision import s1_check
+
+    targets = [issue] if issue else s1_check.record_targets(data_dir)
+    library = s1_check.load_library(Path(data_dir), samples, scores)
+    for iss in targets:
+        r = s1_check.write_issue_record(data_dir, iss, library=library)
+        extra = f"（开球前有卡 {r['pre_kickoff']}/{r['n']}）" if r["status"] == "written" else ""
+        typer.echo(f"{iss}: {r['status']} {r['path']}{extra}")
+    if not targets:
+        typer.echo("没有该记的期")
 
 
 @research_app.command("s1-monthly")

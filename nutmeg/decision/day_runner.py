@@ -201,6 +201,29 @@ def _session_only(ctx: DayContext) -> tuple[str, int]:
     return "session.md 重渲染", 0
 
 
+def _s1_records(ctx: DayContext) -> str:
+    """系统一每期对照记录（2026-12-15 Jun「每一期都能正确地工作…持续观察」）：官方彩果出了、
+    还没有记录的期落 `s1/issues/<期>.{json,md}`（只增）并重算滚动汇总。影子环节：出错只写进
+    摘要，不把结算标红；没有该记的期就什么都不写。"""
+    try:
+        from nutmeg.decision import s1_check
+
+        targets = s1_check.record_targets(ctx.data_dir)
+        if not targets:
+            return ""
+        exp = ctx.root / "experiments"
+        library = s1_check.load_library(ctx.data_dir, exp / "decision-samples-v1.jsonl",
+                                        exp / "s1-scores.json")
+        done = []
+        for issue in targets:
+            r = s1_check.write_issue_record(ctx.data_dir, issue, library=library)
+            if r["status"] == "written":
+                done.append(f"{issue} 开球前有卡 {r['pre_kickoff']}/{r['n']}")
+        return ("｜系统一对照 " + "；".join(done)) if done else ""
+    except Exception as exc:  # noqa: BLE001 — 只留痕不抛
+        return f"｜系统一对照失败 {exc!r}"[:200]
+
+
 def run_job(ctx: DayContext, job: str, *, force: bool = False,
             with_logic: bool = False) -> JobRecord:
     if job not in JOBS:
@@ -231,6 +254,7 @@ def run_job(ctx: DayContext, job: str, *, force: bool = False,
             commands = [*commands, row]
             if row["exit"] != 0:
                 exit_code = 1
+        summary += _s1_records(ctx)          # 系统一每期对照（影子）：只留痕，不改本作业的成败
     elif job == "brief":
         try:
             summary, exit_code = _brief_pipeline(ctx, with_logic), 0

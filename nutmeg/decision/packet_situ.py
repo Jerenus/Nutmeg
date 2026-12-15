@@ -53,21 +53,24 @@ def _card_for(research_path: Path, data_dir: Path, deadline_day: str) -> dict | 
 
 
 def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
-         samples: Path = SAMPLES, scores: Path = SCORES) -> dict[str, dict]:
-    """{场号: {card, near, model_reads}}；某一场算不出就没有这一键（页上写缺）。"""
+         samples: Path = SAMPLES, scores: Path = SCORES, library=...) -> dict[str, dict]:
+    """{场号: {card, near, model_reads}}；某一场算不出就没有这一键（页上写缺）。
+    `library`：已建好的样本库（自检一次建好传进来）；不给就按 `samples` / `scores` 现建。
+    侧车里有开球前留存的「最像的 k 场」（2026-12-15 起 `score_research` 记）就用那一份。"""
     from nutmeg.decision import s1_library as sl
     from nutmeg.decision import s1_monthly as sm
     from nutmeg.decision.s1_calib import regate
 
     data_dir = Path(data_dir)
     out: dict[str, dict] = {}
-    library = None
-    if Path(samples).exists():
+    if library is ... and Path(samples).exists():
         try:
             library = sl.build(Path(samples), Path(scores) if Path(scores).exists() else None,
                                data_dir=data_dir, forward=sm.forward_from_sidecars(data_dir))
         except (OSError, ValueError):
             library = None
+    if library is ...:
+        library = None
     for no, study in studies.items():
         path = study.get("path")
         if path is None:
@@ -79,8 +82,8 @@ def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
         if card.get("model"):
             model = read_json(data_dir / "models" / card["model"]["dir"] / "model.json", {}) or {}
             reads = {t: regate(m) for t, m in (model.get("targets") or {}).items()}
-        near = None
-        if library is not None and card.get("situations") is not None:
+        near = card.get("near") if card.get("_source", "").startswith("侧车") else None
+        if near is None and library is not None and card.get("situations") is not None:
             q = case_from_card(card, key=str(card.get("match_id") or card.get("key")))
             if q is not None:
                 before = min(q.day, deadline_day) if deadline_day else q.day

@@ -116,7 +116,8 @@ def test_cli_fit_also_fits_the_external_model_and_situations_shows_both(tmp_path
     r = run(app, [*args, "--skip-existing"])             # 两个都在：都跳过，不报错
     assert r.exit_code == 0, r.output
     _jczq_day(tmp_path)
-    r = run(app, ["research", "situations", "--day", "2026-11-30", "--data-dir", str(tmp_path)])
+    r = run(app, ["research", "situations", "--day", "2026-11-30", "--now",
+                  "2026-11-30T14:00:00+08:00", "--data-dir", str(tmp_path)])
     assert r.exit_code == 0 and "外部场版 s1-ext-2026-10-20" in r.output, r.output
     card = json.loads(next((tmp_path / "jczq" / "daily" / "2026-11-30").glob("situ-*.json"))
                       .read_text("utf-8"))

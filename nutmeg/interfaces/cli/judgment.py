@@ -116,8 +116,32 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _cli.typer.echo(out["scope"])
     for error in out["errors"]:
         _cli.typer.echo(f"- {error}")
+    if draft is None:
+        _s1_warning(data_dir, issue)
     if not out["ready"]:
         raise _cli.typer.Exit(code=1)
+
+
+def _s1_warning(data_dir: Path, issue: str) -> None:
+    """系统一本期自检（2026-12-15）：缺的场醒目列出，分析包页首自动写明哪几场、为什么。
+    系统一是影子：只警告，不改 packet-check 的退出码。"""
+    from nutmeg.decision import s1_check
+
+    try:
+        rep = s1_check.check_issue(data_dir, issue)
+    except Exception as exc:  # noqa: BLE001 — 影子环节，不挡验收
+        _cli.typer.echo(f"⚠ 系统一自检没跑出来：{exc!r}"[:300])
+        return
+    if not rep["total"]:
+        _cli.typer.echo(f"⚠ {rep['line']}")
+        return
+    mark = "⚠ " if rep["missing"] else ""
+    line = rep["line"].replace("系统一本期", "系统一本期工作状态", 1)
+    _cli.typer.echo(f"{mark}{line}（影子，不拦交付）")
+    for line in rep["missing"]:
+        _cli.typer.echo(f"  ⚠ {line}")
+    if rep["missing"]:
+        _cli.typer.echo("  分析包页首已自动写明这几场与原因（`judgment packet-page` 重出即可）。")
 
 
 def _draft_text(data_dir: Path, issue: str, cap: int, write: bool) -> str:
