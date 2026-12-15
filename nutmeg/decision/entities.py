@@ -306,12 +306,15 @@ def format_plan(out: dict, *, detail: int = 20) -> list[str]:
 def add_profile_note(store, *, league_id: str | None = None, team_id: str | None = None,
                      key: str, note: str, evidence: str, at: str,
                      valid_until: str = "", kind: str = "", family: str = "",
-                     supersedes: list[str] | tuple[str, ...] = ()) -> str:
+                     supersedes: list[str] | tuple[str, ...] = (),
+                     confirms_coach: dict | None = None) -> str:
     """给已有 League/Team 追加一条画像笔记。同 key 覆盖(新的 at 更新)。
 
     落库时按 ``profile_notes.classify`` 补 ``kind``/``family``（显式给了以显式为准）；
     ``valid_until`` 选填，给了就按它判过期，不给按族的有效期。
     ``supersedes`` 选填：这条推翻了哪几条旧笔记（key），那几条盖「被取代」，不删。
+    ``confirms_coach`` 选填（主帅记录）：``{"coach", "basis"}``——只是确认季前主帅仍在任，
+    不取代 coach_system（见 ``profile_notes.CONFIRMS_COACH``）。
 
     ``evidence`` 必填且拒绝空值——画像是**证据式笔记**不是规则;没有证据的断言
     应该走 Read 的 factor 走双轴检验,而不是沉淀成永久画像。
@@ -358,6 +361,13 @@ def add_profile_note(store, *, league_id: str | None = None, team_id: str | None
         row["valid_until"] = valid_until
     if supersedes:
         row["supersedes"] = [str(k) for k in supersedes]
+    if confirms_coach:
+        if row["family"] != "coach":
+            raise ValueError("--confirms-coach 只用于主帅记录（coach 族的 key）")
+        if not str(confirms_coach.get("basis") or "").strip():
+            raise ValueError("--confirms-coach 要写依据（--reason）")
+        row["confirms_coach"] = {**confirms_coach, "by": "decision-profile",
+                                 "at": row["updated_at"]}
     payload = current.to_dict()
     payload["profile_notes"] = stamp_superseded(
         merge_profile_notes(current.profile_notes, [row]), row, at=row["updated_at"],

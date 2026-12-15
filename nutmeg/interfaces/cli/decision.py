@@ -96,6 +96,9 @@ def decision_profile(
         help="把 --key 那条标为被 --superseded-by 那条取代（留在 store，不进提示）"),
     superseded_by: str = _cli.typer.Option(
         "", "--superseded-by", help="与 --supersede-note 连用：取代者的 key"),
+    confirms_coach: str = _cli.typer.Option(
+        "", "--confirms-coach",
+        help="与 --add-note 连用（主帅记录）：只是确认这位主帅仍在任、不是换帅；依据写 --reason"),
     supersedes: str = _cli.typer.Option(
         "", "--supersedes",
         help="与 --add-note 连用：这条推翻的旧笔记 key（逗号分隔），旧的标被取代、不删"),
@@ -128,7 +131,9 @@ def decision_profile(
                 message = add_profile_note(
                     store, league_id=league, team_id=team, key=key, note=note,
                     evidence=evidence, at=at, valid_until=valid_until, kind=kind,
-                    family=family, supersedes=supersede_targets({"supersedes": supersedes}))
+                    family=family, supersedes=supersede_targets({"supersedes": supersedes}),
+                    confirms_coach=({"coach": confirms_coach, "basis": reason}
+                                    if confirms_coach else None))
             elif supersede_note:
                 message = _supersede(store, league_id=league, team_id=team, key=key,
                                      superseded_by=superseded_by, by=by, reason=reason)
@@ -253,16 +258,24 @@ def decision_profile_reclassify(
     store = DecisionStore(Path(output_dir) / "decision")
     table = load_overrides(overrides)
     plan = plan_reclassify(store, overrides=table)
+    if plan["missing"]:
+        _cli.typer.echo(f"❌ 人审清单里有库中没有的笔记：{plan['missing']}", err=True)
+        raise _cli.typer.Exit(code=1)
     for name, label in (("reclassify", "按第二版表改族"), ("override", "按人审清单改族"),
+                        ("confirm", "标「确认同一主帅」（不取代 coach_system）"),
+                        ("supersede", "按人审清单标被取代"),
                         ("uncertain", "疑似错标、拿不准（不动）")):
         rows = plan[name]
-        moves = Counter(f"{'/'.join(r['from'])}→{'/'.join(r['to'])}" for r in rows)
+        moves = Counter(f"{'/'.join(r['from'])}→{'/'.join(r['to'])}" for r in rows
+                        if name in ("reclassify", "override"))
         _cli.typer.echo(f"{label}：{len(rows)} 条，{len({r['id'] for r in rows})} 个实体"
                         + ("；" + "、".join(f"{k} {v}" for k, v in moves.most_common())
-                           if name != "uncertain" and rows else ""))
+                           if moves else ""))
         for row in rows:
             state = "（已退役）" if row["retired"] else ""
-            _cli.typer.echo(f"    {row['id']} [{row['key']}]{state} {row['note'][:70]}")
+            extra = (f" ← {row['coach']}｜{row['basis']}" if name == "confirm"
+                     else f" → 被 {row['superseded_by']} 取代" if name == "supersede" else "")
+            _cli.typer.echo(f"    {row['id']} [{row['key']}]{state}{extra} {row['note'][:60]}")
     if report:
         Path(report).write_text(_json.dumps(plan, ensure_ascii=False, indent=1),
                                 encoding="utf-8")
@@ -274,6 +287,7 @@ def decision_profile_reclassify(
     stats = apply_reclassify(store, by=by, overrides=table)
     _cli.typer.echo(f"已备份 → {target}")
     _cli.typer.echo(f"已改族 {stats['reclassify']} 条（表）+ {stats['override']} 条（人审），"
+                    f"确认主帅 {stats['confirm']} 条，标被取代 {stats['supersede']} 条，"
                     f"{stats['entities']} 个实体")
 
 

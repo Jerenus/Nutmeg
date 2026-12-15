@@ -540,7 +540,8 @@ def test_reclassify_migration_plans_applies_and_respects_overrides(tmp_path):
     before = json.dumps([n["note"] for n in store.get(Team, "ger-bayer-leverkusen")
                          .profile_notes])
     stats = apply_reclassify(store, by="test", overrides=table)
-    assert stats == {"reclassify": 2, "override": 1, "entities": 1}
+    assert stats == {"reclassify": 2, "override": 1, "confirm": 0, "supersede": 0,
+                     "entities": 1}
     after = {n["key"]: n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
     assert json.dumps([n["note"] for n in after.values()]) == before    # 内容一字不动
     assert (after["gk_henderson_2026_10_31"]["family"],
@@ -551,3 +552,113 @@ def test_reclassify_migration_plans_applies_and_respects_overrides(tmp_path):
     # 再跑一遍无事可做
     again = plan_reclassify(store, overrides=table)
     assert not again["reclassify"] and not again["override"]
+
+
+# ── 2026-12-15 第二轮：没换帅的队，确认同一主帅的记录不取代 coach_system、不加标注 ──
+
+CITY = [
+    _note("coach_system_2026_27", "2026-08-20", "Maresca接替Guardiola;重视控球位置结构"),
+    _note("cohesion_2026_08_20", "2026-08-20", "新体系装配"),
+    _note("coach_2026_10_13", "2026-10-13", "现任主帅 Enzo Maresca",
+          confirms_coach={"coach": "Enzo Maresca", "basis": "两条都写 Maresca"}),
+]
+
+
+def test_confirming_coach_record_keeps_coach_system_and_adds_no_caveat():
+    rows = _status(assess_notes(CITY, D15))
+    assert rows["coach_system_2026_27"].current
+    assert rows["coach_2026_10_13"].current
+    assert not rows["cohesion_2026_08_20"].caveat
+    # 没带标记的主帅记录默认仍按换帅处理
+    plain = [{k: v for k, v in n.items() if k != "confirms_coach"} for n in CITY]
+    assert _status(assess_notes(plain, D15))["coach_system_2026_27"].status == "superseded"
+
+
+def test_confirming_record_still_supersedes_older_coach_records_and_later_change_wins():
+    bayern = [
+        _note("coach_system_2026_27", "2026-08-20", "现任主帅 Kompany"),
+        _note("cohesion_2026_08_20", "2026-08-20", "延续"),
+        _note("coach_2026_10_31", "2026-10-30", "Kompany 住院，Danks 代理",
+              confirms_coach={"coach": "Kompany", "basis": "仍是主帅"}),
+        _note("coach_2026_11_28", "2026-11-28", "Kompany 已回归",
+              confirms_coach={"coach": "Kompany", "basis": "回归"}),
+    ]
+    rows = _status(assess_notes(bayern, D15))
+    assert rows["coach_2026_10_31"].status == "superseded"      # 被更新的确认记录取代
+    assert rows["coach_system_2026_27"].current and rows["coach_2026_11_28"].current
+    assert not rows["cohesion_2026_08_20"].caveat
+    # 之后真换帅：取代 coach_system 和旧确认记录；标注指向现行主帅记录
+    fired = [*bayern, _note("coach_2026_12_10", "2026-12-10", "Kompany 下课，X 接任")]
+    rows = _status(assess_notes(fired, D15))
+    assert rows["coach_system_2026_27"].status == "superseded"
+    assert rows["coach_2026_11_28"].status == "superseded"
+    assert rows["cohesion_2026_08_20"].caveat[2] == "coach_2026_12_10"
+    # 换帅后再写确认：确认记录成为现行主帅记录，标注仍在（季前体系写于换帅前）
+    again = [*fired, _note("coach_2026_12_14", "2026-12-14", "X 在任",
+                           confirms_coach={"coach": "X", "basis": "确认"})]
+    rows = _status(assess_notes(again, D15))
+    assert rows["coach_system_2026_27"].status == "superseded"
+    assert rows["coach_2026_12_10"].status == "superseded"
+    assert rows["cohesion_2026_08_20"].caveat[2] == "coach_2026_12_14"
+
+
+def test_overrides_confirm_and_supersede_rows(tmp_path):
+    store = _store(tmp_path, [
+        _note("coach_system_2026_27", "2026-08-20", "现任主帅 Maresca"),
+        _note("coach_2026_10_13", "2026-10-13", "现任主帅 Enzo Maresca"),
+        _note("roster_forwards_2026_10_16", "2026-10-15", "锋线 Jesus 中锋"),
+        _note("striker_2026_12_08", "2026-12-08", "主力中锋拉菲尼亚"),
+    ])
+    path = tmp_path / "ov.json"
+    path.write_text(json.dumps([
+        {"id": "ger-bayer-leverkusen", "key": "coach_2026_10_13",
+         "confirms_coach": "Enzo Maresca", "basis": "coach_system 写 Maresca；本条写 Maresca"},
+        {"id": "ger-bayer-leverkusen", "key": "roster_forwards_2026_10_16",
+         "superseded_by": "striker_2026_12_08", "reason": "中锋已是拉菲尼亚"},
+    ]), encoding="utf-8")
+    table = load_overrides(path)
+    plan = plan_reclassify(store, overrides=table)
+    assert [r["key"] for r in plan["confirm"]] == ["coach_2026_10_13"]
+    assert [r["key"] for r in plan["supersede"]] == ["roster_forwards_2026_10_16"]
+    assert not plan["uncertain"] and not plan["missing"]
+    stats = apply_reclassify(store, by="test", overrides=table)
+    assert (stats["confirm"], stats["supersede"]) == (1, 1)
+    notes = store.get(Team, "ger-bayer-leverkusen").profile_notes
+    rows = _status(assess_notes(notes, D15))
+    assert rows["coach_system_2026_27"].current
+    assert rows["roster_forwards_2026_10_16"].status == "superseded"
+    by_key = {n["key"]: n for n in notes}
+    assert by_key["coach_2026_10_13"]["confirms_coach"]["coach"] == "Enzo Maresca"
+    assert by_key["coach_2026_10_13"]["history"][-1]["op"] == "confirm_coach"
+    assert not plan_reclassify(store, overrides=table)["confirm"]      # 再跑无事可做
+    # 清单错：同一条两次、非主帅记录标确认、取代者不存在、库里没有这条
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps([{"id": "x", "key": "k", "family": "a", "kind": TIMELY},
+                               {"id": "x", "key": "k", "family": "b", "kind": TIMELY}]))
+    with pytest.raises(ValueError):
+        load_overrides(bad)
+    for row in ({"id": "ger-bayer-leverkusen", "key": "striker_2026_12_08",
+                 "confirms_coach": "X", "basis": "b"},
+                {"id": "ger-bayer-leverkusen", "key": "striker_2026_12_08",
+                 "superseded_by": "nope"}):
+        bad.write_text(json.dumps([row]))
+        with pytest.raises(ValueError):
+            plan_reclassify(store, overrides=load_overrides(bad))
+    bad.write_text(json.dumps([{"id": "ger-bayer-leverkusen", "key": "gone",
+                                "family": "a", "kind": TIMELY}]))
+    assert plan_reclassify(store, overrides=load_overrides(bad))["missing"]
+    with pytest.raises(ValueError):
+        apply_reclassify(store, by="t", overrides=load_overrides(bad))
+
+
+def test_add_note_confirms_coach(tmp_path):
+    store = _store(tmp_path, [_note("coach_system_2026_27", "2026-08-20", "主帅 A")])
+    add_profile_note(store, team_id="ger-bayer-leverkusen", key="coach_2026_12_10",
+                     note="主帅 A 在任", evidence="https://x.test/c", at="2026-12-10",
+                     confirms_coach={"coach": "A", "basis": "两条同名"})
+    rows = _status(assess_notes(store.get(Team, "ger-bayer-leverkusen").profile_notes, D15))
+    assert rows["coach_system_2026_27"].current
+    with pytest.raises(ValueError):
+        add_profile_note(store, team_id="ger-bayer-leverkusen", key="standing_2026_12_10",
+                         note="第3", evidence="https://x.test/c", at="2026-12-10",
+                         confirms_coach={"coach": "A", "basis": "b"})

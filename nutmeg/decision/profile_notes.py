@@ -267,6 +267,11 @@ COACH_SENSITIVE = frozenset({"cohesion", "attack_profile", "defence_profile", "s
 （strength_baseline、home_away_profile、summer_window）是上季与转会窗的事实，换帅不改它们，
 不标。"""
 
+CONFIRMS_COACH = "confirms_coach"
+"""主帅记录上的显式标记（2026-12-15）：`{"coach": 主帅名, "basis": 依据, "by", "at"}`——这条只是
+确认季前写的主帅仍在任，**不是换帅**：它照常取代更旧的 `coach_<日>`，但不取代 `coach_system`、不让
+体系类季前画像加「写于主帅记录之前」。没有这个标记的主帅记录默认按换帅处理。"""
+
 COACH_CAVEAT_ZH = "写于 {d}，早于主帅记录 {k}（{c}）；涉及主帅与体系的说法以该条为准"
 COACH_CAVEAT_EN = ("written {d}, before the head-coach record {k} ({c}); "
                    "anything about the coach or system defers to that record")
@@ -342,8 +347,13 @@ def assess_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
             continue
         if group not in top or rank > top[group][0]:
             top[group] = (rank, row)
+        if group == "head_coach" and not row["note"].get(CONFIRMS_COACH):
+            # 只算「换帅」的主帅记录：确认同一主帅的不取代 coach_system、不触发标注
+            if "head_coach_change" not in top or rank > top["head_coach_change"][0]:
+                top["head_coach_change"] = (rank, row)
     state_day = top["state"][1]["as_of"] if "state" in top else None
     coach_top = top.get("head_coach", (None, None))[1]
+    change_top = top.get("head_coach_change", (None, None))[1]
     out: list[NoteStatus] = []
     for row in rows:
         note, family, kind, as_of = row["note"], row["family"], row["kind"], row["as_of"]
@@ -401,15 +411,18 @@ def assess_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
             out.append(make("superseded", _by(key_slot[1], "同名笔记")))
             continue
         head = top.get(_topic(family)) if family in _SINGLE_VALUED else None
+        if family == "coach_system":
+            head = top.get("head_coach_change")
         if head is not None and as_of is not None and head[0] > _rank(row):
             label = "主帅记录" if _topic(family) == "head_coach" else f"同族（{family}）笔记"
             out.append(make("superseded", _by(head[1], label)))
             continue
         caveat: tuple = ()
-        if (family in COACH_SENSITIVE and coach_top is not None and as_of is not None
-                and coach_top["family"] == "coach" and coach_top["as_of"] > as_of):
-            caveat = ("coach", as_of, str(coach_top["note"].get("key") or ""),
-                      coach_top["as_of"])
+        if (family in COACH_SENSITIVE and change_top is not None and as_of is not None
+                and change_top["family"] == "coach" and change_top["as_of"] > as_of):
+            # 写在换帅记录之前；指向现行的那条主帅记录（可能是换帅后的确认）
+            ref = coach_top if coach_top["family"] == "coach" else change_top
+            caveat = ("coach", as_of, str(ref["note"].get("key") or ""), ref["as_of"])
         out.append(make("current", caveat=caveat))
     return out
 
@@ -615,30 +628,48 @@ _FULL_DATE = re.compile(r"20\d{2}[_-]\d{2}[_-]\d{2}")
 
 
 def load_overrides(path: Path | None) -> dict[tuple[str, str], dict]:
-    """人审清单：[{"id": 实体 id, "key": 笔记 key, "family": 族, "kind": standing|timely,
-    "reason": 理由}]。只有清单里的才按人定的族改，`classified_by=manual`。"""
+    """人审清单（JSON 数组），每行一件事，按 (实体 id, 笔记 key) 认：
+
+    - 改族：`{"id", "key", "family", "kind": standing|timely, "reason"}`
+      → 标 `classified_by=manual`；
+    - 确认同一主帅：`{"id", "key", "confirms_coach": 主帅名, "basis": 依据}` → 主帅记录盖
+      `confirms_coach`，不取代 coach_system、不触发标注（见 `CONFIRMS_COACH`）；
+    - 显式取代：`{"id", "key", "superseded_by": 取代者 key, "reason"}` → 盖 `superseded_by`。"""
     if path is None:
         return {}
     rows = json.loads(Path(path).read_text(encoding="utf-8"))
     out: dict[tuple[str, str], dict] = {}
     for row in rows:
-        if row.get("kind") not in (STANDING, TIMELY) or not row.get("family"):
-            raise ValueError(f"人审清单行缺 family 或 kind 不合法：{row}")
-        out[(str(row["id"]), str(row["key"]))] = row
+        ops = [op for op in ("family", CONFIRMS_COACH, "superseded_by") if row.get(op)]
+        if len(ops) != 1:
+            raise ValueError(
+                f"人审清单每行只做一件事（family / confirms_coach / superseded_by）：{row}")
+        if ops[0] == "family" and row.get("kind") not in (STANDING, TIMELY):
+            raise ValueError(f"人审清单改族行 kind 不合法：{row}")
+        if ops[0] == CONFIRMS_COACH and not str(row.get("basis") or "").strip():
+            raise ValueError(f"确认主帅要写依据（basis）：{row}")
+        key = (str(row["id"]), str(row["key"]))
+        if key in out:
+            raise ValueError(f"人审清单同一条笔记出现两次：{key}")
+        out[key] = {**row, "op": ops[0]}
     return out
 
 
 def plan_reclassify(store, *, overrides: dict | None = None) -> dict:
-    """全库预演：哪些笔记会改族（按第二版表 / 按人审清单），哪些疑似错标但拿不准、原样列出。
+    """全库预演：哪些笔记会改族（按第二版表 / 按人审清单），哪些主帅记录标「确认同一主帅」、
+    哪些标显式取代，哪些疑似错标但拿不准、原样列出。
 
-    返回 {"reclassify": [...], "override": [...], "uncertain": [...]}，每行
-    {cls, id, name_zh, key, at, from, to, note}。不写库。"""
+    返回 {"reclassify", "override", "confirm", "supersede", "uncertain", "missing"}，每行
+    {cls, id, name_zh, key, at, from, to, note, ...}。不写库。"""
     from nutmeg.decision.ontology import League, Team
 
     overrides = overrides or {}
-    plan: dict[str, list[dict]] = {"reclassify": [], "override": [], "uncertain": []}
+    plan: dict[str, list[dict]] = {name: [] for name in (
+        "reclassify", "override", "confirm", "supersede", "uncertain", "missing")}
+    seen: set[tuple[str, str]] = set()
     for cls in (Team, League):
         for entity in sorted(store.load(cls), key=lambda o: o.id):
+            keys = {str(n.get("key") or "") for n in entity.profile_notes if isinstance(n, dict)}
             for note in entity.profile_notes:
                 if not isinstance(note, dict):
                     continue
@@ -649,14 +680,34 @@ def plan_reclassify(store, *, overrides: dict | None = None) -> dict:
                        "retired": is_retired(note), "note": str(note.get("note") or "")}
                 manual = overrides.get((entity.id, key))
                 if manual is not None:
-                    target = (str(manual["family"]), str(manual["kind"]))
-                    if target != stored or note.get("classified_by") != MANUAL:
-                        plan["override"].append({**row, "to": list(target),
-                                                 "reason": str(manual.get("reason") or "")})
-                    continue
+                    seen.add((entity.id, key))
+                    reason = str(manual.get("reason") or "")
+                    if manual["op"] == "family":
+                        target = (str(manual["family"]), str(manual["kind"]))
+                        if target != stored or note.get("classified_by") != MANUAL:
+                            plan["override"].append({**row, "to": list(target),
+                                                     "reason": reason})
+                        continue
+                    if manual["op"] == CONFIRMS_COACH:
+                        if note_family(note)[0] != "coach":
+                            raise ValueError(f"{entity.id} {key} 不是主帅记录，不能标确认主帅")
+                        mark = (note.get(CONFIRMS_COACH) or {})
+                        if (mark.get("coach"), mark.get("basis")) != (
+                                manual[CONFIRMS_COACH], manual["basis"]):
+                            plan["confirm"].append({**row, "coach": manual[CONFIRMS_COACH],
+                                                    "basis": manual["basis"]})
+                    else:
+                        target_key = str(manual["superseded_by"])
+                        if target_key not in keys or target_key == key:
+                            raise ValueError(f"{entity.id} 没有可作取代者的 {target_key}")
+                        if (note.get("superseded_by") or {}).get("key") != target_key:
+                            plan["supersede"].append({**row, "superseded_by": target_key,
+                                                      "reason": reason})
                 effective = note_family(note)
                 if effective != stored:
                     plan["reclassify"].append({**row, "to": list(effective)})
+                    continue
+                if manual is not None:
                     continue
                 # 键名带完整日期的常设笔记疑似「某天的情况」：季前族里只有 cohesion / coach 的
                 # 惯例是键名带写入日，其余季前族（squad_spine_2026_11_29）带日期也算疑似
@@ -665,38 +716,52 @@ def plan_reclassify(store, *, overrides: dict | None = None) -> dict:
                              or effective[0] not in ("cohesion", "coach"))
                         and _FULL_DATE.search(key) and note.get("classified_by") != MANUAL):
                     plan["uncertain"].append({**row, "to": list(effective)})
+    plan["missing"] = [{"id": i, "key": k} for (i, k) in overrides if (i, k) not in seen]
     return plan
 
 
 def apply_reclassify(store, *, by: str, overrides: dict | None = None) -> dict:
-    """执行 `plan_reclassify`：改 `family`/`kind`，`history` 记一笔（op=reclassify），人审清单
-    的另标 `classified_by=manual`。笔记内容、日期、退役状态一概不动；拿不准的不动。"""
+    """执行 `plan_reclassify`：改 `family`/`kind`（人审的另标 `classified_by=manual`）、盖
+    `confirms_coach`、盖 `superseded_by`，每样都在 `history` 记一笔。笔记内容、日期、退役状态
+    一概不动；拿不准的不动。人审清单里有库中找不到的笔记就整批不写。"""
     from nutmeg.decision.ontology import League, Team
 
     plan = plan_reclassify(store, overrides=overrides)
-    todo: dict[tuple[str, str], tuple[dict, bool]] = {}
-    for row in plan["reclassify"]:
-        todo[(row["id"], row["key"])] = (row, False)
-    for row in plan["override"]:
-        todo[(row["id"], row["key"])] = (row, True)
+    if plan["missing"]:
+        raise ValueError(f"人审清单里有库中没有的笔记：{plan['missing']}")
+    todo: dict[tuple[str, str], list[tuple[str, dict]]] = {}
+    for name in ("reclassify", "override", "confirm", "supersede"):
+        for row in plan[name]:
+            todo.setdefault((row["id"], row["key"]), []).append((name, row))
     stamp = now_iso()
-    stats = {"reclassify": len(plan["reclassify"]), "override": len(plan["override"]),
-             "entities": 0}
+    stats = {name: len(plan[name]) for name in ("reclassify", "override", "confirm",
+                                                "supersede")}
+    stats["entities"] = 0
     for cls in (Team, League):
         for entity in store.load(cls):
             notes, changed = [], False
             for note in entity.profile_notes:
-                hit = isinstance(note, dict) and todo.get((entity.id, str(note.get("key"))))
-                if hit:
-                    row, manual = hit
-                    family, kind = row["to"]
-                    note = {**note, "family": family, "kind": kind,
-                            "history": [*(note.get("history") or []),
-                                        {"op": "reclassify", "at": stamp, "by": by,
-                                         "from": row["from"], "to": [family, kind],
-                                         "reason": row.get("reason") or "分类表第二版"}]}
-                    if manual:
-                        note["classified_by"] = MANUAL
+                hits = isinstance(note, dict) and todo.get((entity.id, str(note.get("key"))))
+                for name, row in hits or []:
+                    history = list(note.get("history") or [])
+                    if name in ("reclassify", "override"):
+                        family, kind = row["to"]
+                        history.append({"op": "reclassify", "at": stamp, "by": by,
+                                        "from": row["from"], "to": [family, kind],
+                                        "reason": row.get("reason") or "分类表第二版"})
+                        note = {**note, "family": family, "kind": kind, "history": history}
+                        if name == "override":
+                            note["classified_by"] = MANUAL
+                    elif name == "confirm":
+                        mark = {"coach": row["coach"], "basis": row["basis"], "by": by,
+                                "at": stamp}
+                        history.append({"op": "confirm_coach", **mark})
+                        note = {**note, CONFIRMS_COACH: mark, "history": history}
+                    else:
+                        mark = {"key": row["superseded_by"], "at": stamp, "by": by,
+                                "reason": row.get("reason") or "人审清单标明取代"}
+                        history.append({"op": "supersede", **mark})
+                        note = {**note, "superseded_by": mark, "history": history}
                     changed = True
                 notes.append(note)
             if changed:
