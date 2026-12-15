@@ -150,7 +150,8 @@ def decision_profile(
         for row in shown:
             kind = f"时效·{row.family}·截至 {row.as_of or '无日期'}" if row.timely else "常设"
             state = {"current": "", "retired": "⛔退役", "expired": "⌛过期",
-                     "superseded": "↺已取代", "undated": "？无日期"}[row.status]
+                     "superseded": "↺已取代", "undated": "？无日期",
+                     "closed": "✔已结案"}[row.status]
             tail = f"｜{state}：{row.reason}" if state else ""
             note = row.note
             _cli.typer.echo(
@@ -230,6 +231,71 @@ def decision_profile_writeback(
                     + ("" if dry_run else f"（实际变更 {report['written']} 条）"))
     for team_id, note_key in report["planned"]:
         _cli.typer.echo(f"  {team_id} ← {note_key}")
+    for line in report["skipped"]:
+        _cli.typer.echo(f"  ⚠️{line}")
+
+
+_POSTMATCH_LEDGER_OPTION = _cli.typer.Option(
+    Path("experiments/issue-tallies.jsonl"), "--ledger", help="期计数账（watch.* 写这里）")
+
+
+@_cli.app.command("decision-profile-postmatch")
+def decision_profile_postmatch(
+    data_dir: Path = _AUDIT_DATA_DIR_OPTION,
+    issue: str = _cli.typer.Option("", "--issue", help="足彩期号（官方彩果已出）"),
+    day: str = _cli.typer.Option("", "--day", help="竞彩板面日 YYYY-MM-DD（90' 赛果已封存）"),
+    today: str = _cli.typer.Option("", "--today", help="判窗口到期用的日子；缺省北京今天"),
+    no_fetch: bool = _cli.typer.Option(
+        False, "--no-fetch", help="不拉 football-data 当季 CSV，只用本地已有的"),
+    dry_run: bool = _cli.typer.Option(
+        False, "--dry-run", help="只列要写的赛后笔记与联赛读数（观察项按现有 store 预演）"),
+    ledger: Path = _POSTMATCH_LEDGER_OPTION,
+    verbose: bool = _cli.typer.Option(False, "--verbose", "-v", help="逐条打印笔记正文"),
+) -> None:
+    """赛后表现记录（复盘阶段，2026-12-15）：两队各写一条 `postmatch_<日>` 时效笔记（比分、
+    热门是否打出、xG、射门、角球、牌、赛前休息；缺的写 unknown），按封闭类型表开 / 结观察项，
+    写联赛近 14 天读数，结案的观察项记 `watch.*` 计数。可重复跑（第二次写入 0 条）。
+    football-data 当季 CSV 拉到 `.nutmeg-data/external/football-data-live/`（不动预筛冻结副本）。"""
+    from nutmeg.decision.postmatch import VERDICT_ZH, run_postmatch
+    from nutmeg.decision.store import DecisionStore
+
+    if bool(day) == bool(issue):
+        _cli.typer.echo("❌ --day 与 --issue 二选一", err=True)
+        raise _cli.typer.Exit(code=2)
+    store = DecisionStore(Path(data_dir) / "jczq" / "decision")
+    as_of = date.fromisoformat(today) if today else date.fromisoformat(str(today_bj())[:10])
+    report = run_postmatch(Path(data_dir), store, issue=issue or None, day=day or None,
+                           today=as_of, fetch=not no_fetch, dry_run=dry_run,
+                           ledger=None if dry_run else ledger)
+    if not report["fixtures"]:
+        _cli.typer.echo(f"{report['run']}：没有已结算的场（官方彩果未出或赛果未封存），未写")
+        raise _cli.typer.Exit(code=1)
+    for season, fetched in (report["fetch"] or {}).items():
+        _cli.typer.echo(f"football-data {season}：新拉 {len(fetched['fetched'])}、未过期 "
+                        f"{len(fetched['fresh'])}、失败 {len(fetched['failed'])}"
+                        + (f"（{'、'.join(fetched['failed'])}）" if fetched["failed"] else ""))
+    if report["fd_latest"]:
+        _cli.typer.echo("  各级别最新一场：" + "、".join(
+            f"{div} {d[5:]}" for div, d in report["fd_latest"].items()))
+    verb = "将写" if dry_run else "新写"
+    _cli.typer.echo(
+        f"赛后记录 {report['run']}：{report['fixtures']} 场（有比分 {report['with_score']}、"
+        f"有 football-data {report['with_fd']}）；赛后笔记{verb} {report['notes_written']} 条；"
+        f"观察项开 {len(report['opened'])}、结案 {len(report['closed'])}；"
+        f"联赛读数{verb} {report['league_written']} 条；计数 {len(report['tallies'])} 格")
+    for team_id, key, written, text in report["notes"]:
+        if verbose or written:
+            _cli.typer.echo(f"  {'＋' if written else '＝'} {team_id} {key}"
+                            + (f"\n      {text}" if verbose else ""))
+    for team_id, key, text in report["opened"]:
+        _cli.typer.echo(f"  ◎开 {team_id} {key}" + (f"\n      {text}" if verbose else ""))
+    for row in report["closed"]:
+        _cli.typer.echo(f"  ✔结 {row['team_id']} {row['key']}：{VERDICT_ZH[row['verdict']]}"
+                        f"（{row['via']}）")
+    for league_id, key, written, text in report["league"]:
+        if verbose or written:
+            _cli.typer.echo(f"  {'＋' if written else '＝'} {league_id} {key}"
+                            + (f"\n      {text}" if verbose else ""))
     for line in report["skipped"]:
         _cli.typer.echo(f"  ⚠️{line}")
 

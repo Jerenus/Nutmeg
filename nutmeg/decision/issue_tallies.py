@@ -32,6 +32,10 @@ B/b 档条件分档、条件逐条、底部警告格）由 `mechanical` 重算�
 同一个圈），**26185 起记**，旧期不回填进账（样本内回看在
 `experiments/fatigue_upset_lookback.py`）。备注带同组市场预期。
 不改 F18 / F20 / `gates2` / `veto` 的定义。
+
+2026-12-15（Jun 要赛后画像与持续观察）：新增 `watch.<类型>.<结论>`——观察项结案时成立 / 不成立 /
+数据不足，hits＝开项后第一场热门打出、total＝那一场有赛前市场的结案数；由
+`decision-profile-postmatch` 在结案那一轮写（`postmatch.watch_tallies`），从合并日起算。
 """
 from __future__ import annotations
 
@@ -56,6 +60,12 @@ _FACE = {"home": "3", "draw": "1", "away": "0"}
 _DRAFT_SHAPES = {"shape.d0": "初稿", "shape.white_line": "参考·白防线形"}
 RETIRED_KEYS = ("shape.drop_c",)
 """不再新记、历史保留的计数项（2026-12-14 Jun 淘汰丢光 C 档形）：重算时不清这些行。"""
+
+WATCH_TYPE_NAMES = ("xg_suppressed", "xg_overperform", "short_rest_late_concede", "fav_failed",
+                    "scoreless", "red_card")
+"""观察项类型（与 `postmatch.WATCH_TYPES` 同序，有测试守着）。`watch.*` 计数由赛后记录在结案时写，
+期＝足彩期号或 `jczq-<板面日>`；不在 `MECHANICAL_PREFIXES` 里，`tally auto` 不清、
+也不算「已计数」。"""
 
 # 封闭词表：键 → 这一格数的是什么（hits/total 的含义）
 COUNTERS = {
@@ -117,6 +127,10 @@ COUNTERS = {
     "rotation_worry": "「欧战前轮换」的 ④ 担心：真轮换 / 场",
     "tickets.shared_excluded_open": "同期 ≥2 张实票在同一场一起排掉、市场 ≥30% 的面：开出 / 场",
     "tickets.d_in_nine": "D 档场放进实购任九九场：票盖住赛果 / 放进次数（票×场）",
+    **{f"watch.{t}.{v}": f"观察项「{t}」结案{vz}：开项后第一场热门打出 / 结案数（2026-12-15 起，"
+                         "`decision-profile-postmatch` 写）"
+       for t in WATCH_TYPE_NAMES
+       for v, vz in (("held", "成立"), ("not_held", "不成立"), ("insufficient", "数据不足"))},
     "other": "本期其余计数原文（只存文字）",
 }
 

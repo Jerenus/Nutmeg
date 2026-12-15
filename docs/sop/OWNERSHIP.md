@@ -123,6 +123,9 @@
 | 前提卡 | 只写 store 里有的，其余写「未提供」 | 乙 | 事故 `INCIDENTS.md` §B3a（26128、26130） | `premise_card.py` | |
 | 画像只发当前有效的笔记 | 常设照发；时效笔记每族只发最新的、过期不发、标「截至 <日>，须重核」；研究后自动回写双方状态；软退役不被种子复活 | 乙 | Jun 2026-12-14 原话「每一场比赛每支队伍的情况是跟着最新的状况来的，而不是一开始过期的笔记追进去的」；事故 `INCIDENTS.md` §B3a（26184） | `profile_notes.RULES`、`select_notes`、`writeback_research`；`entities.merge_profile_notes` | 分类表按 2026-12-14 全库 3,088 条笔记的 key 普查定 |
 | 时效笔记有效期 | 伤停 10 天、状态快照 / 排名 / 近况 / 赛程 14 天、首发 / 欧战 / 杯赛 21 天、观察清单 / 情境标签 / 旧前提纠正 30 天、长伤 45 天 | 丙 | 机器 2026-12-14 定的默认（联赛一周一轮、欧战两到三周一轮）；没有回测，等 Jun 定 | `profile_notes.TTL_DAYS`；环境变量 `NUTMEG_PROFILE_TTL` 覆盖；笔记自带 `valid_until` 优先 | 改数＝Jun 定；只影响进不进提示，不删笔记 |
+| 赛后画像与观察项 | 复盘阶段给两队各写一条赛后表现（只写事实，缺的写 unknown）；观察项类型封闭、规则写死，开着的进研究提示与前提卡，窗口走完自动结案；结案记 `watch.*` 计数；联赛近期读数只发最新一条 | 乙 | Jun 2026-12-15 原话「每支球队和联赛的画像，要在每一场新比赛之前更新；或者在复盘阶段，把两支参赛队伍这场的状态和表现记录下来，作为近期后续比赛持续观察指标的依据」 | `postmatch.py`（`WATCH_TYPES`、`FACT_FIELDS`、`LEAGUE_DIVS`）；`decision-profile-postmatch`；`issue_tallies.WATCH_TYPE_NAMES` | 新增类型＝改代码 + 测试 + 计数词表，不许模型自由发明；只进提示、不拦票 |
+| 观察项门槛与窗口 | xG 份额 < 40% 连续两场；进球 − xG ≥ 1.0 连续两场；短休 ≤3 天且下半场失球多于上半场；赛前胜率 ≥ 50% 没赢；连续两场 0 进球；红牌。窗口 2 场可评估 / 21 天（短休 2 场 / 30 天，红牌 1 场 / 14 天）；「成立」＝窗口内可评估的场过半成立 | 丙 | 机器 2026-12-15 定的默认，没有回测 | `postmatch.XG_SUPPRESSED_SHARE` 等常量与 `WATCH_TYPES` | 改数＝Jun 定；`watch.*` 计数满 10 期再读哪类有用 |
+| 赛后笔记与联赛读数有效期 | 赛后表现 21 天、联赛近期读数 14 天（近期窗口 14 天）；被新一场取代的赛后笔记留作观察项依据，清理不退役 | 丙 | 机器 2026-12-15 定的默认，没有回测 | `profile_notes.TTL_DAYS`、`postmatch.LEAGUE_RECENT_DAYS`、`profile_notes.LIFECYCLE_FAMILIES` | 改数＝Jun 定 |
 | 赛果三源制、禁嘴算 | 数字只来自 store 或本体函数 | 乙 | 宪法 §5 | 守卫 `devig`、`outcome_90`、`brier` | |
 | 前瞻样本首次入选即冻结 | 样本账有锁与原子写 | 乙 | `evidence/2026-10-05-sample-ledger.md` | `rsi_samples.py` | |
 | 首发复核窗口 | 开球前 20–75 分 | 乙 | 2026-10-26 去会话化（26150 的首发复核没发出）；10-27 下限 45→20（事故 `INCIDENTS.md` §B8） | `lineup_watch.LINEUP_WINDOW_MIN` | 来源顺序 Jun 2026-11-23 定 |

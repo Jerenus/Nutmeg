@@ -42,6 +42,10 @@ TIMELY = "timely"
 RULES: tuple[tuple[str, str, str], ...] = (
     # 研究回写的状态快照（含旧手工的 state-YYYY-MM-DD）
     ("state", TIMELY, r"^(state|current_state)([_-]|$)"),
+    # 赛后表现、观察项、联赛近期读数（2026-12-15，`postmatch.py` 写）：先于 form / schedule 拦下
+    ("postmatch", TIMELY, r"^postmatch([_-]|$)"),
+    ("observation", TIMELY, r"^obs_"),
+    ("league_recent", TIMELY, r"^league_recent"),
     # 联赛/球队的赛季先验底座（result_baseline、goal_baseline……）：常设，各自成族
     ("", STANDING, r"baseline"),
     # 赛季级常设画像：同族只取最新（跨赛季的 _2025_26 / _2026_27 互相取代）
@@ -108,6 +112,9 @@ TTL_DAYS: dict[str, int] = {
     "tag": 30,               # tag:* 情境标签（新中卫搭档、临时边后卫……）
     "premise_correction": 30,
     "long_absence": 45,      # 报销/长伤：一个半月后必须重核
+    "postmatch": 21,         # 赛后表现（最近一场）：国家队窗口两周多，21 天内仍是「上一场」
+    "league_recent": 14,     # 联赛近两周读数
+    # observation（观察项）不按族算有效期：笔记自带 valid_until（窗口末日），到期由赛后记录结案
 }
 """各时效族的有效期（天）。默认值依据见行内注释；可用环境变量
 `NUTMEG_PROFILE_TTL="availability=7,standing=10"` 覆盖，笔记自带 `valid_until` 时以笔记为准。"""
@@ -117,6 +124,8 @@ GENERAL_KEYS: dict[str, frozenset[str]] = {
         "availability", "injuries", "injury", "absences", "absence", "team_news",
         "squad_news", "squad_injuries", "squad_update", "injury_defence", "injury_return",
         "cb_crisis", "gk_injuries"}),
+    # 观察项一条一个 key、互不取代（同一类型同时只开一条，由 `postmatch` 保证）
+    "observation": frozenset(),
 }
 """全队口径的笔记（去日期后的 key 在这里）：更新的一条取代本族所有更旧的笔记。
 不在这里的（`injury_andrich`、`medina_domestic_ban`……）是单人笔记：只被同 key 的更新笔记、
@@ -195,7 +204,7 @@ class NoteStatus:
     family: str
     kind: str
     as_of: date | None
-    status: str          # current | retired | expired | superseded | undated
+    status: str          # current | retired | closed | expired | superseded | undated
     reason: str = ""
 
     @property
@@ -240,6 +249,11 @@ def assess_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
         if is_retired(note):
             retired = note.get("retired") or {}
             out.append(make("retired", str(retired.get("reason") or "")))
+            continue
+        if note.get("closed"):
+            # 观察项结案（`postmatch.close_watches`）：留在 store 作历史，不进提示
+            closed = note.get("closed") or {}
+            out.append(make("closed", f"{closed.get('verdict', '')} · {closed.get('at', '')}"))
             continue
         top = latest.get(family)
         if kind == TIMELY:
@@ -385,6 +399,10 @@ def restore_note(store, *, key: str, by: str, reason: str = "",
 
 # ── 一次性清理（迁移归类 + 退役已取代/过期的时效笔记）──────────────────────────────
 
+LIFECYCLE_FAMILIES = frozenset({"postmatch", "observation"})
+"""赛后表现与观察项由 `postmatch` 管生命周期：被新一场取代的赛后笔记是观察项的历史依据，
+结案的观察项是计数依据——清理不退役它们（退役＝人判错了，`postmatch` 读历史时会跳过）。"""
+
 def plan_cleanup(store, today: date) -> list[dict]:
     """全库预演：每条要退役的时效笔记一行 {cls, id, name_zh, key, at, family, status, reason}。"""
     from nutmeg.decision.ontology import League, Team
@@ -393,7 +411,8 @@ def plan_cleanup(store, today: date) -> list[dict]:
     for cls in (Team, League):
         for entity in sorted(store.load(cls), key=lambda o: o.id):
             for row in assess_notes(entity.profile_notes, today):
-                if row.kind != TIMELY or row.status in ("current", "retired"):
+                if (row.kind != TIMELY or row.status in ("current", "retired", "closed")
+                        or row.family in LIFECYCLE_FAMILIES):
                     continue
                 plan.append({
                     "cls": cls.__name__, "id": entity.id, "name_zh": entity.name_zh,
@@ -416,7 +435,8 @@ def apply_cleanup(store, today: date, *, by: str) -> dict:
             retire = {
                 str(row.note.get("key") or ""): row
                 for row in assess_notes(entity.profile_notes, today)
-                if row.kind == TIMELY and row.status not in ("current", "retired")
+                if row.kind == TIMELY and row.status not in ("current", "retired", "closed")
+                and row.family not in LIFECYCLE_FAMILIES
             }
             notes: list[dict] = []
             touched = False
@@ -563,10 +583,16 @@ def _same(a: dict, b: dict) -> bool:
 def write_notes(store, *, team_id: str, notes: list[dict]) -> int:
     """把回写笔记落到一支队上。同 key、同内容的已在（含已退役）→ 跳过，不刷 updated_at、
     不复活退役；内容不同的同 key 笔记照常覆盖。返回实际写入条数。"""
-    from nutmeg.decision.entities import merge_profile_notes
     from nutmeg.decision.ontology import Team
 
-    entity = store.get(Team, team_id)
+    return write_entity_notes(store, Team, team_id, notes)
+
+
+def write_entity_notes(store, cls, entity_id: str, notes: list[dict]) -> int:
+    """`write_notes` 的通用版（球队或联赛）。"""
+    from nutmeg.decision.entities import merge_profile_notes
+
+    entity = store.get(cls, entity_id)
     if entity is None or not notes:
         return 0
     existing = {str(n.get("key") or ""): n for n in entity.profile_notes if isinstance(n, dict)}
@@ -576,7 +602,7 @@ def write_notes(store, *, team_id: str, notes: list[dict]) -> int:
     if not fresh:
         return 0
     merged = merge_profile_notes(entity.profile_notes, fresh)
-    store.upsert(Team.from_dict({**entity.to_dict(), "profile_notes": merged}))
+    store.upsert(cls.from_dict({**entity.to_dict(), "profile_notes": merged}))
     return len(fresh)
 
 
@@ -610,6 +636,18 @@ def writeback_research(store, research: dict, *, home_id: str | None, away_id: s
             if team_id not in known and store.get(Team, correction.subject) is None:
                 # 自动回写只认本场双方或 store 里确有的 team_id；对不上的留给人工 --apply
                 report["skipped"].append(f"纠正 {correction.subject}: 不是 store 里的球队 id")
+                continue
+            if correction.field.startswith("obs_"):
+                # 观察项的确认 / 否定：记进该观察项的 feedback，不覆盖观察项本身（2026-12-15）
+                from nutmeg.decision.postmatch import add_watch_feedback
+
+                report["planned"].append((team_id, f"{correction.field}#feedback"))
+                if not dry_run:
+                    report["written"] += add_watch_feedback(
+                        store, team_id=team_id, key=correction.field, text=correction.correct,
+                        evidence=correction.evidence,
+                        at=correction.as_of or research_day(research, fallback_day),
+                        source=origin or "research")
                 continue
             day = correction.as_of or research_day(research, fallback_day)
             family, kind = classify(correction.field)
