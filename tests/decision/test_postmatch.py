@@ -358,8 +358,9 @@ def test_skipped_teams_say_whether_they_are_unrecognised_or_just_not_in_the_stor
     种子没同步，分开报。"""
     from nutmeg.decision.postmatch import _why_no_team
 
-    assert "认得出：lillestrom" in _why_no_team("利勒斯特", None)
-    assert "不建实体" in _why_no_team("特罗姆瑟", None)
+    # 同名队不建；利勒斯特 12-15 建队后进了种子，不再能当「库里没有」的例子
+    assert "认得出：nacional" in _why_no_team("葡国民", None)
+    assert "不建实体" in _why_no_team("哈茨", None)
     assert "认不出" in _why_no_team("某某联队", None)
     assert "国家队 spain" in _why_no_team("西班牙", "spain")
     assert "没同步" in _why_no_team("阿森纳", "eng-arsenal")

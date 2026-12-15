@@ -1110,6 +1110,186 @@
     "美职足"
    ],
    "profile_notes": []
+  },
+  {
+   "league_id": "arg-liga-profesional",
+   "name_zh": "阿甲",
+   "name_en": "Liga Profesional Argentina",
+   "country": "Argentina",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "arm-premier-league",
+   "name_zh": "亚美尼亚超",
+   "name_en": "Armenian Premier League",
+   "country": "Armenia",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "aus-a-league",
+   "name_zh": "澳超",
+   "name_en": "A-League",
+   "country": "Australia",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "aut-bundesliga",
+   "name_zh": "奥甲",
+   "name_en": "Austrian Bundesliga",
+   "country": "Austria",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "bel-pro-league",
+   "name_zh": "比甲",
+   "name_en": "Jupiler Pro League",
+   "country": "Belgium",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "bul-first-league",
+   "name_zh": "保超",
+   "name_en": "Bulgarian First League",
+   "country": "Bulgaria",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "chn-super-league",
+   "name_zh": "中超",
+   "name_en": "Chinese Super League",
+   "country": "China",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "cro-hnl",
+   "name_zh": "克亚甲",
+   "name_en": "HNL",
+   "country": "Croatia",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "cyp-first-division",
+   "name_zh": "塞浦路斯甲",
+   "name_en": "Cypriot First Division",
+   "country": "Cyprus",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "cze-first-league",
+   "name_zh": "捷甲",
+   "name_en": "Czech Liga",
+   "country": "Czech Republic",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "gre-super-league",
+   "name_zh": "希腊超",
+   "name_en": "Greek Super League 1",
+   "country": "Greece",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "hun-nb-i",
+   "name_zh": "匈甲",
+   "name_en": "NB I",
+   "country": "Hungary",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "mex-liga-mx",
+   "name_zh": "墨超",
+   "name_en": "Liga MX",
+   "country": "Mexico",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "mys-super-league",
+   "name_zh": "马来超",
+   "name_en": "Malaysia Super League",
+   "country": "Malaysia",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "pol-ekstraklasa",
+   "name_zh": "波兰超",
+   "name_en": "Ekstraklasa",
+   "country": "Poland",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "por-segunda",
+   "name_zh": "葡甲",
+   "name_en": "Liga Portugal 2",
+   "country": "Portugal",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "sco-premiership",
+   "name_zh": "苏超",
+   "name_en": "Scottish Premiership",
+   "country": "Scotland",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "svk-super-liga",
+   "name_zh": "斯洛伐克超",
+   "name_en": "Slovak Super Liga",
+   "country": "Slovakia",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "tha-thai-league-1",
+   "name_zh": "泰超",
+   "name_en": "Thai League 1",
+   "country": "Thailand",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
+  },
+  {
+   "league_id": "tur-super-lig",
+   "name_zh": "土超",
+   "name_en": "Süper Lig",
+   "country": "Turkey",
+   "season": "",
+   "aliases": [],
+   "profile_notes": []
   }
  ],
  "teams": [
@@ -20875,6 +21055,1927 @@
      "at": "2026-11-15"
     }
    ]
+  },
+  {
+   "team_id": "ned-ado-den-haag",
+   "name_zh": "海牙",
+   "name_en": "ADO Den Haag",
+   "aliases": [
+    "ADO Den Haag"
+   ],
+   "competition_ids": [
+    "ned-eredivisie"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "gre-aek-athens-fc",
+   "name_zh": "雅典AEK",
+   "name_en": "AEK Athens FC",
+   "aliases": [
+    "雅典",
+    "AEK Athens FC"
+   ],
+   "competition_ids": [
+    "gre-super-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-aik-stockholm",
+   "name_zh": "AIK索尔纳",
+   "name_en": "AIK Stockholm",
+   "aliases": [
+    "索尔纳",
+    "AIK Stockholm"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-aalesund",
+   "name_zh": "奥勒松",
+   "name_en": "Aalesund",
+   "aliases": [
+    "Aalesund"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-adelaide-united",
+   "name_zh": "阿德莱德联",
+   "name_en": "Adelaide United",
+   "aliases": [
+    "阿德莱德",
+    "Adelaide United"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-albirex-niigata",
+   "name_zh": "新潟天鹅",
+   "name_en": "Albirex Niigata",
+   "aliases": [
+    "Albirex Niigata"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bel-anderlecht",
+   "name_zh": "安德莱赫特",
+   "name_en": "Anderlecht",
+   "aliases": [
+    "安德莱",
+    "Anderlecht"
+   ],
+   "competition_ids": [
+    "bel-pro-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "arm-ararat-armenia",
+   "name_zh": "亚拉腊",
+   "name_en": "Ararat-Armenia",
+   "aliases": [
+    "Ararat-Armenia"
+   ],
+   "competition_ids": [
+    "arm-premier-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-atletico-paranaense",
+   "name_zh": "巴拉纳竞技",
+   "name_en": "Atletico Paranaense",
+   "aliases": [
+    "巴竞技",
+    "Atletico Paranaense"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-atletico-mg",
+   "name_zh": "米内罗竞技",
+   "name_en": "Atletico-MG",
+   "aliases": [
+    "米内罗",
+    "米竞技",
+    "Atletico-MG"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-auckland",
+   "name_zh": "奥克兰FC",
+   "name_en": "Auckland",
+   "aliases": [
+    "Auckland"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "tha-bg-pathum-united",
+   "name_zh": "巴吞联",
+   "name_en": "BG Pathum United",
+   "aliases": [
+    "BG Pathum United"
+   ],
+   "competition_ids": [
+    "tha-thai-league-1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-bk-hacken",
+   "name_zh": "赫根",
+   "name_en": "BK Hacken",
+   "aliases": [
+    "BK Hacken"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-bahia",
+   "name_zh": "巴伊亚",
+   "name_en": "Bahia",
+   "aliases": [
+    "Bahia"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "chn-beijing-guoan",
+   "name_zh": "北京国安",
+   "name_en": "Beijing Guoan",
+   "aliases": [
+    "国安",
+    "Beijing Guoan"
+   ],
+   "competition_ids": [
+    "chn-super-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "tur-beşiktaş",
+   "name_zh": "贝西克塔斯",
+   "name_en": "Beşiktaş",
+   "aliases": [
+    "贝西克",
+    "贝西克塔",
+    "Beşiktaş"
+   ],
+   "competition_ids": [
+    "tur-super-lig"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-blackburn",
+   "name_zh": "布莱克本",
+   "name_en": "Blackburn",
+   "aliases": [
+    "布莱克",
+    "Blackburn"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-bodo-glimt",
+   "name_zh": "博德闪耀",
+   "name_en": "Bodo/Glimt",
+   "aliases": [
+    "博德",
+    "Bodo/Glimt"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-bolton",
+   "name_zh": "博尔顿",
+   "name_en": "Bolton",
+   "aliases": [
+    "Bolton"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-botafogo",
+   "name_zh": "博塔弗戈",
+   "name_en": "Botafogo",
+   "aliases": [
+    "Botafogo"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-brann",
+   "name_zh": "布兰",
+   "name_en": "Brann",
+   "aliases": [
+    "Brann"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-brisbane-roar",
+   "name_zh": "布里斯班狮吼",
+   "name_en": "Brisbane Roar",
+   "aliases": [
+    "布里斯班",
+    "Brisbane Roar"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-bristol-city",
+   "name_zh": "布里斯托尔城",
+   "name_en": "Bristol City",
+   "aliases": [
+    "布城",
+    "布里斯",
+    "Bristol City"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-bucheon-fc-1995",
+   "name_zh": "富川FC",
+   "name_en": "Bucheon FC 1995",
+   "aliases": [
+    "Bucheon FC 1995"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "tha-buriram-united",
+   "name_zh": "布里兰",
+   "name_en": "Buriram United",
+   "aliases": [
+    "Buriram United"
+   ],
+   "competition_ids": [
+    "tha-thai-league-1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-burnley",
+   "name_zh": "伯恩利",
+   "name_en": "Burnley",
+   "aliases": [
+    "Burnley"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-cardiff",
+   "name_zh": "加的夫",
+   "name_en": "Cardiff",
+   "aliases": [
+    "Cardiff"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "sco-celtic",
+   "name_zh": "凯尔特人",
+   "name_en": "Celtic",
+   "aliases": [
+    "凯尔特",
+    "Celtic"
+   ],
+   "competition_ids": [
+    "sco-premiership"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-central-coast-mariners",
+   "name_zh": "中央海岸水手",
+   "name_en": "Central Coast Mariners",
+   "aliases": [
+    "中央海岸",
+    "Central Coast Mariners"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-chapecoense-sc",
+   "name_zh": "沙佩科恩斯",
+   "name_en": "Chapecoense-sc",
+   "aliases": [
+    "沙佩科",
+    "Chapecoense-sc"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-charlotte",
+   "name_zh": "夏洛特FC",
+   "name_en": "Charlotte",
+   "aliases": [
+    "Charlotte"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-charlton",
+   "name_zh": "查尔顿",
+   "name_en": "Charlton",
+   "aliases": [
+    "Charlton"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bel-club-brugge-kv",
+   "name_zh": "布鲁日",
+   "name_en": "Club Brugge KV",
+   "aliases": [
+    "Club Brugge KV"
+   ],
+   "competition_ids": [
+    "bel-pro-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-columbus-crew",
+   "name_zh": "哥伦布机员",
+   "name_en": "Columbus Crew",
+   "aliases": [
+    "哥伦布",
+    "Columbus Crew"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-consadole-sapporo",
+   "name_zh": "札幌冈萨多",
+   "name_en": "Consadole Sapporo",
+   "aliases": [
+    "札幌冈萨",
+    "Consadole Sapporo"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-corinthians",
+   "name_zh": "科林蒂安",
+   "name_en": "Corinthians",
+   "aliases": [
+    "Corinthians"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-coritiba",
+   "name_zh": "科里蒂巴",
+   "name_en": "Coritiba",
+   "aliases": [
+    "Coritiba"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-daejeon-citizen",
+   "name_zh": "大田市民",
+   "name_en": "Daejeon Citizen",
+   "aliases": [
+    "大田",
+    "Daejeon Citizen"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-degerfors-if",
+   "name_zh": "代格福什",
+   "name_en": "Degerfors IF",
+   "aliases": [
+    "Degerfors IF"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-derby",
+   "name_zh": "德比郡",
+   "name_en": "Derby",
+   "aliases": [
+    "Derby"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "cro-dinamo-zagreb",
+   "name_zh": "萨格勒布迪纳摩",
+   "name_en": "Dinamo Zagreb",
+   "aliases": [
+    "萨格勒",
+    "萨迪纳摩",
+    "Dinamo Zagreb"
+   ],
+   "competition_ids": [
+    "cro-hnl"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-djurgardens-if",
+   "name_zh": "佐加顿斯",
+   "name_en": "Djurgardens IF",
+   "aliases": [
+    "佐加顿",
+    "Djurgardens IF"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "arg-estudiantes-l-p",
+   "name_zh": "拉普拉塔大学生",
+   "name_en": "Estudiantes L.P.",
+   "aliases": [
+    "拉普大学",
+    "Estudiantes L.P."
+   ],
+   "competition_ids": [
+    "arg-liga-profesional"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-fc-anyang",
+   "name_zh": "安养FC",
+   "name_en": "FC Anyang",
+   "aliases": [
+    "FC Anyang"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-fc-cincinnati",
+   "name_zh": "辛辛那提FC",
+   "name_en": "FC Cincinnati",
+   "aliases": [
+    "辛辛那提",
+    "FC Cincinnati"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-fc-seoul",
+   "name_zh": "首尔FC",
+   "name_en": "FC Seoul",
+   "aliases": [
+    "FC Seoul"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "tur-fenerbahçe",
+   "name_zh": "费内巴切",
+   "name_en": "Fenerbahçe",
+   "aliases": [
+    "费内巴",
+    "Fenerbahçe"
+   ],
+   "competition_ids": [
+    "tur-super-lig"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "hun-ferencvarosi-tc",
+   "name_zh": "费伦茨瓦罗斯",
+   "name_en": "Ferencvarosi TC",
+   "aliases": [
+    "费伦茨",
+    "Ferencvarosi TC"
+   ],
+   "competition_ids": [
+    "hun-nb-i"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-flamengo",
+   "name_zh": "弗拉门戈",
+   "name_en": "Flamengo",
+   "aliases": [
+    "弗拉门",
+    "Flamengo"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-fluminense",
+   "name_zh": "弗鲁米嫩塞",
+   "name_en": "Fluminense",
+   "aliases": [
+    "弗鲁米嫩",
+    "Fluminense"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-fredrikstad",
+   "name_zh": "腓特烈斯塔",
+   "name_en": "Fredrikstad",
+   "aliases": [
+    "腓特烈",
+    "Fredrikstad"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-gais",
+   "name_zh": "哥德堡盖斯",
+   "name_en": "Gais",
+   "aliases": [
+    "盖斯",
+    "Gais"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "tur-galatasaray",
+   "name_zh": "加拉塔萨雷",
+   "name_en": "Galatasaray",
+   "aliases": [
+    "加拉塔",
+    "加拉塔萨",
+    "Galatasaray"
+   ],
+   "competition_ids": [
+    "tur-super-lig"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-gangwon-fc",
+   "name_zh": "江原FC",
+   "name_en": "Gangwon FC",
+   "aliases": [
+    "Gangwon FC"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-gimcheon-sangmu-fc",
+   "name_zh": "金泉尚武",
+   "name_en": "Gimcheon Sangmu FC",
+   "aliases": [
+    "Gimcheon Sangmu FC"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fin-gnistan",
+   "name_zh": "赫尔辛基火花",
+   "name_en": "Gnistan",
+   "aliases": [
+    "赫火花",
+    "赫尔火花",
+    "Gnistan"
+   ],
+   "competition_ids": [
+    "fin-veikkausliiga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-gremio",
+   "name_zh": "格雷米奥",
+   "name_en": "Gremio",
+   "aliases": [
+    "格雷米",
+    "Gremio"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "ned-groningen",
+   "name_zh": "格罗宁根",
+   "name_en": "Groningen",
+   "aliases": [
+    "格罗宁",
+    "Groningen"
+   ],
+   "competition_ids": [
+    "ned-eredivisie"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-gwangju-fc",
+   "name_zh": "光州FC",
+   "name_en": "Gwangju FC",
+   "aliases": [
+    "Gwangju FC"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fin-hjk-helsinki",
+   "name_zh": "赫尔辛基",
+   "name_en": "HJK Helsinki",
+   "aliases": [
+    "赫尔辛",
+    "HJK Helsinki"
+   ],
+   "competition_ids": [
+    "fin-veikkausliiga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-ham-kam",
+   "name_zh": "汉坎",
+   "name_en": "Ham-Kam",
+   "aliases": [
+    "Ham-Kam"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "ned-heerenveen",
+   "name_zh": "海伦芬",
+   "name_en": "Heerenveen",
+   "aliases": [
+    "Heerenveen"
+   ],
+   "competition_ids": [
+    "ned-eredivisie"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-if-brommapojkarna",
+   "name_zh": "布鲁马波卡纳",
+   "name_en": "IF Brommapojkarna",
+   "aliases": [
+    "布鲁马",
+    "布鲁马波",
+    "IF Brommapojkarna"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-incheon-united",
+   "name_zh": "仁川联",
+   "name_en": "Incheon United",
+   "aliases": [
+    "Incheon United"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-inter-miami",
+   "name_zh": "迈阿密国际",
+   "name_en": "Inter Miami",
+   "aliases": [
+    "迈国际",
+    "Inter Miami"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fin-inter-turku",
+   "name_zh": "国际图尔库",
+   "name_en": "Inter Turku",
+   "aliases": [
+    "国际图",
+    "国际图尔",
+    "Inter Turku"
+   ],
+   "competition_ids": [
+    "fin-veikkausliiga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-internacional",
+   "name_zh": "巴西国际",
+   "name_en": "Internacional",
+   "aliases": [
+    "Internacional"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "pol-jagiellonia",
+   "name_zh": "比亚韦斯托克",
+   "name_en": "Jagiellonia",
+   "aliases": [
+    "比亚韦",
+    "Jagiellonia"
+   ],
+   "competition_ids": [
+    "pol-ekstraklasa"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-jeju-united-fc",
+   "name_zh": "济州SK",
+   "name_en": "Jeju United FC",
+   "aliases": [
+    "Jeju United FC"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-jeonbuk-motors",
+   "name_zh": "全北现代",
+   "name_en": "Jeonbuk Motors",
+   "aliases": [
+    "Jeonbuk Motors"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "mys-johor-darul-takzim-fc",
+   "name_zh": "柔佛",
+   "name_en": "Johor Darul Takzim FC",
+   "aliases": [
+    "Johor Darul Takzim FC"
+   ],
+   "competition_ids": [
+    "mys-super-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "ned-jong-psv-u21",
+   "name_zh": "埃青年",
+   "name_en": "Jong PSV U21",
+   "aliases": [
+    "Jong PSV U21"
+   ],
+   "competition_ids": [
+    "ned-eerste-divisie"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-jubilo-iwata",
+   "name_zh": "磐田喜悦",
+   "name_en": "Jubilo Iwata",
+   "aliases": [
+    "Jubilo Iwata"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-kataller-toyama",
+   "name_zh": "富山胜利",
+   "name_en": "Kataller Toyama",
+   "aliases": [
+    "Kataller Toyama"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fin-kups",
+   "name_zh": "库奥皮奥",
+   "name_en": "KuPS",
+   "aliases": [
+    "库奥皮",
+    "KuPS"
+   ],
+   "competition_ids": [
+    "fin-veikkausliiga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aut-lask-linz",
+   "name_zh": "LASK林茨",
+   "name_en": "Lask Linz",
+   "aliases": [
+    "林茨",
+    "Lask Linz"
+   ],
+   "competition_ids": [
+    "aut-bundesliga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "pol-lech-poznan",
+   "name_zh": "波兹南莱赫",
+   "name_en": "Lech Poznan",
+   "aliases": [
+    "波兹南",
+    "Lech Poznan"
+   ],
+   "competition_ids": [
+    "pol-ekstraklasa"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bul-levski-sofia",
+   "name_zh": "索斯基",
+   "name_en": "Levski Sofia",
+   "aliases": [
+    "Levski Sofia"
+   ],
+   "competition_ids": [
+    "bul-first-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-lillestrom",
+   "name_zh": "利勒斯特罗姆",
+   "name_en": "Lillestrom",
+   "aliases": [
+    "利勒斯",
+    "利勒斯特",
+    "Lillestrom"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-lincoln",
+   "name_zh": "林肯城",
+   "name_en": "Lincoln",
+   "aliases": [
+    "Lincoln"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-los-angeles-fc",
+   "name_zh": "洛杉矶FC",
+   "name_en": "Los Angeles FC",
+   "aliases": [
+    "Los Angeles FC"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-los-angeles-galaxy",
+   "name_zh": "洛杉矶银河",
+   "name_en": "Los Angeles Galaxy",
+   "aliases": [
+    "洛城银河",
+    "Los Angeles Galaxy"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-macarthur",
+   "name_zh": "麦克阿瑟FC",
+   "name_en": "Macarthur",
+   "aliases": [
+    "麦克阿瑟",
+    "Macarthur"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-malmo-ff",
+   "name_zh": "马尔默",
+   "name_en": "Malmo FF",
+   "aliases": [
+    "Malmo FF"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "por-maritimo",
+   "name_zh": "马里迪莫",
+   "name_en": "Maritimo",
+   "aliases": [
+    "马里迪",
+    "Maritimo"
+   ],
+   "competition_ids": [
+    "por-primeira"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-melbourne-city",
+   "name_zh": "墨尔本城",
+   "name_en": "Melbourne City",
+   "aliases": [
+    "Melbourne City"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-melbourne-victory",
+   "name_zh": "墨尔本胜利",
+   "name_en": "Melbourne Victory",
+   "aliases": [
+    "墨胜利",
+    "Melbourne Victory"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-millwall",
+   "name_zh": "米尔沃尔",
+   "name_en": "Millwall",
+   "aliases": [
+    "米尔沃",
+    "Millwall"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-mirassol",
+   "name_zh": "米拉索尔",
+   "name_en": "Mirassol",
+   "aliases": [
+    "米拉索",
+    "Mirassol"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-molde",
+   "name_zh": "莫尔德",
+   "name_en": "Molde",
+   "aliases": [
+    "Molde"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-montedio-yamagata",
+   "name_zh": "山形山神",
+   "name_en": "Montedio Yamagata",
+   "aliases": [
+    "Montedio Yamagata"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "por-moreirense",
+   "name_zh": "摩雷伦斯",
+   "name_en": "Moreirense",
+   "aliases": [
+    "Moreirense"
+   ],
+   "competition_ids": [
+    "por-primeira"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-new-england-revolution",
+   "name_zh": "新英格兰革命",
+   "name_en": "New England Revolution",
+   "aliases": [
+    "新英格兰",
+    "New England Revolution"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-newcastle-jets",
+   "name_zh": "纽卡斯尔喷气机",
+   "name_en": "Newcastle Jets",
+   "aliases": [
+    "喷气机",
+    "纽喷气机",
+    "Newcastle Jets"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "gre-ofi",
+   "name_zh": "克里特",
+   "name_en": "OFI",
+   "aliases": [
+    "OFI"
+   ],
+   "competition_ids": [
+    "gre-super-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "gre-olympiakos-piraeus",
+   "name_zh": "奥林匹亚科斯",
+   "name_en": "Olympiakos Piraeus",
+   "aliases": [
+    "奥林匹",
+    "奥林匹亚",
+    "Olympiakos Piraeus"
+   ],
+   "competition_ids": [
+    "gre-super-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-omiya-ardija",
+   "name_zh": "大宫松鼠RB",
+   "name_en": "Omiya Ardija",
+   "aliases": [
+    "大宫松鼠",
+    "Omiya Ardija"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "cyp-omonia-nicosia",
+   "name_zh": "奥莫尼亚",
+   "name_en": "Omonia Nicosia",
+   "aliases": [
+    "奥莫尼",
+    "Omonia Nicosia"
+   ],
+   "competition_ids": [
+    "cyp-first-division"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-orgryte-is",
+   "name_zh": "厄尔格里特",
+   "name_en": "Orgryte IS",
+   "aliases": [
+    "厄格里",
+    "厄格里特",
+    "Orgryte IS"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-orlando-city-sc",
+   "name_zh": "奥兰多城",
+   "name_en": "Orlando City SC",
+   "aliases": [
+    "奥兰多",
+    "Orlando City SC"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-palmeiras",
+   "name_zh": "帕尔梅拉斯",
+   "name_en": "Palmeiras",
+   "aliases": [
+    "帕梅拉斯",
+    "Palmeiras"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "gre-panathinaikos",
+   "name_zh": "帕纳辛纳科斯",
+   "name_en": "Panathinaikos",
+   "aliases": [
+    "帕纳辛纳",
+    "Panathinaikos"
+   ],
+   "competition_ids": [
+    "gre-super-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-perth-glory",
+   "name_zh": "珀斯光荣",
+   "name_en": "Perth Glory",
+   "aliases": [
+    "珀斯",
+    "Perth Glory"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "cze-plzen",
+   "name_zh": "比尔森",
+   "name_en": "Plzen",
+   "aliases": [
+    "Plzen"
+   ],
+   "competition_ids": [
+    "cze-first-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-pohang-steelers",
+   "name_zh": "浦项制铁",
+   "name_en": "Pohang Steelers",
+   "aliases": [
+    "浦项",
+    "Pohang Steelers"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "tha-port-fc",
+   "name_zh": "曼谷港务",
+   "name_en": "Port FC",
+   "aliases": [
+    "Port FC"
+   ],
+   "competition_ids": [
+    "tha-thai-league-1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-portsmouth",
+   "name_zh": "朴次茅斯",
+   "name_en": "Portsmouth",
+   "aliases": [
+    "朴次茅",
+    "Portsmouth"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-preston",
+   "name_zh": "普雷斯顿",
+   "name_en": "Preston",
+   "aliases": [
+    "Preston"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-qpr",
+   "name_zh": "女王公园巡游者",
+   "name_en": "QPR",
+   "aliases": [
+    "巡游者",
+    "女王巡游",
+    "QPR"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-rb-bragantino",
+   "name_zh": "布拉干蒂诺RB",
+   "name_en": "RB Bragantino",
+   "aliases": [
+    "布拉干RB",
+    "RB Bragantino"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "tha-ratchaburi",
+   "name_zh": "叻武里",
+   "name_en": "Ratchaburi",
+   "aliases": [
+    "Ratchaburi"
+   ],
+   "competition_ids": [
+    "tha-thai-league-1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-real-salt-lake",
+   "name_zh": "皇家盐湖城",
+   "name_en": "Real Salt Lake",
+   "aliases": [
+    "盐湖城",
+    "Real Salt Lake"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aut-red-bull-salzburg",
+   "name_zh": "萨茨堡",
+   "name_en": "Red Bull Salzburg",
+   "aliases": [
+    "Red Bull Salzburg"
+   ],
+   "competition_ids": [
+    "aut-bundesliga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-remo",
+   "name_zh": "里莫",
+   "name_en": "Remo",
+   "aliases": [
+    "Remo"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-rosenborg",
+   "name_zh": "罗森博格",
+   "name_en": "Rosenborg",
+   "aliases": [
+    "Rosenborg"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "chn-shanghai-sipg",
+   "name_zh": "上海海港",
+   "name_en": "SHANGHAI SIPG",
+   "aliases": [
+    "海港",
+    "SHANGHAI SIPG"
+   ],
+   "competition_ids": [
+    "chn-super-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-sagan-tosu",
+   "name_zh": "鸟栖沙岩",
+   "name_en": "Sagan Tosu",
+   "aliases": [
+    "Sagan Tosu"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-santos",
+   "name_zh": "桑托斯",
+   "name_en": "Santos",
+   "aliases": [
+    "Santos"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-sao-paulo",
+   "name_zh": "圣保罗",
+   "name_en": "Sao Paulo",
+   "aliases": [
+    "Sao Paulo"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-sarpsborg-08-ff",
+   "name_zh": "萨尔普斯堡",
+   "name_en": "Sarpsborg 08 FF",
+   "aliases": [
+    "萨普斯堡",
+    "Sarpsborg 08 FF"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-seattle-sounders",
+   "name_zh": "西雅图海湾人",
+   "name_en": "Seattle Sounders",
+   "aliases": [
+    "西雅图",
+    "Seattle Sounders"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "chn-shanghai-shenhua",
+   "name_zh": "上海申花",
+   "name_en": "Shanghai Shenhua",
+   "aliases": [
+    "Shanghai Shenhua"
+   ],
+   "competition_ids": [
+    "chn-super-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-shonan-bellmare",
+   "name_zh": "湘南海洋",
+   "name_en": "Shonan Bellmare",
+   "aliases": [
+    "Shonan Bellmare"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "swe-sirius",
+   "name_zh": "天狼星",
+   "name_en": "Sirius",
+   "aliases": [
+    "Sirius"
+   ],
+   "competition_ids": [
+    "swe-allsvenskan"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "cze-slavia-praha",
+   "name_zh": "布拉格斯拉维亚",
+   "name_en": "Slavia Praha",
+   "aliases": [
+    "斯拉维",
+    "斯拉维亚",
+    "Slavia Praha"
+   ],
+   "competition_ids": [
+    "cze-first-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "svk-slovan-bratislava",
+   "name_zh": "布拉迪斯拉发",
+   "name_en": "Slovan Bratislava",
+   "aliases": [
+    "布拉迪",
+    "布拉迪斯",
+    "Slovan Bratislava"
+   ],
+   "competition_ids": [
+    "svk-super-liga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-southampton",
+   "name_zh": "南安普敦",
+   "name_en": "Southampton",
+   "aliases": [
+    "南安普",
+    "Southampton"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "cze-sparta-praha",
+   "name_zh": "布拉格斯巴达",
+   "name_en": "Sparta Praha",
+   "aliases": [
+    "布拉格",
+    "布斯巴达",
+    "Sparta Praha"
+   ],
+   "competition_ids": [
+    "cze-first-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "usa-st-louis-city",
+   "name_zh": "圣路易斯城",
+   "name_en": "St. Louis City",
+   "aliases": [
+    "圣路易",
+    "圣路易城",
+    "St. Louis City"
+   ],
+   "competition_ids": [
+    "usa-mls"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bel-st-truiden",
+   "name_zh": "圣图尔登",
+   "name_en": "St. Truiden",
+   "aliases": [
+    "St. Truiden"
+   ],
+   "competition_ids": [
+    "bel-pro-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-stoke-city",
+   "name_zh": "斯托克城",
+   "name_en": "Stoke City",
+   "aliases": [
+    "斯托克",
+    "Stoke City"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aut-sturm-graz",
+   "name_zh": "格拉茨风暴",
+   "name_en": "Sturm Graz",
+   "aliases": [
+    "格拉茨",
+    "格风暴",
+    "Sturm Graz"
+   ],
+   "competition_ids": [
+    "aut-bundesliga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-swansea",
+   "name_zh": "斯旺西",
+   "name_en": "Swansea",
+   "aliases": [
+    "Swansea"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-sydney",
+   "name_zh": "悉尼FC",
+   "name_en": "Sydney",
+   "aliases": [
+    "Sydney"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "mex-toluca",
+   "name_zh": "托卢卡",
+   "name_en": "Toluca",
+   "aliases": [
+    "Toluca"
+   ],
+   "competition_ids": [
+    "mex-liga-mx"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "por-torreense",
+   "name_zh": "托林斯",
+   "name_en": "Torreense",
+   "aliases": [
+    "Torreense"
+   ],
+   "competition_ids": [
+    "por-segunda"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "tur-trabzonspor",
+   "name_zh": "特拉布宗体育",
+   "name_en": "Trabzonspor",
+   "aliases": [
+    "特拉布",
+    "特拉布宗",
+    "Trabzonspor"
+   ],
+   "competition_ids": [
+    "tur-super-lig"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-tromso",
+   "name_zh": "特罗姆瑟",
+   "name_en": "Tromso",
+   "aliases": [
+    "Tromso"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "kor-ulsan-hyundai-fc",
+   "name_zh": "蔚山现代",
+   "name_en": "Ulsan Hyundai FC",
+   "aliases": [
+    "Ulsan Hyundai FC"
+   ],
+   "competition_ids": [
+    "kor-kleague1"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bel-union-st-gilloise",
+   "name_zh": "圣吉尔联合",
+   "name_en": "Union St. Gilloise",
+   "aliases": [
+    "圣吉联合",
+    "Union St. Gilloise"
+   ],
+   "competition_ids": [
+    "bel-pro-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "fin-vps",
+   "name_zh": "瓦萨",
+   "name_en": "VPS",
+   "aliases": [
+    "VPS"
+   ],
+   "competition_ids": [
+    "fin-veikkausliiga"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-valerenga",
+   "name_zh": "瓦勒伦加",
+   "name_en": "Valerenga",
+   "aliases": [
+    "Valerenga"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-vasco-da-gama",
+   "name_zh": "瓦斯科达伽马",
+   "name_en": "Vasco DA Gama",
+   "aliases": [
+    "达伽马",
+    "Vasco DA Gama"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-vegalta-sendai",
+   "name_zh": "仙台七夕",
+   "name_en": "Vegalta Sendai",
+   "aliases": [
+    "Vegalta Sendai"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "nor-viking",
+   "name_zh": "维京",
+   "name_en": "Viking",
+   "aliases": [
+    "Viking"
+   ],
+   "competition_ids": [
+    "nor-eliteserien"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "bra-vitoria",
+   "name_zh": "维多利亚",
+   "name_en": "Vitoria",
+   "aliases": [
+    "Vitoria"
+   ],
+   "competition_ids": [
+    "bra-serie-a"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-watford",
+   "name_zh": "沃特福",
+   "name_en": "Watford",
+   "aliases": [
+    "Watford"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-wellington-phoenix",
+   "name_zh": "惠灵顿凤凰",
+   "name_en": "Wellington Phoenix",
+   "aliases": [
+    "惠灵顿",
+    "Wellington Phoenix"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-west-ham",
+   "name_zh": "西汉姆联",
+   "name_en": "West Ham",
+   "aliases": [
+    "West Ham"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "aus-western-sydney-wanderers",
+   "name_zh": "西悉尼漫步者",
+   "name_en": "Western Sydney Wanderers",
+   "aliases": [
+    "西悉尼",
+    "Western Sydney Wanderers"
+   ],
+   "competition_ids": [
+    "aus-a-league"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "eng-wrexham",
+   "name_zh": "雷克斯汉姆",
+   "name_en": "Wrexham",
+   "aliases": [
+    "雷克斯",
+    "Wrexham"
+   ],
+   "competition_ids": [
+    "eng-championship"
+   ],
+   "profile_notes": []
+  },
+  {
+   "team_id": "jpn-yokohama-fc",
+   "name_zh": "横滨FC",
+   "name_en": "Yokohama FC",
+   "aliases": [
+    "Yokohama FC"
+   ],
+   "competition_ids": [
+    "jpn-j2"
+   ],
+   "profile_notes": []
   }
  ]
 }
