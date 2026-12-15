@@ -32,7 +32,9 @@ def main() -> None:
     out_dir = a.data / "analytics" / "jqc-topic-2026-12-15"
     J = [json.loads(x) for x in open(out_dir / "jqc_issues.jsonl", encoding="utf-8")][-a.last:]
     idx = M.fd_index(M.load_fd_rows(a.data))
-    lon, bj = ZoneInfo("Europe/London"), ZoneInfo("Asia/Shanghai")
+    from nutmeg.decision.bj_time import BJ as bj
+
+    lon = ZoneInfo("Europe/London")
     gaps, matched = [], 0
     for it in J:
         kicks = []

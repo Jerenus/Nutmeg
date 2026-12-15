@@ -962,4 +962,13 @@ def grade_f22_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
 
 
 PROSPECTIVE_ADAPTERS["F22"] = grade_f22_prospective      # 2026-11-30 登记
+
+
+def grade_jq1_prospective(rows: Sequence[dict], *, window: dict) -> GradeResult:
+    """JQ1 进球彩纸面跟踪（2026-12-15 登记）不读语料行：读 `<data>/jqc/paper/settled/`，
+    由 `rsi grade --exp JQ1` 带 --data-dir 走 `jqc_paper.grade_jq1`。登在这里只为落位守卫。"""
+    raise ValueError("JQ1 不读语料：用 `nutmeg rsi grade --exp JQ1 --data-dir <数据根>`")
+
+
+PROSPECTIVE_ADAPTERS["JQ1"] = grade_jq1_prospective      # 2026-12-15 登记（读纸面结账文件）
 PROOF_GATED = PROOF_GATED | {"F20"}

@@ -972,6 +972,13 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if mode not in ("replay", "prospective"):
             _fail(f"{exp} 只支持 --mode replay|prospective")
         g = grade_crowd(doc, Path(data_dir) / "zucai", mode=mode)
+    elif base == "JQ1":
+        # 进球彩纸面跟踪（2026-12-15）：读 jqc/paper/settled，判据参数取内核里冻结的 falsifier
+        from nutmeg.decision.jqc_paper import grade_jq1
+
+        if mode != "prospective":
+            _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
+        g = grade_jq1(Path(data_dir), window=e.window, falsifier=e.falsifier)
     elif base in PROSPECTIVE_ADAPTERS and base not in ("G1", "N0") and mode == "prospective":
         # N0 是 F14b 的噪音地板，沿用 F14b 的入选行，不另立样本账（2026-10-25）
         from nutmeg.decision import rsi_samples

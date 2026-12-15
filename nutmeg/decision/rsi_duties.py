@@ -286,6 +286,10 @@ def is_balance_instrument(argv: list[str]) -> bool:
 
 
 def research_deferred_count(argv: list[str], stdout: str) -> int:
+    if argv[:5] == ["uv", "run", "nutmeg", "jqc", "paper"]:
+        # JQ1 进球彩纸面票（2026-12-15）：四场体彩价不齐、下一次巡检还赶得上停售 → 本轮不履行，
+        # 下一小时再试；不是命令失败
+        return int(any(line.startswith("jqc-paper deferred") for line in stdout.splitlines()))
     if argv[:5] != ["uv", "run", "nutmeg", "research", "run"]:
         return 0
     deferred = {

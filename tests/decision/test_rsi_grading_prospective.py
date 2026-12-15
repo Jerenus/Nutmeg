@@ -56,9 +56,10 @@ def test_adapter_registry_names_match_experiments():
     # 2026-10-19：F14b（表态 vs 市场 top-k 逐场配对）、K2（逐项 κ）登记并接入
     # 2026-10-20：F19（真实＝已定价，10-16 登记）判据对象化后接入
     # 2026-10-25：N0（噪音地板，挂主指标 F14b；不进样本账）登记并接入
+    # 2026-12-15：JQ1（进球彩纸面跟踪；读 jqc/paper/settled，经 rsi grade 的专门分支）
     assert set(PROSPECTIVE_ADAPTERS) == {"F5", "F9", "F10", "F11", "F13", "F14", "F14b", "F15",
                                          "F16", "F17", "F18", "F19", "F20", "F21", "F22", "G1",
-                                         "K1", "K2",
+                                         "JQ1", "K1", "K2",
                                          "N0", "S2"}
 
 

@@ -207,7 +207,7 @@ gantt
 | `day.verdict` | 12:30 / 18:45 | `research refresh` + `research verdict` | 判决参考页 | 人工裁决看旧页 |
 | `zucai.lineups` | 每 15 分 | `zucai-lineup-watch` | Jun（Telegram）：票内场首发与研究相反、停售前 30 / 10 分仍无实票、18:30 票内场位移 ≥3pp；状态 `zucai/<期>-lineup-watch.json` | 首发复核与停售倒计时没人推（26150 复发）；名单来源自 2026-11-23 起按 `data/lineup_sources.py` 的顺序：欧足联（欧战）→ 公开赛事接口 → API-Football |
 | `day.broadcast` | 每 10 分 | `day run --job broadcast` | Jun（Telegram） | 截止无人提醒（26130 复发） |
-| `rsi.sweep` | 每小时 :00 | `rsi sweep` | F5 / F9 / R0 / R1 的前瞻观察义务 | 加场日义务过期成缺口，不能回补 |
+| `rsi.sweep` | 每小时 :00 | `rsi sweep` | F5 / F9 / R0 / R1 的前瞻观察义务；JQ1 进球彩纸面票（2026-12-15：`jqc paper --day`，先结已开奖的、再给当天停售的在售期出 R2/R2E/E2 三张，四场体彩价不齐就延到下一小时；落 `jqc/paper/`，不进 `betslips.jsonl`） | 加场日义务过期成缺口，不能回补；JQ1 该期无票（缺口） |
 | `arena.freeze` | 18:40 | `arena freeze` | 虚拟规则赛当日虚拟票与随机地板（`jczq/arena/`） | 当天没有虚拟票，不补；不进净值 |
 | `arena.settle` | 09:50 / 15:50 | `arena settle` + `arena board` | 虚拟票结算、当月榜单 `jczq/arena/board-<月>.md` | 榜单停在旧日期；不进净值 |
 | `account.month` | 每月 1 日 16:10 | `account month --previous --write` | 账房月报 | 月报缺席（可手跑） |
@@ -547,6 +547,7 @@ stateDiagram-v2
 | F20 | 判断（展示道） | ≥57% 热门里「弱方标真实 ∧ 洞在热门」一组没有其余热门的溢价 | 2026-11-23 登记，窗口 11-24 起、目标组 n_min 120；语料回看 77 场差 +12.4、区间含 0，只作提名；出口＝决策表「例外提示」列 |
 | S2 | 结构（展示道） | 机器初稿留下的九场，模态面残差高于它丢掉的五场 | 2026-11-23 登记，窗口 11-24 起、留下的场 n_min 270（约 30 期）；34 期回放 +11.0（区间 4.7–17.4），只作提名；出口＝决策表「初稿留丢」列 |
 | F21 | 判断（展示道） | 足彩 B/b 档里许可条件 ①–⑤ 全不成立的场，热门没有同档其余场的溢价 | 2026-11-23 登记，窗口 11-24 起、目标组 n_min 30（约每两期一场）；期计数账回看旧口径 1/6 格 2/9、其余四格 51/58，事后挑格，只作提名；出口＝决策表「例外提示」列 |
+| JQ1 | 结构（观察型） | 进球彩大众少买 0 球格的偏差在前瞻 30 期里仍在（开出组合「实际 ÷ 冻结模型预测」的大众占比对数均值不显著高于基准 −0.1125，且重拟的非 0 格系数 κ>0）；只检验偏差在不在，不检验能否盈利 | 2026-12-15 Jun「开，并登记成正式的前瞻实验」；窗口 12-16 起、n_min 30 期、单次结账；出口只「继续纸面跟踪 / 停止」（停止由人 retire），真钱另由 Jun 定；纸面票 `nutmeg jqc paper / settle / status`，在售期取数 `nutmeg jqc insale` |
 | N0 | 噪音地板 | 判断因子效应要超出标签置换噪音地板（首个挂接对象 F14b） | 2026-11-18 判 falsified（序贯第二看提前止损，n=80/120）。判决口径待 Jun 复核，见 `plans/2026-11-18-project-tidy-up.md` J1 |
 | F14 · F11 | 判断 | 表态面命中 vs 覆盖 / 保险点名识别翻车 | **v2 证伪**（10-12 n=77 / 10-17 n=80；F11 → C19 永久退休） |
 | K1 | 判断 | rubric 合并 κ | v2 结账 10-08 survived（由 K2 接替） |
@@ -568,7 +569,7 @@ flowchart TB
   end
   subgraph JUDGE["结账与判决"]
     direction LR
-    L4["4 grade_prospective<br/>F9（监测）F10 F14b F17<br/>F18 F19 K2（监测）N0 CR2<br/>F20 F21 S2（展示道）"] --> L5["5 verdict_due<br/>单次结账（系统）"] --> L6["6 factor_propose<br/>T13 提案 · 含 rubric 逐项"]
+    L4["4 grade_prospective<br/>F9（监测）F10 F14b F17<br/>F18 F19 K2（监测）N0 CR2<br/>F20 F21 S2（展示道）<br/>JQ1（进球彩纸面）"] --> L5["5 verdict_due<br/>单次结账（系统）"] --> L6["6 factor_propose<br/>T13 提案 · 含 rubric 逐项"]
   end
   subgraph CMP["指数、计数与提交"]
     direction LR
