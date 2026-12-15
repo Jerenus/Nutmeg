@@ -69,6 +69,9 @@ nav.jump button{margin-left:auto;font:inherit;font-size:13px;color:var(--accent)
 .tbar{padding:7px 8px;color:#fff;white-space:nowrap}
 .tbar.kA,.tbar.kB{background:var(--ok)} .tbar.kb{background:color-mix(in srgb,var(--ok) 62%,var(--panel))}
 .tbar.kC{background:var(--warn)} .tbar.kD{background:var(--drop)}
+.df-ladder td,.df-ladder th{font-size:13px}.df-ladder tr.on td{font-weight:700;background:var(--hit-soft)}
+.df-adv ul{margin:6px 0 8px 18px;padding:0}.df-adv li{margin:2px 0}.df-fine{margin:10px 0 4px}
+.pk-why{margin:6px 0}.pk-missing{border:2px solid var(--hit);color:var(--hit);padding:12px 14px;font-size:16px;font-weight:700;margin-top:12px}
 .notice{border:1px solid var(--hit);color:var(--hit);padding:8px 12px;font-size:14px;margin-top:12px}
 
 /* 正文：开头的粗体当小标题，段落不超过 78 字宽 */

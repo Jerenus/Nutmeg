@@ -324,3 +324,35 @@ def test_veto_two_gates_and_c_draw_counters_are_mechanical(tmp_path):
     assert (got["draw.c"]["hits"], got["draw.c"]["total"]) == (0, 2)
     assert "市场平局 P 合计 0.50" in got["draw.c"]["note"]
     assert {"veto.", "gates2.", "draw."} <= set(it.MECHANICAL_PREFIXES)
+
+
+def test_fatigue_two_step_is_its_own_family_from_26185(tmp_path):
+    """翻车两步（2026-12-15）：≥57% 热门按两步读数分组记热门开出，26185 起；不动 veto / gates2。"""
+    z = tmp_path / "zucai"
+    z.mkdir()
+    rows = [{"no": str(n), "tier": "D"} for n in range(1, 15)]
+    fair = {"home": 0.70, "draw": 0.18, "away": 0.12}
+    leg = {"fair": fair, "license_questions": {"q3a_opponent_scores": True},
+           "strength_balance": {"underdog_path": {"side": "away", "exists": True,
+                                                  "strength": "real", "routes": ["快速反击"]}}}
+    legs = {str(n): {"fair": {"home": 0.4, "draw": 0.3, "away": 0.3}} for n in range(1, 15)}
+    legs["1"] = legs["2"] = leg
+    load = {"1": {"key": "x-1", "home_load": {"rest_days": 3, "matches_14d": 4},
+                  "away_load": {"rest_days": 6, "matches_14d": 2}},
+            "2": {"key": "x-2", "home_load": {"rest_days": 6, "matches_14d": 2},
+                  "away_load": {"rest_days": 6, "matches_14d": 2}}}
+    for issue in ("26184", "26185"):
+        (z / f"{issue}-packet.json").write_text(json.dumps({"rows": rows}), "utf-8")
+        (z / f"{issue}-legs-base.json").write_text(json.dumps({"legs": legs}), "utf-8")
+        (z / f"{issue}-team-load.json").write_text(json.dumps({"rows": load}), "utf-8")
+    (z / "official-results.json").write_text(json.dumps(
+        {"26184": "0 3 3 3 3 3 3 3 3 3 3 3 3 3", "26185": "0 3 3 3 3 3 3 3 3 3 3 3 3 3"}), "utf-8")
+    assert not [r for r in it.mechanical(z, "26184") if r["counter"].startswith("fatigue2.")]
+    got = {r["counter"]: r for r in it.mechanical(z, "26185")
+           if r["counter"].startswith("fatigue2.")}
+    # 场 1 疲劳高 × 能抓，开了客胜；场 2 不疲劳，热门开
+    assert (got["fatigue2.yes"]["hits"], got["fatigue2.yes"]["total"]) == (0, 1)
+    assert (got["fatigue2.hh"]["hits"], got["fatigue2.hh"]["total"]) == (0, 1)
+    assert (got["fatigue2.no"]["hits"], got["fatigue2.no"]["total"]) == (1, 1)
+    assert got["fatigue2.yes"]["expected"] == pytest.approx(0.70, abs=1e-3)
+    assert "fatigue2." in it.MECHANICAL_PREFIXES

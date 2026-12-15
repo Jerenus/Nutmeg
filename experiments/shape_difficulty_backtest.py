@@ -352,6 +352,163 @@ def _meta(name: str) -> dict:
             "doubles": int(shape.group(2)), "packs": int(shape.group(3) or 0)}
 
 
+# ───────────────────────── 细分档与版型建议（2026-12-15） ─────────────────────────
+
+FINE_NAMES = {7: ("极难", "很难", "偏难", "中", "偏易", "很易", "极易")}
+FINE_SHOW = ("R-9单0双(¥2·任九单式)", "R-2单7双", "R-白防线(¥256)", "R-1单8双", "R-2单6双1包(¥384)",
+             "R-3单6双", "R-4单5双", "R-2单7双×3(¥768)", "R-4单5双×12(¥768)",
+             "S-14单0双(¥2·14场单式)", "S-7单7双(¥256)", "S-6单8双(¥512)", "S-6单7双1包(¥768)")
+MAIN_BASE = "R-2单7双"
+MAIN_ALTS = ("R-白防线(¥256)", "R-1单8双", "R-2单6双1包(¥384)", "R-3单6双", "R-4单5双")
+MULT_SHAPE = "R-2单7双×3(¥768)"
+SFC_SHAPES = ("S-14单0双(¥2·14场单式)", "S-7单7双(¥256)", "S-6单8双(¥512)", "S-6单7双1包(¥768)")
+# 版型建议的判据（事前写定，2026-12-15 默认值，未另行回测）：
+SWITCH_CI_LO = 0.0       # 换主形：同档配对 ΔROI（该形 − 2单7双）95% 区间下界 > 0，且去最大一注后也更好
+MULT_MIN_HITS = 5        # 倍投：主形在本档去掉最大一注后 ROI > 0，且本档中 ≥5 次
+SFC_MIN_HITS = 2         # 冲 14 场：本档某个 ≤帽的 14 场形一等 ≥2 次且 ROI > 0
+VALUE_HI, VALUE_LO = 1.5, 0.67   # 分析价值：本档中位 P9 按 §1c 回归换算的单注奖金 ÷ 全样本中位，≥1.5 高、<0.67 低
+
+
+def _fine_name(n: int, b: int) -> str:
+    return FINE_NAMES.get(n, tuple(f"第 {k + 1} 档" for k in range(n)))[b]
+
+
+def _paired_delta(recs: dict, name: str, pool: set, rng: random.Random) -> tuple[float, float, float]:
+    """同一批期里（该形 − 2单7双）的 ROI 差与配对 bootstrap 95% 区间。"""
+    base = {r.issue: r for r in recs[MAIN_BASE]}
+    pairs = [(r, base[r.issue]) for r in recs[name] if not r.skipped and r.issue in pool]
+    if not pairs:
+        return float("nan"), float("nan"), float("nan")
+
+    def d(pp):
+        c1 = sum(a.cost for a, _ in pp)
+        c0 = sum(b.cost for _, b in pp)
+        return (sum(a.pay for a, _ in pp) - c1) / c1 - (sum(b.pay for _, b in pp) - c0) / c0
+    bs = sorted(d([rng.choice(pairs) for _ in pairs]) for _ in range(BOOTS))
+    return d(pairs), bs[int(BOOTS * .025)], bs[int(BOOTS * .975) - 1]
+
+
+def fine_band_section(w, args, issues, M, R, prizes, recs, by_issue, prev_pool, rng,
+                      quant_cuts, band_of, fit) -> dict:
+    """§2f：按 P9 分位切成 N 档，每档给分位区间、P9 区间、历史命中频率、奖金量级、各票形机械重放，
+    再按上面事前写定的判据给版型建议；最后做「按档择形」的样本外检验。返回写进小 JSON 的 `bands`。"""
+    key, n = args.band_key, args.fine_bands
+    cuts = quant_cuts(key, n)
+    band = {i: band_of(M[i][key], cuts) for i in issues}
+    all_med = statistics.median(prizes[i]["renjiu"]["stake_amount"] for i in issues)
+    names = [x for x in FINE_SHOW if x in recs]
+    w(f"### 2f 细分 {n} 档（{METRIC_CN[key]} 的 {n} 分位，切点 "
+      + " / ".join(f"{c:.2f}＝{math.exp(c):.2%}" for c in cuts) + "）\n")
+    w("| 档 | 期数 | 分位 | P9 区间 | 9 热门全开 | 热门开出 均/预期 | 任九单注 中位 [四分位] | 单注 >¥1万 | 2单7双 中/期 | 中时奖金中位 |")
+    w("|---|---|---|---|---|---|---|---|---|---|")
+    items = []
+    for b in range(n):
+        ii = [i for i in issues if band[i] == b]
+        rj = sorted(prizes[i]["renjiu"]["stake_amount"] for i in ii)
+        lo, hi = min(M[i][key] for i in ii), max(M[i][key] for i in ii)
+        pred = math.exp(fit.intercept + fit.slope * statistics.median(M[i][key] for i in ii))
+        ratio = pred / all_med
+        per = {}
+        for name in names:
+            s = summarize([r for r in recs[name] if band[r.issue] == b], rng)
+            per[name] = {k: s.get(k) for k in ("n", "hits", "exp_hits", "cost_mean", "roi",
+                                                "roi_ex_top", "med_prize")}
+            per[name]["ci"] = list(s["ci"]) if s.get("n") else None
+        nine = per.get("R-9单0双(¥2·任九单式)") or {}
+        base = per[MAIN_BASE]
+        item = {"rank": b + 1, "name": _fine_name(n, b), "n": len(ii),
+                "pct": [round(100 * b / n, 1), round(100 * (b + 1) / n, 1)],
+                "log_p9": [lo, hi], "p9": [math.exp(lo), math.exp(hi)],
+                "nine_all": [nine.get("hits"), nine.get("n")],
+                "fav_open": statistics.mean(R[i]["fav_open"] for i in ii),
+                "fav_exp": statistics.mean(M[i]["ef14"] for i in ii),
+                "prize_med": statistics.median(rj), "prize_q": [rj[len(rj) // 4], rj[(3 * len(rj)) // 4]],
+                "big": sum(x > 10000 for x in rj), "shapes": per}
+        w(f"| {b + 1} {item['name']} | {len(ii)} | {item['pct'][0]:.0f}–{item['pct'][1]:.0f}% | "
+          f"{math.exp(lo):.2%}–{math.exp(hi):.2%} | {nine.get('hits')}/{nine.get('n')} | "
+          f"{item['fav_open']:.2f}/{item['fav_exp']:.2f} | {money(item['prize_med'])} "
+          f"[{money(item['prize_q'][0])}–{money(item['prize_q'][1])}] | {item['big']} | "
+          f"{base['hits']}/{base['n']} | {money(base['med_prize'])} |")
+        # 版型建议（判据见模块常量）
+        pool = set(ii)
+        best, best_val, switch = None, None, None
+        for alt in (x for x in MAIN_ALTS if x in recs):
+            d, dlo, _ = _paired_delta(recs, alt, pool, rng)
+            ex = per.get(alt, {}).get("roi_ex_top")
+            if best_val is None or (ex is not None and ex > best_val):
+                best, best_val = alt, ex
+            if dlo > SWITCH_CI_LO and ex is not None and ex > base["roi_ex_top"]:
+                switch = alt if switch is None or ex > per[switch]["roi_ex_top"] else switch
+        main = switch or MAIN_BASE
+        mult_ok = (per[main]["roi_ex_top"] or -1) > 0 and (per[main]["hits"] or 0) >= MULT_MIN_HITS
+        sfc = [(x, per[x]) for x in SFC_SHAPES if x in per]
+        sfc_hits = {x: v["hits"] for x, v in sfc}
+        sfc_ok = [x for x, v in sfc if v["hits"] >= SFC_MIN_HITS and v["roi"] > 0]
+        item["advice"] = {
+            "main": main, "switched": bool(switch),
+            "best_alt": best, "best_alt_ex_top": best_val,
+            "mult": "×3 ¥768" if mult_ok else None,
+            "sfc": sfc_ok[0] if sfc_ok else None, "sfc_hits": sfc_hits,
+            "sfc_exp": {x: v["exp_hits"] for x, v in sfc},
+            "analysis": "高" if ratio >= VALUE_HI else "低" if ratio < VALUE_LO else "中",
+            "pred_prize": pred,
+        }
+        items.append(item)
+    w(f"\n9 热门全开＝任九单式（最强 9 场各押最大面，¥2）9/9 的期数。全样本任九单注中位 {money(all_med)}。\n")
+    w("各档票形机械重放（中/期 · 预期 · ROI · 去最大一注）：\n")
+    w("| 票形 | " + " | ".join(f"{x['rank']} {x['name']}" for x in items) + " |")
+    w("|---" * (n + 1) + "|")
+    for name in names:
+        cells = []
+        for x in items:
+            s = x["shapes"][name]
+            cells.append("—" if not s["n"] else f"{s['hits']}/{s['n']} · {s['exp_hits']:.1f} · "
+                         f"{pct(s['roi'])} · {pct(s['roi_ex_top'])}")
+        w(f"| {name} | " + " | ".join(cells) + " |")
+    w("\n版型建议（判据事前写定：换主形要同档配对 ΔROI 区间下界 >0 且去最大一注后更好；倍投要主形去最大后 ROI>0 且本档中 ≥5 次；"
+      f"冲 14 场要某个 ≤帽的 14 场形本档一等 ≥2 次且 ROI>0；分析价值＝本档中位 P9 按 §1c 回归换算的单注奖金 ÷ 全样本中位，"
+      f"≥{VALUE_HI} 高、<{VALUE_LO} 低、其余中——中一次能拿多少，是描述不是回测出的研究价值）：\n")
+    w("| 档 | 任九主形 | 样本内去最大最好的形（不够换形的证据时只列出） | 倍投 | 14 场（单式/复式） | 分析价值 |")
+    w("|---|---|---|---|---|---|")
+    for x in items:
+        a = x["advice"]
+        sfc_txt = (f"冲：{a['sfc']}" if a["sfc"] else "不冲（一等 " + "、".join(
+            f"{k.split('(')[0][2:]} {v}/{x['n']}（预期 {a['sfc_exp'][k]:.2f}）" for k, v in a["sfc_hits"].items()) + "）")
+        w(f"| {x['rank']} {x['name']} | {a['main']}{'（换形）' if a['switched'] else ''} | "
+          f"{a['best_alt']} 去最大 {pct(a['best_alt_ex_top'])}（2单7双 {pct(x['shapes'][MAIN_BASE]['roi_ex_top'])}） | "
+          f"{a['mult'] or '不倍投'} | {sfc_txt} | {a['analysis']}（回归单注 {money(a['pred_prize'])}） |")
+    # 样本外：前半定切点并按档挑形（按去最大 ROI 最好的那形），后半照挑的形打
+    half = len(issues) // 2
+    first, second = issues[:half], issues[half:]
+    cuts_in = quant_cuts(key, n, first)
+    pick = {}
+    for b in range(n):
+        pool = [i for i in first if band_of(M[i][key], cuts_in) == b]
+        cand = [MAIN_BASE, *(x for x in MAIN_ALTS if x in recs)]
+        scored = [(summarize([r for r in recs[c] if r.issue in set(pool)], rng), c) for c in cand]
+        pick[b] = max(scored, key=lambda t: (t[0]["roi_ex_top"] if t[0]["n"] else -9, t[1] == MAIN_BASE))[1]
+    idx = {c: {r.issue: r for r in recs[c]} for c in recs}
+    chosen = [idx[pick[band_of(M[i][key], cuts_in)]][i] for i in second]
+    fixed = [idx[MAIN_BASE][i] for i in second]
+    a, f = summarize(chosen, rng), summarize(fixed, rng)
+    w(f"\n样本外（前 {half} 期 {first[0]}–{first[-1]} 定 {n} 分位切点、每档挑去最大 ROI 最好的任九形；"
+      f"后 {len(second)} 期 {second[0]}–{second[-1]} 照挑的形打）：按档择形 {a['hits']} 中 · ROI {pct(a['roi'])} "
+      f"[{pct(a['ci'][0])}, {pct(a['ci'][1])}] · 去最大 {pct(a['roi_ex_top'])}；每期 2单7双 {f['hits']} 中 · ROI "
+      f"{pct(f['roi'])} [{pct(f['ci'][0])}, {pct(f['ci'][1])}] · 去最大 {pct(f['roi_ex_top'])}。"
+      f"挑出的形：" + "；".join(f"{b + 1} {pick[b]}" for b in range(n)) + "。\n")
+    return {"n_bands": n, "metric": "log P9", "cuts": cuts, "items": items,
+            "rules": {"switch": "同档配对 ΔROI（该形−2单7双）95% 区间下界 >0 且去最大一注后 ROI 更好",
+                      "mult": f"主形本档去最大一注后 ROI >0 且中 ≥{MULT_MIN_HITS} 次 → ×3（¥768，单票帽内）",
+                      "sfc": f"某个 ≤帽的 14 场形本档一等 ≥{SFC_MIN_HITS} 次且 ROI >0",
+                      "analysis": f"本档中位 P9 按回归换算的单注奖金 ÷ 全样本中位：≥{VALUE_HI} 高、<{VALUE_LO} 低、其余中"
+                                  "（描述中一次能拿多少，不是回测出的研究价值）"},
+            "oos": {"first": [first[0], first[-1]], "second": [second[0], second[-1]],
+                    "picked": {str(b + 1): pick[b] for b in range(n)},
+                    "by_band": {k: a[k] for k in ("hits", "roi", "roi_ex_top")} | {"ci": list(a["ci"])},
+                    "fixed": {k: f[k] for k in ("hits", "roi", "roi_ex_top")} | {"ci": list(f["ci"])}},
+            "all_median_prize": all_med}
+
+
 # ───────────────────────── 主流程 ─────────────────────────
 
 def main() -> None:
@@ -364,6 +521,8 @@ def main() -> None:
     ap.add_argument("--slip-cap", type=int, default=SLIP_CAP,
                     help="单票帽（元）；≥800 时追加 ¥520–800 之间的票形与 ¥768 同额比较（12-14 Jun 改帽）")
     ap.add_argument("--band-key", default="lfav9", help="分段用的难度指标（默认最强 9 场热门连乘）")
+    ap.add_argument("--fine-bands", type=int, default=0,
+                    help="细分档数（2026-12-15 Jun：难度要分得细、每档给版型建议；按 P9 分位等分，0＝不出）")
     args = ap.parse_args()
     rng = random.Random(args.seed)
     zdir = Path(args.data_dir) / "zucai"
@@ -553,6 +712,9 @@ def main() -> None:
     }
     if args.slip_cap >= 800:
         shapes.update(cap800)
+    if args.fine_bands:    # 12-15：单式两形，回答「越简单越冲 14 场」——单式就是最纯的「全押热门」
+        shapes.update({"R-9单0双(¥2·任九单式)": ("任九单式", renjiu_sd(9, 0)),
+                       "S-14单0双(¥2·14场单式)": ("胜负彩单式", sfc_sd(14))})
     shape_meta = {name: _meta(name) for name in shapes}
     recs: dict[str, list[Rec]] = {}
     by_issue = {o.issue: o for o in obs}
@@ -767,6 +929,9 @@ def main() -> None:
           "白防线 ¥768 与 ¥512 同票（只补双，2^8＝256 注＝¥512 已到顶，第 9 条双要 ¥1,024）。"
           "0单9双 ¥1,024 仍超 ¥800 帽。\n")
 
+    fine = fine_band_section(w, args, issues, M, R, prizes, recs, by_issue, prev_pool, rng,
+                             quant_cuts, band_of, lr) if args.fine_bands else None
+
     # ── 4. 26152 起：系统档位与实际出过的并排形 ──
     w("### 3 出包期（26152 起）：系统档位难度与实际出过的形\n")
     pk_rows = []
@@ -866,13 +1031,14 @@ def main() -> None:
             **({"slip_cap": args.slip_cap,
                 "note": "¥800 帽版（12-14 Jun 改帽）：旧 ¥520 版的形与字段原样保留，新增 ¥520–800 之间的形与 ¥768 同额倍投；"
                         "丢光C 帽800 排在帽520 前（首页取第一条 drop_c）"} if args.slip_cap != SLIP_CAP else {}),
-            "report": "2026-12-14-shape-difficulty-backtest.md",
+            "report": Path(args.out).name,
             "sample": {"from": issues[0], "to": issues[-1], "n": len(issues)},
             "metric": "log P9＝最强 9 场最大面概率连乘的自然对数（board_difficulty.log_p9）",
             "log_p9": {i: round(M[i]["lfav9"], 6) for i in issues},
             "fit": {"y": "log 任九单注（官方）", "x": "log P9", "intercept": lr.intercept,
                     "slope": lr.slope, "resid_sd": sd, "n": len(issues)},
             "terciles": cuts,
+            **({"bands": fine} if fine else {}),
             "shapes": {name: {**shape_meta[name], **{k: summ[name][k] for k in (
                 "n", "hits", "exp_hits", "cost_mean", "roi", "roi_ex_top", "roi_tax", "med_prize",
                 "top")}, "ci": list(summ[name]["ci"])} for name in names},

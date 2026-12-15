@@ -535,7 +535,8 @@ def test_the_front_page_runs_difficulty_pick_hole_card_shapes_then_the_base(tmp_
     assert at == sorted(at)
     front = page[:page.index('id="base"')]
     assert "空仓" not in front                                     # 不再用空仓作结论词
-    assert "难度只说明奖金量级和命中频率，不当换票形的开关。" in front
+    assert "难度说明奖金量级和命中频率；版型建议照细档回测的事前判据给，判据不过就不换形。" in front
+    assert "细档：缺" not in front               # 价不够 9 场时不出细档那一句
     # 旁车没有 pick：写缺；夹具只有两场有价、没有参考文件：P9 与分位写缺
     assert "缺：旁车没有 pick 字段" in _between(page, 'id="pick"', 'id="hole"')
     assert "价不够 9 场，P9 算不出" in _between(page, 'id="difficulty"', 'id="pick"')
@@ -615,3 +616,76 @@ def test_cards_and_board_show_the_merged_lines_and_history(tmp_path):
     assert '<span class="tag">热门带 F10</span>' in page
     assert '<span class="tag">锚方fail</span>' not in page
     assert '<span class="tag">F20 洞在热门</span>' not in page
+
+
+# ---------- 2026-12-15：细档版型建议、推荐票必填、翻车两步 ----------
+
+def test_difficulty_shows_the_fine_band_ladder_and_its_advice(tmp_path, monkeypatch):
+    from nutmeg.decision import packet_front
+
+    root = _issue(tmp_path)
+    _ref(root)
+    path = root / "reports" / "2026-12-14-shape-difficulty-summary.json"
+    ref = json.loads(path.read_text("utf-8"))
+    item = lambda r, name: {  # noqa: E731
+        "rank": r, "name": name, "n": 21, "pct": [0, 50], "p9": [0.001, 0.01], "nine_all": [0, 21],
+        "prize_med": 3000, "prize_q": [1000, 9000], "big": 5,
+        "shapes": {"R-2单7双": {"hits": 2, "n": 21, "roi_ex_top": -0.5, "med_prize": 300}},
+        "advice": {"main": "R-2单7双", "switched": False, "mult": None, "sfc": None,
+                   "sfc_hits": {"S-14单0双(¥2·14场单式)": 0},
+                   "sfc_exp": {"S-14单0双(¥2·14场单式)": 0.01},
+                   "analysis": "高" if r == 1 else "低", "pred_prize": 5000}}
+    ref["bands"] = {"cuts": [-3.0], "items": [item(1, "难"), item(2, "易")],
+                    "rules": {"switch": "判据甲", "mult": "判据乙", "sfc": "判据丙",
+                              "analysis": "判据丁"},
+                    "oos": {"first": ["1", "2"], "second": ["3", "4"],
+                            "by_band": {"roi": -0.5, "roi_ex_top": -0.6},
+                            "fixed": {"roi": -0.5, "roi_ex_top": -0.6}}}
+    path.write_text(json.dumps(ref, ensure_ascii=False), "utf-8")
+    board = [{"3": 0.6, "1": 0.25, "0": 0.15}] * 14
+    monkeypatch.setattr(packet_front, "board_of", lambda *a, **k: {"board": board, "source": "测"})
+    page = pp.render(pp.load(root, ISSUE))
+    diff = _between(page, 'id="difficulty"', 'id="pick"')
+    assert "细档：第 1/2 档「难」" in diff and "本档版型建议" in diff and "不倍投" in diff
+    assert '<tr class="on"><td>1 难</td>' in diff and "判据甲" in diff and "不越帽" in diff
+    # 推荐票位缺：醒目标缺，说明机械形不能顶替
+    pick = _between(page, 'id="pick"', 'id="hole"')
+    assert 'class="pk-missing"' in pick and "机械默认形" in pick
+
+
+def test_the_pick_shows_its_why_the_band_and_a_mechanical_twin(tmp_path, monkeypatch):
+    root = _issue(tmp_path)
+    doc = json.loads((root / "zucai" / f"{ISSUE}-packet.json").read_text("utf-8"))
+    doc["rows"][0]["market"] = {"3": 70.0, "1": 18.0, "0": 12.0}
+    doc["main_shape"]["faces"] = {"1": "31"}
+    doc["pick"] = {"label": "测试票", "faces": {"1": "31"}, "price": 4, "p": 0.82,
+                   "summary": "甲稳", "why": "难段，洞在弱方"}
+    _save(root, doc)
+    pick = _between(pp.render(pp.load(root, ISSUE)), 'id="pick"', 'id="hole"')
+    assert "为什么是这一套</b>：难段，洞在弱方" in pick and "与字典主形同面" in pick
+    doc["pick"].pop("why")
+    _save(root, doc)
+    pick = _between(pp.render(pp.load(root, ISSUE)), 'id="pick"', 'id="hole"')
+    assert "缺：pick.why" in pick
+
+
+def test_cards_carry_the_two_step_fatigue_read_from_the_ledger(tmp_path):
+    root = _issue(tmp_path)
+    z = root / "zucai"
+    (z / f"{ISSUE}-team-load.json").write_text(json.dumps({"rows": {"1": {
+        "key": f"{ISSUE}-1", "home_load": {"rest_days": 3, "matches_14d": 4},
+        "away_load": {"rest_days": 6, "matches_14d": 2}}}}), "utf-8")
+    (z / f"{ISSUE}-legs-base.json").write_text(json.dumps({"legs": {"1": {
+        "fair": {"home": 0.7, "draw": 0.18, "away": 0.12},
+        "license_questions": {"q3a_opponent_scores": True},
+        "strength_balance": {"underdog_path": {"side": "away", "exists": True, "strength": "real",
+                                               "routes": ["快速反击"]}}}}}), "utf-8")
+    view = pp.load(root, ISSUE)
+    assert view["load_rows"]["1"]["home_load"]["rest_days"] == 3      # 台账 rows 是字典也读得到
+    page = pp.render(view)
+    m1 = _between(page, 'id="m1"', 'id="m2"')
+    assert "翻车两步" in m1 and "两步成立" in m1 and "短休 3 天" in m1
+    board = page[page.index('id="s1"'):page.index('id="s1x"')]
+    assert "疲劳两步·高×高" in board
+    hole = _between(page, 'id="hole"', 'id="shapes"')
+    assert "翻车两步成立" in hole

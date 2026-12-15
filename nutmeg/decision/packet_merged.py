@@ -325,9 +325,23 @@ def card_block(m: dict, row: dict, tier: str | None, history: dict | None, issue
                    + "</div>")
         if key == "hole":
             out.append(scores_sub(m, esc))
+    out.append(fatigue_line(m.get("fatigue"), esc))
     return (f'<div class="merged" aria-label="合并读数"><div class="mg-head"><b>合并读数</b>'
             f'<span>同向同事件并成一行，逐条记账照旧（2026-12-14 Jun 定）</span></div>'
             f'{"".join(out)}<div class="sub mg-win">{head}</div></div>')
+
+
+def fatigue_line(f: dict | None, esc) -> str:
+    """翻车两步（2026-12-15 Jun：先疲劳、再看对手能不能抓；`fatigue_upset`）。两步成立才占一整行、
+    标红；只成立一步、热门不疲劳、判不了都只写一行小字（Jun：只有疲劳、对手抓不住的不加分，最多写一句）。
+    独立于洞在热门 / 否决项 / F20，不改它们的级别与许可。"""
+    if not f:
+        return ""
+    if f.get("state") == "yes":
+        return (f'<div class="mg-row"><span class="mg-k">翻车两步</span>'
+                f'<span class="mg-v y">{esc(f["text"])}</span>'
+                f'<span class="mg-h">只展示、独立记账（期计数账 fatigue2.*，26185 起）；不改洞级、否决项与许可</span></div>')
+    return f'<div class="mg-sub">翻车两步：{esc(f.get("text") or "缺")}</div>'
 
 
 def scores_sub(m: dict, esc) -> str:
@@ -356,6 +370,8 @@ def board_chips(m: dict, esc) -> str:
         chips.append(("否决项：" + "；".join(m["veto"]["items"]), "hot"))
     if m["fight"]["value"]:
         chips.append(("打架", ""))
+    if (m.get("fatigue") or {}).get("short"):
+        chips.append((m["fatigue"]["short"], "hot"))
     sub = f'<small class="msub{" conf" if sc["conflict"] else ""}">弱方能进球 {esc(scores_word(m))}</small>'
     return "".join(f'<span class="mchip {cls}">{esc(t)}</span>' for t, cls in chips) + sub
 

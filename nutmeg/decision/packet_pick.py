@@ -7,6 +7,7 @@
  "faces": {"1": "31", "8": "3", ...},           // 任九 9 场或胜负彩 14 场，面按 310 顺序
  "price": 256, "p": 0.0772,                     // betslip preview 的数
  "summary": "一句总判断",
+ "why": "为什么是这一套（综合难度档、洞卡、研究判断后最有机会）",   // 2026-12-15 起必填
  "deviations": [{"no": "6", "face": "10", "reason": "研究保平、拜仁攻防两端缺人",
                  "prediction": "霍芬海姆不输；拜仁进球 ≤1"}]}
 ```
@@ -17,6 +18,11 @@
   （赛后能对的一句话）。
 - 不许可的单（`packet_doc.licensed_single` 为假；26185 起 B/b 档＝有否决项）最多一条；优先放对手打不了的场（研究 q3a ✗）。
 - 研究预警 ≥2 条（`white_line.warnings`）的场不当单。
+
+2026-12-15（Jun：首页方案必须是 Nutmeg 当天综合判断最有机会的那一套，不然他不会看）：`why` 必填——
+一句为什么选这一套（难度档、洞卡、研究判断怎么合到这张票上）；与字典主形 / 白防线形 / 初稿同面的，页面
+标「与机械形同面」，why 里要写明综合判断后为什么仍是它——机械默认形不能冒充推荐。没有 pick 时页面
+醒目标「缺」，`packet-check` 报缺项（`packet_doc._front_errors`）。
 
 本模块只核对与排版：`audit` 逐格比骨架、数不许可的单与预警；不判票好不好，不改任何一格。
 `judgment packet-check` 从 `PICK_REQUIRED_FROM` 起要求这个字段并读 `audit` 的错误。
@@ -76,9 +82,10 @@ def _q3a_x(row: dict, leg: dict | None) -> bool | None:
     return True if text.startswith("✗") else False if text.startswith("✓") else None
 
 
-def audit(pick, rows: dict[str, dict], legs: dict) -> dict:
+def audit(pick, rows: dict[str, dict], legs: dict, *, fatigue: dict[str, dict] | None = None) -> dict:
     """→ {cells: [...], errors: [...], notes: [...]}。`rows` 是旁车 by_no，`legs` 是 legs-base legs。
-    pick 不是对象 → errors 写明；格子按场号排。"""
+    pick 不是对象 → errors 写明；格子按场号排。`fatigue` 是 {场号: 翻车两步读数}（页面传，
+    `packet-check` 不传）：两步成立的场当单时提示写明为什么——只是提示，不算错。"""
     from nutmeg.decision.packet_doc import licensed_single
 
     if not isinstance(pick, dict):
@@ -95,6 +102,8 @@ def audit(pick, rows: dict[str, dict], legs: dict) -> dict:
             errors.append(f"pick.{key}（{what}）要写数（照抄 betslip preview）")
     if not str(pick.get("summary") or "").strip():
         errors.append("pick.summary 要写一句总判断")
+    if not str(pick.get("why") or "").strip():
+        errors.append("pick.why 要写一句为什么选这一套（综合难度档、洞卡、研究判断后最有机会）")
     devs: dict[str, dict] = {}
     for i, d in enumerate(pick.get("deviations") or [], 1):
         if not isinstance(d, dict):
@@ -134,6 +143,10 @@ def audit(pick, rows: dict[str, dict], legs: dict) -> dict:
             notes.append(f"场 {no} 没有市场价，骨架核不了")
         if deviates and no not in devs:
             errors.append(f"场 {no} {face} 偏离骨架 {skel}，要在 deviations 写理由和可核预测")
+        two = (fatigue or {}).get(no) or {}
+        if single and two.get("state") == "yes":
+            notes.append(f"场 {no} 当单，但翻车两步成立（热门疲劳高 × 对手能抓 "
+                         f"{two['exploit']['level']}）——写明为什么仍单")
         if single and warns is not None and len(warns) >= 2:
             errors.append(f"场 {no} 研究预警 {len(warns)} 条（{'、'.join(warns)}），不当单")
     unlicensed = [c for c in cells if c["single"] and not c["licensed"]]
@@ -155,10 +168,16 @@ def render(view: dict, matches: dict[str, dict]) -> str:
     pick = view["packet"].get("pick")
     head = '<section id="pick" class="front"><h2>Nutmeg 当日推荐票</h2>'
     if pick is None:
-        return (head + '<p class="notice">缺：旁车没有 pick 字段（出包的 agent 在洞卡骨架上出一张，'
-                "见 zucai-packet.md「Nutmeg 当日推荐票」）。</p></section>")
+        return (head + '<div class="pk-missing" role="alert">缺：旁车没有 pick 字段——这一期没有 Nutmeg '
+                "当日推荐票。推荐票是必填项：综合难度档、洞卡与研究判断后最有机会的那一套，带一句为什么选它；"
+                "机械默认形（字典主形、白防线、初稿）不能顶替（见 zucai-packet.md「Nutmeg 当日推荐票」；"
+                "packet-check 26185 起报缺项）。</div></section>")
+    from nutmeg.decision.fatigue_upset import of_view
+    from nutmeg.decision.packet_merged import fav_face
+
     rows = view["packet"]["by_no"]
-    result = audit(pick, rows, view.get("legs") or {})
+    two = {no: of_view(view, r, fav_face((matches.get(no) or {}).get("p"))) for no, r in rows.items()}
+    result = audit(pick, rows, view.get("legs") or {}, fatigue=two)
     by_no = {c["no"]: c for c in result["cells"]}
     strip = []
     for r in view["packet"]["rows"]:
@@ -186,10 +205,45 @@ def render(view: dict, matches: dict[str, dict]) -> str:
     issues = "".join(f'<li class="bad">{e(x)}</li>' for x in result["errors"]) + "".join(
         f'<li>{e(x)}</li>' for x in result["notes"])
     label = e(str(pick.get("label") or "推荐票"))
+    twin = mechanical_twin(pick, view)
+    why = str(pick.get("why") or "").strip()
+    why_html = (f'<p class="pk-why"><b>为什么是这一套</b>：{e(why)}</p>' if why else
+                '<div class="pk-missing">缺：pick.why（为什么选这一套）没有写。</div>')
+    if twin:
+        why_html += (f'<p class="pk-chk bad">与{e(twin)}同面（机械形）——why 里要写明综合判断后为什么仍是它，'
+                     "机械默认形不能冒充推荐。</p>")
+    from nutmeg.decision.packet_front import difficulty_of
+
+    fine = (difficulty_of(view) or {}).get("fine")
+    band = (f'<p class="sub">本期难度：第 {fine["rank"]}/{fine["of"]} 档「{e(str(fine["name"]))}」，本档版型建议主形 '
+            f'{e(_short(fine))}（见上一块）。</p>') if fine else ""
     return f'''{head}
-<p class="pk-sum"><b>{e(str(pick.get("summary") or "缺"))}</b></p>
+<p class="pk-sum"><b>{e(str(pick.get("summary") or "缺"))}</b></p>{why_html}{band}
 <div class="tk"><div class="tkh"><b>{label}</b></div><div class="strip">{"".join(strip)}</div>
 <div class="tkn"><span><small>票价</small>{price}</span><span><small>全对概率</small>{p}</span><span><small>单</small>{e(singles)}</span></div></div>
 {devs}{f'<ul class="pk-chk">{issues}</ul>' if issues else ""}
 <p class="sub">骨架约定：单写价格最大面，双排价格最小面；偏离骨架的格带理由和可核预测；不许可的单最多一条、优先对手打不了的场（研究 q3a ✗）；预警 ≥2 条的场不当单。本节核对取自旁车 pick 与决策表行、legs-base，只排版，不改票。票面由 Jun 定。</p>
 </section>'''
+
+
+def _short(fine: dict) -> str:
+    from nutmeg.decision.board_difficulty import _short as short
+
+    return short((fine.get("advice") or {}).get("main"))
+
+
+def mechanical_twin(pick: dict, view: dict) -> str | None:
+    """推荐票的面和哪一张机械形一模一样（字典主形、draft.json 的初稿 / 白防线形）→ 那张的名字；都不同 → None。"""
+    faces = pick.get("faces") if isinstance(pick, dict) else None
+    if not isinstance(faces, dict) or not faces:
+        return None
+    mine = {str(k): str(v) for k, v in faces.items()}
+    main = (view.get("packet") or {}).get("main_shape")
+    cands = [("字典主形", (main or {}).get("faces"))] if isinstance(main, dict) else []
+    for c in (view.get("draft") or {}).get("candidates") or []:
+        if isinstance(c, dict) and c.get("label") in ("初稿", "刹车档", "参考·白防线形"):
+            cands.append((f"draft.json「{c['label']}」", c.get("faces")))
+    for name, other in cands:
+        if isinstance(other, dict) and {str(k): str(v) for k, v in other.items()} == mine:
+            return name
+    return None

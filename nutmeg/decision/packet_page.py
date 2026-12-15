@@ -38,6 +38,7 @@ from pathlib import Path
 
 from nutmeg.decision import (
     draw_read,
+    fatigue_upset,
     packet_decisions,
     packet_front,
     packet_merged,
@@ -173,8 +174,10 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
     sidecar = read_json(zdir / f"{issue}-packet.json", {}) or {}
     s1, research = _per_match(Path(data_dir), issue, nos, issue_doc)
     draft_doc = read_json(zdir / f"{issue}-draft.json", {}) or {}
+    raw_load = (read_json(zdir / f"{issue}-team-load.json", {}) or {}).get("rows") or {}
+    # 台账 `rows` 是 {场号: 行}（`team_load._write`）；旧写法按列表迭代只拿到键，§1f 回落一直是空的
     load_rows = {str(r.get("key", "")).rpartition("-")[2]: r for r in
-                 (read_json(zdir / f"{issue}-team-load.json", {}) or {}).get("rows") or []
+                 (raw_load.values() if isinstance(raw_load, dict) else raw_load)
                  if isinstance(r, dict)}
     return {"issue": issue, "md": md, "packet": packet, "status": sidecar.get("workflow_status"),
             "issue_doc": issue_doc, "legs": legs, "s1": s1, "research": research,
@@ -384,7 +387,9 @@ def _merged(view: dict, r: dict) -> dict:
     leg = view["legs"].get(r["no"]) or {}
     price = packet_merged.price_of(leg, _match(view, r["no"])["p"])
     fav = packet_merged.fav_face(price)
-    return {"tier": packet_merged.raw_tier(price), "m": packet_merged.merged(r, leg, fav)}
+    m = packet_merged.merged(r, leg, fav)
+    m["fatigue"] = fatigue_upset.of_view(view, r, fav)        # 翻车两步（2026-12-15），独立一行
+    return {"tier": packet_merged.raw_tier(price), "m": m}
 
 
 def _board_row(view: dict, r: dict) -> str:

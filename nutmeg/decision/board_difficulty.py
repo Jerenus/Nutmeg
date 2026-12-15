@@ -16,7 +16,13 @@
 - `read`：把今天的 P9 放进参考分布——分位、所在段、按回归换算的单注奖金中位与 80% 区间。
 
 页面只排版这些数；缺参考文件或缺价时写「缺」，不补算。
+
+2026-12-15（Jun：难度要分得细，不能只分 3 档；每档给版型建议）：回测脚本加 `--fine-bands 7`，小 JSON
+多一块 `bands`——150 期按 P9 七分位切成七档（极难→极易），每档的分位区间、P9 区间、9 热门全开次数、
+任九单注中位与四分位、各票形机械重放，以及按事前写定判据算出的版型建议（换主形 / 倍投 / 冲 14 场 /
+分析价值）。`fine_band` 只按切点找档，`advice_lines` 只把那一档的建议排成句子；三分位读数照旧保留。
 """
+# ruff: noqa: E501  （页面句子一行一句，不折行）
 from __future__ import annotations
 
 import math
@@ -31,7 +37,7 @@ Z80 = 1.2816                     # 正态 80% 区间的单侧分位（回测 §1
 SUMMARY_GLOBS = ("*-shape-difficulty-summary-800.json",   # ¥800 帽版优先（2026-12-14）
                  "*-shape-difficulty-summary.json")       # 旧 ¥520 版回落
 BANDS = ("难", "中", "易")         # 三分位：P9 低＝难
-NOTE = "难度只说明奖金量级和命中频率，不当换票形的开关。"
+NOTE = "难度说明奖金量级和命中频率；版型建议照细档回测的事前判据给，判据不过就不换形。"
 
 
 def top_faces(board: Iterable[Mapping[str, float]]) -> list[float]:
@@ -94,7 +100,61 @@ def read(lp9: float | None, ref: dict | None) -> dict | None:
     band = BANDS[sum(lp9 >= c for c in cuts)] if len(cuts) == 2 else None
     return {"p9": math.exp(lp9), "pct": sum(v <= lp9 for v in values) / len(values),
             "band": band, "n": len(values), "median": math.exp(mu),
-            "lo": math.exp(mu - spread), "hi": math.exp(mu + spread)}
+            "lo": math.exp(mu - spread), "hi": math.exp(mu + spread), "fine": fine_band(lp9, ref)}
+
+
+def fine_band(lp9: float | None, ref: dict | None) -> dict | None:
+    """今天落在细档的哪一档（`ref["bands"]`，回测 `--fine-bands`）→ 那一档的项加 `of`（总档数）。
+    参考文件没有细档或切点与档数对不上 → None。"""
+    bands = (ref or {}).get("bands")
+    if lp9 is None or not isinstance(bands, dict):
+        return None
+    items, cuts = bands.get("items") or [], bands.get("cuts") or []
+    if not items or len(cuts) != len(items) - 1:
+        return None
+    return {**items[sum(lp9 >= c for c in cuts)], "of": len(items)}
+
+
+def _short(name: str | None) -> str:
+    """回测票形名 → 页面短名：「R-2单7双×3(¥768)」→「2单7双×3 ¥768」。"""
+    s = str(name or "缺")
+    s = s[2:] if s[:2] in ("R-", "S-") else s
+    return s.replace("(", " ").replace(")", "").replace("·", " ")
+
+
+def _pct(x) -> str:
+    return f"{x * 100:+.0f}%" if isinstance(x, (int, float)) else "缺"
+
+
+def advice_lines(item: dict | None) -> list[tuple[str, str]]:
+    """一档的版型建议 → [(项, 句)]：任九主形、倍投、14 场、分析价值、样本内最好的另一形。只排版。"""
+    if not item or not isinstance(item.get("advice"), dict):
+        return []
+    a, shapes = item["advice"], item.get("shapes") or {}
+    main = shapes.get(a.get("main")) or {}
+    n = item.get("n")
+    lines = [("任九主形", f"{_short(a.get('main'))}{'（本档换形）' if a.get('switched') else ''}："
+                       f"本档 {main.get('hits', '缺')}/{main.get('n', '缺')} 期中，中时奖金中位 "
+                       f"¥{main.get('med_prize', 0):,.0f}，去掉最大一注后回报率 {_pct(main.get('roi_ex_top'))}")]
+    lines.append(("倍投", f"可以，{a['mult']}" if a.get("mult") else
+                  f"不倍投（判据要主形本档去掉最大一注后回报率 >0 且中 ≥5 次；本档 {_pct(main.get('roi_ex_top'))}、"
+                  f"{main.get('hits', '缺')} 次）"))
+    hits = a.get("sfc_hits") or {}
+    exp = a.get("sfc_exp") or {}
+    one = next((k for k in hits if "14单" in k), None)
+    sfc_txt = (f"本档 14 场单式一等 {hits[one]}/{n}（按市场价预期 {exp.get(one, 0):.2f} 次）" if one else "")
+    best = max((k for k in hits if k != one), key=lambda k: hits[k], default=None)
+    if best:
+        sfc_txt += f"；复式里一等最多的 {_short(best)} {hits[best]}/{n}"
+    lines.append(("14 场", f"可以冲：{_short(a['sfc'])}" if a.get("sfc") else f"不冲（{sfc_txt}）"))
+    pred = a.get("pred_prize")
+    lines.append(("分析价值", f"{a.get('analysis', '缺')}"
+                  + (f"（这一档中一次任九单注按回归约 ¥{pred:,.0f}：越难，研究对的一格越值钱；这是描述，不是回测出的研究价值）"
+                     if isinstance(pred, (int, float)) else "")))
+    if a.get("best_alt") and not a.get("switched"):
+        lines.append(("样本内另一形", f"{_short(a['best_alt'])} 去掉最大一注 {_pct(a.get('best_alt_ex_top'))}"
+                      f"（2单7双 {_pct((shapes.get('R-2单7双') or {}).get('roi_ex_top'))}）——同档配对差的区间含 0，不够换形"))
+    return lines
 
 
 def shape_key(faces: Mapping[str, str]) -> tuple[str, int, int, int] | None:

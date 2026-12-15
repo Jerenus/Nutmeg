@@ -39,7 +39,7 @@ description: 足彩分析包——三屏一桥：屏 1 决策表（14 行）/ �
 
 来由：Jun 读包时第一眼看到的是「机器默认 空仓」，而它只是规则 a 的许可单读数，不是对这一期的判断；12-14 的票形 × 难度回测（`.nutmeg-data/reports/2026-12-14-shape-difficulty-backtest.md`，150 期）说明难度能量到奖金量级、但不该当换形的开关。所以首页改成四块，依次是：
 
-1. **今日盘面难度**（锚点 `difficulty`）：P9＝最强 9 场最大面概率连乘（按最大面从高到低取前 9 场，A→B→b→C，D 先丢；价取当期 zgzcw 最后一张快照去水，与回测同一口径，没有快照退到旁车 `market`）；P9 在 150 期（26035 起）里的分位与所在段（三分位：难 / 中 / 易）；按回测 §1c 回归换算的任九单注奖金中位与 80% 区间；后附 nA/nB/nb/nC/nD 构成（旁车档位）。块里固定写一句「**难度只说明奖金量级和命中频率，不当换票形的开关**」。算法在 `board_difficulty.p9`（回测脚本调用同一个函数）；参考分布与回归读 `.nutmeg-data/reports/*-shape-difficulty-summary-800.json`（¥800 帽版，2026-12-14 起优先；没有再回落到旧的 `*-shape-difficulty-summary.json`；都由 `experiments/shape_difficulty_backtest.py --summary-json` 产出）。页面不另算、不出换形建议。
+1. **今日盘面难度**（锚点 `difficulty`）：P9＝最强 9 场最大面概率连乘（按最大面从高到低取前 9 场，A→B→b→C，D 先丢；价取当期 zgzcw 最后一张快照去水，与回测同一口径，没有快照退到旁车 `market`）；P9 在 150 期（26035 起）里的分位与所在段（三分位：难 / 中 / 易）；按回测 §1c 回归换算的任九单注奖金中位与 80% 区间；后附 nA/nB/nb/nC/nD 构成（旁车档位）。块里固定写一句「**难度说明奖金量级和命中频率；版型建议照细档回测的事前判据给，判据不过就不换形**」（2026-12-15 起，取代 12-14 的「不当换票形的开关」；见下一节「细档与版型建议」）。算法在 `board_difficulty.p9`（回测脚本调用同一个函数）；参考分布与回归读 `.nutmeg-data/reports/*-shape-difficulty-summary-800.json`（¥800 帽版，2026-12-14 起优先；没有再回落到旧的 `*-shape-difficulty-summary.json`；都由 `experiments/shape_difficulty_backtest.py --summary-json` 产出）。页面不另算；版型建议只照小 JSON 的 `bands` 抄，不自己推。
 2. **Nutmeg 当日推荐票**（锚点 `pick`）：见下一节。字段缺时页面写「缺」。
 3. **洞卡**（锚点 `hole`，内容不变；推荐票就是在洞卡骨架上出的）。顶上原来「机器默认 空仓」的大字框去掉，改成一行「规则 a：本期许可单 N 条」加旁车 `default.reason`。
 4. **票形对照**（锚点 `shapes`）：**只列五形**（下面「票形清单」，2026-12-14 Jun 定；旁车里旧包列的其余形页面不显示，旁车没列的初稿 D0、胜负彩初稿、白防线形由页面从 `<期>-draft.json` 补），每张旁边是同一票形在 150 期机械重放里的成绩：中/期、回报率、去掉最大一注后的回报率。对形规则：标签带「白防线」对同通道白防线形（取预算不低于票价的最小一档：¥256 / ¥512 / ¥768）、带「丢光」对丢光 C（¥800 版取帽 800 那条）、其余按（任九/胜负彩，单、双、包）对同形；初稿（研究处方形）回测里没有，回测里找不到同形的也写明。
@@ -54,7 +54,26 @@ description: 足彩分析包——三屏一桥：屏 1 决策表（14 行）/ �
 | ④ | **字典主形 2单7双** | ¥256 | §2a 字典与规则 a | 许可单不够时照旧并排展示、标「未许可」 |
 | ⑤ | 白防线形 | ¥256（期前定额或刹车更低取更低） | `judgment draft`「参考·白防线形」（任九） | 标签带「白防线」 |
 
-**淘汰（Jun 2026-12-14 定，26185 起包的 §2 与页面票形对照都不再列）**：替代 3单6双（含半热板「跟踪中」那张）、按研究盖平 / 盖客的同价变体、易段 4单5双、1单8双、帽内 max-P、丢光 C 档形；当日早些时候新增跟踪的 2单6双1包 ¥384 也不在五行里，一并不列。更早已不列的照旧不列：胜负彩 ≤¥800 的 14 场形（白防线等）、5单4双、9双。`judgment draft` 照旧出「参考·帽内max-P」「参考·丢光C档形」（账房选择账读 draft.json 的丢光 C 候选、工作台时间线记每版候选，停掉会让选择账退回重建口径），只是不再进包；`retro tally auto` 不再新记 `shape.drop_c`，历史记录保留；初稿 D0（`shape.d0`）与白防线形（`shape.white_line`）照旧计数。难度不换主形（「难度只说明奖金量级和命中频率，不当换票形的开关」照旧）。
+**淘汰（Jun 2026-12-14 定，26185 起包的 §2 与页面票形对照都不再列）**：替代 3单6双（含半热板「跟踪中」那张）、按研究盖平 / 盖客的同价变体、易段 4单5双、1单8双、帽内 max-P、丢光 C 档形；当日早些时候新增跟踪的 2单6双1包 ¥384 也不在五行里，一并不列。更早已不列的照旧不列：胜负彩 ≤¥800 的 14 场形（白防线等）、5单4双、9双。`judgment draft` 照旧出「参考·帽内max-P」「参考·丢光C档形」（账房选择账读 draft.json 的丢光 C 候选、工作台时间线记每版候选，停掉会让选择账退回重建口径），只是不再进包；`retro tally auto` 不再新记 `shape.drop_c`，历史记录保留；初稿 D0（`shape.d0`）与白防线形（`shape.white_line`）照旧计数。难度不换主形（2026-12-15 细档回测七档都过不了换形判据，见下一节）。
+
+### 细档与版型建议（Jun 2026-12-15 要求；代码 `board_difficulty.fine_band` / `advice_lines`、`packet_front.render_fine`）
+
+三分位之下再分 **7 档**（logP9 在 150 期参考分布上的七分位；切点、每档的历史与建议都由 `experiments/shape_difficulty_backtest.py --fine-bands 7 --summary-json` 写进小 JSON 的 `bands`，页面只抄）。难度块在三分位那行下面加：「细档：第 k/7 档「名」」、本档版型建议四行（任九主形 / 倍投 / 14 场 / 分析价值；没换形时另写样本内最好的另一形与它为什么不够）、七档阶梯小表（本档高亮：P9 区间、期数、9 热全开、2单7双中、任九单注中位与四分位、>¥1 万期数），表下写判据原文与样本外检查。小 JSON 没有 `bands` 时写「细档：缺」。
+
+判据（事前写进脚本，阈值是默认值、没有数据另行支持，改要 Jun 点头）：①**换任九主形**：本档里另一形对 2单7双 的逐期配对回报率差 95% 下界 >0、且去掉最大一注后也更好，才建议换；②**倍投**：本档 2单7双 去掉最大一注回报率 >0 且至少中 5 次，才建议 ×3（¥768，单票帽内）；③**冲 14 场**：本档某个 ≤帽的 14 场形一等奖 ≥2 次且回报率 >0，才建议；④**分析价值**：本档中位 P9 按回归换算的任九单注 ÷ 150 期中位 ≥1.5 高、<0.67 低、中间中（是「中一次能拿多少」的描述，不是回测出的研究价值）。帽不变：单票 ¥800、每期 ¥1,000、止损、刹车照旧，倍投也不越帽。
+
+2026-12-15 首跑（`reports/2026-12-15-shape-difficulty-backtest.md`）：七档全部「2单7双、不倍投、不冲 14 场」——14 场单式 150 期 0 次一等奖、14 场形全部只有 1 次（在极难档）；「越容易越该冲 14 场 / 倍投」数据不支持。分析价值：极难·很难·偏难 高，中·偏易 中，很易·极易 低（越易奖金越薄，同样花力气回报越小）。
+
+**推荐票必填理由（2026-12-15）**：旁车 `pick` 加一格 **`why`**——一句话写为什么这一套是综合难度档、洞卡、研究判断后的最优（不是票形名、不是「默认」）。缺 `pick` 时页面在推荐票位写醒目的「缺：……机械默认形（字典主形、白防线、初稿）不能顶替」；有 `pick` 缺 `why` 写「缺：pick.why」，`packet_pick.audit` 报错、`packet-check` 26185 起拦。推荐票面与字典主形 / 初稿 / 刹车档 / 白防线形完全同面时，页面标「与 X 同面（机械形）」——不是错，但 `why` 要写出为什么机械形就是这一期的最优。
+
+### 翻车两步：热门疲劳 × 对手能抓（Jun 2026-12-15 要求；代码 `nutmeg/decision/fatigue_upset.py`）
+
+**只展示、独立记账，不改洞级、否决项、许可、F18 与 F20 的定义。** 每场两方各读一次疲劳（无 / 中 / 高 / unknown），弱方读一次「能抓」：
+
+- **疲劳信号**（各计 1 条）：休息（短休 ≤3 天、比对手少休 ≥2 天，合成一条）；密集（14 天 4–5 场；>5 当台账重复计数不读）；周中欧战/杯赛或轮换窗口（上一场洲际/杯赛且休 ≤4 天、rubric `F_rotation` 指本方、锚方 `q5_no_rotation_window=false`，合成一条）；叠加中轴缺人（只在已有别的信号时才计：锚方读 `S_spine_intact=no` 或 q1 ✗，非锚方读 `F_absence_<方>=yes`）。0 条＝无、1 条＝中、≥2 条＝高；休息数据缺且不到 2 条＝unknown，**缺数据不写「无」**。休息 >30 天当数据缺口。来源：损耗台账 `<期>-team-load.json`、legs-base rubric 与许可问题、研究 `schedule`。长途客场没有数据源，暂不覆盖。
+- **对手能抓**：q3a ✓、翻车路径（`underdog_path` 或翻车面标签）真实 / 强、路线写了压迫 / 反击 / 转换 / 速度 / 身后之类（定位球与铁桶不算）。3 条＝高、2 条＝中、其余＝无；q3a、路径、标签全缺＝unknown；q3a ✗ 且（B/b ② ✓ 或路径弱 / 没有）＝无。
+- **两步都成立**＝热门疲劳 **高** 且对手能抓 **≥中**：卡上「合并读数」加一整行「翻车两步」，14 场一览加标签「疲劳两步·高×X」，洞卡路径格加一行，推荐票把这场当单时 `audit` 提示「写明为什么仍单」（不报错）。只成立一步写一行小字「只成立一步（不加分）」，不加任何权重。
+- 账：期计数账 `fatigue2.yes|hh|partial|no`（≥57% 原始档热门，`retro tally auto` 机械算，**26185 起**，之前的期不回填），各组带市场期望。样本内回看（26152–26184，规则看过结果后改过几次）两步组 54 场热门开 63%、市场 70%，差 −6.8pp [−18.8, +5.3]，不显著；外部预筛（12-14）单看休息两条也没过——所以只展示。
 
 ### 14 场看法稿（Jun 2026-12-14 定）
 
@@ -78,6 +97,7 @@ Jun 的定义：「14 场看法稿」＝不计成本、只看不买的一张稿�
           "faces": {"1": "31", "8": "3", "...": "..."},
           "price": 256, "p": 0.0772,
           "summary": "一句总判断",
+          "why": "为什么这一套最有机会（难度档、洞卡、研究判断）",
           "deviations": [{"no": "6", "face": "10", "reason": "为什么偏离骨架",
                           "prediction": "赛后能对的一句话（如：霍芬海姆不输）"}]}}
 ```
@@ -88,6 +108,7 @@ Jun 的定义：「14 场看法稿」＝不计成本、只看不买的一张稿�
 - **不许可的单最多一条**（`packet_doc.licensed_single` 为假的单）；优先放对手打不了的场（研究 q3a ✗）——放在别处时页面提示「写明为什么」，不算错。
 - **研究预警 ≥2 条的场不当单**（预警同白防线：研究不站热门 / 研究开双 / 锚方 fail / 锚方洞未价 / 崩塌候选 / 研究读高估 / 轮换窗口，`white_line.warnings`）。
 - `price`、`p` 照抄 `betslip preview`，`summary` 一句总判断（要有立场；注金怎么下不在这里说）。
+- **`why` 必填（2026-12-15）**：一句话写为什么选这一套；缺了 `audit` 报错，见上「推荐票必填理由」。
 - 票面仍由 Jun 定；推荐票不是机器默认，也不拦任何票。复盘计数 `shape.pick`（9/9，`retro tally auto` 从 `pick.faces` 算）。
 
 ## 2026-12-14 合并读数（Jun 当日定「按建议合并展示，改进到分析包里」；代码 `nutmeg/decision/packet_merged.py`）
@@ -343,5 +364,6 @@ Jun 的票面（截图＝真实下单；**开赛后才收到的补登，§4 写�
 - 已落（2026-12-03）：页面最上面的决策卡（`nutmeg/decision/packet_decisions.py`，测试 `tests/decision/test_packet_decisions.py`；旁车 `decisions` 与 `rows[i].card`，26177 起 `packet-check` 必查）。
 - 已落（2026-12-14）：合并读数与同档历史（`packet_merged.py`；`experiments/tier_decision_stats.py --merged-json`；测试 `tests/decision/test_packet_merged.py`）。
 - 已落（2026-12-14）：首页四块（今日盘面难度 `board_difficulty.py` + `packet_front.py`、当日推荐票 `packet_pick.py`、洞卡、票形对照）；§1g 平局判读 `draw_read.py` 与草稿命令 `judgment draw-read`；`packet-check` 自 26185 起查 `pick` 与每行 `draw_read`；计数 `shape.pick`、`draw_read_top2`、`draw_rank_top7` 由 `retro tally auto` 出。回测脚本 `experiments/shape_difficulty_backtest.py`（P9 调 `board_difficulty.log_p9`，`--summary-json` 出页面读的小 JSON）。测试 `tests/decision/test_board_difficulty.py`、`test_packet_pick.py`、`test_draw_read.py`。
+- 已落（2026-12-15）：难度细档与版型建议（`board_difficulty.fine_band` / `advice_lines`、`packet_front.render_fine`，回测 `--fine-bands 7`）；推荐票 `pick.why` 必填与「缺」位（`packet_pick`）；翻车两步（`fatigue_upset.py`，合并读数 / 一览 / 洞卡 / 推荐票提示，计数 `fatigue2.*` 26185 起，回看脚本 `experiments/fatigue_upset_lookback.py`）。测试 `tests/decision/test_fatigue_upset.py` 与上面几份。
 - 已落（2026-12-14）：14 场看法稿（`nutmeg/decision/view_draft.py`：读 draft.json 处方、页面标记、`packet-check` 自 26185 起查包的 `full_lean`/`full_why`）；票形对照只列五形（`packet_front.five_shapes`）；计数 `view.single`/`view.double`/`view.full`/`view.full_lean`（`issue_tallies.view_tallies`，`retro tally auto [--only view.]`），`shape.drop_c` 不再新记。测试 `tests/decision/test_view_draft.py`。
 - 已落（2026-11-28）：报告页由 `nutmeg judgment packet-page --issue <期>` 生成（`nutmeg/decision/packet_page.py`，只排版；测试 `tests/decision/test_packet_page.py`）。2026-11-29 加页首赛果条、逐场卡从出处组装（正文瘦身）。2026-12-12 页首固定洞卡（`packet_hole_card.py`），原整页留作底稿。

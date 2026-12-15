@@ -171,7 +171,7 @@ def _so(r: dict, p: list[float] | None) -> tuple[str, str | None]:
     return text, card_reading(r, p)
 
 
-def _row(r: dict, m: dict) -> tuple[str, dict]:
+def _row(r: dict, m: dict, fatigue: dict | None = None) -> tuple[str, dict]:
     no = r["no"]
     p = m.get("p")
     home, _, away = m["name"].partition("-")
@@ -209,6 +209,9 @@ def _row(r: dict, m: dict) -> tuple[str, dict]:
         price += f'<div class="sub">{e(hp["note"])}</div>'
     path = (f'{e(fp["who"])}·{e(fp["label"])}：{e(fp["how"])} → <b>{e(fp["face"])} {_FACE_WORD[fp["face"]]}</b>'
             if fp else e(str(r.get("flip"))) if r.get("flip") else "缺")
+    if (fatigue or {}).get("state") == "yes":         # 翻车两步成立（2026-12-15，只展示）
+        path += (f'<div class="hc-un">翻车两步成立：热门疲劳 高（{e("、".join(fatigue["fav"]["signals"]))}）'
+                 f'× 对手能抓 {e(fatigue["exploit"]["level"])}</div>')
     so, alt = _so(r, p)
     flags = [str(f) for f in r.get("flags") or []]
     tags = "".join(f'<span class="tag">{e(f)}</span>' for f in flags if f.startswith("热门带"))
@@ -233,7 +236,11 @@ def render_card(view: dict, matches: dict[str, dict]) -> str:
     if not rows:
         return ('<section id="hole" class="hole"><h2>洞卡</h2><p class="notice">旁车里没有决策表的行，'
                 "洞卡出不来。</p></section>")
-    built = [_row(r, matches[r["no"]]) for r in rows]
+    from nutmeg.decision.fatigue_upset import of_view
+    from nutmeg.decision.packet_merged import fav_face
+
+    built = [_row(r, matches[r["no"]], of_view(view, r, fav_face(matches[r["no"]].get("p"))))
+             for r in rows]
     info = [x for _, x in built]
     none = sum(1 for x in info if x["side"] == "无洞")         # 每场只归一类：无洞优先
     unpriced = [x["label"] for x in info if x["side"] != "无洞" and x["priced"] == "未价"]

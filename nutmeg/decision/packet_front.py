@@ -44,6 +44,12 @@ def _money(x: float) -> str:
     return f"¥{x:,.0f}"
 
 
+def difficulty_of(view: dict) -> dict | None:
+    """今天的难度读数（`board_difficulty.read`，含细档 `fine`）；价不够或没有参考 → None。"""
+    board = view.get("board") or {"board": []}
+    return bd.read(bd.log_p9(board["board"]), view.get("difficulty_ref"))
+
+
 def render_difficulty(view: dict) -> str:
     rows = view["packet"]["rows"]
     board = view.get("board") or {"board": [], "source": "缺"}
@@ -72,6 +78,7 @@ def render_difficulty(view: dict) -> str:
                       f'{got["pct"] * 100:.0f}%（越低越难）；落在<b>{e(got["band"] or "缺")}</b>段（{cut_txt}）。</li>'
                       f'<li><b>任九单注奖金（按回测回归换算）</b>：中位 {_money(got["median"])}，80% 区间 '
                       f'{_money(got["lo"])}–{_money(got["hi"])}。同一个 P9 下单注能差两个数量级。</li></ul>')
+            detail += render_fine(got.get("fine"), ref)
     src = f'价：{e(board["source"])}' + (f'；参考：reports/{e(ref["file"])}' if ref else "；参考：缺")
     return f'''<section id="difficulty" class="front"><h2>今日盘面难度</h2>
 <div class="verdict df"><div class="vmain"><small>P9 · 最强 9 场热门全开的概率</small>{main}</div>
@@ -83,6 +90,49 @@ def render_difficulty(view: dict) -> str:
 
 def _pct(x) -> str:
     return f"{x * 100:+.0f}%" if isinstance(x, (int, float)) else "缺"
+
+
+def render_fine(fine: dict | None, ref: dict | None) -> str:
+    """细档（2026-12-15 Jun：难度分细、每档给版型建议）：今天在第几档、七档阶梯（本档加粗）、本档版型
+    建议与样本外读数。参考文件没有细档 → 写「缺」与怎么补。只排版，数全取自回测小 JSON。"""
+    bands = (ref or {}).get("bands") if isinstance(ref, dict) else None
+    if not fine or not isinstance(bands, dict):
+        return ('<p class="sub">细档：缺（参考文件没有 bands；跑 experiments/shape_difficulty_backtest.py '
+                "--slip-cap 800 --fine-bands 7 --summary-json …）。</p>")
+    lo, hi = fine.get("pct") or ["?", "?"]
+    p_lo, p_hi = fine.get("p9") or [0, 0]
+    head = (f'<p class="df-fine"><b>细档：第 {fine["rank"]}/{fine["of"]} 档「{e(str(fine["name"]))}」</b>'
+            f'（150 期分位 {lo:.0f}–{hi:.0f}%，P9 {p_lo * 100:.2f}%–{p_hi * 100:.2f}%）</p>')
+    trs = []
+    for it in bands.get("items") or []:
+        base = (it.get("shapes") or {}).get("R-2单7双") or {}
+        nine = it.get("nine_all") or [None, None]
+        q = it.get("prize_q") or [0, 0]
+        adv = it.get("advice") or {}
+        word = bd._short(adv.get("main")) + ("·倍投" if adv.get("mult") else "") + ("·冲14场" if adv.get("sfc") else "")
+        cls = ' class="on"' if it.get("rank") == fine.get("rank") else ""
+        trs.append(f'<tr{cls}><td>{it.get("rank")} {e(str(it.get("name")))}</td>'
+                   f'<td class="num">{(it.get("pct") or [0, 0])[0]:.0f}–{(it.get("pct") or [0, 0])[1]:.0f}%</td>'
+                   f'<td class="num">{(it.get("p9") or [0, 0])[0] * 100:.2f}–{(it.get("p9") or [0, 0])[1] * 100:.2f}%</td>'
+                   f'<td class="num">{nine[0]}/{nine[1]}</td><td class="num">{base.get("hits", "缺")}/{base.get("n", "缺")}</td>'
+                   f'<td class="num">{_money(it.get("prize_med") or 0)}<div class="sub">{_money(q[0])}–{_money(q[1])}</div></td>'
+                   f'<td class="num">{it.get("big", "缺")}</td><td>{e(word)}</td><td>{e(str(adv.get("analysis", "缺")))}</td></tr>')
+    ladder = ('<div class="scroll"><table class="df-ladder"><thead><tr><th>档</th><th>分位</th><th>P9</th>'
+              '<th>9 热门全开</th><th>2单7双 中</th><th>任九单注中位<div class="sub">四分位</div></th>'
+              '<th>单注 &gt;¥1万</th><th>版型建议</th><th>分析价值</th></tr></thead>'
+              f'<tbody>{"".join(trs)}</tbody></table></div>')
+    lines = "".join(f"<li><b>{e(k)}</b>：{e(v)}</li>" for k, v in bd.advice_lines(fine))
+    oos = bands.get("oos") or {}
+    by, fx = oos.get("by_band") or {}, oos.get("fixed") or {}
+    oos_txt = (f'样本外（{e("–".join(oos.get("first") or []))} 定切点并按档挑形，{e("–".join(oos.get("second") or []))} 照打）：'
+               f'按档择形回报率 {_pct(by.get("roi"))}、去掉最大一注 {_pct(by.get("roi_ex_top"))}；每期 2单7双 '
+               f'{_pct(fx.get("roi"))}、{_pct(fx.get("roi_ex_top"))}。') if by and fx else ""
+    rules = bands.get("rules") or {}
+    return (head + f'<div class="df-adv"><b>本档版型建议</b><ul>{lines}</ul></div>' + ladder
+            + f'<p class="sub">每档约 21 期，单档的命中与回报率噪声很大；建议按事前写定的判据从回测里机械读出：'
+              f'换主形——{e(str(rules.get("switch", "缺")))}；倍投——{e(str(rules.get("mult", "缺")))}；'
+              f'冲 14 场——{e(str(rules.get("sfc", "缺")))}；分析价值——{e(str(rules.get("analysis", "缺")))}。{oos_txt}'
+              f'单票 ¥800、每期 ¥1,000 帽与止损、刹车照旧，倍投也不越帽。</p>')
 
 
 DRAFT_CAP = 800                     # 初稿原价的帽（zucai_draft.DEFAULT_CAP）；刹车单票低于它＝刹车生效
@@ -190,5 +240,5 @@ def render_shapes(view: dict) -> str:
 <p class="lead">只列五形（2026-12-14 Jun 定）：14 场看法稿（不计成本，只看不买）、初稿 D0、胜负彩初稿、字典主形、白防线形；{brake}。右边是同一票形在 {e(str(sample.get("n", "?")))} 期（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）按当期市场价机械重出（单挑最大面、双排最小面）、用官方单注奖金结算的成绩——测的是票形底色，不含研究与许可，也不是这张票本身。</p>
 <div class="scroll"><table class="sh"><thead><tr><th>票形</th><th>价</th><th>全对（出包时）</th><th>历史同形</th><th>中/期</th><th>回报率</th><th>去掉最大一注</th></tr></thead>
 <tbody>{"".join(trs)}</tbody></table></div>
-<p class="sub">不再列：替代 3单6双、按研究盖平的变体、易段 4单5双、1单8双、帽内 max-P、丢光 C 档形（2026-12-14 Jun 淘汰；旁车里旧包写了的也不显示）。正回报率几乎都来自一两期大奖，去掉最大一注那一列更接近常态；形与形的差大多在区间里分不开（回测报告：reports/2026-12-14-shape-difficulty-backtest.md；参考文件 {e(str((ref or {}).get("file") or "缺"))}）。</p>
+<p class="sub">不再列：替代 3单6双、按研究盖平的变体、易段 4单5双、1单8双、帽内 max-P、丢光 C 档形（2026-12-14 Jun 淘汰；旁车里旧包写了的也不显示）。正回报率几乎都来自一两期大奖，去掉最大一注那一列更接近常态；形与形的差大多在区间里分不开（回测报告：reports/{e(str((ref or {}).get("report") or "2026-12-14-shape-difficulty-backtest.md"))}；参考文件 {e(str((ref or {}).get("file") or "缺"))}）。</p>
 </section>'''

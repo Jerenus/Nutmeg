@@ -87,6 +87,8 @@
 | 帽内 max-P | 只作对照 | 乙 | 403 天回放 −58% | `structure_space.py` | |
 | 丢光 C 档形并排 | 只计数 → **2026-12-14 Jun 淘汰**：不再进包、不再新记 `shape.drop_c`（历史保留；draft.json 照出，选择账读它） | 丙 | Jun 2026-10-25 批（26149 复盘） | `zucai_draft.DROP_C_*` | **已到读数门槛**：20 期里 5 期 9/9（初稿 6/20、主形 3/20），三者分不开，见指标评估 |
 | 白防线形并排 | 只计数 | 丙 | Jun 2026-11-08 批 | `white_line.py` | 3/8，差 2 期 |
+| 难度细档与版型建议（2026-12-15） | logP9 七分位 7 档；每档建议照事前判据：换形要配对 ΔROI 95% 下界 >0、倍投要主形去最大一注 ROI >0 且中 ≥5、冲 14 场要 14 场形一等 ≥2 且 ROI >0、分析价值 ≥1.5 / <0.67；首跑七档全是 2单7双、不倍投、不冲 14 场 | 丙 | Jun 2026-12-15 要求细档与版型建议；数据 `.nutmeg-data/reports/2026-12-15-shape-difficulty-backtest.md`（150 期，¥800 帽） | `experiments/shape_difficulty_backtest.py --fine-bands`（`SWITCH_CI_LO`、`MULT_MIN_HITS`、`SFC_MIN_HITS`、`VALUE_HI/LO`）；页面 `board_difficulty.fine_band`、`packet_front.render_fine` | 档数 7 与四个判据阈值是默认值，没有数据另行支持，改要 Jun 点头；推翻「不换形」要过同一判据的新回测 |
+| 推荐票必填理由 `pick.why`（2026-12-15） | 26185 起 `pick` 必须带 `why`；缺 `pick` 页面写醒目「缺」，机械形不能顶替；与机械形同面时标「同面（机械形）」 | 甲 | Jun 2026-12-15 | `packet_pick.audit` / `render`、`packet-check` | 只管写没写，不管选得对不对；`shape.pick` 照旧计数 |
 | 桥只走一次、五条自检 | 定稿即登记 B1 试玩票 | 丙 | 2026-10-14 / 10-23（`zucai-packet.md` §3） | `bridge.py` | 计数 `no_bridge_issue` 4/4：有实票的期都没走桥 |
 
 ## 五、判断层与实验协议
@@ -104,6 +106,7 @@
 | 指标两段式 | 回溯预筛 → 展示 → 前瞻确认；口径变更开新 epoch | 乙 | Jun 2026-10-26 定；`plans/2026-10-26-iteration-design.md` | `rsi_prereg.py`、`experiments/structure_align.py` | |
 | 预筛跑器的门 | 开发段 z≥2 才揭留出段；族校正 q=0.10 | 丙 | 2026-11-16；参数未记谁定 | `prescreen.DEV_GATE_Z`、`Q` | P-a6e20cec（批量自成一族 q=0.05）待签 |
 | 待签提案 14 天到期 | 到期按默认动作落账 | 甲 | Jun 2026-11-13 签（宪法 §6） | `proposals.DEFAULT_TTL_DAYS` | |
+| 翻车两步：热门疲劳 × 对手能抓（2026-12-15） | 两步都成立（疲劳 高 × 能抓 ≥中）才进分析包「合并读数」整行、一览标签、洞卡；只一步写小字不加权；缺数据记 unknown；不改洞级、否决项、许可，**F18、F20 定义不动** | 丙 | Jun 2026-12-15 要求；样本内回看 26152–26184（`experiments/fatigue_upset_lookback.py`）两步组 54 场热门开 63% vs 市场 70%，−6.8pp [−18.8, +5.3]，不显著，规则看过结果后改过几次 | `nutmeg/decision/fatigue_upset.py`（`EURO_REST_MAX=4`、`DENSE_MAX=5`、≥2 信号＝高、能抓路线正则）；`packet_merged.fatigue_line`、`packet_hole_card`、`packet_pick.audit` 提示 | 独立新列 `fatigue2.yes|hh|partial|no`（`retro tally auto`，**26185 起**，`FATIGUE_FROM`，不回填）；阈值都是默认值；要进否决项或许可得先过外部预筛（实验登记门），12-14 单看休息两条已没过 |
 | 判断永不入脚本、判据必须入代码 | 两条元原则 | 乙 | 宪法 §3；事故：四票之死、两次先例失效 | — | |
 
 ## 六、研究与采集（本轮不改）

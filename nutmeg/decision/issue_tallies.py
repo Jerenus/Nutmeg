@@ -26,6 +26,12 @@ B/b 档条件分档、条件逐条、底部警告格）由 `mechanical` 重算�
 按 draft.json 的 legs-base 去水价求和），包记包的场 / 有效场，倾向面记命中 / 写了倾向的包（旧期没写
 倾向记成只有文字的「缺」，不编）。`shape.drop_c`（丢光 C 档形）不再新记，历史记录保留：
 `RETIRED_KEYS` 在整期重算时也不清。
+
+2026-12-15（Jun：翻车改成「先疲劳、再看对手能不能抓」两步）：新增独立一族 `fatigue2.*`
+（`fatigue_upset`），只数 ≥57% 热门（legs-base fair 比例去水后的原始档 A/B/b，与 F20 / 否决项
+同一个圈），**26185 起记**，旧期不回填进账（样本内回看在
+`experiments/fatigue_upset_lookback.py`）。备注带同组市场预期。
+不改 F18 / F20 / `gates2` / `veto` 的定义。
 """
 from __future__ import annotations
 
@@ -78,6 +84,12 @@ COUNTERS = {
     "gates2.yes": "B/b 档两道门成立（洞在热门 × 弱方能进球）：热门开出 / 场",
     "gates2.no": "B/b 档两道门不成立：热门开出 / 场",
     "draw.c": "C 档平局：开平 / 场（备注带市场平局 P 合计）",
+    "fatigue2.yes": "≥57% 热门翻车两步成立（热门疲劳高 × 对手能抓 ≥中）：热门开出 / 场"
+                    "（带市场预期；26185 起）",
+    "fatigue2.hh": "其中热门疲劳高 × 对手能抓高：热门开出 / 场（备注带市场预期；26185 起）",
+    "fatigue2.partial": "≥57% 热门只成立一步（疲劳不到高或对手抓不住，不加分）：热门开出 / 场"
+                        "（26185 起）",
+    "fatigue2.no": "≥57% 热门不疲劳：热门开出 / 场（26185 起）",
     "c_excluded_open": "C 档排除面开出 / 格",
     "unlicensed_single_open": "不许可单开出 / 条",
     "licensed_dan_open": "许可胆开出 / 条",
@@ -152,7 +164,7 @@ def upsert(path: Path, *records: dict) -> None:
 
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
-                       "draw.", "view.")
+                       "draw.", "view.", "fatigue2.")
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
 手记的保留。"""
@@ -301,7 +313,46 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
             note += f"；市场平局 P 合计 {sum(c_draw_p):.2f}"
         out.append(record(issue, counter, hits=sum(ok for _, ok in got), total=len(got),
                           note=note, source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
+    out += fatigue_tallies(zdir.parent, issue, packet, legs, results)
     return out + ticket_tallies(zdir.parent, issue, results, packet, legs)
+
+
+def fatigue_tallies(data_dir: Path, issue: str, packet: dict, legs: dict,
+                    results: list[str]) -> list[dict]:
+    """翻车两步的独立一族（2026-12-15）：≥57% 热门按两步读数分组记热门开出，备注带市场预期。
+    `FATIGUE_FROM` 以前的期不记；研究 / 台账读不了的场按 unknown 不进账。"""
+    from nutmeg.decision import fatigue_upset as fu
+    from nutmeg.decision.packet_merged import fav_face, price_of, raw_tier
+
+    if not str(issue).isdigit() or int(issue) < fu.FATIGUE_FROM:
+        return []
+    rows = [r for r in packet.get("rows") or [] if isinstance(r, dict) and r.get("no")]
+    nos = [str(r["no"]) for r in rows]
+    try:
+        load_rows, studies = fu.load_inputs(data_dir, str(issue), nos)
+    except (OSError, ValueError):
+        return []
+    cells: dict[str, list[tuple[str, bool, float]]] = {}
+    for row in rows:
+        no = str(row["no"])
+        leg = legs.get(no) if isinstance(legs, dict) else None
+        price = price_of(leg, None)
+        fav = fav_face(price)
+        opened = results[int(no) - 1] if no.isdigit() and int(no) <= len(results) else VOID
+        if fav is None or raw_tier(price) not in ("A", "B", "b") or opened == VOID:
+            continue
+        got = fu.two_step(row, leg, load_row=load_rows.get(no), research=studies.get(no), fav=fav)
+        cell = (no, opened == fav, max(price) / 100)
+        if got["state"] in ("yes", "partial", "no"):
+            cells.setdefault(f"fatigue2.{got['state']}", []).append(cell)
+        if got["state"] == "yes" and got["exploit"]["level"] == "高":
+            cells.setdefault("fatigue2.hh", []).append(cell)
+    return [record(issue, counter, hits=sum(ok for _, ok, _ in got), total=len(got),
+                   note="、".join(f"{no}{'✓' if ok else '✗'}" for no, ok, _ in got)
+                   + f"；市场预期 {sum(p for _, _, p in got):.2f}",
+                   expected=sum(p for _, _, p in got),
+                   source=f"{issue}-packet.json rows＋legs-base＋台账＋研究原件＋官方开奖")
+            for counter, got in sorted(cells.items())]
 
 
 def view_tallies(issue: str, zucai_dir: Path, packet: dict, results: list[str]) -> list[dict]:

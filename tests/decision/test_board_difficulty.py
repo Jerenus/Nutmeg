@@ -130,3 +130,40 @@ def test_the_800_cap_summary_matches_drop_c_at_800_the_pack_shape_and_the_768_wh
     assert bd.history_for({**white, "price": 300}, REF800)["name"] == "R-白防线(¥512)"
     assert bd.history_for({**white, "price": 768}, REF800)["name"] == "R-白防线(¥768)"
     assert bd.history_for(white, REF800)["name"] == "R-白防线(¥256)"
+
+
+def _item(rank, name, *, mult=None, sfc=None, switched=False, analysis="中"):
+    return {"rank": rank, "name": name, "n": 21, "pct": [0, 14.3], "p9": [0.001, 0.0034],
+            "nine_all": [1, 21], "prize_med": 10904, "prize_q": [1766, 17707], "big": 11,
+            "shapes": {"R-2单7双": {"hits": 3, "n": 21, "roi": 1.53, "roi_ex_top": -0.81,
+                                  "med_prize": 784}},
+            "advice": {"main": "R-2单7双", "switched": switched, "best_alt": "R-白防线(¥256)",
+                       "best_alt_ex_top": -0.48, "mult": mult, "sfc": sfc,
+                       "sfc_hits": {"S-14单0双(¥2·14场单式)": 0, "S-6单7双1包(¥768)": 1},
+                       "sfc_exp": {"S-14单0双(¥2·14场单式)": 0.004}, "analysis": analysis,
+                       "pred_prize": 11480}}
+
+
+FINE = {**REF, "bands": {"n_bands": 3, "cuts": [-5.2, -4.4],
+                         "items": [_item(1, "难"), _item(2, "中", mult="×3 ¥768"), _item(3, "易")]}}
+
+
+def test_fine_band_follows_the_cuts_and_needs_a_consistent_block():
+    assert bd.fine_band(-6.0, FINE)["rank"] == 1 and bd.fine_band(-6.0, FINE)["of"] == 3
+    assert bd.fine_band(-5.2, FINE)["rank"] == 2 and bd.fine_band(-1.0, FINE)["rank"] == 3
+    assert bd.read(-5.0, FINE)["fine"]["name"] == "中"
+    assert bd.fine_band(-5.0, REF) is None and bd.fine_band(None, FINE) is None
+    broken = {**REF, "bands": {"cuts": [-5.0], "items": [_item(1, "a")] * 3}}
+    assert bd.fine_band(-5.0, broken) is None
+
+
+def test_advice_lines_say_what_the_backtest_says_including_no():
+    lines = dict(bd.advice_lines(bd.fine_band(-6.0, FINE)))
+    assert lines["任九主形"].startswith("2单7双：本档 3/21 期中") and "-81%" in lines["任九主形"]
+    assert lines["倍投"].startswith("不倍投")
+    assert lines["14 场"].startswith("不冲（本档 14 场单式一等 0/21")
+    assert "6单7双1包 ¥768 1/21" in lines["14 场"]
+    assert lines["分析价值"].startswith("中（") and "¥11,480" in lines["分析价值"]
+    assert "不够换形" in lines["样本内另一形"]
+    assert dict(bd.advice_lines(bd.fine_band(-5.0, FINE)))["倍投"] == "可以，×3 ¥768"
+    assert bd.advice_lines(None) == []

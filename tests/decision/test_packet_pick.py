@@ -20,7 +20,7 @@ def _legs():
 
 def _pick(faces, deviations=()):
     return {"faces": faces, "price": 256, "p": 0.07, "summary": "一句话",
-            "deviations": list(deviations)}
+            "why": "难度偏难、洞都在弱方，这一套盖住最多的开法", "deviations": list(deviations)}
 
 
 BASE = {"1": "3", "2": "10"} | {str(n): "31" for n in range(3, 10)}
@@ -73,3 +73,23 @@ def test_broken_picks_are_named_not_raised():
     assert "pick.summary 要写一句总判断" in got["errors"]
     assert "pick 场 1 面 13 应写成 310 顺序的不重复组合" in got["errors"]
     assert "pick 场 12 不在决策表里" in got["errors"]
+
+
+def test_a_pick_without_why_is_an_error_and_identical_mechanical_shapes_are_named():
+    from nutmeg.decision.packet_pick import mechanical_twin
+
+    bare = _pick(BASE)
+    bare.pop("why")
+    assert "pick.why 要写一句为什么选这一套（综合难度档、洞卡、研究判断后最有机会）" in \
+        audit(bare, _rows(), _legs())["errors"]
+    view = {"packet": {"main_shape": {"faces": dict(BASE)}},
+            "draft": {"candidates": [{"label": "参考·白防线形", "faces": {"1": "31"}}]}}
+    assert mechanical_twin(_pick(BASE), view) == "字典主形"
+    assert mechanical_twin(_pick(BASE | {"3": "30"}), view) is None
+
+
+def test_a_single_on_a_two_step_fatigue_match_gets_a_note_not_an_error():
+    two = {"1": {"state": "yes", "exploit": {"level": "高"}}}
+    got = audit(_pick(BASE), _rows(), _legs(), fatigue=two)
+    assert got["errors"] == []
+    assert any("场 1 当单，但翻车两步成立" in n for n in got["notes"])
