@@ -837,6 +837,9 @@ def s1_weekly_cmd(today: str | None = typer.Option(None, "--today",
                       help="用本周一之前的样本拟合 s1-situ-<本周一>（已存在就跳过）"),
                   curve: bool = typer.Option(True, "--curve/--no-curve",
                                              help="顺带重放学习曲线与新旧口径（s1/curve/<本周一>/，已存在就跳过）"),
+                  curve_name: str | None = typer.Option(
+                      None, "--curve-name",
+                      help="学习曲线另存的目录名（同一截止日补跑用，缺省本周一）"),
                   samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
                   boot: int = typer.Option(300, "--boot", min=0),
                   data_dir: Path = _DATA_DIR) -> None:
@@ -876,19 +879,22 @@ def s1_weekly_cmd(today: str | None = typer.Option(None, "--today",
     if curve:
         weeks = sw.curve_weeks(views, last_day=sw.plus(this_monday, -1))
         try:
-            got = sw.write_curve(data_dir, asof=this_monday, views=views, weeks=weeks)
+            got = sw.write_curve(data_dir, asof=this_monday, views=views, weeks=weeks,
+                                 name=curve_name)
         except FileExistsError as exc:
             typer.echo(f"{exc}，跳过")
             return
-        typer.echo(f"学习曲线 {got['dir']}/curve.md（{len(weeks)} 个周界）")
+        typer.echo(f"学习曲线 {got['dir']}/curve.md（{len(weeks)} 个周界，启用门 {got['gate']}）")
         for s in got["summary"].values():
             if "all" not in s:
                 continue
             a, sl = s["all"], s["slope"]
             slope = ("—" if sl["pct_per_100"] is None
                      else f"{sl['pct_per_100']:+.2f}% [{sl['ci'][0]:+.2f}, {sl['ci'][1]:+.2f}]")
-            typer.echo(f"  {s['name']}：n={a['n']} 现役 {a['live_pct']:+.2f}% 拟合值 "
-                       f"{a['raw_pct']:+.2f}%；每多 100 场训练 {slope}")
+            modes = "、".join(f"{sw.MODE[m]} {c}" for m, c in s["modes"].items())
+            typer.echo(f"  {s['name']}：n={a['n']} 现役 {a['live_pct']:+.2f}% "
+                       f"[{a['live_ci'][0]:+.2f}, {a['live_ci'][1]:+.2f}] 拟合值 "
+                       f"{a['raw_pct']:+.2f}%；每多 100 场训练 {slope}；{modes}")
 
 
 @research_app.command("supplement")

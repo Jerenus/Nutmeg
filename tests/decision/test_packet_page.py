@@ -721,3 +721,20 @@ def test_cards_carry_the_folded_situation_card_and_nearest_matches(tmp_path):
     assert "局面卡与最像的历史场（影子）" in m2 and "缺（这一场没有研究文件" in m2
     board = page[page.index('id="s1"'):page.index('id="s1x"')]
     assert "局面 1" in board                               # 一览只多一个小标签
+
+
+def test_situation_card_shows_the_gate_and_an_old_gate_correction_switched_off():
+    from nutmeg.decision import packet_situ
+
+    card = {"situations": {"anchor_fail": True}, "fair_c": {"3": 0.5, "1": 0.3, "0": 0.2},
+            "fav": "3", "kickoff": "2026-12-19T20:00:00+08:00", "_source": "现算",
+            "model": {"dir": "s1-situ-2026-12-14", "cutoff": "2026-12-14"},
+            "predictions": {"fav_win": {"mode": "market", "mode_fit": "situations", "base": 0.5,
+                                        "calib": 0.0, "situ": 0.0, "adj": 0.0, "p": 0.5,
+                                        "contrib": {}}}}
+    entry = {"card": card, "near": None, "reads": {}}
+    got = packet_situ.render_item(entry)
+    assert "照市场（模型原为局面修正，没过现行门）" in got
+    assert "95% 区间整体好于市场" in got and "Jun 2026-12-15" in got
+    assert packet_situ.adjusted(entry) == []
+    assert "局面修正" not in packet_situ.board_tag(entry)

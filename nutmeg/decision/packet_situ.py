@@ -32,10 +32,14 @@ _OUT = {"fav": "热门胜", "draw": "平", "dog": "冷"}
 def _card_for(research_path: Path, data_dir: Path, deadline_day: str) -> dict | None:
     from nutmeg.decision import s1_monthly as sm
     from nutmeg.decision.research_supplement import situ_path
+    from nutmeg.decision.s1_calib import GATE
     from nutmeg.decision.s1_situations import VIEW_VERSION
 
     side = read_json(situ_path(research_path), None)
-    if isinstance(side, dict) and side.get("view_version") == VIEW_VERSION and side.get("fair"):
+    same_gate = isinstance(side, dict) and ((side.get("model") or {}).get("gate") == GATE
+                                            or not side.get("predictions"))
+    if (isinstance(side, dict) and side.get("view_version") == VIEW_VERSION and side.get("fair")
+            and same_gate):
         return {**side, "_source": "侧车（开赛前写下）"}
     model = sm.latest_model(data_dir, deadline_day) if deadline_day else None
     try:
@@ -43,7 +47,8 @@ def _card_for(research_path: Path, data_dir: Path, deadline_day: str) -> dict | 
                             now=f"{deadline_day}T00:00:00+08:00", forward=False)
     except (OSError, ValueError, KeyError):
         return None
-    why = "旧口径侧车" if isinstance(side, dict) else "没有侧车"
+    why = ("旧门侧车" if isinstance(side, dict) and side.get("view_version") == VIEW_VERSION
+           else "旧口径侧车" if isinstance(side, dict) else "没有侧车")
     return {**doc, "_source": f"现算（{why}；往后攒的两条信号记缺）"}
 
 
@@ -52,6 +57,7 @@ def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
     """{场号: {card, near, model_reads}}；某一场算不出就没有这一键（页上写缺）。"""
     from nutmeg.decision import s1_library as sl
     from nutmeg.decision import s1_monthly as sm
+    from nutmeg.decision.s1_calib import regate
 
     data_dir = Path(data_dir)
     out: dict[str, dict] = {}
@@ -72,7 +78,7 @@ def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
         reads = {}
         if card.get("model"):
             model = read_json(data_dir / "models" / card["model"]["dir"] / "model.json", {}) or {}
-            reads = model.get("targets") or {}
+            reads = {t: regate(m) for t, m in (model.get("targets") or {}).items()}
         near = None
         if library is not None and card.get("situations") is not None:
             q = case_from_card(card, key=str(card.get("match_id") or card.get("key")))
@@ -105,6 +111,18 @@ def _pp(x) -> str:
 
 def _pct(x) -> str:
     return "—" if not isinstance(x, (int, float)) else f"{x * 100:.1f}%"
+
+
+def _mode(p: dict) -> str:
+    """模式；旧门拟合的模型按现行门改判过的，括号里注明模型文件里原来的模式。"""
+    got = _MODE.get(p.get("mode"), "—")
+    if p.get("mode_fit") and p.get("mode_fit") != p.get("mode"):
+        got += f"（模型原为{_MODE.get(p['mode_fit'], p['mode_fit'])}，没过现行门）"
+    return got
+
+
+GATE_NOTE = ("门：折外对市场的差，95% 区间整体好于市场（上界 &lt; 0）才启用「局面修正」或「只校准常数」，"
+             "否则照市场（Jun 2026-12-15 定）。")
 
 
 def _oof(read: dict) -> str:
@@ -186,7 +204,7 @@ def render_item(entry: dict | None) -> str:
         if tid in _SHAPES and p.get("mode") == "market":
             continue
         contrib = "、".join(f"{e(NAMES.get(k, k))} {_pp(v)}" for k, v in (p.get("contrib") or {}).items()) or "—"
-        trs.append(f"<tr><th scope='row'>{e(TARGET_BY_ID[tid].name)}</th><td>{_MODE.get(p.get('mode'), '—')}</td>"
+        trs.append(f"<tr><th scope='row'>{e(TARGET_BY_ID[tid].name)}</th><td>{_mode(p)}</td>"
                    f"<td>{_pct(p.get('base'))} → {_pct(p.get('p'))}（{_pp(p.get('adj'))}）</td>"
                    f"<td>n={read.get('n', '—')}；{e(_oof(read))}</td><td>{contrib}</td></tr>")
     shapes_market = all((preds.get(t) or {}).get("mode") == "market" for t in _SHAPES if preds.get(t))
@@ -195,7 +213,7 @@ def render_item(entry: dict | None) -> str:
         p = preds.get(tid)
         if p:
             read = reads.get(tid) or {}
-            clv.append(f"{label} {_pp(p.get('adj'))}（{_MODE.get(p.get('mode'), '—')}，n={read.get('n', '—')}；{e(_oof(read))}）")
+            clv.append(f"{label} {_pp(p.get('adj'))}（{_mode(p)}，n={read.get('n', '—')}；{e(_oof(read))}）")
     table = ("<div class='scroll'><table class='situ'><thead><tr><th scope='col'>目标</th><th scope='col'>模式</th>"
              "<th scope='col'>市场（修正去水）→ 修正后</th><th scope='col'>样本与折外读数</th>"
              "<th scope='col'>亮着的局面各自贡献</th></tr></thead><tbody>" + "".join(trs) + "</tbody></table></div>"
@@ -223,6 +241,7 @@ def render_item(entry: dict | None) -> str:
                + (f"｜最像 {near['k']} 场 热/平/冷 {near['outcomes']['fav']}/{near['outcomes']['draw']}/{near['outcomes']['dog']}" if near else ""))
     return (f"<details class='sec situ'><summary>{e(summary)}</summary>"
             f"<p class='sub'>{head}</p><p>亮着的局面（粗体＝信号）：{lit}</p>{table}"
+            + (f"<p class='sub'>{GATE_NOTE}</p>" if trs else "")
             + ("<p class='sub'>四类比分形态：照市场。</p>" if shapes_market else "")
             + (f"<p>预期盘口走向（到终盘）：{'；'.join(clv)}</p>" if clv else "")
             + near_html + "</details>")

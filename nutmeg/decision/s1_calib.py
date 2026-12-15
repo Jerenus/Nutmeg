@@ -6,8 +6,13 @@
 同一类型规则套在修正去水的比分矩阵上；盘口走向基线是 0），对局面 0/1 列做线性岭回归。
 常数项不罚，λ 按比赛日分组 5 折交叉验证从网格里选，取「一倍标准误」规则：折外误差与最优差在一倍
 标准误（按比赛日聚合）以内的 λ 里取最大的（网格两端：λ 很小≈各自单拟合，λ=1e9＝只拟合常数）。
-收缩就是机制：样本少 → 交叉验证选大 λ → 局面效应接近 0；折外连常数都没有明确胜过市场，就照市场
+收缩就是机制：样本少 → 交叉验证选大 λ → 局面效应接近 0；折外没有明确胜过市场，就照市场
 （mode＝market，拟合值照记不启用）。样本多了 λ 变小、效应放大。
+「明确胜过市场」的门（`GATE` / `select_mode`）：Jun 2026-12-15「收紧门槛」——折外对市场的均方误差差，
+比赛日整簇自助 95% 区间整体好于市场（上界 < 0）才启用「局面修正」或「只校准常数」；
+之前（12-01 至 12-15）是「均值低于一倍标准误」。门在这里定义一次：
+拟合（s1-fit / s1-weekly / 月报 / 学习曲线）用它选模式；`predict` 与分析包局面卡读旧门拟合的模型时
+用 `regate` 按现行门重判（不改盘上的模型文件）。
 只出影子读数：不进 belief、不改档位、许可与默认动作。
 """
 from __future__ import annotations
@@ -27,6 +32,10 @@ FOLDS = 5
 BOOT = 300
 MIN_ROWS = 50
 FEATURES = tuple(s.id for s in SITUATIONS)
+# 选模式的门（Jun 2026-12-15「收紧：区间整体好于市场才显示修正，否则照市场」）。改门要 Jun 签。
+GATE = "ci95"            # 折外对市场的差，95% 日簇自助区间上界 < 0
+GATE_BEFORE = "se1"      # 2026-12-01 至 2026-12-15：均值 < −一倍标准误（按比赛日聚合）
+INTERCEPT_LAM = 1e8      # λ 不小于它＝只拟合常数
 SHAPES = ("stalemate", "cagey", "shootout", "rout")
 _SHAPE_TYPES = tuple(t for t in mt.TYPES if t.id in SHAPES)
 _IMPLIED: dict = {}
@@ -178,6 +187,36 @@ def _se_by_day(vals: np.ndarray, days: list[str]) -> float:
     return float(np.sqrt(len(by) / (len(by) - 1) * (resid ** 2).sum()) / counts.sum())
 
 
+def gate_passes(oof_vs_market: dict | None) -> bool:
+    """现行门：折外对市场的均方误差差（修正后 − 市场），95% 比赛日整簇自助区间上界 < 0。"""
+    ci = (oof_vs_market or {}).get("ci")
+    return bool(ci) and len(ci) == 2 and ci[1] is not None and float(ci[1]) < 0
+
+
+def select_mode(lam: float, oof_vs_market: dict | None) -> str:
+    """过门才启用：λ 小＝局面修正，λ 到顶＝只校准常数；没过门＝照市场。"""
+    if not gate_passes(oof_vs_market):
+        return "market"
+    return "situations" if lam < INTERCEPT_LAM else "intercept"
+
+
+def regate(m: dict) -> dict:
+    """按现行门重判一个目标的模式（读旧门拟合的模型用；不写盘）。λ、拟合值、折外读数都在模型里，
+    重判与用现行门重新拟合同一份样本的结果一致。模式变了时 `mode_fit` 记下模型文件里原来的模式。"""
+    if not m or "beta_fit" not in m or "lam" not in m:
+        return m
+    mode = select_mode(m["lam"], m.get("oof_vs_market"))
+    if mode == m.get("mode") and m.get("gate") == GATE:
+        return m
+    on = mode != "market"
+    out = {**m, "mode": mode, "gate": GATE,
+           "b0": float(m["b0_fit"]) if on else 0.0,
+           "beta": {f: (float(b) if on else 0.0) for f, b in m["beta_fit"].items()}}
+    if mode != m.get("mode"):
+        out["mode_fit"] = m.get("mode")
+    return out
+
+
 def fit_arrays(X: np.ndarray, r, days: list[str], feats, *, boot: int = BOOT,
                seed: int = 7) -> dict:
     """一个目标的拟合：选 λ、折外读数（对市场＝预测 0、对只拟合常数）、β 与日簇自助区间。"""
@@ -196,11 +235,10 @@ def fit_arrays(X: np.ndarray, r, days: list[str], feats, *, boot: int = BOOT,
     d_mkt = (r - p) ** 2 - r ** 2
     d_int = (r - p) ** 2 - (r - p0) ** 2
     b0, beta = ridge(X, r, lam)
-    # 第三个端点「什么都不学＝市场」：折外没有明确胜过市场（超过一倍标准误）就照市场，
+    vs_market = rel_delta(d_mkt, r ** 2, days)
+    # 第三个端点「什么都不学＝市场」：折外没有明确胜过市场（现行门 `GATE`）就照市场，
     # 拟合值照记（b0_fit / beta_fit），只是不启用
-    mode = "situations" if lam < 1e8 else "intercept"
-    if not d_mkt.mean() < -_se_by_day(d_mkt, days):
-        mode = "market"
+    mode = select_mode(lam, vs_market)
     by = _by_day(days)
     keys = sorted(by)
     rng = random.Random(seed)
@@ -220,7 +258,7 @@ def fit_arrays(X: np.ndarray, r, days: list[str], feats, *, boot: int = BOOT,
         "beta_ci": {f: [float(a), float(c)] for f, a, c in zip(feats, lo, hi, strict=True)},
         "n_on": {f: int(X[:, j].sum()) for j, f in enumerate(feats)},
         "cv": [{"lam": la, "mse": m} for la, m in cv],
-        "oof_vs_market": rel_delta(d_mkt, r ** 2, days),
+        "oof_vs_market": vs_market, "gate": GATE,
         "oof_vs_intercept": rel_delta(d_int, (r - p0) ** 2, days),
         "best_lam": float(best_lam),
     }
@@ -271,7 +309,7 @@ def predict(model: dict, v: MatchView) -> dict:
     on = [f for f in model["features"] if s.get(f)]
     preds = {}
     for t in TARGETS:
-        m = model["targets"].get(t.id) or {}
+        m = regate(model["targets"].get(t.id) or {})
         if "beta" not in m:
             continue
         base = t.base(v)
@@ -279,12 +317,14 @@ def predict(model: dict, v: MatchView) -> dict:
             continue
         situ = sum(m["beta"][f] for f in on)
         fit_situ = sum(m["beta_fit"][f] for f in on)
-        item = {"mode": m["mode"], "base": round(base, 4), "calib": round(m["b0"], 4),
+        item = {"mode": m["mode"], "gate": GATE, "base": round(base, 4), "calib": round(m["b0"], 4),
                 "situ": round(situ, 4), "adj": round(m["b0"] + situ, 4),
                 "contrib": {f: round(m["beta"][f], 4) for f in on if abs(m["beta"][f]) >= 1e-4},
                 "fit_adj": round(m["b0_fit"] + fit_situ, 4),      # 拟合值（未启用时也记）
                 "fit_contrib": {f: round(m["beta_fit"][f], 4) for f in on
                                 if abs(m["beta_fit"][f]) >= 1e-4}}
+        if "mode_fit" in m:
+            item["mode_fit"] = m["mode_fit"]     # 模型文件里原来的模式（旧门拟合、按现行门改判）
         if t.kind == "prob":
             item["p"] = round(min(0.99, max(0.01, base + m["b0"] + situ)), 4)
         preds[t.id] = item

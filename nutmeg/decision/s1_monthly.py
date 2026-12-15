@@ -21,6 +21,8 @@ from nutmeg.decision.files import read_json, write_text_atomic
 from nutmeg.decision.research_supplement import card_fair, situ_path
 from nutmeg.decision.s1_calib import (
     FEATURES,
+    GATE,
+    GATE_BEFORE,
     MIN_ROWS,
     MODEL_VERSION,
     TARGETS,
@@ -197,6 +199,13 @@ def forward_signals(data_dir: Path, load_row: dict | None, fav_side: str | None,
     return out
 
 
+def _model_gate(model: dict) -> str:
+    """模型文件拟合时用的门：12-15 之前写的模型没记，按当时的「一倍标准误」。"""
+    gates = {m.get("gate") for m in (model.get("targets") or {}).values() if isinstance(m, dict)}
+    gates.discard(None)
+    return gates.pop() if len(gates) == 1 else GATE_BEFORE
+
+
 def build_card(research_path: Path, *, data_dir: Path, model_dir: Path | None, now: str,
                ext_model_dir: Path | None = None, forward: bool = True) -> dict:
     """一份研究 → 局面卡（不写盘；`score_research` 写侧车，分析包页在没有侧车时现算）。
@@ -232,7 +241,8 @@ def build_card(research_path: Path, *, data_dir: Path, model_dir: Path | None, n
                    model={"dir": Path(model_dir).name, "cutoff": model.get("cutoff"),
                           "fingerprint": model.get("fingerprint"),
                           "view_version": model.get("view_version"),
-                          "n_train": model.get("n_train")})
+                          "n_train": model.get("n_train"), "gate": GATE,
+                          "gate_fit": _model_gate(model)})
     else:
         from nutmeg.decision.s1_situations import situations
         s = situations(v)

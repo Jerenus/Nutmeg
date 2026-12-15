@@ -105,6 +105,10 @@ def test_write_curve_refuses_existing(tmp_path):
     assert got["paired_v2_minus_v1"] is not None
     with pytest.raises(FileExistsError):
         sw.write_curve(tmp_path, asof="2026-11-09", views=views, weeks=weeks)
+    again = sw.write_curve(tmp_path, asof="2026-11-09", views=views, weeks=weeks,
+                           name="2026-11-09-ci95", compare=False)     # 补跑另存，不碰原来那份
+    assert again["dir"].endswith("2026-11-09-ci95") and again["gate"] == "ci95"
+    assert (tmp_path / "s1" / "curve" / "2026-11-09" / "curve.md").exists()
 
 
 def test_cli_s1_weekly_fits_reports_and_skips_on_rerun(tmp_path):

@@ -5,7 +5,7 @@
   用上周一之前的样本拟合、给上一周打分，口径与月报（`s1_monthly.oos_month`）逐字相同。
 - **学习曲线**（walk-forward）：每个历史周界只用它之前的样本拟合、给之后一周打分；逐周记训练场数
   与对市场的均方误差差，再按时间先后分三段汇总，并对「训练场数 → 误差差」做日簇自助斜率。
-  两种读法都报：**现役规则**（折外没明确胜过市场就照市场，此时修正为 0）与**拟合值**（照市场时
+  两种读法都报：**现役规则**（折外没过 `s1_calib.GATE` 就照市场，此时修正为 0）与**拟合值**（照市场时
   也用拟合出来的常数与局面效应——回答「如果不退回市场，样本多了是否更准」）。
 - **新旧口径**：同一批周界、同一批样本外场，v1 的 24 条标签 vs v2 全部标签，逐场配对差。
 
@@ -27,6 +27,7 @@ from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.files import write_text_atomic
 from nutmeg.decision.s1_calib import (
     FEATURES,
+    GATE,
     MIN_ROWS,
     TARGETS,
     design,
@@ -313,7 +314,8 @@ def render_curve(asof: str, weeks: list[str], summary: dict, curve: dict, paired
              f"步进式回放：{len(weeks)} 个周界（{weeks[0] if weeks else '—'} 到 "
              f"{weeks[-1] if weeks else '—'}），每个周界只用它之前开球的深研场拟合，给之后一周打分。"
              "差＝样本外均方误差相对市场的变化（%，负＝比市场准）；区间按比赛日整簇自助。"
-             "「现役规则」折外没明确胜过市场就照市场（修正为 0）；「拟合值」照市场时也用拟合值。",
+             "「现役规则」折外没过现行门（95% 区间整体好于市场，Jun 2026-12-15）就照市场（修正为 0）；"
+             "「拟合值」照市场时也用拟合值。",
              "", note, "", "## 逐周（热门胜 / 平局 / 盘口走向·热门；拟合值对市场 %）", "",
              "| 周一 | 训练 n | 本周 n | 热门胜 模式 · 拟合值 | 平局 模式 · 拟合值 | 走向·热门 模式 · 拟合值 |",
              "|---|---|---|---|---|---|"]
@@ -358,9 +360,10 @@ def render_curve(asof: str, weeks: list[str], summary: dict, curve: dict, paired
 
 
 def write_curve(data_dir: Path, *, asof: str, views: list[MatchView], weeks: list[str],
-                compare: bool = True, note: str = "") -> dict:
-    """学习曲线（+ 新旧口径并排）写 `s1/curve/<asof>/curve.{md,json}`；目录已存在就拒绝。"""
-    out = Path(data_dir) / "s1" / "curve" / asof
+                compare: bool = True, note: str = "", name: str | None = None) -> dict:
+    """学习曲线（+ 新旧口径并排）写 `s1/curve/<name 或 asof>/curve.{md,json}`；目录已存在就拒绝。
+    `name` 只给同一截止日的补跑用（如 12-15 收紧门槛后的 `2026-12-14-ci95`），不覆盖原来那份。"""
+    out = Path(data_dir) / "s1" / "curve" / (name or asof)
     if out.exists():
         raise FileExistsError(f"{out} 已存在（读数只新增不改）")
     new = learning_curve(views, weeks, feats=FEATURES)
@@ -374,7 +377,7 @@ def write_curve(data_dir: Path, *, asof: str, views: list[MatchView], weeks: lis
     doc = {"asof": asof, "built_at": datetime.now(BJ).isoformat(timespec="seconds"),
            "weeks": weeks, "features": list(FEATURES), "features_v1": list(FEATURES_V1),
            "per_week": new["weeks"], "summary": summary, "summary_v1": old_summary,
-           "paired_v2_minus_v1": paired, "segments": CURVE_SEGMENTS}
+           "paired_v2_minus_v1": paired, "segments": CURVE_SEGMENTS, "gate": GATE}
     write_text_atomic(out / "curve.json", json.dumps(doc, ensure_ascii=False, indent=1))
     write_text_atomic(out / "curve.md", render_curve(asof, weeks, summary, new, paired, note))
     return {"dir": str(out), **doc}

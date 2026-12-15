@@ -2,8 +2,8 @@
 
 现役的 situ-v1 只吃深研场（千场量级），首拟合只学到一个常数。这里把**价格层与赛程层**的局面
 改用外部联赛数据拟合（约 5.5 万场）：标签只有赛果与收盘价，没有任何研究判断；机制原样复用
-`s1_calib.fit_arrays`（岭回归、按比赛日分折选强度、一倍标准误、照市场端点）。研究事实层这一版
-不接——等结构字段重写后用规则算出的版本再接。
+`s1_calib.fit_arrays`（岭回归、按比赛日分折选强度、一倍标准误选 λ、照市场端点与同一道启用门
+`GATE`）。研究事实层这一版不接——等结构字段重写后用规则算出的版本再接。
 
 外部场的损耗只从联赛赛程算（外部数据没有杯赛与欧战），「短休」「少休」对有杯赛、欧战的球队会
 算宽；深研场的损耗来自全赛事的台账。两边口径不同，搬过来的赛程系数要单独看读数。
@@ -124,15 +124,17 @@ def predict(model: dict, v: MatchView) -> dict:
     on = [f for f in model["features"] if s.get(f)]
     out = {}
     for tid, t in EXT_TARGETS.items():
-        m = model["targets"].get(tid) or {}
+        m = sc.regate(model["targets"].get(tid) or {})
         base = t.base(v)
         if "beta" not in m or base is None:
             continue
         adj = m["b0"] + sum(m["beta"][f] for f in on)
         fit_adj = m["b0_fit"] + sum(m["beta_fit"][f] for f in on)
-        item = {"mode": m["mode"], "base": round(base, 4), "adj": round(adj, 4),
+        item = {"mode": m["mode"], "gate": sc.GATE, "base": round(base, 4), "adj": round(adj, 4),
                 "contrib": {f: round(m["beta"][f], 4) for f in on if abs(m["beta"][f]) >= 1e-4},
                 "fit_adj": round(fit_adj, 4)}
+        if "mode_fit" in m:
+            item["mode_fit"] = m["mode_fit"]
         if t.kind == "prob":
             item["p"] = round(min(0.99, max(0.01, base + adj)), 4)
         out[tid] = item
