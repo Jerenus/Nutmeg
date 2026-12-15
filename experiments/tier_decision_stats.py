@@ -913,6 +913,7 @@ def main(argv: list[str] | None = None) -> None:
     data = Path(a.data)
     rows, meta = load_rows(data, a.first, a.last)
     if a.merged_json:
+        Path(a.merged_json).parent.mkdir(parents=True, exist_ok=True)
         Path(a.merged_json).write_text(json.dumps(merged_history(rows, a.first, a.last, meta),
                                                   ensure_ascii=False, indent=1))
     if a.no_report:

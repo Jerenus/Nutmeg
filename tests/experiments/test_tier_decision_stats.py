@@ -132,3 +132,13 @@ def test_merged_history_groups_rows_by_raw_tier_and_merged_event():
     assert b["hole_levels"]["3"]["n"] == 1 and b["hole_levels"]["2"]["n"] == 0
     assert got["tiers"]["A"]["all"]["n"] == 0 and got["tiers"]["A"]["all"]["open_fav"] is None
     json.dumps(got)          # 页面读的是 JSON：不能带 NaN
+
+
+def test_merged_json_creates_missing_parent_dir(tmp_path, monkeypatch):
+    import experiments.tier_decision_stats as tds
+
+    monkeypatch.setattr(tds, "load_rows", lambda data, first, last: ([], {}))
+    monkeypatch.setattr(tds, "merged_history", lambda rows, first, last, meta: {"ok": 1})
+    out = tmp_path / "reports" / "tier-history" / "26185.json"
+    tds.main(["--data", str(tmp_path), "--merged-json", str(out), "--no-report"])
+    assert json.loads(out.read_text()) == {"ok": 1}
