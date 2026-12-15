@@ -22,6 +22,9 @@ _CLEANUP_SHOW_OPTION = _cli.typer.Option(
     [], "--show", help="逐条列出这些 team_id/league_id 的清单（可重复）")
 _CLEANUP_BACKUP_OPTION = _cli.typer.Option(
     Path(".nutmeg-data/backups"), "--backup-dir", help="执行前备份 store 的目录")
+_RECLASSIFY_OVERRIDES_OPTION = _cli.typer.Option(
+    None, "--overrides", help="人审清单 JSON：[{id,key,family,kind,reason}]")
+_RECLASSIFY_REPORT_OPTION = _cli.typer.Option(None, "--report", help="逐条清单写到这个 JSON")
 _OPS_OPENCLAW_DB_OPTION = _cli.typer.Option(
     None, "--openclaw-db", help="OpenClaw sqlite；默认 ~/.openclaw/state/openclaw.sqlite")
 
@@ -86,7 +89,16 @@ def decision_profile(
     family: str = _cli.typer.Option("", "--family", help="选填：族名（不给按 key 分类表）"),
     retire_note: bool = _cli.typer.Option(
         False, "--retire-note", help="软退役 --key 那条笔记（留在 store，不进提示）"),
-    restore_note: bool = _cli.typer.Option(False, "--restore-note", help="恢复已退役的笔记"),
+    restore_note: bool = _cli.typer.Option(
+        False, "--restore-note", help="恢复已退役（或被显式标取代）的笔记"),
+    supersede_note: bool = _cli.typer.Option(
+        False, "--supersede-note",
+        help="把 --key 那条标为被 --superseded-by 那条取代（留在 store，不进提示）"),
+    superseded_by: str = _cli.typer.Option(
+        "", "--superseded-by", help="与 --supersede-note 连用：取代者的 key"),
+    supersedes: str = _cli.typer.Option(
+        "", "--supersedes",
+        help="与 --add-note 连用：这条推翻的旧笔记 key（逗号分隔），旧的标被取代、不删"),
     reason: str = _cli.typer.Option("", "--reason", help="退役/恢复的理由（退役必填）"),
     by: str = _cli.typer.Option("", "--by", help="谁做的（退役必填，如 jun / claude）"),
     current: bool = _cli.typer.Option(
@@ -99,22 +111,27 @@ def decision_profile(
 
     from nutmeg.decision.entities import add_profile_note, profiles_for_board
     from nutmeg.decision.ontology import League, Team
-    from nutmeg.decision.profile_notes import assess_notes
+    from nutmeg.decision.profile_notes import assess_notes, caveat_text, supersede_targets
     from nutmeg.decision.profile_notes import restore_note as _restore
     from nutmeg.decision.profile_notes import retire_note as _retire
+    from nutmeg.decision.profile_notes import supersede_note as _supersede
     from nutmeg.decision.store import DecisionStore
 
     store = DecisionStore(Path(output_dir) / "decision")
-    if sum((add_note, retire_note, restore_note)) > 1:
-        _cli.typer.echo("❌ --add-note / --retire-note / --restore-note 一次只做一件", err=True)
+    if sum((add_note, retire_note, restore_note, supersede_note)) > 1:
+        _cli.typer.echo("❌ --add-note / --retire-note / --restore-note / --supersede-note "
+                        "一次只做一件", err=True)
         raise _cli.typer.Exit(code=2)
-    if add_note or retire_note or restore_note:
+    if add_note or retire_note or restore_note or supersede_note:
         try:
             if add_note:
                 message = add_profile_note(
                     store, league_id=league, team_id=team, key=key, note=note,
                     evidence=evidence, at=at, valid_until=valid_until, kind=kind,
-                    family=family)
+                    family=family, supersedes=supersede_targets({"supersedes": supersedes}))
+            elif supersede_note:
+                message = _supersede(store, league_id=league, team_id=team, key=key,
+                                     superseded_by=superseded_by, by=by, reason=reason)
             elif retire_note:
                 message = _retire(store, league_id=league, team_id=team, key=key,
                                   reason=reason, by=by)
@@ -160,6 +177,8 @@ def decision_profile(
                      "superseded": "↺已取代", "undated": "？无日期",
                      "closed": "✔已结案"}[row.status]
             tail = f"｜{state}：{row.reason}" if state else ""
+            if row.current and row.caveat:
+                tail = f"｜⚠️{caveat_text(row)}"
             note = row.note
             _cli.typer.echo(
                 f"   [{note.get('key')}]（{kind}{tail}） {note.get('note')}"
@@ -207,6 +226,55 @@ def decision_profile_cleanup(
     _cli.typer.echo(f"已备份 → {target}")
     _cli.typer.echo(f"已退役 {stats['retired']} 条（{stats['entities']} 个实体），"
                     f"补归类 {stats['classified']} 条")
+
+
+@_cli.app.command("decision-profile-reclassify")
+def decision_profile_reclassify(
+    output_dir: Path = _OUTPUT_DIR_OPTION,
+    apply: bool = _cli.typer.Option(False, "--apply", help="执行（缺省只预演）"),
+    overrides: Path | None = _RECLASSIFY_OVERRIDES_OPTION,
+    report: Path | None = _RECLASSIFY_REPORT_OPTION,
+    by: str = _cli.typer.Option("reclassify-2026-12-15", "--by", help="改族记在谁名下"),
+    backup_dir: Path = _CLEANUP_BACKUP_OPTION,
+) -> None:
+    """画像迁移（2026-12-15）：按分类表第二版补存量笔记的 family/kind（错标成常设的伤停、名单、
+    帅位笔记归时效族），按人审清单改拿不准的那些；拿不准又没进清单的原样列出。执行前先备份。"""
+    import json as _json
+    from collections import Counter
+
+    from nutmeg.decision.profile_notes import (
+        apply_reclassify,
+        backup_store,
+        load_overrides,
+        plan_reclassify,
+    )
+    from nutmeg.decision.store import DecisionStore
+
+    store = DecisionStore(Path(output_dir) / "decision")
+    table = load_overrides(overrides)
+    plan = plan_reclassify(store, overrides=table)
+    for name, label in (("reclassify", "按第二版表改族"), ("override", "按人审清单改族"),
+                        ("uncertain", "疑似错标、拿不准（不动）")):
+        rows = plan[name]
+        moves = Counter(f"{'/'.join(r['from'])}→{'/'.join(r['to'])}" for r in rows)
+        _cli.typer.echo(f"{label}：{len(rows)} 条，{len({r['id'] for r in rows})} 个实体"
+                        + ("；" + "、".join(f"{k} {v}" for k, v in moves.most_common())
+                           if name != "uncertain" and rows else ""))
+        for row in rows:
+            state = "（已退役）" if row["retired"] else ""
+            _cli.typer.echo(f"    {row['id']} [{row['key']}]{state} {row['note'][:70]}")
+    if report:
+        Path(report).write_text(_json.dumps(plan, ensure_ascii=False, indent=1),
+                                encoding="utf-8")
+        _cli.typer.echo(f"逐条清单 → {report}")
+    if not apply:
+        _cli.typer.echo("（预演。加 --apply 执行；执行前自动备份 store）")
+        return
+    target = backup_store(store, backup_dir)
+    stats = apply_reclassify(store, by=by, overrides=table)
+    _cli.typer.echo(f"已备份 → {target}")
+    _cli.typer.echo(f"已改族 {stats['reclassify']} 条（表）+ {stats['override']} 条（人审），"
+                    f"{stats['entities']} 个实体")
 
 
 @_cli.app.command("decision-profile-writeback")

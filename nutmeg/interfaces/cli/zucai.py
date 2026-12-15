@@ -169,6 +169,7 @@ def zucai_premise_corrections(
                 note=correction.correct,
                 evidence=correction.evidence,
                 at=correction.as_of,
+                supersedes=correction.supersedes,
             ))
             ok += 1
         except ValueError as exc:

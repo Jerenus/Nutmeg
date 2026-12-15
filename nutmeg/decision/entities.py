@@ -305,11 +305,13 @@ def format_plan(out: dict, *, detail: int = 20) -> list[str]:
 
 def add_profile_note(store, *, league_id: str | None = None, team_id: str | None = None,
                      key: str, note: str, evidence: str, at: str,
-                     valid_until: str = "", kind: str = "", family: str = "") -> str:
+                     valid_until: str = "", kind: str = "", family: str = "",
+                     supersedes: list[str] | tuple[str, ...] = ()) -> str:
     """给已有 League/Team 追加一条画像笔记。同 key 覆盖(新的 at 更新)。
 
     落库时按 ``profile_notes.classify`` 补 ``kind``/``family``（显式给了以显式为准）；
     ``valid_until`` 选填，给了就按它判过期，不给按族的有效期。
+    ``supersedes`` 选填：这条推翻了哪几条旧笔记（key），那几条盖「被取代」，不删。
 
     ``evidence`` 必填且拒绝空值——画像是**证据式笔记**不是规则;没有证据的断言
     应该走 Read 的 factor 走双轴检验,而不是沉淀成永久画像。
@@ -329,7 +331,13 @@ def add_profile_note(store, *, league_id: str | None = None, team_id: str | None
             f"建实体(League 的 name_zh 必须精确等于体彩 leagueAbbName),"
             f"再跑 nutmeg decision-entities-sync"
         )
-    from nutmeg.decision.profile_notes import STANDING, TIMELY, classify, now_iso
+    from nutmeg.decision.profile_notes import (
+        STANDING,
+        TIMELY,
+        classify,
+        now_iso,
+        stamp_superseded,
+    )
 
     if kind and kind not in (STANDING, TIMELY):
         raise ValueError(f"--kind 须为 {STANDING} 或 {TIMELY}")
@@ -344,10 +352,16 @@ def add_profile_note(store, *, league_id: str | None = None, team_id: str | None
     row = {"key": key, "note": note, "evidence": evidence, "at": at,
            "kind": kind or auto_kind, "family": family or auto_family,
            "updated_at": now_iso()}
+    if kind or family:
+        row["classified_by"] = "manual"     # 人定的族/类：分类表以后改了也不重算
     if valid_until:
         row["valid_until"] = valid_until
+    if supersedes:
+        row["supersedes"] = [str(k) for k in supersedes]
     payload = current.to_dict()
-    payload["profile_notes"] = merge_profile_notes(current.profile_notes, [row])
+    payload["profile_notes"] = stamp_superseded(
+        merge_profile_notes(current.profile_notes, [row]), row, at=row["updated_at"],
+        by="decision-profile")
     store.upsert(cls.from_dict(payload))
     return f"{cls.__name__} {entity_id}: 笔记 {key} 已落库({len(payload['profile_notes'])} 条)"
 

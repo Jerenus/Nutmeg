@@ -39,7 +39,9 @@ TIMELY = "timely"
 # ── 分类表（按序匹配 key 的小写形式；先中先得）─────────────────────────────────────
 # (族, 类, 正则)。族名进笔记的 `family` 字段；时效族的有效期见 TTL_DAYS。
 # 依据：2026-12-14 全库 3,088 条笔记的 key 前缀普查（387 个去日期前缀）。
-RULES: tuple[tuple[str, str, str], ...] = (
+# 第一版表（2026-12-14/15）。迁移（`plan_reclassify`）用它认出「库里的 family/kind 是按表自动
+# 补的」——只有这样的笔记才按新表改族，人手设过的不动。
+RULES_V1: tuple[tuple[str, str, str], ...] = (
     # 研究回写的状态快照（含旧手工的 state-YYYY-MM-DD）
     ("state", TIMELY, r"^(state|current_state)([_-]|$)"),
     # 赛后表现、观察项、联赛近期读数（2026-12-15，`postmatch.py` 写）：先于 form / schedule 拦下
@@ -90,7 +92,26 @@ RULES: tuple[tuple[str, str, str], ...] = (
     ("watchlist", TIMELY, r"watchlist|_watch$|^early_season_watch"),
     ("premise_correction", TIMELY, r"^premise_correction"),
 )
+
+# 第二版补的几条（2026-12-15 Jun「常设笔记被取代的漏洞补上」）：键名带完整日期、按键名就能认出
+# 是伤停 / 名单 / 帅位的，从常设挪进时效族。排在第一版前面（先中先得）。拿不准的（键名只是球员名，
+# 如 `adingra_2026_10_14`）不进表，列清单由人定（`decision-profile-reclassify --overrides`）。
+RULES_V2_PREPEND: tuple[tuple[str, str, str], ...] = (
+    # 帅位状态（悬空、下课传闻）：一时的，不是「谁是主帅」的定论；不参与主帅主题的取代
+    ("coach_status", TIMELY, r"^(coach|manager|head_coach)_status([_-]\d|$)"),
+    # 门将个人出场状态（gk_henderson_2026_10_31「伤愈归队」）；gk_injuries 仍归伤停
+    ("lineup", TIMELY, r"^gk_(?!injur)[a-z]"),
+    # 某天的名单快照（squad_2026_10_28「本场首发中卫、某某伤缺」）
+    ("squad_status", TIMELY, r"^squad[_-]20\d{2}[_-]\d{2}[_-]\d{2}$"),
+    # 带日期的欧战名单条（uel_squad_2026_12_10）；不带日期的报名条仍是赛季级常设
+    ("uefa_squad", TIMELY,
+     r"(uefa_list|uefa_registration|uel_squad|ucl_squad|uecl_squad).*20\d{2}[_-]\d{2}[_-]\d{2}"),
+    # 截至某轮的主/客场战绩：积分榜的一部分
+    ("standing", TIMELY, r"^(home|away)_record[_-]20\d{2}[_-]\d{2}[_-]\d{2}"),
+)
+RULES: tuple[tuple[str, str, str], ...] = RULES_V2_PREPEND + RULES_V1
 _COMPILED = tuple((family, kind, re.compile(pattern)) for family, kind, pattern in RULES)
+_COMPILED_V1 = tuple((family, kind, re.compile(pattern)) for family, kind, pattern in RULES_V1)
 
 STANDING_TAGS = frozenset({
     "tag:promoted", "tag:set_piece_strong", "tag:transition_attack", "tag:man_marking_press",
@@ -112,6 +133,9 @@ TTL_DAYS: dict[str, int] = {
     "tag": 30,               # tag:* 情境标签（新中卫搭档、临时边后卫……）
     "premise_correction": 30,
     "long_absence": 45,      # 报销/长伤：一个半月后必须重核
+    "coach_status": 21,      # 帅位悬空 / 下课传闻：三周内要么落定要么另写新笔记
+    "squad_status": 21,      # 某天的名单快照，与首发同口径
+    "uefa_squad": 30,        # 带日期的欧战名单条（冬窗前后会重报）
     "postmatch": 21,         # 赛后表现（最近一场）：国家队窗口两周多，21 天内仍是「上一场」
     "league_recent": 14,     # 联赛近两周读数
     # observation（观察项）不按族算有效期：笔记自带 valid_until（窗口末日），到期由赛后记录结案
@@ -157,20 +181,34 @@ def base_key(key: str) -> str:
     return _DATE_SUFFIX.sub("", key or "") or (key or "")
 
 
-def classify(key: str) -> tuple[str, str]:
-    """key → (族, 类)。表外的 key 归常设、族＝去日期后的 key（照发，与旧行为一致）。"""
+def classify(key: str, *, version: int = 2) -> tuple[str, str]:
+    """key → (族, 类)。表外的 key 归常设、族＝去日期后的 key（照发，与旧行为一致）。
+    `version=1` 按第一版表（迁移判「库里的族是不是按表自动补的」用）。"""
     text = (key or "").strip().lower()
     if text.startswith("tag:"):
         return text, (STANDING if text in STANDING_TAGS else TIMELY)
-    for family, kind, pattern in _COMPILED:
+    for family, kind, pattern in (_COMPILED_V1 if version == 1 else _COMPILED):
         if pattern.search(text):
             return family or base_key(text), kind
     return base_key(text), STANDING
 
 
+MANUAL = "manual"
+"""`classified_by` 取这个值＝人定的族/类（`--kind/--family`、迁移的人审清单），永远以笔记为准。"""
+
+
 def note_family(note: dict) -> tuple[str, str]:
-    family, kind = classify(str(note.get("key") or ""))
-    return str(note.get("family") or family), str(note.get("kind") or kind)
+    """笔记的 (族, 类)。笔记自带的 `family`/`kind` 优先；但若它们恰是第一版表按 key 自动补的
+    （与 `classify(key, version=1)` 相同、又没标 `classified_by=manual`），按现行表重算——
+    分类表修订后不必等迁移改库就生效，人手定过的不受影响。"""
+    key = str(note.get("key") or "")
+    family, kind = classify(key)
+    stored = (str(note.get("family") or ""), str(note.get("kind") or ""))
+    if not any(stored):
+        return family, kind
+    if note.get("classified_by") != MANUAL and stored == classify(key, version=1):
+        return family, kind
+    return stored[0] or family, stored[1] or kind
 
 
 def _parse_day(text: str) -> date | None:
@@ -206,6 +244,7 @@ class NoteStatus:
     as_of: date | None
     status: str          # current | retired | closed | expired | superseded | undated
     reason: str = ""
+    caveat: tuple = ()   # 进提示时附的说明：("coach", 本条日期, 主帅记录 key, 主帅记录日期)
 
     @property
     def current(self) -> bool:
@@ -216,8 +255,61 @@ class NoteStatus:
         return self.kind == TIMELY
 
 
+TOPICS: dict[str, str] = {"coach_system": "head_coach", "coach": "head_coach"}
+"""跨族的同一主题（2026-12-15）：同主题里更新的笔记取代更旧的。主帅是最明确的一类——带日期的
+主帅记录 `coach_<日>`（换帅、确认现任）取代季前 `coach_system_<赛季>` 里的「现任主帅」，反过来
+新赛季的 `coach_system` 也取代上季的 `coach_<日>`。帅位悬空（`coach_status_<日>`）是时效族，
+不在这个主题里，不会把现任主帅的定论挤掉。"""
+
+COACH_SENSITIVE = frozenset({"cohesion", "attack_profile", "defence_profile", "squad_spine"})
+"""体系类季前画像：写在最新主帅记录之前的，**不隐藏**，进提示时标「写于主帅记录之前」——
+里面的名单、上季数据仍是事实，只有顺带提到的主帅与体系要以新记录为准。记录类的季前笔记
+（strength_baseline、home_away_profile、summer_window）是上季与转会窗的事实，换帅不改它们，
+不标。"""
+
+COACH_CAVEAT_ZH = "写于 {d}，早于主帅记录 {k}（{c}）；涉及主帅与体系的说法以该条为准"
+COACH_CAVEAT_EN = ("written {d}, before the head-coach record {k} ({c}); "
+                   "anything about the coach or system defers to that record")
+
+
+def _key_day(note: dict) -> str:
+    match = _DATE_IN_KEY.search(str(note.get("key") or ""))
+    if not match or not match.group(3):
+        return ""
+    return f"{match.group(1)}-{match.group(2)}-{match.group(3)}"
+
+
+def _rank(row: dict) -> tuple:
+    """同一槽位里谁新：先比事实日期 as_of；相同再比写入时刻（`updated_at`，没有就用键名里的
+    日期，再没有就用 `at`）。两项全同（同一次回写落的两条）视为同一批，一起留。"""
+    note = row["note"]
+    written = str(note.get("updated_at") or "") or _key_day(note) or str(note.get("at") or "")
+    return (row["as_of"], written)
+
+
+def _topic(family: str) -> str:
+    return TOPICS.get(family, family)
+
+
+def _superseder(note: dict, live_by_key: dict[str, dict],
+                claims: dict[str, dict]) -> dict | None:
+    """显式取代标记：本条带 `superseded_by`、或别的在世笔记的 `supersedes` 点了本条。
+    取代者须仍在 store 且没退役（被判错退役了，原笔记自动回来）；取代者过期不影响。"""
+    stamp = note.get("superseded_by")
+    if isinstance(stamp, dict) and str(stamp.get("key") or "") in live_by_key:
+        return stamp
+    return claims.get(str(note.get("key") or ""))
+
+
 def assess_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
-    """逐条判定：这条笔记今天还进不进提示，不进的理由是什么。顺序与输入一致。"""
+    """逐条判定：这条笔记今天还进不进提示，不进的理由是什么。顺序与输入一致。
+
+    取代按确定的规则，不看正文：
+    - 显式标记：`superseded_by` / 新笔记的 `supersedes`；
+    - 时效族：全队口径的更新笔记取代本族更旧的；单人笔记只被同 key 族（去日期 key 相同）的更新
+      版本或更新的全队口径笔记取代；比它新的研究状态快照覆盖排名、伤停、近况、首发四族；
+    - 常设族：同 key 族的更新版本取代旧的；「一时一个真值」的几族（含主帅主题）更新的取代旧的。
+    「更新」先比事实日期，同日再比写入时刻（`_rank`）；两项全同的同批笔记一起留。"""
     ttl = ttl_days()
     rows: list[dict] = []
     for note in notes or []:
@@ -226,25 +318,39 @@ def assess_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
         family, kind = note_family(note)
         rows.append({"note": note, "family": family, "kind": kind, "as_of": note_date(note)})
     live = [r for r in rows if not is_retired(r["note"])]
-    latest: dict[str, date] = {}          # 族 → 最新一条全队口径笔记的日期
-    latest_key: dict[tuple, date] = {}    # (族, 去日期 key) → 最新日期（单人笔记用）
+    live_by_key = {str(r["note"].get("key") or ""): r["note"] for r in live}
+    claims: dict[str, dict] = {}
+    for row in live:
+        for target in row["note"].get("supersedes") or []:
+            claims.setdefault(str(target), {"key": str(row["note"].get("key") or ""),
+                                            "reason": "新笔记标明取代本条"})
+    top: dict[str, tuple] = {}            # 族 / 主题 → 最新一条全队口径笔记的 (rank, row)
+    top_key: dict[tuple, tuple] = {}      # (族, 去日期 key) → 最新的 (rank, row)
     for row in live:
         row["general"] = _is_general(row["family"], row["note"])
-        if row["as_of"] is None or not (
-                row["kind"] == TIMELY or row["family"] in _SINGLE_VALUED):
+        if row["as_of"] is None or row["note"].get("closed"):
             continue
+        rank = _rank(row)
         slot = (row["family"], base_key(str(row["note"].get("key") or "")))
-        latest_key[slot] = max(latest_key.get(slot, row["as_of"]), row["as_of"])
-        if row["general"]:
-            latest[row["family"]] = max(latest.get(row["family"], row["as_of"]), row["as_of"])
-    state_day = latest.get("state")
+        if slot not in top_key or rank > top_key[slot][0]:
+            top_key[slot] = (rank, row)
+        if row["kind"] == TIMELY and row["general"]:
+            group = row["family"]
+        elif row["kind"] == STANDING and row["family"] in _SINGLE_VALUED:
+            group = _topic(row["family"])
+        else:
+            continue
+        if group not in top or rank > top[group][0]:
+            top[group] = (rank, row)
+    state_day = top["state"][1]["as_of"] if "state" in top else None
+    coach_top = top.get("head_coach", (None, None))[1]
     out: list[NoteStatus] = []
     for row in rows:
         note, family, kind, as_of = row["note"], row["family"], row["kind"], row["as_of"]
 
-        def make(status: str, reason: str = "", *, _n=note, _f=family, _k=kind,
-                 _d=as_of) -> NoteStatus:
-            return NoteStatus(_n, _f, _k, _d, status, reason)
+        def make(status: str, reason: str = "", caveat: tuple = (), *, _n=note, _f=family,
+                 _k=kind, _d=as_of) -> NoteStatus:
+            return NoteStatus(_n, _f, _k, _d, status, reason, caveat)
 
         if is_retired(note):
             retired = note.get("retired") or {}
@@ -255,7 +361,15 @@ def assess_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
             closed = note.get("closed") or {}
             out.append(make("closed", f"{closed.get('verdict', '')} · {closed.get('at', '')}"))
             continue
-        top = latest.get(family)
+        stamp = _superseder(note, live_by_key, claims)
+        if stamp is not None:
+            reason = str(stamp.get("reason") or "").strip()
+            out.append(make("superseded", f"被 {stamp.get('key')} 取代"
+                                          + (f"：{reason}" if reason else "")))
+            continue
+        key_slot = top_key.get((family, base_key(str(note.get("key") or ""))))
+        newer_same_key = (as_of is not None and key_slot is not None
+                          and key_slot[0] > _rank(row))
         if kind == TIMELY:
             if as_of is None:
                 out.append(make("undated", "时效笔记没有日期，无法确认仍有效"))
@@ -270,25 +384,38 @@ def assess_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
                 if days is not None and (today - as_of).days > days:
                     out.append(make("expired", f"{family} 族有效期 {days} 天，笔记截至 {as_of}"))
                     continue
-            same = latest_key.get((family, base_key(str(note.get("key") or ""))))
-            if same is not None and as_of < same:
-                out.append(make("superseded",
-                                f"被同名笔记（{base_key(str(note.get('key') or ''))}）"
-                                f"{same} 的版本取代"))
+            if newer_same_key:
+                out.append(make("superseded", _by(key_slot[1], "同名笔记")))
                 continue
-            if top is not None and as_of < top:
-                out.append(make("superseded", f"被同族（{family}）{top} 的全队口径笔记取代"))
+            head = top.get(family)
+            if head is not None and (
+                    head[0] > _rank(row) if row["general"] else head[1]["as_of"] > as_of):
+                out.append(make("superseded", _by(head[1], f"同族（{family}）全队口径笔记")))
                 continue
             if family in COVERED_BY_STATE and state_day is not None and as_of < state_day:
                 out.append(make("superseded", f"被 {state_day} 的研究状态快照（state）取代"))
                 continue
             out.append(make("current"))
             continue
-        if family in _SINGLE_VALUED and top is not None and as_of is not None and as_of < top:
-            out.append(make("superseded", f"被同族（{family}）{top} 的笔记取代"))
+        if newer_same_key:
+            out.append(make("superseded", _by(key_slot[1], "同名笔记")))
             continue
-        out.append(make("current"))
+        head = top.get(_topic(family)) if family in _SINGLE_VALUED else None
+        if head is not None and as_of is not None and head[0] > _rank(row):
+            label = "主帅记录" if _topic(family) == "head_coach" else f"同族（{family}）笔记"
+            out.append(make("superseded", _by(head[1], label)))
+            continue
+        caveat: tuple = ()
+        if (family in COACH_SENSITIVE and coach_top is not None and as_of is not None
+                and coach_top["family"] == "coach" and coach_top["as_of"] > as_of):
+            caveat = ("coach", as_of, str(coach_top["note"].get("key") or ""),
+                      coach_top["as_of"])
+        out.append(make("current", caveat=caveat))
     return out
+
+
+def _by(row: dict, label: str) -> str:
+    return f"被{label} {row['note'].get('key')}（{row['as_of']}）取代"
 
 
 def _is_general(family: str, note: dict) -> bool:
@@ -300,8 +427,8 @@ _SINGLE_VALUED = frozenset({
     "strength_baseline", "coach_system", "squad_spine", "attack_profile", "defence_profile",
     "home_away_profile", "cohesion", "coach",
 })
-"""常设族里「同一时刻只有一个真值」的几族：跨赛季、换帅时新笔记取代旧笔记。
-表外的常设笔记各自成族，照发不动。"""
+"""常设族里「同一时刻只有一个真值」的几族：跨赛季、换帅时新笔记取代旧笔记（coach 与
+coach_system 同属主帅主题，见 `TOPICS`）。表外的常设笔记各自成族，只被同 key 族的更新版本取代。"""
 
 
 def select_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
@@ -309,9 +436,21 @@ def select_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
     return [row for row in assess_notes(notes, today) if row.current]
 
 
+def caveat_text(row: NoteStatus, *, lang: str = "zh") -> str:
+    """常设笔记进提示时附的说明（目前只有「写于主帅记录之前」一种）；没有返回空串。"""
+    if not row.caveat or row.caveat[0] != "coach":
+        return ""
+    _, day, key, coach_day = row.caveat
+    return (COACH_CAVEAT_EN if lang == "en" else COACH_CAVEAT_ZH).format(
+        d=day, k=key, c=coach_day)
+
+
 def render_note(row: NoteStatus, *, lang: str = "zh") -> str:
     text = str(row.note.get("note") or "").strip()
     if not row.timely:
+        mark = caveat_text(row, lang=lang)
+        if mark:
+            return f"{text} ({mark})" if lang == "en" else f"{text}（{mark}）"
         return text
     mark = (STALE_MARK_EN if lang == "en" else STALE_MARK_ZH).format(d=row.as_of)
     return f"{text}（{mark}）" if lang != "en" else f"{text} ({mark})"
@@ -385,10 +524,11 @@ def restore_note(store, *, key: str, by: str, reason: str = "",
     index = _find(notes, key)
     if index < 0:
         raise ValueError(f"{entity.id} 没有 key={key} 的笔记")
-    if not is_retired(notes[index]):
-        return f"{cls.__name__} {entity.id}: {key} 没有退役，未改"
+    if not is_retired(notes[index]) and not notes[index].get("superseded_by"):
+        return f"{cls.__name__} {entity.id}: {key} 没有退役也没被标取代，未改"
     stamp = now_iso()
-    note = {k: v for k, v in notes[index].items() if k != "retired"}
+    # 恢复同时撤掉显式取代标记（规则判定的取代不在笔记上，恢复不了——要改就退役取代者）
+    note = {k: v for k, v in notes[index].items() if k not in ("retired", "superseded_by")}
     note["history"] = [*(note.get("history") or []),
                        {"op": "restore", "at": stamp, "by": by, "reason": reason}]
     note["updated_at"] = stamp
@@ -459,6 +599,108 @@ def apply_cleanup(store, today: date, *, by: str) -> dict:
             if changed:
                 store.upsert(cls.from_dict({**entity.to_dict(), "profile_notes": notes}))
             if touched:
+                stats["entities"] += 1
+    return stats
+
+
+# ── 迁移：分类表第二版 + 人审清单（2026-12-15）──────────────────────────────────────
+
+SEASON_FAMILIES = frozenset({
+    "strength_baseline", "coach_system", "squad_spine", "attack_profile", "defence_profile",
+    "home_away_profile", "cohesion", "coach", "summer_window", "style", "squad_core"})
+"""季前 / 主帅这几族本来就是常设，键名带日期（cohesion_2026_08_20、coach_2026_11_16）是写入日，
+不算「疑似错标」。"""
+
+_FULL_DATE = re.compile(r"20\d{2}[_-]\d{2}[_-]\d{2}")
+
+
+def load_overrides(path: Path | None) -> dict[tuple[str, str], dict]:
+    """人审清单：[{"id": 实体 id, "key": 笔记 key, "family": 族, "kind": standing|timely,
+    "reason": 理由}]。只有清单里的才按人定的族改，`classified_by=manual`。"""
+    if path is None:
+        return {}
+    rows = json.loads(Path(path).read_text(encoding="utf-8"))
+    out: dict[tuple[str, str], dict] = {}
+    for row in rows:
+        if row.get("kind") not in (STANDING, TIMELY) or not row.get("family"):
+            raise ValueError(f"人审清单行缺 family 或 kind 不合法：{row}")
+        out[(str(row["id"]), str(row["key"]))] = row
+    return out
+
+
+def plan_reclassify(store, *, overrides: dict | None = None) -> dict:
+    """全库预演：哪些笔记会改族（按第二版表 / 按人审清单），哪些疑似错标但拿不准、原样列出。
+
+    返回 {"reclassify": [...], "override": [...], "uncertain": [...]}，每行
+    {cls, id, name_zh, key, at, from, to, note}。不写库。"""
+    from nutmeg.decision.ontology import League, Team
+
+    overrides = overrides or {}
+    plan: dict[str, list[dict]] = {"reclassify": [], "override": [], "uncertain": []}
+    for cls in (Team, League):
+        for entity in sorted(store.load(cls), key=lambda o: o.id):
+            for note in entity.profile_notes:
+                if not isinstance(note, dict):
+                    continue
+                key = str(note.get("key") or "")
+                stored = (str(note.get("family") or ""), str(note.get("kind") or ""))
+                row = {"cls": cls.__name__, "id": entity.id, "name_zh": entity.name_zh,
+                       "key": key, "at": str(note.get("at") or ""), "from": list(stored),
+                       "retired": is_retired(note), "note": str(note.get("note") or "")}
+                manual = overrides.get((entity.id, key))
+                if manual is not None:
+                    target = (str(manual["family"]), str(manual["kind"]))
+                    if target != stored or note.get("classified_by") != MANUAL:
+                        plan["override"].append({**row, "to": list(target),
+                                                 "reason": str(manual.get("reason") or "")})
+                    continue
+                effective = note_family(note)
+                if effective != stored:
+                    plan["reclassify"].append({**row, "to": list(effective)})
+                    continue
+                # 键名带完整日期的常设笔记疑似「某天的情况」：季前族里只有 cohesion / coach 的
+                # 惯例是键名带写入日，其余季前族（squad_spine_2026_11_29）带日期也算疑似
+                if (effective[1] == STANDING and not is_retired(note)
+                        and (effective[0] not in SEASON_FAMILIES
+                             or effective[0] not in ("cohesion", "coach"))
+                        and _FULL_DATE.search(key) and note.get("classified_by") != MANUAL):
+                    plan["uncertain"].append({**row, "to": list(effective)})
+    return plan
+
+
+def apply_reclassify(store, *, by: str, overrides: dict | None = None) -> dict:
+    """执行 `plan_reclassify`：改 `family`/`kind`，`history` 记一笔（op=reclassify），人审清单
+    的另标 `classified_by=manual`。笔记内容、日期、退役状态一概不动；拿不准的不动。"""
+    from nutmeg.decision.ontology import League, Team
+
+    plan = plan_reclassify(store, overrides=overrides)
+    todo: dict[tuple[str, str], tuple[dict, bool]] = {}
+    for row in plan["reclassify"]:
+        todo[(row["id"], row["key"])] = (row, False)
+    for row in plan["override"]:
+        todo[(row["id"], row["key"])] = (row, True)
+    stamp = now_iso()
+    stats = {"reclassify": len(plan["reclassify"]), "override": len(plan["override"]),
+             "entities": 0}
+    for cls in (Team, League):
+        for entity in store.load(cls):
+            notes, changed = [], False
+            for note in entity.profile_notes:
+                hit = isinstance(note, dict) and todo.get((entity.id, str(note.get("key"))))
+                if hit:
+                    row, manual = hit
+                    family, kind = row["to"]
+                    note = {**note, "family": family, "kind": kind,
+                            "history": [*(note.get("history") or []),
+                                        {"op": "reclassify", "at": stamp, "by": by,
+                                         "from": row["from"], "to": [family, kind],
+                                         "reason": row.get("reason") or "分类表第二版"}]}
+                    if manual:
+                        note["classified_by"] = MANUAL
+                    changed = True
+                notes.append(note)
+            if changed:
+                store.upsert(cls.from_dict({**entity.to_dict(), "profile_notes": notes}))
                 stats["entities"] += 1
     return stats
 
@@ -589,7 +831,13 @@ def write_notes(store, *, team_id: str, notes: list[dict]) -> int:
 
 
 def write_entity_notes(store, cls, entity_id: str, notes: list[dict]) -> int:
-    """`write_notes` 的通用版（球队或联赛）。"""
+    """`write_notes` 的通用版（球队或联赛）。
+
+    2026-12-15 起两件事随写入一起做：
+    - 新笔记带 `supersedes: [key, ...]`（显式取代标记）→ 那几条盖 `superseded_by`（谁、何时、
+      依据），不删、不进提示，`decision-profile` 列表里照列并标明被谁取代；
+    - 同 key 覆盖一条**常设**笔记且内容不同 → 旧版本记进新笔记的 `history`（op=replace），
+      原文可查。"""
     from nutmeg.decision.entities import merge_profile_notes
 
     entity = store.get(cls, entity_id)
@@ -597,13 +845,75 @@ def write_entity_notes(store, cls, entity_id: str, notes: list[dict]) -> int:
         return 0
     existing = {str(n.get("key") or ""): n for n in entity.profile_notes if isinstance(n, dict)}
     stamp = now_iso()
-    fresh = [{**note, "updated_at": stamp} for note in notes
-             if not (note["key"] in existing and _same(existing[note["key"]], note))]
+    fresh = []
+    for note in notes:
+        prior = existing.get(note["key"])
+        if prior is not None and _same(prior, note):
+            continue
+        row = {**note, "updated_at": stamp}
+        if (prior is not None and note_family(prior)[1] == STANDING
+                and not is_retired(prior)):
+            row["history"] = [*(prior.get("history") or []), *(note.get("history") or []),
+                              {"op": "replace", "at": stamp,
+                               "by": str(note.get("source") or "writeback"),
+                               "previous": {k: prior.get(k) for k in ("note", "evidence", "at")}}]
+        fresh.append(row)
     if not fresh:
         return 0
     merged = merge_profile_notes(entity.profile_notes, fresh)
+    for row in fresh:
+        merged = stamp_superseded(merged, row, at=stamp)
     store.upsert(cls.from_dict({**entity.to_dict(), "profile_notes": merged}))
     return len(fresh)
+
+
+def supersede_targets(note: dict) -> list[str]:
+    raw = note.get("supersedes") or []
+    if isinstance(raw, str):
+        raw = [part for part in re.split(r"[,，\s]+", raw) if part]
+    return [str(k).strip() for k in raw if str(k).strip()]
+
+
+def stamp_superseded(notes: list[dict], by_note: dict, *, at: str | None = None,
+                     by: str = "", reason: str = "") -> list[dict]:
+    """把 `by_note.supersedes` 点名的笔记盖上 `superseded_by`（不删）。点名的 key 不在、已退役、
+    或就是它自己的，跳过。返回新的笔记列表。"""
+    targets = set(supersede_targets(by_note)) - {str(by_note.get("key") or "")}
+    if not targets:
+        return notes
+    stamp = at or now_iso()
+    who = by or str(by_note.get("source") or "writeback")
+    why = reason or f"{by_note.get('key')}（{by_note.get('at') or ''}）标明取代本条"
+    out = []
+    for note in notes:
+        if (isinstance(note, dict) and str(note.get("key") or "") in targets
+                and not is_retired(note)):
+            mark = {"key": str(by_note.get("key") or ""), "at": stamp, "by": who,
+                    "reason": why}
+            note = {**note, "superseded_by": mark, "updated_at": stamp,
+                    "history": [*(note.get("history") or []), {"op": "supersede", **mark}]}
+        out.append(note)
+    return out
+
+
+def supersede_note(store, *, key: str, superseded_by: str, by: str, reason: str = "",
+                   league_id: str | None = None, team_id: str | None = None) -> str:
+    """手工标「被取代」：`key` 那条被同一实体的 `superseded_by` 那条取代（两条都得在）。"""
+    if not by.strip():
+        raise ValueError("--by 必填（谁标的）")
+    cls, entity = _entity(store, league_id=league_id, team_id=team_id)
+    notes = list(entity.profile_notes)
+    if _find(notes, key) < 0:
+        raise ValueError(f"{entity.id} 没有 key={key} 的笔记")
+    newer = _find(notes, superseded_by)
+    if newer < 0 or superseded_by == key:
+        raise ValueError(f"{entity.id} 没有可作取代者的 key={superseded_by}")
+    if is_retired(notes[_find(notes, key)]):
+        return f"{cls.__name__} {entity.id}: {key} 已退役，未改"
+    updated = stamp_superseded(notes, {**notes[newer], "supersedes": [key]}, by=by,
+                               reason=reason)
+    store.upsert(cls.from_dict({**entity.to_dict(), "profile_notes": updated}))
+    return f"{cls.__name__} {entity.id}: {key} 已标为被 {superseded_by} 取代"
 
 
 def writeback_research(store, research: dict, *, home_id: str | None, away_id: str | None,
@@ -654,6 +964,9 @@ def writeback_research(store, research: dict, *, home_id: str | None, away_id: s
             note = {"key": correction.field, "note": correction.correct,
                     "evidence": correction.evidence, "at": day, "kind": kind,
                     "family": family, "source": f"{origin or 'research'}#premise_corrections"}
+            if correction.supersedes:
+                # 纠正点名推翻的旧笔记：盖「被取代」，不删（`write_entity_notes`）
+                note["supersedes"] = list(correction.supersedes)
             report["planned"].append((team_id, correction.field))
             if not dry_run:
                 report["written"] += write_notes(store, team_id=team_id, notes=[note])

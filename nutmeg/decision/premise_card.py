@@ -241,6 +241,8 @@ class PremiseCorrection:
     correct: str
     evidence: str
     as_of: str
+    # 选填（2026-12-15）：这条纠正推翻了哪几条画像笔记（key）。回写时那几条标「被取代」，不删
+    supersedes: tuple[str, ...] = ()
 
     def render(self) -> str:
         given = f"我给的「{self.given}」→ " if self.given else ""
@@ -276,9 +278,18 @@ def collect_corrections(research: dict) -> list[PremiseCorrection]:
                 correct=correct,
                 evidence=evidence,
                 as_of=str(item.get("as_of", "") or "").strip(),
+                supersedes=_keys(item.get("supersedes")),
             )
         )
     return out
+
+
+def _keys(raw) -> tuple[str, ...]:
+    if isinstance(raw, str):
+        raw = raw.replace("，", ",").split(",")
+    if not isinstance(raw, list | tuple):
+        return ()
+    return tuple(str(k).strip() for k in raw if str(k).strip())
 
 
 _SIDE_SUFFIX = ("（主）", "（客）", "(主)", "(客)")

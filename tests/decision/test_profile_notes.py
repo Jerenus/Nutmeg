@@ -317,3 +317,237 @@ def test_refresh_hook_writes_back_day_research(tmp_path, monkeypatch):
     research_cli._profile_writeback(day, tmp_path)
     keys = {n["key"] for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
     assert {"state_2026_12_13", "availability_2026_12_13"} <= keys
+
+
+# ── 2026-12-15：常设笔记被取代的漏洞（水晶宫主帅、佛罗伦萨主帅、那不勒斯欧冠两条）──
+
+from nutmeg.decision.profile_notes import (  # noqa: E402
+    apply_reclassify,
+    load_overrides,
+    plan_reclassify,
+    render_note,
+    supersede_note,
+    write_entity_notes,
+)
+
+D15 = date(2026, 12, 15)
+
+PALACE = [
+    _note("strength_baseline_2026_27", "2026-08-20", "上季第15", family="", kind=""),
+    _note("coach_system_2026_27", "2026-08-20", "Pierre Sage接替Glasner"),
+    _note("cohesion_2026_08_20", "2026-08-20", "磨合标签=高不确定:新帅"),
+    _note("defence_profile_2026_27", "2026-08-20", "新帅防线职责未定"),
+    _note("home_away_profile_2025_26", "2026-08-20", "主场19战4胜"),
+    # 第一版表自动补的族/类（库里现状）：按现行表重算
+    _note("gk_henderson_2026_10_31", "2026-10-29", "Henderson已伤愈归队",
+          family="gk_henderson", kind=STANDING),
+    _note("coach_2026_11_16", "2026-11-29", "Sage 11-12 被解雇，Frank 11-16 接任",
+          family="coach", kind=STANDING),
+]
+
+
+def _status(rows):
+    return {r.note["key"]: r for r in rows}
+
+
+def test_newer_coach_record_supersedes_preseason_coach_system():
+    rows = _status(assess_notes(PALACE, D15))
+    assert rows["coach_system_2026_27"].status == "superseded"
+    assert "coach_2026_11_16" in rows["coach_system_2026_27"].reason
+    assert rows["coach_2026_11_16"].current
+    current = [r.note["key"] for r in select_notes(PALACE, D15)]
+    assert "coach_system_2026_27" not in current
+    # 季前体系类画像不隐藏，标「写于主帅记录之前」；记录类（上季战绩）不标
+    cohesion = rows["cohesion_2026_08_20"]
+    assert cohesion.current and cohesion.caveat
+    assert "写于 2026-08-20，早于主帅记录 coach_2026_11_16（2026-11-29）" in render_note(cohesion)
+    assert "written 2026-08-20, before the head-coach record" in render_note(cohesion, lang="en")
+    assert rows["defence_profile_2026_27"].caveat
+    assert not rows["home_away_profile_2025_26"].caveat
+    assert not rows["strength_baseline_2026_27"].caveat
+    assert render_note(rows["home_away_profile_2025_26"]) == "主场19战4胜"
+
+
+def test_new_season_coach_system_supersedes_last_season_coach_record():
+    notes = [_note("coach_2026_03_01", "2026-03-01", "主帅 A"),
+             _note("coach_system_2026_27", "2026-08-20", "主帅 B")]
+    rows = _status(assess_notes(notes, D15))
+    assert rows["coach_2026_03_01"].status == "superseded"
+    assert rows["coach_system_2026_27"].current and not rows["coach_system_2026_27"].caveat
+
+
+def test_coach_status_is_timely_and_does_not_unseat_coach_system():
+    notes = [_note("coach_system_2026_27", "2026-08-20", "现任主帅 Allegri"),
+             _note("cohesion_2026_08_20", "2026-08-20", "中等换血"),
+             # 库里第一版表自动补的是 coach/standing
+             _note("coach_status_2026_12_08", "2026-12-08", "帅位悬空",
+                   family="coach", kind=STANDING)]
+    rows = _status(assess_notes(notes, D15))
+    assert rows["coach_system_2026_27"].current
+    assert not rows["cohesion_2026_08_20"].caveat
+    status = rows["coach_status_2026_12_08"]
+    assert (status.family, status.kind, status.current) == ("coach_status", TIMELY, True)
+    later = _status(assess_notes(notes, date(2027, 1, 2)))
+    assert later["coach_status_2026_12_08"].status == "expired"
+
+
+@pytest.mark.parametrize(("key", "family", "kind"), [
+    ("gk_henderson_2026_10_31", "lineup", TIMELY),
+    ("gk_injuries_2026_11_13", "availability", TIMELY),
+    ("squad_2026_10_28", "squad_status", TIMELY),
+    ("squad_spine_2026_27", "squad_spine", STANDING),
+    ("uel_squad_2026_12_10", "uefa_squad", TIMELY),
+    ("angulo_uel_squad_2026_10_16", "uefa_squad", TIMELY),
+    ("uefa_list_chavez_2026_12_07", "uefa_squad", TIMELY),
+    ("uefa_list_2026_10", "uefa_registration", STANDING),
+    ("away_record_2026_11_02", "standing", TIMELY),
+    ("coach_status_2026_12_08", "coach_status", TIMELY),
+    ("coach_2026_11_16", "coach", STANDING),
+    ("adingra_2026_10_14", "adingra", STANDING),     # 拿不准：只是球员名，不进表
+])
+def test_classify_v2_rules(key, family, kind):
+    assert classify(key) == (family, kind)
+
+
+def test_v1_auto_fields_rederived_but_manual_fields_kept():
+    auto = _note("gk_henderson_2026_10_31", "2026-10-29", family="gk_henderson", kind=STANDING)
+    manual = {**auto, "classified_by": "manual"}
+    assert assess_notes([auto], D15)[0].status == "expired"
+    kept = assess_notes([manual], D15)[0]
+    assert (kept.family, kept.kind, kept.status) == ("gk_henderson", STANDING, "current")
+    # 自带的族与第一版表不同 → 视为人定，照旧以笔记为准
+    odd = _note("odd_key", "2026-12-01", kind=TIMELY, family="availability")
+    assert (assess_notes([odd], D15)[0].family) == "availability"
+
+
+def test_same_asof_tie_broken_by_write_time_full_tie_keeps_both():
+    napoli = [_note("ucl_path_2026_12_08", "2026-12-08", "5轮4分"),
+              _note("ucl_path_2026_12_13", "2026-12-08", "6轮7分",
+                    updated_at="2026-12-14T21:45:58+08:00")]
+    rows = _status(assess_notes(napoli, D15))
+    assert rows["ucl_path_2026_12_08"].status == "superseded"
+    assert rows["ucl_path_2026_12_13"].current
+    # 无 updated_at 时按键名里的日期
+    plain = [_note("ucl_path_2026_12_13", "2026-12-08", "新"),
+             _note("ucl_path_2026_12_08", "2026-12-08", "旧")]
+    assert [r.note["note"] for r in select_notes(plain, D15)] == ["新"]
+    # 同一次回写落的两条（日期、写入时刻全同）一起留
+    stamp = "2026-12-14T21:45:57+08:00"
+    same = [_note("availability_2026_12_13", "2026-12-13", "后防四人伤缺", updated_at=stamp),
+            _note("injuries_2026_12_13", "2026-12-13", "Beelen骨折", updated_at=stamp)]
+    assert len(select_notes(same, D15)) == 2
+
+
+def test_newer_dated_standing_version_supersedes_same_key_family():
+    notes = [_note("transfers_2026_10_14", "2026-10-14", "夏窗签 Timber"),
+             _note("transfers_2026_12_01", "2026-12-01", "冬窗前名单"),
+             _note("transfers_summer", "", "无日期的不参与")]
+    rows = _status(assess_notes(notes, D15))
+    assert rows["transfers_2026_10_14"].status == "superseded"
+    assert rows["transfers_2026_12_01"].current and rows["transfers_summer"].current
+
+
+def test_explicit_supersedes_stamps_old_note_and_is_reversible(tmp_path):
+    store = _store(tmp_path, [_note("summer_window_2026", "2026-08-20", "引入 A、B"),
+                              _note("cohesion_2026_08_20", "2026-08-20", "中等换血")])
+    written = write_entity_notes(store, Team, "ger-bayer-leverkusen", [
+        {**_note("squad_rebuild_2026_12_10", "2026-12-10", "A 已离队"),
+         "supersedes": ["summer_window_2026", "no_such_key"], "source": "m3.json"}])
+    assert written == 1
+    notes = {n["key"]: n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
+    old = notes["summer_window_2026"]
+    assert old["note"] == "引入 A、B"                       # 不删
+    assert old["superseded_by"]["key"] == "squad_rebuild_2026_12_10"
+    assert old["history"][-1]["op"] == "supersede"
+    rows = _status(assess_notes(list(notes.values()), D15))
+    assert rows["summer_window_2026"].status == "superseded"
+    assert "被 squad_rebuild_2026_12_10 取代" in rows["summer_window_2026"].reason
+    assert rows["cohesion_2026_08_20"].current
+    # 取代者被判错退役 → 原笔记自动回来
+    retire_note(store, team_id="ger-bayer-leverkusen", key="squad_rebuild_2026_12_10",
+                reason="判错", by="jun")
+    back = _status(assess_notes(store.get(Team, "ger-bayer-leverkusen").profile_notes, D15))
+    assert back["summer_window_2026"].current
+    # 恢复撤掉显式标记
+    restore_note(store, team_id="ger-bayer-leverkusen", key="summer_window_2026", by="jun")
+    restored = {n["key"]: n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
+    assert "superseded_by" not in restored["summer_window_2026"]
+
+
+def test_manual_supersede_and_add_note_supersedes(tmp_path):
+    store = _store(tmp_path, [_note("coach_contract_2026_11", "2026-11-01", "合同到 2027"),
+                              _note("tactics_old", "2026-08-20", "四后卫")])
+    msg = supersede_note(store, team_id="ger-bayer-leverkusen", key="tactics_old",
+                         superseded_by="coach_contract_2026_11", by="jun", reason="换体系")
+    assert "已标为被 coach_contract_2026_11 取代" in msg
+    with pytest.raises(ValueError):
+        supersede_note(store, team_id="ger-bayer-leverkusen", key="tactics_old",
+                       superseded_by="nope", by="jun")
+    add_profile_note(store, team_id="ger-bayer-leverkusen", key="contract_2026_12_10",
+                     note="提前续约", evidence="https://x.test/c", at="2026-12-10",
+                     supersedes=["coach_contract_2026_11"], kind=STANDING)
+    notes = {n["key"]: n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
+    assert notes["coach_contract_2026_11"]["superseded_by"]["key"] == "contract_2026_12_10"
+    assert notes["contract_2026_12_10"]["classified_by"] == "manual"
+    assert [r.note["key"] for r in select_notes(list(notes.values()), D15)] == [
+        "contract_2026_12_10"]
+
+
+def test_same_key_overwrite_of_standing_note_archives_previous(tmp_path):
+    store = _store(tmp_path, [_note("coach_system_2026_27", "2026-08-20", "主帅 Grosso")])
+    write_entity_notes(store, Team, "ger-bayer-leverkusen", [
+        _note("coach_system_2026_27", "2026-10-17", "主帅 Vanoli", source="m9.json")])
+    note = store.get(Team, "ger-bayer-leverkusen").profile_notes[0]
+    assert note["note"] == "主帅 Vanoli"
+    assert note["history"][-1]["previous"]["note"] == "主帅 Grosso"
+
+
+def test_writeback_correction_with_supersedes_marks_old_note(tmp_path):
+    store = _store(tmp_path, [_note("summer_window_2026", "2026-08-20", "Kean 在队")])
+    research = {"captured_at": "2026-12-13T10:00:00+08:00", "premise_corrections": [
+        {"subject": "ger-bayer-leverkusen", "subject_type": "team",
+         "field": "departures_2026_12_13", "given": "Kean 在队", "correct": "Kean 已去科莫",
+         "evidence": "https://x.test/k", "as_of": "2026-12-13",
+         "supersedes": ["summer_window_2026"]}]}
+    writeback_research(store, research, home_id="ger-bayer-leverkusen", away_id=None)
+    notes = {n["key"]: n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
+    assert notes["summer_window_2026"]["superseded_by"]["key"] == "departures_2026_12_13"
+
+
+def test_reclassify_migration_plans_applies_and_respects_overrides(tmp_path):
+    notes = [
+        _note("gk_henderson_2026_10_31", "2026-10-29", family="gk_henderson", kind=STANDING),
+        _note("coach_status_2026_12_08", "2026-12-08", family="coach", kind=STANDING),
+        _note("adingra_2026_10_14", "2026-10-14", family="adingra", kind=STANDING),
+        _note("saliba_2026_12_06", "2026-12-05", family="saliba", kind=STANDING),
+        _note("squad_spine_2026_11_29", "2026-11-28", family="squad_spine", kind=STANDING),
+        _note("cohesion_2026_08_20", "2026-08-20", family="cohesion", kind=STANDING),
+        _note("odd_manual", "2026-12-01", family="availability", kind=TIMELY),
+    ]
+    store = _store(tmp_path, notes)
+    overrides_file = tmp_path / "overrides.json"
+    overrides_file.write_text(json.dumps([{"id": "ger-bayer-leverkusen",
+                                           "key": "saliba_2026_12_06",
+                                           "family": "availability", "kind": TIMELY,
+                                           "reason": "伤愈复出＝伤停"}]), encoding="utf-8")
+    table = load_overrides(overrides_file)
+    plan = plan_reclassify(store, overrides=table)
+    assert {r["key"] for r in plan["reclassify"]} == {"gk_henderson_2026_10_31",
+                                                      "coach_status_2026_12_08"}
+    assert [r["key"] for r in plan["override"]] == ["saliba_2026_12_06"]
+    assert {r["key"] for r in plan["uncertain"]} == {"adingra_2026_10_14",
+                                                     "squad_spine_2026_11_29"}
+    before = json.dumps([n["note"] for n in store.get(Team, "ger-bayer-leverkusen")
+                         .profile_notes])
+    stats = apply_reclassify(store, by="test", overrides=table)
+    assert stats == {"reclassify": 2, "override": 1, "entities": 1}
+    after = {n["key"]: n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
+    assert json.dumps([n["note"] for n in after.values()]) == before    # 内容一字不动
+    assert (after["gk_henderson_2026_10_31"]["family"],
+            after["gk_henderson_2026_10_31"]["kind"]) == ("lineup", TIMELY)
+    assert after["gk_henderson_2026_10_31"]["history"][-1]["op"] == "reclassify"
+    assert after["saliba_2026_12_06"]["classified_by"] == "manual"
+    assert after["adingra_2026_10_14"]["family"] == "adingra"
+    # 再跑一遍无事可做
+    again = plan_reclassify(store, overrides=table)
+    assert not again["reclassify"] and not again["override"]
