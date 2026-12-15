@@ -332,5 +332,40 @@
   "family": "lineup",
   "kind": "timely",
   "reason": "某一天的阵型（12-10 客场对布莱顿踢 3-4-3），归 lineup 时效族（Jun 2026-12-15）"
+ },
+ {
+  "id": "eng-birmingham",
+  "key": "away_profile_2026_11_25",
+  "family": "standing",
+  "kind": "timely",
+  "reason": "赛季排名与客场战绩快照，归排名时效（Jun 2026-12-15 按建议执行）"
+ },
+ {
+  "id": "fra-dunkerque",
+  "key": "striker_departure_2026_09_01",
+  "family": "striker_departure",
+  "kind": "standing",
+  "reason": "人审：转会/离队类，保持常设（Jun 2026-12-15 按建议执行）"
+ },
+ {
+  "id": "ita-ac-milan",
+  "key": "formation_2026_11_25",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "某一时点的预计阵型，归 lineup 时效（Jun 2026-12-15 按建议执行）"
+ },
+ {
+  "id": "ita-juventus",
+  "key": "roster_gk_neto_2026_11_25",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "某场欧联出场安排，归 lineup 时效（Jun 2026-12-15 按建议执行）"
+ },
+ {
+  "id": "jpn-gamba",
+  "key": "continental_path_2026_11_24",
+  "family": "europe",
+  "kind": "timely",
+  "reason": "洲际赛事积分进程，归 europe 时效（Jun 2026-12-15 按建议执行）"
  }
 ]
