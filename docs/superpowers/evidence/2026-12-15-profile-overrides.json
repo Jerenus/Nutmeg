@@ -267,6 +267,12 @@
   "basis": "coach_system_2026_27「现任主帅Vincent Kompany」；coach_2026_11_28「Kompany 已回归…以主帅身份」"
  },
  {
+  "id": "ger-bayern-munich",
+  "key": "coach_2026_11_20",
+  "confirms_coach": "Vincent Kompany",
+  "basis": "coach_system_2026_27「现任主帅Vincent Kompany」；coach_2026_11_20「孔帕尼已回到场边，11-20 对科隆赛后亲自确认凯恩伤情」（12-15 前提修正写回的新记录，与 coach_2026_10_31、coach_2026_11_28 同属没换帅）"
+ },
+ {
   "id": "esp-real-sociedad",
   "key": "coach_2026_10_25",
   "confirms_coach": "Pellegrino Matarazzo",
