@@ -43,6 +43,7 @@ from nutmeg.decision import (
     packet_front,
     packet_merged,
     packet_pick,
+    packet_situ,
     view_draft,
 )
 from nutmeg.decision.board_difficulty import reference as difficulty_reference
@@ -120,7 +121,7 @@ def _per_match(data_dir: Path, issue: str, nos: list[str],
         research = _research_path(zdir, issue, no, mapped, jczq)
         doc = read_json(research, None) if research is not None else None
         if isinstance(doc, dict):
-            studies[no] = {"doc": doc, "file": research.name,
+            studies[no] = {"doc": doc, "file": research.name, "path": research,
                            "supplement": sidecar_path(research).exists()}
         card = read_json(card_path(research), None) if research is not None else None
         if isinstance(card, dict) and isinstance(card.get("probs"), dict):
@@ -192,8 +193,17 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "history": packet_merged.load_history(history if history is not None
                                                   else history_path(data_dir, issue)),
             "difficulty_ref": difficulty_reference(data_dir),
+            "situ": _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10]),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
+
+
+def _situ(data_dir: Path | str, research: dict, deadline_day: str) -> dict:
+    """系统一工作版的局面卡与最像的 k 场（`packet_situ`，影子）；出错只让这一格写缺，不拦整页。"""
+    try:
+        return packet_situ.load(data_dir, research, deadline_day)
+    except Exception:          # noqa: BLE001  影子格：任何读数出错都不影响分析包其余部分
+        return {}
 
 
 def _brake(data_dir: Path | str, issue: str) -> dict | None:
@@ -408,6 +418,7 @@ def _board_row(view: dict, r: dict) -> str:
     kept = {True: "初稿留", False: "初稿丢"}.get(r.get("draft_kept"))
     tags += f'<span class="tag">{kept}</span>' if kept else ""
     tags += '<span class="tag">◇ 研究未收敛</span>' if r.get("converged") is False else ""
+    tags += packet_situ.board_tag((view.get("situ") or {}).get(r["no"]))
     edge = "↓" if r.get("edge_down") else ""
     return f'''<a class="row" href="#m{r["no"]}">
   <div class="c-name"><span class="no">{r["no"]}</span><div><div class="vs">{e(home)} <i>对</i> {e(away)}</div>
@@ -623,7 +634,8 @@ def _item_body(text: str) -> str:
 
 _TITLES = {1: "读法与默认动作", 2: "锚方中轴·洞·价态", 3: "翻车面与标签", 4: "许可条件",
            5: "反证矩阵（本场的行，机器底稿）", 6: "同格历史与死亡同构", 7: "赛程损耗（只列事实）",
-           8: "平局判读", 9: "人群", 10: "停售前拿不到的信息", 11: "取证", 12: "系统一类型"}
+           8: "平局判读", 9: "人群", 10: "停售前拿不到的信息", 11: "取证", 12: "系统一类型",
+           13: "局面卡与最像的历史场（影子）"}
 _SIDE = {"home": "主队", "away": "客队", "both": "两边", "none": "无"}
 _STRENGTH = {"none": "无", "weak": "弱", "real": "真实", "strong": "强"}
 _CITE = re.compile(r"(https?://\S+) ｜ ([^\n]+?)(?=$|[。；\n])")
@@ -765,6 +777,8 @@ def _s1_note(view: dict, card: dict, study: dict) -> str:
 
 
 def _item_html(view: dict, r: dict, n: int, title: str, body: str | None) -> str:
+    if n == 13 and title == _TITLES[13] and not body:     # 2026-12-15：系统一工作版局面卡（影子，折叠）
+        return packet_situ.render_item((view.get("situ") or {}).get(r["no"]))
     s1 = view["s1"].get(r["no"])
     if "系统一" in title:
         if s1 is None:
@@ -944,7 +958,7 @@ def render(view: dict, *, now: str = "") -> str:
 <title>足彩 {e(issue)} 分析包</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>{CSS}{packet_decisions.CSS}</style></head><body>
+<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}</style></head><body>
 <header class="top"><div>{f'<div class="eyebrow">{e(tail)}</div>' if tail else ""}
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>

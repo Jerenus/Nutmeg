@@ -2,6 +2,8 @@
 
 2026-12-01 从 `experiments/decision_samples_build.py` 原样挪来（只挪不改）：建表脚本与
 `s1_situations.view_from_live` 都从这里取，保证训练与打分读同一份口径。
+2026-12-15 只加两个键（`license_questions.q5_no_rotation_window`、`underdog_path_exists`），
+供系统一 v2 标签（否决项预警、翻车两步）读；已有键不变。
 """
 from __future__ import annotations
 
@@ -103,6 +105,7 @@ def research_block(rs, fav_side, kickoff):
                 "q3a_opponent_scores",
                 "q3b_opponent_takes_points",
                 "q4_no_context_flag",
+                "q5_no_rotation_window",  # 2026-12-15 加：否决项「轮换窗口」与翻车两步要读
             )
         }
         if lq
@@ -120,6 +123,7 @@ def research_block(rs, fav_side, kickoff):
         "upset_label": label,
         "upset_label_src": label_src,
         "underdog_path_side": up.get("side"),
+        "underdog_path_exists": up.get("exists"),  # 2026-12-15 加：翻车两步「路线真实」要读
         "underdog_routes": (up.get("routes") or [])[:4],
         "rubric": {
             k: {

@@ -84,11 +84,27 @@ TARGETS: tuple[Target, ...] = (
 TARGET_BY_ID = {t.id: t for t in TARGETS}
 
 
+_SITU: dict[int, tuple] = {}
+
+
+def situations_cached(v: MatchView) -> dict:
+    """`situations` 按视图对象记一次（同一批视图在 8 个目标、多个周界上反复建矩阵）。
+    缓存里同时存视图本身，id 不会被回收复用；超过 20 万条整表清空。"""
+    hit = _SITU.get(id(v))
+    if hit is not None and hit[0] is v:
+        return hit[1]
+    if len(_SITU) > 200_000:
+        _SITU.clear()
+    got = situations(v)
+    _SITU[id(v)] = (v, got)
+    return got
+
+
 def design(views: list[MatchView], feats: tuple[str, ...] = FEATURES) -> np.ndarray:
     """局面 0/1 矩阵；缺字段（None）按 0。"""
     X = np.zeros((len(views), len(feats)))
     for i, v in enumerate(views):
-        s = situations(v)
+        s = situations_cached(v)
         for j, f in enumerate(feats):
             X[i, j] = 1.0 if s.get(f) else 0.0
     return X
@@ -229,18 +245,20 @@ def training_rows(views: list[MatchView], t: Target, *, cutoff: str | None = Non
 
 
 def fit(views: list[MatchView], *, cutoff: str, fingerprint: str = "",
-        boot: int = BOOT) -> dict:
-    """截止日之前的样本 → 模型（每个目标一组 λ、常数、β）。行数不足 MIN_ROWS 的目标跳过。"""
+        boot: int = BOOT, feats: tuple[str, ...] = FEATURES) -> dict:
+    """截止日之前的样本 → 模型（每个目标一组 λ、常数、β）。行数不足 MIN_ROWS 的目标跳过。
+    `feats` 缺省是当前标签表的全部；新旧口径并排时传 `FEATURES_V1`。"""
+    feats = tuple(feats)
     model = {"version": MODEL_VERSION, "view_version": VIEW_VERSION, "cutoff": cutoff,
-             "fingerprint": fingerprint, "features": list(FEATURES), "targets": {}}
+             "fingerprint": fingerprint, "features": list(feats), "targets": {}}
     n_train = 0
     for t in TARGETS:
         rows = training_rows(views, t, cutoff=cutoff)
         if len(rows) < MIN_ROWS:
             model["targets"][t.id] = {"name": t.name, "kind": t.kind, "skipped": f"n={len(rows)}"}
             continue
-        X = design([v for v, _ in rows])
-        res = fit_arrays(X, [x for _, x in rows], [v.day for v, _ in rows], FEATURES, boot=boot)
+        X = design([v for v, _ in rows], feats)
+        res = fit_arrays(X, [x for _, x in rows], [v.day for v, _ in rows], feats, boot=boot)
         model["targets"][t.id] = {"name": t.name, "kind": t.kind, **res}
         n_train = max(n_train, len(rows))
     model["n_train"] = n_train

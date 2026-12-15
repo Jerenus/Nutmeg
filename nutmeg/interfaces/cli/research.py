@@ -829,6 +829,68 @@ def s1_monthly_cmd(month: str = typer.Option(..., "--month", help="YYYY-MM"),
     typer.echo(f"  侧车 {g['sidecars']} 份（对不上终盘 {g['unmatched']}）")
 
 
+@research_app.command("s1-weekly")
+def s1_weekly_cmd(today: str | None = typer.Option(None, "--today",
+                                                   help="缺省今天（北京时间）；周界取它所在周的周一"),
+                  fit_model: bool = typer.Option(
+                      True, "--fit/--no-fit",
+                      help="用本周一之前的样本拟合 s1-situ-<本周一>（已存在就跳过）"),
+                  curve: bool = typer.Option(True, "--curve/--no-curve",
+                                             help="顺带重放学习曲线与新旧口径（s1/curve/<本周一>/，已存在就跳过）"),
+                  samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
+                  boot: int = typer.Option(300, "--boot", min=0),
+                  data_dir: Path = _DATA_DIR) -> None:
+    """系统一工作版·每周（2026-12-15）：周一重训 + 上一周的样本外读数 + 学习曲线。
+    写 `models/s1-situ-<本周一>/`、`s1/weekly/<上周一>/`、`s1/curve/<本周一>/`，全部只新增。
+    影子：不进 belief、不改档位、许可与默认动作。外部场版仍随月度作业重拟合。"""
+    from nutmeg.decision import s1_monthly as sm
+    from nutmeg.decision import s1_weekly as sw
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.s1_situations import NAMES
+
+    day = today or datetime.now(BJ).date().isoformat()
+    this_monday = sw.monday(day)
+    last_week = sw.plus(this_monday, -sw.WEEK)
+    if fit_model:
+        if sm.model_dir_for(data_dir, this_monday).exists():
+            typer.echo(f"{sm.model_dir_for(data_dir, this_monday)} 已存在，跳过")
+        else:
+            _s1_fit_live(sm, NAMES, cutoff=this_monday, samples=samples, scores=scores,
+                         boot=boot, data_dir=data_dir)
+    views, _ = sm.load_views(samples, scores, data_dir=data_dir)
+    model = sm.latest_model(data_dir, sw.plus(this_monday, -1))
+    note = (f"现役影子模型（上周局面卡用的）：{model.name}。" if model else "上周没有影子模型。")
+    rep = sw.weekly(data_dir, week=last_week, views=views, model_note=note, samples=str(samples),
+                    fingerprint=sm.fingerprint(samples))
+    if rep.get("skipped"):
+        typer.echo(f"周报 {rep['dir']} 已存在，跳过")
+    else:
+        typer.echo(f"周报 {rep['dir']}/report.md（{last_week} 起一周，样本外）")
+        for r in rep["oos"].values():
+            if "vs_market" not in r:
+                typer.echo(f"  {r['name']}：{r.get('skipped')}（n={r['n']}）")
+                continue
+            m, q = r["vs_market"], r["vs_market_raw"]
+            typer.echo(f"  {r['name']}：n={r['n']} 训练 {r['n_train']} {sw.MODE[r['mode']]}；"
+                       f"对市场 {sw._rel(m)}；拟合值 {sw._rel(q)}")
+    if curve:
+        weeks = sw.curve_weeks(views, last_day=sw.plus(this_monday, -1))
+        try:
+            got = sw.write_curve(data_dir, asof=this_monday, views=views, weeks=weeks)
+        except FileExistsError as exc:
+            typer.echo(f"{exc}，跳过")
+            return
+        typer.echo(f"学习曲线 {got['dir']}/curve.md（{len(weeks)} 个周界）")
+        for s in got["summary"].values():
+            if "all" not in s:
+                continue
+            a, sl = s["all"], s["slope"]
+            slope = ("—" if sl["pct_per_100"] is None
+                     else f"{sl['pct_per_100']:+.2f}% [{sl['ci'][0]:+.2f}, {sl['ci'][1]:+.2f}]")
+            typer.echo(f"  {s['name']}：n={a['n']} 现役 {a['live_pct']:+.2f}% 拟合值 "
+                       f"{a['raw_pct']:+.2f}%；每多 100 场训练 {slope}")
+
+
 @research_app.command("supplement")
 def supplement(day: str | None = typer.Option(None, "--day"),
                issue: str | None = typer.Option(None, "--issue"),

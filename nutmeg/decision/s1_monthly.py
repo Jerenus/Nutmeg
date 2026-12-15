@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import re
@@ -31,6 +32,7 @@ from nutmeg.decision.s1_calib import (
     training_rows,
 )
 from nutmeg.decision.s1_situations import (
+    FORWARD,
     NAMES,
     VIEW_VERSION,
     MatchView,
@@ -58,11 +60,33 @@ def _richness(v: MatchView) -> tuple:
             v.closing is not None)
 
 
-def load_views(samples: Path = SAMPLES, scores: Path = SCORES
+def forward_from_sidecars(data_dir: Path | None) -> dict[str, dict]:
+    """只能往后攒的信号（`s1_situations.FORWARD`）：从早于开球写下的局面卡侧车里取，match_id → 值。
+    同一场有几份侧车时取开球前最晚的一份。侧车写在开球之后的不要（防赛后信息混进来）。"""
+    if data_dir is None:
+        return {}
+    from nutmeg.decision.bj_time import parse_bj
+
+    got: dict[str, tuple[str, dict]] = {}
+    for p in _sidecars(Path(data_dir)):
+        doc = read_json(p, {}) or {}
+        fwd, mid = doc.get("forward"), doc.get("match_id")
+        written, kick = parse_bj(doc.get("written_at") or ""), parse_bj(doc.get("kickoff") or "")
+        if not (isinstance(fwd, dict) and mid and written and kick) or not written < kick:
+            continue
+        at = written.isoformat()
+        if mid not in got or got[mid][0] < at:
+            got[mid] = (at, {k: fwd.get(k) for k in FORWARD})
+    return {mid: val for mid, (_, val) in got.items()}
+
+
+def load_views(samples: Path = SAMPLES, scores: Path = SCORES, *, data_dir: Path | None = None
                ) -> tuple[list[MatchView], dict[str, MatchView]]:
     """样本表 → 视图（按 主、客、开球日 去重，留信息最全的一行）+ match_id → 视图 索引。
-    重复挂牌的影子行（同一场提前几天上板）指向同一个视图。"""
+    重复挂牌的影子行（同一场提前几天上板）指向同一个视图。给了 `data_dir` 就把侧车里记下的
+    只能往后攒的信号（`forward_from_sidecars`）并进视图的 `extra`。"""
     sc = read_json(scores, {}) or {}
+    fwd = forward_from_sidecars(data_dir)
     groups: dict[tuple, list[tuple[dict, MatchView]]] = {}
     with open(samples, encoding="utf-8") as fh:
         for line in fh:
@@ -78,6 +102,9 @@ def load_views(samples: Path = SAMPLES, scores: Path = SCORES
     views, index = [], {}
     for members in groups.values():
         keep = max((v for _, v in members), key=_richness)
+        extra = next((fwd[r["match_id"]] for r, _ in members if r.get("match_id") in fwd), None)
+        if extra is not None:
+            keep = dataclasses.replace(keep, extra=extra)
         views.append(keep)
         for row, _ in members:
             if row.get("match_id"):
@@ -97,7 +124,7 @@ def fit_and_save(data_dir: Path, *, cutoff: str, samples: Path = SAMPLES,
     out = model_dir_for(data_dir, cutoff)
     if out.exists():
         raise FileExistsError(f"{out} 已存在（模型目录只新增不改）")
-    views, _ = load_views(samples, scores)
+    views, _ = load_views(samples, scores, data_dir=data_dir)
     last = max((v.day for v in views if v.face is not None and v.day), default="")
     floor = (date.fromisoformat(cutoff) - timedelta(days=STALE_DAYS)).isoformat()
     if last < floor:
@@ -144,11 +171,36 @@ def live_context(research_path: Path, data_dir: Path) -> dict:
             "match_id": leg.get("match_id")}
 
 
-def score_research(research_path: Path, *, data_dir: Path, model_dir: Path | None,
-                   now: str, ext_model_dir: Path | None = None) -> dict:
-    """一份研究 → 局面卡侧车 `situ-*.json`（影子）。没有价只写局面缺失；没有模型只写局面。
-    `ext_model_dir`（2026-12-03）：外部场版校准器的模型目录，给了就在卡上并排多放一栏
-    `predictions_ext`；不给时卡的键与以前完全相同。"""
+def forward_signals(data_dir: Path, load_row: dict | None, fav_side: str | None,
+                    day: str | None, *, store=None) -> dict:
+    """只能往后攒的两条信号（打分当天读画像）：热门有没有开着的赛后观察项、热门画像有没有当前
+    有效的时效笔记。热门的 team_id 取损耗台账行的 `<side>_key`；读不到 store、实体或日期 →
+    两条都是 None。"""
+    out = dict.fromkeys(FORWARD)
+    team_id = (load_row or {}).get(f"{fav_side}_key") if fav_side else None
+    if not team_id or not day:
+        return out
+    try:
+        from nutmeg.decision.ontology import Team
+        from nutmeg.decision.profile_notes import assess_notes
+        from nutmeg.decision.store import DecisionStore
+
+        store = store or DecisionStore(Path(data_dir) / "jczq" / "decision")
+        team = store.get(Team, team_id)
+    except Exception:          # noqa: BLE001  store 缺、实体不在：只记缺，不拦局面卡
+        return out
+    if team is None:
+        return out
+    rows = assess_notes(getattr(team, "profile_notes", None) or [], date.fromisoformat(day[:10]))
+    out["fav_obs_open"] = any(r.family == "observation" and r.current for r in rows)
+    out["fav_profile_stale"] = not any(r.timely and r.current for r in rows)
+    return out
+
+
+def build_card(research_path: Path, *, data_dir: Path, model_dir: Path | None, now: str,
+               ext_model_dir: Path | None = None, forward: bool = True) -> dict:
+    """一份研究 → 局面卡（不写盘；`score_research` 写侧车，分析包页在没有侧车时现算）。
+    没有价只写局面缺失；没有模型只写局面。`forward=False` 时不读画像（两条往后攒的信号记缺）。"""
     path = Path(research_path)
     research = read_json(path, {}) or {}
     fair, src = card_fair(research, path)
@@ -166,27 +218,44 @@ def score_research(research_path: Path, *, data_dir: Path, model_dir: Path | Non
            "model": None, "predictions": None}
     if v is None:
         doc["skipped"] = "no_price"
+        return doc
+    if forward:
+        extra = forward_signals(data_dir, ctx["load_row"], v.fav_side, now[:10])
+        v = dataclasses.replace(v, extra=extra)
+        doc["forward"] = extra
+    doc.update(fair=v.fair, fair_c={k: round(x, 4) for k, x in v.fair_c.items()}, fav=v.fav)
+    if model_dir is not None:
+        model = read_json(Path(model_dir) / "model.json", {}) or {}
+        pred = predict(model, v)
+        doc.update(situations=pred["situations"], on=pred["on"],
+                   predictions=pred["predictions"],
+                   model={"dir": Path(model_dir).name, "cutoff": model.get("cutoff"),
+                          "fingerprint": model.get("fingerprint"),
+                          "view_version": model.get("view_version"),
+                          "n_train": model.get("n_train")})
     else:
-        doc.update(fair=v.fair, fair_c={k: round(x, 4) for k, x in v.fair_c.items()}, fav=v.fav)
-        if model_dir is not None:
-            model = read_json(Path(model_dir) / "model.json", {}) or {}
-            pred = predict(model, v)
-            doc.update(situations=pred["situations"], on=pred["on"],
-                       predictions=pred["predictions"],
-                       model={"dir": Path(model_dir).name, "cutoff": model.get("cutoff"),
-                              "fingerprint": model.get("fingerprint")})
-        else:
-            from nutmeg.decision.s1_situations import situations
-            s = situations(v)
-            doc.update(situations=s, on=[k for k, on in s.items() if on])
-        if ext_model_dir is not None:
-            from nutmeg.decision import s1_calib_ext as sx
+        from nutmeg.decision.s1_situations import situations
+        s = situations(v)
+        doc.update(situations=s, on=[k for k, on in s.items() if on])
+    if ext_model_dir is not None:
+        from nutmeg.decision import s1_calib_ext as sx
 
-            ext = read_json(Path(ext_model_dir) / "model.json", {}) or {}
-            doc.update(predictions_ext=sx.predict(ext, v),
-                       model_ext={"dir": Path(ext_model_dir).name, "cutoff": ext.get("cutoff"),
-                                  "version": ext.get("version")})
-    write_text_atomic(situ_path(path), json.dumps(doc, ensure_ascii=False, indent=1))
+        ext = read_json(Path(ext_model_dir) / "model.json", {}) or {}
+        doc.update(predictions_ext=sx.predict(ext, v),
+                   model_ext={"dir": Path(ext_model_dir).name, "cutoff": ext.get("cutoff"),
+                              "version": ext.get("version")})
+    return doc
+
+
+def score_research(research_path: Path, *, data_dir: Path, model_dir: Path | None,
+                   now: str, ext_model_dir: Path | None = None) -> dict:
+    """一份研究 → 局面卡侧车 `situ-*.json`（影子）。没有价只写局面缺失；没有模型只写局面。
+    `ext_model_dir`（2026-12-03）：外部场版校准器的模型目录，给了就在卡上并排多放一栏
+    `predictions_ext`。2026-12-15 起多记一栏 `forward`（只能往后攒的信号，训练时从这里取）。"""
+    doc = build_card(research_path, data_dir=data_dir, model_dir=model_dir, now=now,
+                     ext_model_dir=ext_model_dir)
+    write_text_atomic(situ_path(Path(research_path)),
+                      json.dumps(doc, ensure_ascii=False, indent=1))
     return doc
 
 

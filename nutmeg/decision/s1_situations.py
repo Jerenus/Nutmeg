@@ -6,6 +6,12 @@
 研究文件（`view_from_live`），两边共用同一套标签规则与同一份研究块口径（`research_view`）。
 标签只看赛前信息；字段缺失返回 None——不算命中也不算未命中。
 只写侧车（影子）：不进 belief、不改档位、许可与默认动作。改标签表要升 `VIEW_VERSION`。
+
+v2（2026-12-15，Jun「四块都做」②）：在 v1 的 24 条之后追加 8 条赛前信号——洞在热门的价态与 2/3 级、
+否决项的研究预警 ≥2、翻车两步（`fatigue_upset`）的两个读数，以及两条只能从今天起往后攒的
+（热门有开着的赛后观察项、热门画像没有当前有效的时效笔记，`MatchView.extra`）。前六条能从样本表的
+赛前字段复算；后两条历史上全是缺（按 0 计），收缩会把它们压到 0，直到攒够样本。
+v1 的 24 条（`FEATURES_V1`）原样不动，新旧口径可以在同一批数据上并排读。
 """
 from __future__ import annotations
 
@@ -16,7 +22,7 @@ from nutmeg.decision import tier_edge
 from nutmeg.decision.bj_time import bj_iso
 from nutmeg.decision.research_view import research_block
 
-VIEW_VERSION = "v1"
+VIEW_VERSION = "v2"
 FACES = ("3", "1", "0")
 _NAME = {"3": "home", "1": "draw", "0": "away"}
 _SIDE = {"3": ("home", "away"), "0": ("away", "home")}
@@ -86,6 +92,7 @@ class MatchView:
     ht: tuple | None = None
     closing: dict | None = None      # 终盘比例去水 3/1/0（只认 closing_odds.*）
     match_id: str | None = None
+    extra: dict | None = None        # 只能往后攒的赛前信号（`FORWARD`）；训练时取早于开球的侧车
 
     @property
     def fav(self) -> str:
@@ -133,7 +140,8 @@ def view_from_sample(row: dict, scores: dict | None = None) -> MatchView | None:
 
 def view_from_live(*, key: str, kickoff: str | None, fair: dict | None, price_src: str,
                    competition: str | None, research_raw: dict | None,
-                   load_row: dict | None, match_id: str | None = None) -> MatchView | None:
+                   load_row: dict | None, match_id: str | None = None,
+                   extra: dict | None = None) -> MatchView | None:
     """当天一份研究 → 视图（打分）。研究原件经 `research_block`，与样本表同一口径。"""
     fair = _faces(fair)
     if not fair:
@@ -147,7 +155,7 @@ def view_from_live(*, key: str, kickoff: str | None, fair: dict | None, price_sr
                      load_fav=load_row.get(f"{fs}_load") if fs else None,
                      load_dog=load_row.get(f"{ds}_load") if ds else None,
                      research=research_block(research_raw, fav, kickoff) if research_raw else None,
-                     match_id=match_id)
+                     match_id=match_id, extra=extra)
 
 
 # ---------------- 标签规则 ----------------
@@ -228,6 +236,95 @@ def _label_real(v: MatchView) -> bool | None:
     return None if lab is None else lab in ("real", "strong")
 
 
+def _hole_unpriced(v: MatchView) -> bool | None:
+    """洞在热门且研究标未价；洞不在热门 → False；洞在热门但价态没写 → None。"""
+    hole = _rs(v, "hole")
+    if not hole:
+        return None
+    if hole.get("rel") != "fav":
+        return False
+    priced = hole.get("priced_in")
+    return None if priced is None else priced is False
+
+
+def _hole_gate(v: MatchView, level: int) -> bool | None:
+    """洞在热门的级别（`packet_merged.hole_level` 同读法，只用研究块）：≥2＝且弱方能进球
+    （q3a ✓）；3＝且翻车标真实（`underdog_path.strength` real/strong）。洞不在热门 → False。"""
+    on_fav = _hole_fav(v)
+    if not on_fav:
+        return on_fav
+    q3a = _lq(v, "q3a_opponent_scores")
+    if q3a is None:
+        return None
+    if q3a is not True:
+        return False
+    if level < 3:
+        return True
+    return _label_real(v)
+
+
+def _warn2(v: MatchView) -> bool | None:
+    """否决项的研究预警 ≥2（`packet_doc.licence_warnings` 三项：锚方 fail、崩塌候选、轮换窗口）。
+    分析包否决项的第一条「①–⑤ 全不成立（底部格）」只有足彩包行上才有，这里不读。
+    研究块既没有锚方完整度也没有许可问题 → None。"""
+    if v.research is None or (_rs(v, "anchor_integrity") is None
+                              and not _rs(v, "license_questions")):
+        return None
+    n = sum((_rs(v, "anchor_integrity") == "fail",
+             _ans(v, "S_crash_candidate") == "yes",
+             _lq(v, "q5_no_rotation_window") is False))
+    return n >= 2
+
+
+def two_step(v: MatchView) -> dict | None:
+    """翻车两步（`fatigue_upset.two_step`）套在视图上：研究块 + 损耗台账折成它要的 leg / 台账行。
+    包行上的两样（翻车面文字、B/b ② 对手 xG 真低）这里没有：翻车面缺、②不当否定。"""
+    if v.research is None or v.fav not in _SIDE:
+        return None
+    from nutmeg.decision import fatigue_upset as fu  # 延迟导入：fatigue_upset 反过来导入本模块
+
+    rs = v.research
+    rub = rs.get("rubric") or {}
+    side, strength = rs.get("underdog_path_side"), None
+    if rs.get("upset_label_src") == "underdog_path.strength":
+        strength = rs.get("upset_label")
+    exists = rs.get("underdog_path_exists")
+    if exists is None:
+        exists = bool(side or strength)
+    path = ({"side": side, "exists": exists, "strength": strength,
+             "routes": rs.get("underdog_routes") or []}
+            if (side or strength or rs.get("underdog_routes")) else None)
+    leg = {"rubric": {"items": {k: {"answer": (x or {}).get("answer")} for k, x in rub.items()}},
+           "license_questions": rs.get("license_questions") or {},
+           "strength_balance": {"underdog_path": path}}
+    if rs.get("anchor_integrity") is not None:
+        leg["anchor_integrity"] = rs["anchor_integrity"]
+    fs, ds = _SIDE[v.fav]
+    load_row = {f"{fs}_load": v.load_fav, f"{ds}_load": v.load_dog}
+    research = {"schedule": rs.get("schedule"), "anchor_side": rs.get("anchor_side")}
+    return fu.two_step({}, leg, load_row=load_row, research=research, fav=v.fav)
+
+
+def _fatigue(v: MatchView, what: str) -> bool | None:
+    got = two_step(v)
+    if got is None:
+        return None
+    if what == "fav_high":
+        level = got["fav"]["level"]
+        return None if level == "unknown" else level == "高"
+    return None if got["state"] == "unknown" else got["state"] == "yes"
+
+
+FORWARD = ("fav_obs_open", "fav_profile_stale")
+"""只能从今天起往后攒的信号（2026-12-15）：打分时从画像读，写进侧车；训练时只从早于开球写下的
+侧车取。历史上没有（赛后观察项 12-15 才有；画像笔记会被退役、取代，过去某天的状态复原不了）。"""
+
+
+def _extra(v: MatchView, key: str) -> bool | None:
+    got = (v.extra or {}).get(key)
+    return got if isinstance(got, bool) else None
+
+
 SITUATIONS: tuple[Situation, ...] = (
     Situation("band_A", "热门 A 档", lambda v: _band(v, "A")),
     Situation("band_B", "热门 B 档", lambda v: _band(v, "B")),
@@ -260,8 +357,24 @@ SITUATIONS: tuple[Situation, ...] = (
     Situation("dog_route_real", "弱方路线真实", _label_real),
     Situation("crash_candidate", "崩塌候选", lambda v: _eq(_ans(v, "S_crash_candidate"), "yes")),
     Situation("context_flag", "有情境旗", lambda v: _is(_lq(v, "q4_no_context_flag"), False)),
+    # ---- v2（2026-12-15）----
+    Situation("hole_fav_unpriced", "洞在热门·未价", _hole_unpriced),
+    Situation("hole_gate2", "洞在热门 ≥2 级（弱方能进球）", lambda v: _hole_gate(v, 2)),
+    Situation("hole_gate3", "洞在热门 3 级（且翻车标真实）", lambda v: _hole_gate(v, 3)),
+    Situation("warn2", "否决项预警 ≥2", _warn2),
+    Situation("fav_fatigue_high", "热门疲劳高（翻车两步第一步）",
+              lambda v: _fatigue(v, "fav_high")),
+    Situation("fatigue_two_step", "翻车两步成立", lambda v: _fatigue(v, "two_step")),
+    Situation("fav_obs_open", "热门有开着的赛后观察项", lambda v: _extra(v, "fav_obs_open")),
+    Situation("fav_profile_stale", "热门画像没有当前有效的时效笔记",
+              lambda v: _extra(v, "fav_profile_stale")),
 )
 NAMES = {s.id: s.name for s in SITUATIONS}
+V1_COUNT = 1 + [s.id for s in SITUATIONS].index("context_flag")
+FEATURES_V1 = tuple(s.id for s in SITUATIONS[:V1_COUNT])
+"""v1 的标签（2026-12-01；设计稿写「23 条」，表里实际 24 条，四个档位各算一条）。
+新旧口径并排读时用。"""
+NEW_V2 = tuple(s.id for s in SITUATIONS[V1_COUNT:])
 
 
 def situations(v: MatchView) -> dict[str, bool | None]:

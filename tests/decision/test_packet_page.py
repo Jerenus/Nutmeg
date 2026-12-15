@@ -335,7 +335,7 @@ def test_a_slim_packet_gets_its_cards_from_the_sidecar_and_the_machine_files(tmp
                  "默认 31（排 0 12；B 档 1/5，不生胆）"):
         assert text in m1, text
     assert "丁门将复出" not in m1                           # 只取本场的矩阵
-    assert m1.count("<dt>") == 12 and "<dt><b>8</b>平局判读</dt><dd>缺</dd>" in m1
+    assert m1.count("<dt>") == 13 and "<dt><b>8</b>平局判读</dt><dd>缺</dd>" in m1
     assert 'class="seg keep" style="flex:70.2"' in m1       # 卡头的市场价取旁车 market
     m2 = page[page.index('id="m2"'):]
     assert "旁车里的读法：两队接近。" in m2 and "丁门将复出（机器底稿）" in m2
@@ -351,7 +351,7 @@ def test_what_the_author_wrote_in_a_card_wins_over_the_machine_copy(tmp_path):
     m1 = _between(pp.render(pp.load(_slim(tmp_path, md=md), ISSUE)), 'id="m1"', 'id="m2"')
     assert "出包的人手写的读法。" in m1 and "旁车里的读法：甲占优。" not in m1
     assert 'style="flex:60.0"' in m1                        # 卡头写了价就用卡头的
-    assert "甲队长停赛（机器底稿）" in m1 and m1.count("<dt>") == 12   # 没写的格照样补齐
+    assert "甲队长停赛（机器底稿）" in m1 and m1.count("<dt>") == 13   # 没写的格照样补齐
 
 
 def test_the_cross_match_tables_are_appended_once_from_the_machine_files(tmp_path):
@@ -689,3 +689,35 @@ def test_cards_carry_the_two_step_fatigue_read_from_the_ledger(tmp_path):
     assert "疲劳两步·高×高" in board
     hole = _between(page, 'id="hole"', 'id="shapes"')
     assert "翻车两步成立" in hole
+
+
+def test_cards_carry_the_folded_situation_card_and_nearest_matches(tmp_path):
+    """④ 系统一局面卡（影子）：每场一格折叠，标明影子；有样本表就列最像的 k 场；写不出的场写缺。"""
+    root = _slim(tmp_path)
+    z = root / "zucai"
+    (z / f"{ISSUE}-team-load.json").write_text(json.dumps({"rows": {"1": {
+        "key": f"{ISSUE}-1", "home_load": {"rest_days": 3, "matches_14d": 4},
+        "away_load": {"rest_days": 6, "matches_14d": 2}}}}), "utf-8")
+    samples = tmp_path / "samples.jsonl"
+    fair = {"3": 0.80, "1": 0.13, "0": 0.07}
+    samples.write_text("\n".join(json.dumps({
+        "key": f"h{i}", "match_id": f"h{i}", "date": f"2026-11-{10 + i:02d}",
+        "kickoff": f"2026-11-{10 + i:02d}T20:00:00+08:00", "home": f"H{i}", "away": f"A{i}",
+        "competition": "德甲", "price_read_time": {"fair": fair},
+        "research": {"prospective": True, "anchor_integrity": "fail"},
+        "result": {"face": "3" if i % 2 else "1"}}) for i in range(6)), encoding="utf-8")
+    (z / f"{ISSUE}-research-m1.json").write_text(json.dumps(
+        {**SLIM_RESEARCH, "anchor_integrity": "fail"}, ensure_ascii=False), encoding="utf-8")
+    from nutmeg.decision import packet_situ
+    view = pp.load(root, ISSUE)
+    view["situ"] = packet_situ.load(root, {no: s for no, s in view["research"].items()},
+                                    "2026-11-28", samples=samples, scores=tmp_path / "none.json")
+    page = pp.render(view)
+    m1 = _between(page, 'id="m1"', 'id="m2"')
+    assert "局面卡与最像的历史场（影子）" in m1 and "details class='sec situ'" in m1
+    assert "影子 · 只展示，不当第二个证据" in m1 and "锚方 fail" in m1
+    assert "同档 A 候选 6 场" in m1 and "没有回测过" in m1
+    m2 = page[page.index('id="m2"'):]
+    assert "局面卡与最像的历史场（影子）" in m2 and "缺（这一场没有研究文件" in m2
+    board = page[page.index('id="s1"'):page.index('id="s1x"')]
+    assert "局面 1" in board                               # 一览只多一个小标签

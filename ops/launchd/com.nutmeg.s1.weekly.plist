@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/Users/jz71/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.nutmeg.s1.weekly</string>
+	<!-- 系统一工作版每周重训（2026-12-15，Jun「四块都做」①）：周一 11:30（竞彩赛果回填 09:30、
+	     日结算 09:45、足彩官方开奖约 10:10、RSI 闭环 10:45 之后），官方比分 → 样本表 →
+	     research s1-weekly（本周一截止拟合 s1-situ-<本周一>、上一周样本外读数、学习曲线；全部只新增）。
+	     月度作业 com.nutmeg.s1.monthly 照旧（月报与外部场版）。定义入库，装载要当次同意。 -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/zsh</string>
+		<string>-lc</string>
+		<string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run s1.weekly '/opt/homebrew/bin/uv run python experiments/s1_scores.py' '/opt/homebrew/bin/uv run python experiments/decision_samples_build.py' '/opt/homebrew/bin/uv run nutmeg research s1-weekly --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data'</string>
+	</array>
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Weekday</key>
+		<integer>1</integer>
+		<key>Hour</key>
+		<integer>11</integer>
+		<key>Minute</key>
+		<integer>30</integer>
+	</dict>
+	<key>StandardErrorPath</key>
+	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/s1.weekly.err.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/s1.weekly.out.log</string>
+	<key>WorkingDirectory</key>
+	<string>/Users/jz71/Projects/Nutmeg</string>
+</dict>
+</plist>

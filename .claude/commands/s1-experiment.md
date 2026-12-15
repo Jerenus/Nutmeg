@@ -105,7 +105,22 @@ Nutmeg 是 Jun 的足球投注研究系统。系统一是一个「快速分类�
   `nutmeg research situations --issue <期> | --day <日>`（写 `situ-*.json` 侧车）、`nutmeg research s1-monthly --month <月>`
   （样本外读数、侧车走向结账、风格台账，写 `s1/monthly/<月>/`）。
 - 定时（Jun 2026-12-01「提交，接进定时任务」）：`jczq.research`（10:00）与 `jczq.research-pm`（16:30）末段跑 `research situations --day <今天>`（连当天截止的足彩期）；`com.nutmeg.s1.monthly` 每月 1 日 10:20 依次 `s1_scores.py` → `decision_samples_build.py` → `s1-fit --cutoff <本月 1 日> --skip-existing` → `s1-monthly --month <上月>`。样本表最晚赛果早于截止日 7 天以上时 `s1-fit` 拒绝。
-- 要 Jun 当次同意的：分析包里展示局面卡（P-8b642a9f）、RSI 登记盘口走向实验。
+- 要 Jun 当次同意的：RSI 登记盘口走向实验（P-8b642a9f 的「登记」一半，未签）。分析包展示局面卡 2026-12-15 已同意
+  （Jun「四块都做」，P-8b642a9f 记「改」：只签展示）。
+
+## 七之四、工作版第二版：每周重训、v2 标签、样本库、进包（2026-12-15，影子）
+
+- **每周**：`nutmeg research s1-weekly [--today <日>]`——本周一截止拟合 `models/s1-situ-<本周一>/`（已存在跳过）、
+  上一周样本外读数 `s1/weekly/<上周一>/report.{md,json}`（口径同月报，多一栏「拟合值对市场」：照市场时也用拟合值，
+  只用来回答样本涨了有没有更准）、学习曲线与新旧口径 `s1/curve/<本周一>/curve.{md,json}`（步进式回放，每个周界
+  只用之前的样本拟合、给之后一周打分；按周界先后三段汇总、对训练场数的斜率；v1 的 24 条 vs v2 全部标签逐场配对）。
+  全部只新增、已存在不覆盖。定时 `com.nutmeg.s1.weekly` 周一 11:30（定义入库，**装载要当次同意**）。月度作业不变。
+- **v2 标签**（`VIEW_VERSION=v2`，v1 的 24 条原样在 `FEATURES_V1`）：`hole_fav_unpriced`、`hole_gate2`、`hole_gate3`、
+  `warn2`、`fav_fatigue_high`、`fatigue_two_step` 能从样本表复算；`fav_obs_open`、`fav_profile_stale` 只能往后攒
+  （打分时读画像写进侧车 `forward`；训练只取开球前写下的侧车，`s1_monthly.forward_from_sidecars`）。
+- **样本库**：`decision/s1_library.py`（规则写死；k=10、赛事类型加分 0.25 没回测过）；分析包逐场卡第 13 格
+  （`packet_situ.py`）展示局面卡与最像的 k 场，默认折叠、标「影子 / 只展示，不当第二个证据」。
+- 读数：`docs/superpowers/evidence/2026-12-15-s1-weekly-curve.md`。
 
 ## 八、遇到障碍时
 

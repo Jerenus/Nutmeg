@@ -170,3 +170,45 @@ def test_situations_day_includes_closing_zucai_issue(tmp_path):
                                  "--data-dir", str(tmp_path)])
     assert r.exit_code == 0, r.output
     assert (z / "26999-situ-m1.json").exists() and "国内杯赛" in r.output
+
+
+def test_build_card_does_not_write_and_forward_needs_a_team(tmp_path):
+    day, rp = _jczq_day(tmp_path)
+    before = sorted(q.name for q in day.iterdir())
+    doc = sm.build_card(rp, data_dir=tmp_path, model_dir=None, now="2026-11-30T14:00:00+08:00")
+    assert sorted(q.name for q in day.iterdir()) == before
+    assert doc["forward"] == {"fav_obs_open": None, "fav_profile_stale": None}   # 台账没有 team_id
+    assert doc["view_version"] == "v2"
+
+
+def test_forward_signals_read_the_profile(tmp_path):
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.store import DecisionStore
+
+    store = DecisionStore(tmp_path / "jczq" / "decision")
+    team = Team(team_id="ita-x", name_zh="X", profile_notes=[
+        {"key": "obs_fav_failed_2026_11_28", "note": "观察项", "at": "2026-11-28",
+         "kind": "timely", "family": "observation", "valid_until": "2026-12-19",
+         "watch": {"type": "fav_failed"}}])
+    store.upsert(team)
+    got = sm.forward_signals(tmp_path, {"away_key": "ita-x"}, "away", "2026-11-30", store=store)
+    assert got == {"fav_obs_open": True, "fav_profile_stale": False}
+    got = sm.forward_signals(tmp_path, {"away_key": "ita-x"}, "away", "2026-12-25", store=store)
+    assert got == {"fav_obs_open": False, "fav_profile_stale": True}   # 窗口过了：过期
+    assert sm.forward_signals(tmp_path, {}, "away", "2026-11-30")["fav_obs_open"] is None
+
+
+def test_forward_from_sidecars_only_before_kickoff_and_joins_views(tmp_path):
+    p, s = _samples(tmp_path)
+    day = tmp_path / "jczq" / "daily" / "2026-10-05"
+    day.mkdir(parents=True)
+    for name, mid, written in (("situ-周日001.json", "m34-0", "2026-10-05T12:00:00+08:00"),
+                               ("situ-周日002.json", "m34-1", "2026-10-05T22:00:00+08:00")):
+        (day / name).write_text(json.dumps({
+            "match_id": mid, "kickoff": "2026-10-05T20:00:00+08:00", "written_at": written,
+            "forward": {"fav_obs_open": True, "fav_profile_stale": True}}), encoding="utf-8")
+    got = sm.forward_from_sidecars(tmp_path)
+    assert set(got) == {"m34-0"}                          # 开球后写的不要
+    views, index = sm.load_views(p, s, data_dir=tmp_path)
+    assert index["m34-0"].extra == {"fav_obs_open": True, "fav_profile_stale": True}
+    assert index["m34-1"].extra is None

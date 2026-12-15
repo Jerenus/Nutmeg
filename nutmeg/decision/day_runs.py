@@ -444,6 +444,10 @@ JOBS: dict[str, JobSpec] = {
     "com.nutmeg.s1.monthly": JobSpec(
         "系统一月更", "system", "每月 1 日：官方比分 → 样本表 → 局面校准重拟合 → 上月月报",
         _ops_runs("s1.monthly"), since=lambda _data_dir: "2026-12-01"),
+    "com.nutmeg.s1.weekly": JobSpec(
+        "系统一周更", "system",
+        "每周一 11:30：官方比分 → 样本表 → 局面校准重拟合（本周一截止）→ 上周样本外读数 → 学习曲线",
+        _ops_runs("s1.weekly"), since=lambda _data_dir: "2026-12-21"),
     "com.nutmeg.ops.deadcode": JobSpec(
         "死代码周报", "system", "每周一列出走不到的模块、无引用和只有测试在用的定义（只报告）",
         _deadcode_runs, since=lambda _data_dir: "2026-10-12"),

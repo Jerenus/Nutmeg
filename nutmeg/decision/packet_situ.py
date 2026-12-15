@@ -1,0 +1,235 @@
+"""分析包逐场卡的「局面卡与最像的历史场」（系统一工作版，影子；2026-12-15 Jun「四块都做」④）。
+
+P-8b642a9f 的「展示」一半 Jun 2026-12-15 已同意（原话「四块都做」）；「预期盘口走向登记成 RSI 实验」
+那一半没签，这里只展示、不登记、不结账。
+
+每场一格（默认折叠）：亮了哪些局面、合起来对市场的修正建议（每个目标的模式、n、折外区间）、预期盘口走向、
+以及 `s1_library` 的「最像的 k 场」。14 场一览只加一个小标签（亮了几条信号 / 有没有非照市场的修正）。
+**影子 / 只展示，不当第二个证据**：不改 belief、档位、许可、否决项、默认动作、初稿与票形。
+
+卡的来源：研究旁的局面卡侧车 `situ-*.json`（开赛前写的，`research situations`）且口径与现行标签表同版时
+照用；没有侧车或侧车是旧口径时现算一张（不写盘；用截止日当天及以前的最新模型；往后攒的两条信号此时记缺，
+因为画像只能读到今天的状态）。最像的 k 场只用售卖截止日之前开球、有赛果的样本。
+"""
+# ruff: noqa: E501  （HTML 模板一行一个元素）
+from __future__ import annotations
+
+import html
+from pathlib import Path
+
+from nutmeg.decision.files import read_json
+
+e = html.escape
+
+SAMPLES = Path("experiments/decision-samples-v1.jsonl")
+SCORES = Path("experiments/s1-scores.json")
+_PROB = ("fav_win", "draw")
+_SHAPES = ("rout", "stalemate", "cagey", "shootout")
+_MODE = {"market": "照市场", "intercept": "只校准常数", "situations": "局面修正"}
+_OUT = {"fav": "热门胜", "draw": "平", "dog": "冷"}
+
+
+def _card_for(research_path: Path, data_dir: Path, deadline_day: str) -> dict | None:
+    from nutmeg.decision import s1_monthly as sm
+    from nutmeg.decision.research_supplement import situ_path
+    from nutmeg.decision.s1_situations import VIEW_VERSION
+
+    side = read_json(situ_path(research_path), None)
+    if isinstance(side, dict) and side.get("view_version") == VIEW_VERSION and side.get("fair"):
+        return {**side, "_source": "侧车（开赛前写下）"}
+    model = sm.latest_model(data_dir, deadline_day) if deadline_day else None
+    try:
+        doc = sm.build_card(research_path, data_dir=data_dir, model_dir=model,
+                            now=f"{deadline_day}T00:00:00+08:00", forward=False)
+    except (OSError, ValueError, KeyError):
+        return None
+    why = "旧口径侧车" if isinstance(side, dict) else "没有侧车"
+    return {**doc, "_source": f"现算（{why}；往后攒的两条信号记缺）"}
+
+
+def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
+         samples: Path = SAMPLES, scores: Path = SCORES) -> dict[str, dict]:
+    """{场号: {card, near, model_reads}}；某一场算不出就没有这一键（页上写缺）。"""
+    from nutmeg.decision import s1_library as sl
+    from nutmeg.decision import s1_monthly as sm
+
+    data_dir = Path(data_dir)
+    out: dict[str, dict] = {}
+    library = None
+    if Path(samples).exists():
+        try:
+            library = sl.build(Path(samples), Path(scores) if Path(scores).exists() else None,
+                               data_dir=data_dir, forward=sm.forward_from_sidecars(data_dir))
+        except (OSError, ValueError):
+            library = None
+    for no, study in studies.items():
+        path = study.get("path")
+        if path is None:
+            continue
+        card = _card_for(Path(path), data_dir, deadline_day)
+        if not card or not card.get("fair"):
+            continue
+        reads = {}
+        if card.get("model"):
+            model = read_json(data_dir / "models" / card["model"]["dir"] / "model.json", {}) or {}
+            reads = model.get("targets") or {}
+        near = None
+        if library is not None and card.get("situations") is not None:
+            q = case_from_card(card, key=str(card.get("match_id") or card.get("key")))
+            if q is not None:
+                before = min(q.day, deadline_day) if deadline_day else q.day
+                near = sl.nearest(q, [c for c in library if c.day < before])
+        out[no] = {"card": card, "near": near, "reads": reads}
+    return out
+
+
+def case_from_card(card: dict, *, key: str):
+    """局面卡 → 样本库查询用的 Case（亮着的标签取卡里记下的）。"""
+    from nutmeg.decision import s1_library as sl
+    from nutmeg.decision import tier_edge
+    from nutmeg.decision.s1_situations import competition_kind
+
+    fair_c, fav = card.get("fair_c"), card.get("fav")
+    if not fair_c or fav not in fair_c or not card.get("kickoff"):
+        return None
+    on = frozenset(k for k, x in (card.get("situations") or {}).items() if x)
+    return sl.Case(key=key, day=str(card["kickoff"])[:10], name="", competition=card.get("competition"),
+                   kind=competition_kind(card.get("competition")),
+                   band=tier_edge.tier_of(float(fair_c[fav])), fav=fav, p_fav=float(fair_c[fav]),
+                   fair_c=dict(fair_c), on=on)
+
+
+def _pp(x) -> str:
+    return "—" if not isinstance(x, (int, float)) else f"{x * 100:+.1f}pp"
+
+
+def _pct(x) -> str:
+    return "—" if not isinstance(x, (int, float)) else f"{x * 100:.1f}%"
+
+
+def _oof(read: dict) -> str:
+    d = read.get("oof_vs_market") or {}
+    if "rel_pct" not in d:
+        return ""
+    return f"折外对市场 {d['rel_pct']:+.2f}% [{d['rel_ci'][0]:+.2f}, {d['rel_ci'][1]:+.2f}]"
+
+
+def _warn_on(card: dict) -> list[str]:
+    from nutmeg.decision.s1_library import WARN
+
+    return [k for k in WARN if (card.get("situations") or {}).get(k)]
+
+
+def adjusted(entry: dict) -> list[str]:
+    """局面本身带来修正（亮着的局面贡献合计 ≥0.5pp）的概率目标；整体校准常数不算——它对每场都一样，
+    不是「这一场像什么」的信息。"""
+    preds = (entry["card"].get("predictions") or {})
+    return [tid for tid in (*_PROB, *_SHAPES)
+            if (preds.get(tid) or {}).get("mode") == "situations"
+            and abs((preds.get(tid) or {}).get("situ") or 0) >= 0.005]
+
+
+def _lit(card: dict) -> list[str]:
+    """亮着的局面，按标签表顺序（卡里 `on` 只列模型认识的标签，旧模型不含 v2 的几条，所以读 `situations`）。"""
+    from nutmeg.decision.s1_situations import SITUATIONS
+
+    got = card.get("situations") or {}
+    return [x.id for x in SITUATIONS if got.get(x.id)]
+
+
+def _shared(ids: list[str]) -> str:
+    from nutmeg.decision.s1_library import WARN
+    from nutmeg.decision.s1_situations import NAMES
+
+    strong = [NAMES.get(k, k) for k in WARN if k in ids]
+    rest = len(ids) - len(strong)
+    return ("、".join(strong) or "无") + (f"（+{rest}）" if rest else "")
+
+
+def board_tag(entry: dict | None) -> str:
+    """14 场一览的小标签：亮了几条信号；有非照市场的修正就加「修正」。"""
+    if not entry:
+        return ""
+    from nutmeg.decision.s1_situations import NAMES
+
+    warn = _warn_on(entry["card"])
+    adj = adjusted(entry)
+    if not warn and not adj:
+        return ""
+    title = "系统一局面（影子）：" + ("、".join(NAMES.get(k, k) for k in warn) or "无信号")
+    text = f"局面 {len(warn)}" + (" · 局面修正" if adj else "")
+    return f'<span class="tag" title="{e(title)}">{e(text)}</span>'
+
+
+def render_item(entry: dict | None) -> str:
+    """逐场卡里的一格（折叠）。"""
+    if not entry:
+        return '<p class="sub">缺（这一场没有研究文件或没有价，算不出局面卡）。</p>'
+    from nutmeg.decision import s1_library as sl
+    from nutmeg.decision.s1_calib import TARGET_BY_ID
+    from nutmeg.decision.s1_situations import NAMES
+
+    card, near, reads = entry["card"], entry["near"], entry["reads"]
+    on = _lit(card)
+    warn = _warn_on(card)
+    model = card.get("model") or {}
+    head = (f"影子 · 只展示，不当第二个证据｜{e(str(card.get('_source', '')))}｜模型 "
+            + (f"{e(str(model.get('dir')))}（截止 {e(str(model.get('cutoff')))}）" if model else "无（只记局面）"))
+    lit = "、".join(("<b>" + e(NAMES.get(k, k)) + "</b>") if k in warn else e(NAMES.get(k, k)) for k in on) or "—"
+    preds = card.get("predictions") or {}
+    trs = []
+    for tid in (*_PROB, *_SHAPES):
+        p = preds.get(tid)
+        if not p:
+            continue
+        read = reads.get(tid) or {}
+        if tid in _SHAPES and p.get("mode") == "market":
+            continue
+        contrib = "、".join(f"{e(NAMES.get(k, k))} {_pp(v)}" for k, v in (p.get("contrib") or {}).items()) or "—"
+        trs.append(f"<tr><th scope='row'>{e(TARGET_BY_ID[tid].name)}</th><td>{_MODE.get(p.get('mode'), '—')}</td>"
+                   f"<td>{_pct(p.get('base'))} → {_pct(p.get('p'))}（{_pp(p.get('adj'))}）</td>"
+                   f"<td>n={read.get('n', '—')}；{e(_oof(read))}</td><td>{contrib}</td></tr>")
+    shapes_market = all((preds.get(t) or {}).get("mode") == "market" for t in _SHAPES if preds.get(t))
+    clv = []
+    for tid, label in (("clv_fav", "热门"), ("clv_draw", "平局")):
+        p = preds.get(tid)
+        if p:
+            read = reads.get(tid) or {}
+            clv.append(f"{label} {_pp(p.get('adj'))}（{_MODE.get(p.get('mode'), '—')}，n={read.get('n', '—')}；{e(_oof(read))}）")
+    table = ("<div class='scroll'><table class='situ'><thead><tr><th scope='col'>目标</th><th scope='col'>模式</th>"
+             "<th scope='col'>市场（修正去水）→ 修正后</th><th scope='col'>样本与折外读数</th>"
+             "<th scope='col'>亮着的局面各自贡献</th></tr></thead><tbody>" + "".join(trs) + "</tbody></table></div>"
+             if trs else "<p class='sub'>没有模型，只记局面。</p>")
+    near_html = "<p class='sub'>最像的 k 场：缺（样本表不在或这一场没有局面）。</p>"
+    if near:
+        rows = "".join(
+            f"<tr><td>{e(r['day'][5:])}</td><td>{e(r['zucai'] or '')} {e(r['name'])}</td><td>{_pct(r['p_fav'])}</td>"
+            f"<td>{e(_OUT.get(r['outcome'], '—'))}（{e(str(r['face']))}）</td><td>{r['score']:.2f}</td>"
+            f"<td>{e(_shared(r['shared']))}</td><td>{e('、'.join(sl.TAGS[t] for t in r['tags']) or '—')}</td></tr>"
+            for r in near["rows"])
+        near_html = (f"<p>{e(sl.describe(near))}</p>"
+                     "<div class='scroll'><table class='situ'><thead><tr><th scope='col'>日</th><th scope='col'>场</th>"
+                     "<th scope='col'>热门 P</th><th scope='col'>开</th><th scope='col'>重合度</th>"
+                     "<th scope='col'>共同的信号（其余共同局面只计数）</th><th scope='col'>决定成败标</th></tr></thead><tbody>"
+                     + rows + "</tbody></table></div>"
+                     f"<p class='sub'>相似度＝同档位里「信号集」的重合度（Jaccard）＋ 赛事类型相同加 {sl.KIND_WEIGHT:g}；"
+                     f"k={sl.K}。k 与权重是 2026-12-15 定的默认值，没有回测过；这是描述，不是概率修正。</p>")
+    calib = "、".join(f"{TARGET_BY_ID[t].name} {_pp((preds.get(t) or {}).get('calib'))}" for t in (*_PROB, *_SHAPES)
+                      if (preds.get(t) or {}).get("mode") in ("intercept", "situations")
+                      and abs((preds.get(t) or {}).get("calib") or 0) >= 0.0005)
+    summary = (f"局面 {len(on)} 条（信号 {len(warn)}）"
+               + (f"｜局面修正：{'、'.join(TARGET_BY_ID[t].name for t in adjusted(entry))}" if adjusted(entry) else "｜局面修正：无")
+               + (f"｜整体校准：{calib}" if calib else "")
+               + (f"｜最像 {near['k']} 场 热/平/冷 {near['outcomes']['fav']}/{near['outcomes']['draw']}/{near['outcomes']['dog']}" if near else ""))
+    return (f"<details class='sec situ'><summary>{e(summary)}</summary>"
+            f"<p class='sub'>{head}</p><p>亮着的局面（粗体＝信号）：{lit}</p>{table}"
+            + ("<p class='sub'>四类比分形态：照市场。</p>" if shapes_market else "")
+            + (f"<p>预期盘口走向（到终盘）：{'；'.join(clv)}</p>" if clv else "")
+            + near_html + "</details>")
+
+
+CSS = """
+table.situ{border-collapse:collapse;font-size:13px;margin:6px 0;min-width:520px}
+table.situ th,table.situ td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}
+details.situ>summary{color:var(--ink);font-size:14px}
+"""

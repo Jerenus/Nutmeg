@@ -98,3 +98,106 @@ def test_live_and_sample_views_agree():
 def test_corrected_raises_favourite():
     c = ss.corrected({"3": 0.70, "1": 0.18, "0": 0.12})
     assert c["3"] > 0.70 and abs(sum(c.values()) - 1) < 1e-9 and abs(c["1"] - 0.18) < 1e-9
+
+
+# ---- v2（2026-12-15）：洞级、否决项预警、翻车两步、往后攒的信号 ----
+
+def _v2_row(**research):
+    base = {"prospective": True, "anchor_integrity": "pass",
+            "hole": {"rel": "fav", "priced_in": False},
+            "license_questions": {"q1_spine": True, "q3a_opponent_scores": True,
+                                  "q4_no_context_flag": True, "q5_no_rotation_window": True},
+            "rubric": {"S_crash_candidate": {"answer": "no"}},
+            "upset_label": "real", "upset_label_src": "underdog_path.strength",
+            "underdog_path_side": "home", "underdog_path_exists": True,
+            "underdog_routes": ["反击打身后", "定位球"]}
+    base.update(research)
+    return _row(research=base)
+
+
+def test_v1_labels_unchanged_and_version_bumped():
+    assert ss.VIEW_VERSION == "v2"
+    assert ss.FEATURES_V1 == (
+        "band_A", "band_B", "band_b", "band_C", "fav_away", "close_match", "cup", "continental",
+        "national", "fav_short_rest", "fav_less_rest", "fav_next_soon", "long_break",
+        "anchor_fail", "hole_fav", "fav_absence", "dog_absence", "spine_gap", "fav_overpriced",
+        "turmoil", "two_way", "dog_route_real", "crash_candidate", "context_flag")
+    assert ss.NEW_V2 == ("hole_fav_unpriced", "hole_gate2", "hole_gate3", "warn2",
+                         "fav_fatigue_high", "fatigue_two_step", "fav_obs_open",
+                         "fav_profile_stale")
+
+
+def test_hole_levels_and_price_state():
+    s = ss.situations(ss.view_from_sample(_v2_row()))
+    assert s["hole_fav_unpriced"] is True and s["hole_gate2"] is True and s["hole_gate3"] is True
+    s = ss.situations(ss.view_from_sample(_v2_row(upset_label="weak")))
+    assert s["hole_gate2"] is True and s["hole_gate3"] is False
+    s = ss.situations(ss.view_from_sample(_v2_row(
+        license_questions={"q3a_opponent_scores": False})))
+    assert s["hole_gate2"] is False and s["hole_gate3"] is False
+    s = ss.situations(ss.view_from_sample(_v2_row(hole={"rel": "dog", "priced_in": False})))
+    assert s["hole_fav_unpriced"] is False and s["hole_gate2"] is False
+    s = ss.situations(ss.view_from_sample(_v2_row(hole={"rel": "fav", "priced_in": None})))
+    assert s["hole_fav_unpriced"] is None                 # 价态没写：缺，不算未价
+    s = ss.situations(ss.view_from_sample(_v2_row(license_questions={})))
+    assert s["hole_gate2"] is None                        # q3a 缺：两道门判不了
+
+
+def test_warn2_counts_the_three_research_warnings():
+    s = ss.situations(ss.view_from_sample(_v2_row()))
+    assert s["warn2"] is False
+    s = ss.situations(ss.view_from_sample(_v2_row(
+        anchor_integrity="fail", rubric={"S_crash_candidate": {"answer": "yes"}})))
+    assert s["warn2"] is True
+    s = ss.situations(ss.view_from_sample(_v2_row(
+        anchor_integrity="fail",
+        license_questions={"q3a_opponent_scores": True, "q5_no_rotation_window": False})))
+    assert s["warn2"] is True
+    assert ss.situations(ss.view_from_sample(_row(research=None)))["warn2"] is None
+
+
+def test_two_step_fatigue_from_ledger_and_research():
+    # 客队热门休 3 天、比主队少休 3 天（一条「休息」）、14 天 4 场（一条「密集」）→ 疲劳高；
+    # 弱方 q3a ✓ + 路线真实 + 打疲劳的路线 → 能抓高 → 两步成立
+    row = _v2_row()
+    row["load"]["away"] = {"rest_days": 3, "matches_14d": 4, "next_days": 3, "long_break": False}
+    s = ss.situations(ss.view_from_sample(row))
+    assert s["fav_fatigue_high"] is True and s["fatigue_two_step"] is True
+    row["load"]["away"] = {"rest_days": 7, "matches_14d": 2}
+    row["load"]["home"] = {"rest_days": 7, "matches_14d": 2}
+    s = ss.situations(ss.view_from_sample(row))
+    assert s["fav_fatigue_high"] is False and s["fatigue_two_step"] is False
+    s = ss.situations(ss.view_from_sample(_v2_row() | {"load": None}))
+    assert s["fav_fatigue_high"] is None and s["fatigue_two_step"] is None   # 台账缺：unknown
+
+
+def test_forward_signals_only_from_extra():
+    v = ss.view_from_sample(_v2_row())
+    assert ss.situations(v)["fav_obs_open"] is None
+    import dataclasses
+    v = dataclasses.replace(v, extra={"fav_obs_open": True, "fav_profile_stale": False})
+    s = ss.situations(v)
+    assert s["fav_obs_open"] is True and s["fav_profile_stale"] is False
+
+
+def test_live_and_sample_views_agree_on_v2_labels():
+    raw = {"anchor_integrity": "fail", "captured_at": "2026-11-30T13:02:00+08:00",
+           "hole_location": {"side": "away", "unit": "defense", "priced_in": False},
+           "stance": {"face": "0"},
+           "license_questions": {"q1_spine": True, "q3a_opponent_scores": True,
+                                 "q4_no_context_flag": True, "q5_no_rotation_window": False},
+           "rubric": {"items": {"S_crash_candidate": {"answer": "no"}}},
+           "strength_balance": {"underdog_path": {"side": "home", "exists": True,
+                                                  "strength": "real",
+                                                  "routes": ["高位逼抢", "定位球"]}}}
+    load = {"home_load": {"rest_days": 6, "matches_14d": 2},
+            "away_load": {"rest_days": 3, "matches_14d": 4}}
+    live = ss.view_from_live(key="k", kickoff="2026-12-01 01:30", fair=FAIR, price_src="given",
+                             competition="Serie A", research_raw=raw, load_row=load)
+    from nutmeg.decision.research_view import research_block
+    row = _row(research={**research_block(raw, "0", "2026-12-01T01:30:00+08:00")},
+               load={"home": load["home_load"], "away": load["away_load"]})
+    s_live, s_row = ss.situations(live), ss.situations(ss.view_from_sample(row))
+    for k in ss.NEW_V2:
+        assert s_live[k] == s_row[k], k
+    assert s_live["warn2"] is True and s_live["fatigue_two_step"] is True

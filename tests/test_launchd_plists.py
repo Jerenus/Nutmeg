@@ -22,6 +22,11 @@ EXPECTED = {
         "--no-dry-run --format json",
         "scripts/openclaw/nutmeg_scheduler_ops.py build-context'",
     ),
+    # 2026-12-15：系统一每周重训（周一 11:30，在赛果回填、日结算、官方开奖与 RSI 闭环之后）
+    "com.nutmeg.s1.weekly": (
+        "11:30", "nutmeg ops-run s1.weekly ", "experiments/s1_scores.py",
+        "experiments/decision_samples_build.py", "nutmeg research s1-weekly --data-dir ",
+    ),
     "com.nutmeg.decision.pm": (
         "17:15",
         "/usr/bin/perl scripts/with_timeout.pl 900 ",
