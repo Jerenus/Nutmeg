@@ -17,9 +17,11 @@ from nutmeg.decision.rubric_items import items_markdown, question_table
 # home_prev / away_prev / home_rotation / away_rotation 并加「赛程必答两项」一段，
 # 分析员定义的赛程一行加同一句；rubric、问题表、brief、重试提示没动。
 # 同日再改一次（Jun「只算欧战和杯赛」）：轮换窗口去掉「强强对话」，与许可 q5 同一口径。
-SYSTEM_PROMPT_SHA = "a1de90358f0094fa9f6ea862dc803863214316eed1170b5a4b0736ec28d772f7"
+# 同日第三次（Jun「研究纠正画像时写明推翻了哪条旧笔记」）：premise_corrections 加选填
+# supersedes / confirms_coach 两个字段与三行说明；rubric、问题表、brief、重试提示没动。
+SYSTEM_PROMPT_SHA = "8c0b6e79e5f436ae9e1f4caccf61a9cf097759746ab12b6ab9d3b07017dbb71d"
 RUBRIC_CONTRACT_SHA = "8e43863efdaed81853ed034f5f82bc9efee7fbfdccff3ebc28bdbbd62b91eab3"
-CONTRACT_SHA = "872d5ba90e4e053adf29c8a867ffe0eabc415cff88dbf3d00291d8c545bc7c35"
+CONTRACT_SHA = "5e95acc1cbf3c258c78cae243d75b90507f984947d517776493adeaa5a99a70f"
 QUESTION_TABLE_SHA = "41d91d14f2cac1a6a9f776d9c243bc09ca8acb19324c6ac05a693e857ab5dc47"
 ITEMS_MARKDOWN_SHA = "a88a53cda30381a2d57f7ab0ff1898538a5c8eb9cf18dc8f42b2734ba125d4cd"
 RETRY_NOTE_GOLDEN = (

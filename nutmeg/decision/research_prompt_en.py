@@ -165,13 +165,20 @@ none = no structural hole.
   "subject_type": "team", "field": "<profile note key>",
   "given": "the profile's original text, verbatim (empty string if the profile is empty)",
   "correct": "the fact you found",
-  "evidence": "source (site + title / URL)", "as_of": "YYYY-MM-DD"}]
+  "evidence": "source (site + title / URL)", "as_of": "YYYY-MM-DD",
+  "supersedes": ["<key of an old note this entry overturns>"],
+  "confirms_coach": "<coach name>" or false}]
 Only **lasting entity facts** are accepted (current head coach, league tier and position,
 European / cup path, long-term injury absences / season-ending injuries);
 this match's injuries and suspensions, condition and motivation do not go here. subject may only
 be a store id given in the brief (no entry for a side shown as "not in store");
 to correct an existing note reuse its key as field, otherwise create a new dated key (e.g.
 coach_2026_10_08); entries without evidence are not accepted.
+supersedes (optional): if the new key overturns old notes in the profile, list their keys (only keys
+shown in square brackets in this side's brief profile); adding to or updating a note is not
+overturning it; when unsure, leave it out. confirms_coach goes only on a head-coach record
+(coach_<date>): the coach in the profile is still in charge → the coach's name;
+a different coach → false; unclear → leave it out.
 """).strip()
 
 

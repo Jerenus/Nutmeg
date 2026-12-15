@@ -106,6 +106,10 @@ def decision_profile(
     by: str = _cli.typer.Option("", "--by", help="谁做的（退役必填，如 jun / claude）"),
     current: bool = _cli.typer.Option(
         False, "--current", help="只列今天会进研究提示的笔记（时效挑选之后）"),
+    supersede_log: bool = _cli.typer.Option(
+        False, "--supersede-log",
+        help="只读：研究声明取代的留痕（推翻了哪条、丢弃 / 与人审冲突的、需人看的）；"
+             "可加 --team / --league 筛"),
 ) -> None:
     """决策本体 · 联赛/球队画像读写(证据式笔记,evidence 必填)。
 
@@ -121,6 +125,15 @@ def decision_profile(
     from nutmeg.decision.store import DecisionStore
 
     store = DecisionStore(Path(output_dir) / "decision")
+    if supersede_log:
+        from nutmeg.decision.profile_notes import read_supersede_log, render_supersede_entry
+
+        rows = read_supersede_log(store, entity=team or league or "")
+        review = sum(bool(r.get("needs_review")) for r in rows)
+        _cli.typer.echo(f"研究声明取代留痕 {len(rows)} 条（需人看 {review} 条）")
+        for row in rows:
+            _cli.typer.echo("  " + render_supersede_entry(row))
+        return
     if sum((add_note, retire_note, restore_note, supersede_note)) > 1:
         _cli.typer.echo("❌ --add-note / --retire-note / --restore-note / --supersede-note "
                         "一次只做一件", err=True)
@@ -264,6 +277,7 @@ def decision_profile_reclassify(
     for name, label in (("reclassify", "按第二版表改族"), ("override", "按人审清单改族"),
                         ("confirm", "标「确认同一主帅」（不取代 coach_system）"),
                         ("supersede", "按人审清单标被取代"),
+                        ("restore", "按人审清单撤销取代（研究以后不能再取代它）"),
                         ("uncertain", "疑似错标、拿不准（不动）")):
         rows = plan[name]
         moves = Counter(f"{'/'.join(r['from'])}→{'/'.join(r['to'])}" for r in rows
@@ -274,7 +288,8 @@ def decision_profile_reclassify(
         for row in rows:
             state = "（已退役）" if row["retired"] else ""
             extra = (f" ← {row['coach']}｜{row['basis']}" if name == "confirm"
-                     else f" → 被 {row['superseded_by']} 取代" if name == "supersede" else "")
+                     else f" → 被 {row['superseded_by']} 取代" if name == "supersede"
+                     else _restore_label(row) if name == "restore" else "")
             _cli.typer.echo(f"    {row['id']} [{row['key']}]{state}{extra} {row['note'][:60]}")
     if report:
         Path(report).write_text(_json.dumps(plan, ensure_ascii=False, indent=1),
@@ -288,7 +303,13 @@ def decision_profile_reclassify(
     _cli.typer.echo(f"已备份 → {target}")
     _cli.typer.echo(f"已改族 {stats['reclassify']} 条（表）+ {stats['override']} 条（人审），"
                     f"确认主帅 {stats['confirm']} 条，标被取代 {stats['supersede']} 条，"
+                    f"撤销取代 {stats['restore']} 条，"
                     f"{stats['entities']} 个实体")
+
+
+def _restore_label(row: dict) -> str:
+    keys = [k for k in [row["superseded_by"], *row["claimed_by"]] if k]
+    return f" 撤掉 {'、'.join(dict.fromkeys(keys))} 的取代" if keys else " 只加保护（当前没被取代）"
 
 
 @_cli.app.command("decision-profile-writeback")

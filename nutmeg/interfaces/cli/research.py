@@ -92,10 +92,12 @@ def _profile_lookup(jczq_dir: Path, day: str, data_dir: Path | None = None,
         teams,
     )
     # 只发当前有效的笔记（2026-12-14，26184 勒沃库森带着 11-04 的伤停进了 12-13 的研究）：
-    # 退役的不发；时效笔记每族只发最新一天的、过了有效期的不发，发出的标「截至 <日>，须重核」
+    # 退役的不发；时效笔记每族只发最新一天的、过了有效期的不发，发出的标「截至 <日>，须重核」。
+    # 每条带 [key]（2026-12-15）：纠正时 supersedes 只能点这里给研究看过的键
     today = date.fromisoformat(day)
     notes_by_name = {
-        item["board_name"]: render_profile(item.get("profile_notes"), today, lang=lang)
+        item["board_name"]: render_profile(item.get("profile_notes"), today, lang=lang,
+                                           keys=True)
         for item in profiles["teams"]
     }
     table = load_team_alias_table()

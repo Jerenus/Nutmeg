@@ -101,10 +101,17 @@ def zucai_premise_card(
             match, match_no=no,
             fair=entry.get("fair") or entry or {}, profiles=profiles,
         ))
+    # 本期研究推翻的旧笔记（2026-12-15）：按本期各场研究文件筛留痕；研究还没回写时写「无」
+    from nutmeg.decision.fact_check import issue_research_by_no
+    from nutmeg.decision.profile_notes import read_supersede_log, research_file_tag
+
+    files = {research_file_tag(p) for p in issue_research_by_no(
+        _cli.Path(zucai_dir).parent, str(issue), issue_doc).values()}
     text = format_cards(
         cards, issue=issue,
         leagues=board.get("leagues") or [], unresolved_leagues=unresolved,
         unresolved_teams=missing_teams,
+        superseded=read_supersede_log(store, files=files),
     )
     if out:
         _cli.Path(out).write_text(text + "\n", "utf-8")
@@ -150,9 +157,20 @@ def zucai_premise_corrections(
     if not apply_corrections:
         _cli.typer.echo("\n（预演。加 --apply 才回写 store 画像）")
         return
+    from nutmeg.decision.ontology import League, Team
+    from nutmeg.decision.profile_notes import (
+        classify,
+        log_research_supersedes,
+        render_supersede_entry,
+        research_coach_mark,
+        supersede_log_entry,
+        vet_research_supersedes,
+    )
+
     store = DecisionStore(_cli.Path(output_dir) / "decision")
     teams, leagues = load_team_alias_table(), load_league_alias_table()
     ok = 0
+    logged: list[dict] = []
     for correction in found:
         is_team = correction.subject_type == "team"
         entity_id = resolve_subject(
@@ -160,8 +178,21 @@ def zucai_premise_corrections(
             (lambda name: resolve_team(name, teams)) if is_team
             else (lambda name: resolve_league(name, leagues)),
         )
+        # 研究声明的取代先校验（2026-12-15）：只收同实体、现行、不晚于本条、没被人审保护的 key
+        entity = store.get(Team if is_team else League, entity_id)
+        family = classify(correction.field)[0]
+        probe = {"key": correction.field, "at": correction.as_of}
+        vetted = vet_research_supersedes(entity.profile_notes if entity else [], probe,
+                                         correction.supersedes)
+        mark = (research_coach_mark(correction.confirms_coach, evidence=correction.evidence,
+                                    origin=correction.origin) if family == "coach" else None)
+        entry = supersede_log_entry(
+            entity_id=entity_id, cls="Team" if is_team else "League", key=correction.field,
+            at=correction.as_of, origin=correction.origin, day=correction.as_of,
+            requested=correction.supersedes, vetted=vetted, family=family,
+            confirms_coach=correction.confirms_coach)
         try:
-            _cli.typer.echo("  " + add_profile_note(
+            message = add_profile_note(
                 store,
                 team_id=entity_id if is_team else None,
                 league_id=None if is_team else entity_id,
@@ -169,11 +200,18 @@ def zucai_premise_corrections(
                 note=correction.correct,
                 evidence=correction.evidence,
                 at=correction.as_of,
-                supersedes=correction.supersedes,
-            ))
+                supersedes=vetted["accepted"],
+                confirms_coach=mark,
+            )
+            _cli.typer.echo("  " + message)
             ok += 1
+            if entry and "已落库" in message:
+                logged.append(entry)
         except ValueError as exc:
             _cli.typer.echo(f"  ⚠️ {correction.subject}: {exc}")
+    log_research_supersedes(store, logged)
+    for entry in logged:
+        _cli.typer.echo("  ↺ " + render_supersede_entry(entry))
     _cli.typer.echo(f"\n回写 {ok}/{len(found)} 条")
 
 

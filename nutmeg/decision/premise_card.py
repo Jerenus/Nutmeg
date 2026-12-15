@@ -163,7 +163,10 @@ def format_cards(
     unresolved_leagues: list[str] | None = None,
     unresolved_teams: list[str] | None = None,
     today: date | None = None,
+    superseded: list[dict] | None = None,
 ) -> str:
+    """`superseded`＝本期研究声明取代的留痕（`profile_notes.read_supersede_log` 按本期研究文件
+    筛）；给了就出「本期研究推翻的旧笔记」一节，没有就写「无」。不给（None）不出这一节。"""
     known = sum(
         1
         for card in cards
@@ -217,6 +220,17 @@ def format_cards(
             + "、".join(blank)
             + "\n  **这不是让我去补全的信号**，是这几场 agent 要从零取证的信号。"
         )
+    if superseded is not None:
+        from nutmeg.decision.profile_notes import render_supersede_entry
+
+        tail.append(
+            "## 本期研究推翻的旧笔记（研究声明 `supersedes`，写库前校验过）\n"
+            + ("\n".join(f"  - {render_supersede_entry(row)}" for row in superseded)
+               or "  无（本期研究还没回写画像，或没有声明推翻任何旧笔记）")
+            + "\n  看全部：`decision-profile --supersede-log`；撤销：人审清单写 "
+            "`{\"id\", \"key\", \"restore\": true, \"reason\"}` 后跑 "
+            "`decision-profile-reclassify --overrides … --apply`"
+        )
     return "\n\n".join([
         f"# 前提卡（{issue}） —— {len(cards)} 场；"
         f"store 覆盖 {covered}/{sides} 支队、{known} 条笔记",
@@ -241,8 +255,15 @@ class PremiseCorrection:
     correct: str
     evidence: str
     as_of: str
-    # 选填（2026-12-15）：这条纠正推翻了哪几条画像笔记（key）。回写时那几条标「被取代」，不删
+    # 选填（2026-12-15）：这条纠正推翻了哪几条画像笔记（key）。回写时先校验（同实体、现行、不晚于
+    # 本条、没被人审保护），收下的那几条标「被取代」，不删
+    # （`profile_notes.vet_research_supersedes`）
     supersedes: tuple[str, ...] = ()
+    # 选填（2026-12-15，主帅记录才有意义）：主帅名＝同一主帅仍在任（不取代季前体系笔记）；
+    # False＝已换人；None＝研究没写 / 说不清（按换帅处理并列进「需人看」）
+    confirms_coach: str | bool | None = None
+    # 出自哪份研究（`<目录名>/<文件名>`），留痕与前提卡按期筛用；`issue_corrections` 填
+    origin: str = ""
 
     def render(self) -> str:
         given = f"我给的「{self.given}」→ " if self.given else ""
@@ -279,9 +300,20 @@ def collect_corrections(research: dict) -> list[PremiseCorrection]:
                 evidence=evidence,
                 as_of=str(item.get("as_of", "") or "").strip(),
                 supersedes=_keys(item.get("supersedes")),
+                confirms_coach=_coach(item.get("confirms_coach")),
             )
         )
     return out
+
+
+def _coach(raw) -> str | bool | None:
+    """`confirms_coach`：主帅名 → 名字；false / "false" / "否" → False；
+    其余（不写、null、空）→ None。"""
+    if raw is False or (isinstance(raw, str) and raw.strip().lower() in ("false", "否", "no")):
+        return False
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return None
 
 
 def _keys(raw) -> tuple[str, ...]:
@@ -327,5 +359,7 @@ def issue_corrections(data_dir, issue: str) -> list[PremiseCorrection]:
         except (OSError, ValueError):
             continue
         if isinstance(research, dict):
-            found.extend(collect_corrections({**research, "match_no": no}))
+            tag = f"{path.parent.name}/{path.name}"
+            found.extend(replace(c, origin=tag)
+                         for c in collect_corrections({**research, "match_no": no}))
     return found

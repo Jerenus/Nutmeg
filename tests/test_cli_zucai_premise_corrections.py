@@ -66,3 +66,37 @@ def test_corrections_in_research_filed_under_the_jczq_board_are_collected(tmp_pa
     assert out.exit_code == 0, out.output
     assert "前提纠正 2 条" in out.output
     assert "场3" in out.output and "eng-arsenal" in out.output and "场9" in out.output
+
+
+def test_apply_vets_research_supersedes_and_logs(tmp_path: Path):
+    """2026-12-15：`--apply` 与研究后自动回写同一套校验——只收同实体、现行、不晚于本条的 key，
+    丢弃的写进留痕；留痕按本期研究文件出现在前提卡「本期研究推翻的旧笔记」一节。"""
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.profile_notes import read_supersede_log
+    from nutmeg.decision.store import DecisionStore
+
+    zdir = tmp_path / "zucai"
+    zdir.mkdir()
+    (zdir / "26186-issue.json").write_text(json.dumps({"matches": [
+        {"match_no": 1, "home": "那不勒斯", "away": "米兰"}]}, ensure_ascii=False),
+        encoding="utf-8")
+    (zdir / "26186-research-m1.json").write_text(json.dumps({"premise_corrections": [{
+        "subject": "ita-napoli", "subject_type": "team", "field": "striker_2026_12_16",
+        "correct": "中锋已是 Højlund", "evidence": "https://x.test/s", "as_of": "2026-12-16",
+        "supersedes": ["striker_lukaku_2026_10_01", "not_there"]}]}, ensure_ascii=False),
+        encoding="utf-8")
+    store = DecisionStore(tmp_path / "jczq" / "decision")
+    store.upsert(Team(team_id="ita-napoli", name_zh="那不勒斯", profile_notes=[
+        {"key": "striker_lukaku_2026_10_01", "note": "Lukaku 首发", "evidence": "e",
+         "at": "2026-10-01", "family": "striker", "kind": "standing"}]))
+
+    out = runner.invoke(app, ["zucai-premise-corrections", "--issue", "26186",
+                              "--research-dir", str(zdir),
+                              "--output-dir", str(tmp_path / "jczq"), "--apply"])
+
+    assert out.exit_code == 0, out.output
+    assert "推翻 striker_lukaku_2026_10_01；丢弃 not_there（本实体没有这个 key）" in out.output
+    notes = {n["key"]: n for n in store.get(Team, "ita-napoli").profile_notes}
+    assert notes["striker_2026_12_16"]["supersedes"] == ["striker_lukaku_2026_10_01"]
+    assert notes["striker_lukaku_2026_10_01"]["superseded_by"]["key"] == "striker_2026_12_16"
+    assert read_supersede_log(store)[0]["file"] == "zucai/26186-research-m1.json"

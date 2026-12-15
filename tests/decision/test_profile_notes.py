@@ -541,7 +541,7 @@ def test_reclassify_migration_plans_applies_and_respects_overrides(tmp_path):
                          .profile_notes])
     stats = apply_reclassify(store, by="test", overrides=table)
     assert stats == {"reclassify": 2, "override": 1, "confirm": 0, "supersede": 0,
-                     "entities": 1}
+                     "restore": 0, "entities": 1}
     after = {n["key"]: n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
     assert json.dumps([n["note"] for n in after.values()]) == before    # 内容一字不动
     assert (after["gk_henderson_2026_10_31"]["family"],

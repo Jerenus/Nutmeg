@@ -469,9 +469,12 @@ def render_note(row: NoteStatus, *, lang: str = "zh") -> str:
     return f"{text}（{mark}）" if lang != "en" else f"{text} ({mark})"
 
 
-def render_profile(notes: list[dict] | None, today: date, *, lang: str = "zh") -> str:
-    """研究 brief 的画像段：挑选后的笔记连成一行。"""
-    return "；".join(render_note(row, lang=lang) for row in select_notes(notes, today))
+def render_profile(notes: list[dict] | None, today: date, *, lang: str = "zh",
+                   keys: bool = False) -> str:
+    """研究 brief 的画像段：挑选后的笔记连成一行。`keys=True` 每条前面带 `[key]`——研究声明
+    「推翻了哪条旧笔记」（`premise_corrections[].supersedes`）只能从这里给它看的键里选。"""
+    return "；".join((f"[{row.note.get('key')}] " if keys else "") + render_note(row, lang=lang)
+                    for row in select_notes(notes, today))
 
 
 # ── 退役 / 恢复 ────────────────────────────────────────────────────────────────
@@ -634,16 +637,21 @@ def load_overrides(path: Path | None) -> dict[tuple[str, str], dict]:
       → 标 `classified_by=manual`；
     - 确认同一主帅：`{"id", "key", "confirms_coach": 主帅名, "basis": 依据}` → 主帅记录盖
       `confirms_coach`，不取代 coach_system、不触发标注（见 `CONFIRMS_COACH`）；
-    - 显式取代：`{"id", "key", "superseded_by": 取代者 key, "reason"}` → 盖 `superseded_by`。"""
+    - 显式取代：`{"id", "key", "superseded_by": 取代者 key, "reason"}` → 盖 `superseded_by`；
+    - 撤销取代（2026-12-15）：`{"id", "key", "restore": true, "reason"}` → 撤掉这条上的
+      `superseded_by`、把它从同实体别的笔记的 `supersedes` 里删掉，`history` 记 `unsupersede`；
+      之后研究声明不能再取代它（`_protected`）。规则判定的取代（主帅话题、同名笔记）撤不了，
+      主帅那类用确认主帅行，其余退役取代者。"""
     if path is None:
         return {}
     rows = json.loads(Path(path).read_text(encoding="utf-8"))
     out: dict[tuple[str, str], dict] = {}
     for row in rows:
-        ops = [op for op in ("family", CONFIRMS_COACH, "superseded_by") if row.get(op)]
+        ops = [op for op in ("family", CONFIRMS_COACH, "superseded_by", "restore")
+               if row.get(op)]
         if len(ops) != 1:
-            raise ValueError(
-                f"人审清单每行只做一件事（family / confirms_coach / superseded_by）：{row}")
+            raise ValueError("人审清单每行只做一件事（family / confirms_coach / superseded_by"
+                             f" / restore）：{row}")
         if ops[0] == "family" and row.get("kind") not in (STANDING, TIMELY):
             raise ValueError(f"人审清单改族行 kind 不合法：{row}")
         if ops[0] == CONFIRMS_COACH and not str(row.get("basis") or "").strip():
@@ -665,11 +673,16 @@ def plan_reclassify(store, *, overrides: dict | None = None) -> dict:
 
     overrides = overrides or {}
     plan: dict[str, list[dict]] = {name: [] for name in (
-        "reclassify", "override", "confirm", "supersede", "uncertain", "missing")}
+        "reclassify", "override", "confirm", "supersede", "restore", "uncertain", "missing")}
     seen: set[tuple[str, str]] = set()
     for cls in (Team, League):
         for entity in sorted(store.load(cls), key=lambda o: o.id):
             keys = {str(n.get("key") or "") for n in entity.profile_notes if isinstance(n, dict)}
+            claimed: dict[str, list[str]] = {}
+            for other in entity.profile_notes:
+                if isinstance(other, dict) and not is_retired(other):
+                    for target in supersede_targets(other):
+                        claimed.setdefault(target, []).append(str(other.get("key") or ""))
             for note in entity.profile_notes:
                 if not isinstance(note, dict):
                     continue
@@ -688,7 +701,15 @@ def plan_reclassify(store, *, overrides: dict | None = None) -> dict:
                             plan["override"].append({**row, "to": list(target),
                                                      "reason": reason})
                         continue
-                    if manual["op"] == CONFIRMS_COACH:
+                    if manual["op"] == "restore":
+                        stamp = (note.get("superseded_by") or {}).get("key")
+                        claims = claimed.get(key, [])
+                        locked = any(isinstance(h, dict) and h.get("op") == "unsupersede"
+                                     for h in note.get("history") or [])
+                        if stamp or claims or not locked:
+                            plan["restore"].append({**row, "superseded_by": stamp or "",
+                                                    "claimed_by": claims, "reason": reason})
+                    elif manual["op"] == CONFIRMS_COACH:
                         if note_family(note)[0] != "coach":
                             raise ValueError(f"{entity.id} {key} 不是主帅记录，不能标确认主帅")
                         mark = (note.get(CONFIRMS_COACH) or {})
@@ -730,17 +751,30 @@ def apply_reclassify(store, *, by: str, overrides: dict | None = None) -> dict:
     if plan["missing"]:
         raise ValueError(f"人审清单里有库中没有的笔记：{plan['missing']}")
     todo: dict[tuple[str, str], list[tuple[str, dict]]] = {}
-    for name in ("reclassify", "override", "confirm", "supersede"):
+    for name in ("reclassify", "override", "confirm", "supersede", "restore"):
         for row in plan[name]:
             todo.setdefault((row["id"], row["key"]), []).append((name, row))
+    restoring: dict[str, set[str]] = {}
+    for row in plan["restore"]:
+        restoring.setdefault(row["id"], set()).add(row["key"])
     stamp = now_iso()
     stats = {name: len(plan[name]) for name in ("reclassify", "override", "confirm",
-                                                "supersede")}
+                                                "supersede", "restore")}
     stats["entities"] = 0
     for cls in (Team, League):
         for entity in store.load(cls):
             notes, changed = [], False
             for note in entity.profile_notes:
+                dropped = (set(supersede_targets(note)) & restoring.get(entity.id, set())
+                           if isinstance(note, dict) else set())
+                if dropped:
+                    # 撤销取代：取代者身上的声明也撤掉，否则它仍会把那几条判成「被取代」
+                    note = {**note, "supersedes": [k for k in supersede_targets(note)
+                                                   if k not in dropped],
+                            "history": [*(note.get("history") or []),
+                                        {"op": "drop_supersedes", "keys": sorted(dropped),
+                                         "at": stamp, "by": by}]}
+                    changed = True
                 hits = isinstance(note, dict) and todo.get((entity.id, str(note.get("key"))))
                 for name, row in hits or []:
                     history = list(note.get("history") or [])
@@ -752,6 +786,12 @@ def apply_reclassify(store, *, by: str, overrides: dict | None = None) -> dict:
                         note = {**note, "family": family, "kind": kind, "history": history}
                         if name == "override":
                             note["classified_by"] = MANUAL
+                    elif name == "restore":
+                        history.append({"op": "unsupersede", "at": stamp, "by": by,
+                                        "previous": note.get("superseded_by"),
+                                        "reason": row.get("reason") or "人审撤销取代"})
+                        note = {k: v for k, v in note.items() if k != "superseded_by"}
+                        note["history"] = history
                     elif name == "confirm":
                         mark = {"coach": row["coach"], "basis": row["basis"], "by": by,
                                 "at": stamp}
@@ -948,7 +988,9 @@ def stamp_superseded(notes: list[dict], by_note: dict, *, at: str | None = None,
         return notes
     stamp = at or now_iso()
     who = by or str(by_note.get("source") or "writeback")
-    why = reason or f"{by_note.get('key')}（{by_note.get('at') or ''}）标明取代本条"
+    source = str(by_note.get("source") or "")
+    why = reason or (f"{by_note.get('key')}（{by_note.get('at') or ''}）标明取代本条"
+                     + (f"，出自 {source}" if source else ""))
     out = []
     for note in notes:
         if (isinstance(note, dict) and str(note.get("key") or "") in targets
@@ -981,14 +1023,170 @@ def supersede_note(store, *, key: str, superseded_by: str, by: str, reason: str 
     return f"{cls.__name__} {entity.id}: {key} 已标为被 {superseded_by} 取代"
 
 
+# ── 研究声明的取代（2026-12-15，Jun「研究纠正画像时写明推翻了哪条旧笔记」）────────────────
+
+SUPERSEDE_LOG = "research-supersede-log.jsonl"
+"""研究声明取代的留痕（store 目录下）：每条写进 store 的研究纠正若带 `supersedes`、或是主帅
+记录，记一行——收下哪几条、丢弃哪几条（为什么）、和人审冲突的、需人看的。只追加。"""
+
+RESEARCH_SUPERSEDE_REVIEW_OVER = 3
+"""同一份研究对同一实体一次取代超过这么多条：照常执行，但列进「需人看」。"""
+
+
+def _protected(note: dict) -> str:
+    """人审定过、研究声明不能推翻的笔记：人审保持常设、人定的「确认同一主帅」、人审撤销过取代
+    的。返回理由（空串＝不受保护）。"""
+    if note.get("classified_by") == MANUAL and note_family(note)[1] == STANDING:
+        return "人审定为常设"
+    mark = note.get(CONFIRMS_COACH)
+    if isinstance(mark, dict) and mark.get("source") != "research":
+        return "人审确认同一主帅"
+    if any(isinstance(h, dict) and h.get("op") == "unsupersede"
+           for h in note.get("history") or []):
+        return "人审撤销过对它的取代"
+    return ""
+
+
+def vet_research_supersedes(notes: list[dict] | None, new_note: dict,
+                            requested) -> dict:
+    """研究声明的 `supersedes` 写库前校验——宁可不取代，也不错取代。
+
+    只收：同一实体里有这个 key、不是本条自己、没退役、今天（本条日期）仍是现行笔记、事实日期
+    不晚于本条、没被人审保护。其余丢弃并写明理由，不报错。返回
+    {"accepted": [key], "dropped": [{key, reason}], "conflicts": [{key, reason}]}。"""
+    own = str(new_note.get("key") or "")
+    day = _parse_day(str(new_note.get("at") or ""))
+    if day is None:
+        from nutmeg.decision.bj_time import today_bj
+
+        day = date.fromisoformat(str(today_bj())[:10])
+    by_key = {str(n.get("key") or ""): n for n in notes or [] if isinstance(n, dict)}
+    status = {str(r.note.get("key") or ""): r for r in assess_notes(list(by_key.values()), day)}
+    out: dict = {"accepted": [], "dropped": [], "conflicts": []}
+    for key in dict.fromkeys(supersede_targets({"supersedes": requested})):
+        target = by_key.get(key)
+        if key == own:
+            out["dropped"].append({"key": key, "reason": "就是本条自己"})
+        elif target is None:
+            out["dropped"].append({"key": key, "reason": "本实体没有这个 key"})
+        elif is_retired(target):
+            out["dropped"].append({"key": key, "reason": "已退役"})
+        elif _protected(target):
+            out["conflicts"].append({"key": key, "reason": _protected(target)})
+        elif (note_date(target) or day) > day:
+            out["dropped"].append({"key": key, "reason": f"比本条新（{note_date(target)}）"})
+        elif key in status and not status[key].current:
+            out["dropped"].append({"key": key, "reason": f"已不在现行画像（{status[key].reason
+                                                                    or status[key].status}）"})
+        else:
+            out["accepted"].append(key)
+    return out
+
+
+def research_coach_mark(value, *, evidence: str, origin: str) -> dict | None:
+    """研究写的 `confirms_coach`（主帅名＝同一主帅仍在任）→ 笔记上的确认标记；`false` 或不写
+    → None（按换帅处理）。标记带 `source: research`，人审可以覆盖它，它不能覆盖人审。"""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return {"coach": value.strip(), "basis": f"研究 {origin}：{evidence}".strip(),
+            "by": origin or "research", "at": now_iso(), "source": "research"}
+
+
+def supersede_log_entry(*, entity_id: str, cls: str, key: str, at: str, origin: str,
+                        day: str, requested, vetted: dict, family: str,
+                        confirms_coach) -> dict | None:
+    """一条研究纠正的留痕；既没声明取代、又不是主帅记录的不记。"""
+    requested = list(dict.fromkeys(supersede_targets({"supersedes": requested})))
+    if not requested and family != "coach":
+        return None
+    review = []
+    if family == "coach" and confirms_coach is None:
+        review.append("主帅记录没写是否同一主帅（按换帅处理：季前体系笔记被取代、体系类画像加标注）")
+    if vetted["conflicts"]:
+        review.append("研究声明与人审冲突（未执行）")
+    return {"logged_at": now_iso(), "day": day, "file": origin, "cls": cls,
+            "entity": entity_id, "key": key, "at": at, "requested": requested,
+            "accepted": list(vetted["accepted"]), "dropped": list(vetted["dropped"]),
+            "conflicts": list(vetted["conflicts"]),
+            "confirms_coach": (confirms_coach if family == "coach" else None),
+            "needs_review": review}
+
+
+def log_research_supersedes(store, entries: list[dict]) -> int:
+    """追加留痕。同一份研究对同一实体合计收下超过 `RESEARCH_SUPERSEDE_REVIEW_OVER` 条的，
+    每行补一条「需人看」。"""
+    entries = [e for e in entries if e]
+    if not entries:
+        return 0
+    totals: dict[tuple, int] = {}
+    for entry in entries:
+        slot = (entry["file"], entry["entity"])
+        totals[slot] = totals.get(slot, 0) + len(entry["accepted"])
+    for entry in entries:
+        count = totals[(entry["file"], entry["entity"])]
+        if count > RESEARCH_SUPERSEDE_REVIEW_OVER:
+            entry["needs_review"].append(f"一份研究对本队一次取代 {count} 条")
+    path = Path(store.base) / SUPERSEDE_LOG
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        for entry in entries:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return len(entries)
+
+
+def read_supersede_log(store, *, entity: str = "", files=None, day: str = "") -> list[dict]:
+    """读留痕（只读）。`files`＝研究文件（`<目录名>/<文件名>`）集合，按期筛用。"""
+    path = Path(store.base) / SUPERSEDE_LOG
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if ((entity and row.get("entity") != entity) or (day and row.get("day") != day)
+                or (files is not None and row.get("file") not in files)):
+            continue
+        out.append(row)
+    return out
+
+
+def render_supersede_entry(row: dict) -> str:
+    """一行留痕的人话：哪天、哪份研究、哪个队、新笔记推翻了哪条，丢弃 / 冲突 / 需人看。"""
+    head = (f"{row.get('day') or '?'} {row.get('file')} {row.get('entity')} "
+            f"[{row.get('key')}]")
+    parts = []
+    if row.get("accepted"):
+        parts.append("推翻 " + "、".join(row["accepted"]))
+    if row.get("dropped"):
+        parts.append("丢弃 " + "、".join(f"{d['key']}（{d['reason']}）" for d in row["dropped"]))
+    if row.get("conflicts"):
+        parts.append("与人审冲突未执行 " + "、".join(
+            f"{d['key']}（{d['reason']}）" for d in row["conflicts"]))
+    coach = row.get("confirms_coach")
+    if coach is not None or row.get("needs_review"):
+        if isinstance(coach, str):
+            parts.append(f"确认同一主帅 {coach}")
+        elif coach is False:
+            parts.append("研究判定已换帅")
+    if row.get("needs_review"):
+        parts.append("⚠️需人看：" + "；".join(row["needs_review"]))
+    return head + "：" + ("；".join(parts) or "无声明")
+
+
 def writeback_research(store, research: dict, *, home_id: str | None, away_id: str | None,
-                       origin: str = "", fallback_day: str = "", dry_run: bool = False) -> dict:
-    """一场研究的回写：双方状态快照 + 伤停，外加该研究的 `premise_corrections`。"""
+                       origin: str = "", fallback_day: str = "", dry_run: bool = False,
+                       log_file: str = "") -> dict:
+    """一场研究的回写：双方状态快照 + 伤停，外加该研究的 `premise_corrections`。
+
+    纠正里的 `supersedes` 先过 `vet_research_supersedes`，只把收下的 key 写进笔记；主帅记录
+    按 `confirms_coach` 盖确认标记。实际写进 store 的，留痕进 `SUPERSEDE_LOG`。"""
     from nutmeg.decision.entities import load_team_alias_table, resolve_team
     from nutmeg.decision.ontology import Team
     from nutmeg.decision.premise_card import collect_corrections, resolve_subject
 
-    report = {"written": 0, "planned": [], "skipped": []}
+    report = {"written": 0, "planned": [], "skipped": [], "supersede_log": []}
     for side, team_id in (("home", home_id), ("away", away_id)):
         notes = research_state_notes(research, side, origin=origin, fallback_day=fallback_day)
         if not team_id:
@@ -999,6 +1197,7 @@ def writeback_research(store, research: dict, *, home_id: str | None, away_id: s
         if not dry_run:
             report["written"] += write_notes(store, team_id=team_id, notes=notes)
     corrections = collect_corrections(research)
+    to_log: list[dict] = []
     if corrections:
         table = load_team_alias_table()
         known = {i for i in (home_id, away_id) if i}
@@ -1029,12 +1228,31 @@ def writeback_research(store, research: dict, *, home_id: str | None, away_id: s
             note = {"key": correction.field, "note": correction.correct,
                     "evidence": correction.evidence, "at": day, "kind": kind,
                     "family": family, "source": f"{origin or 'research'}#premise_corrections"}
-            if correction.supersedes:
-                # 纠正点名推翻的旧笔记：盖「被取代」，不删（`write_entity_notes`）
-                note["supersedes"] = list(correction.supersedes)
+            entity = store.get(Team, team_id)
+            vetted = vet_research_supersedes(entity.profile_notes if entity else [], note,
+                                             correction.supersedes)
+            if vetted["accepted"]:
+                # 纠正点名推翻的旧笔记（校验后收下的）：盖「被取代」，不删（`write_entity_notes`）
+                note["supersedes"] = list(vetted["accepted"])
+            mark = (research_coach_mark(correction.confirms_coach, evidence=correction.evidence,
+                                        origin=origin) if family == "coach" else None)
+            if mark:
+                note[CONFIRMS_COACH] = mark
+            entry = supersede_log_entry(
+                entity_id=team_id, cls="Team", key=correction.field, at=day,
+                origin=log_file or origin, day=research_day(research, fallback_day),
+                requested=correction.supersedes, vetted=vetted, family=family,
+                confirms_coach=correction.confirms_coach)
             report["planned"].append((team_id, correction.field))
+            if entry:
+                report["supersede_log"].append(entry)
             if not dry_run:
-                report["written"] += write_notes(store, team_id=team_id, notes=[note])
+                wrote = write_notes(store, team_id=team_id, notes=[note])
+                report["written"] += wrote
+                if wrote and entry:
+                    to_log.append(entry)
+    if to_log:
+        log_research_supersedes(store, to_log)
     return report
 
 
@@ -1086,6 +1304,13 @@ def issue_research_targets(issue: str, data_dir: Path) -> list[tuple[Path, str, 
     return out
 
 
+def research_file_tag(path) -> str:
+    """留痕里认研究文件的写法：`<所在目录名>/<文件名>`（`zucai/26185-research-m3.json`、
+    `2026-12-16/research-周三001.json`）——竞彩研究文件名不带日子，单用文件名会跨天撞名。"""
+    path = Path(path)
+    return f"{path.parent.name}/{path.name}"
+
+
 def writeback_targets(store, targets: list[tuple[Path, str, str]], *,
                       dry_run: bool = False) -> dict:
     """逐份研究回写。store 是整文件重写的 JSONL：两轮刷新（不同日子）同时回写会互相覆盖，
@@ -1102,7 +1327,7 @@ def writeback_targets(store, targets: list[tuple[Path, str, str]], *,
 
 def _writeback_targets(store, targets: list[tuple[Path, str, str]], *,
                        dry_run: bool) -> dict:
-    total = {"files": 0, "written": 0, "planned": [], "skipped": []}
+    total = {"files": 0, "written": 0, "planned": [], "skipped": [], "supersede_log": []}
     seen: set[Path] = set()
     for path, home, away in targets:
         if path in seen or ".rejected" in path.name:
@@ -1117,8 +1342,10 @@ def _writeback_targets(store, targets: list[tuple[Path, str, str]], *,
             continue
         home_id, away_id = _team_ids(home, away)
         report = writeback_research(store, research, home_id=home_id, away_id=away_id,
-                                    origin=path.name, dry_run=dry_run)
+                                    origin=path.name, dry_run=dry_run,
+                                    log_file=research_file_tag(path))
         total["files"] += 1
+        total["supersede_log"] += report["supersede_log"]
         total["written"] += report["written"]
         total["planned"] += report["planned"]
         total["skipped"] += [f"{path.name} {s}" for s in report["skipped"]]

@@ -84,10 +84,15 @@ spine = 后腰屏障格缺；defense = 中卫对缺；goalkeeper = 门将缺；
 both = 攻防两端同时缺（对称崩塌）；none = 无结构性洞。
 "premise_corrections"（选填）：[{"subject": "<brief 给的 store id>", "subject_type": "team",
   "field": "<画像笔记 key>", "given": "画像原文（画像为空写空串）", "correct": "你查到的事实",
-  "evidence": "来源（站点+标题/URL）", "as_of": "YYYY-MM-DD"}]
+  "evidence": "来源（站点+标题/URL）", "as_of": "YYYY-MM-DD",
+  "supersedes": ["<被本条推翻的旧笔记 key>"], "confirms_coach": "<主帅名>" 或 false}]
 只收**持久的实体事实**（现任主帅、联赛级别与位次、欧战/杯赛路径、长期伤缺/报销）；
 本场伤停、状态、战意不写这里。subject 只能用 brief 里给出的 store id（"store 无此队"的不写）；
 field 纠正已有笔记就沿用它的 key，否则新建带日期的 key（如 coach_2026_10_08）；缺 evidence 的不收。
+supersedes（选填）：新建的 key 推翻了画像里哪几条旧笔记，就写那几条的 key
+（只能从 brief 画像里本队方括号中的键选）；只是补充或更新不算推翻，拿不准就不写。
+confirms_coach 只在主帅记录（coach_<日期>）上写：仍是画像里那位主帅写主帅名，
+已换人写 false，说不清就不写。
 """.strip()
 
 
