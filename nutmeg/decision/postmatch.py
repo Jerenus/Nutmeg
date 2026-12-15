@@ -989,6 +989,23 @@ def run_postmatch(data_dir: Path, store, *, issue: str | None = None, day: str |
     return report
 
 
+def _why_no_team(name: str, team_id: str | None) -> str:
+    """写不了赛后笔记的队为什么写不了（2026-12-15 Jun「球队别名表补上…库里真没有这支队就列出来，
+    不要造实体」）：种子有、store 没有＝没同步；认得出（俱乐部表接上英文名）但库里没这支队
+    ＝不建实体；两张别名表都没有＝认不出，该补别名。"""
+    from nutmeg.decision.team_load import default_resolver, is_national
+
+    if team_id and is_national(team_id):
+        return f"store 无此队（认得出：国家队 {team_id}；库里没有这支队，不建实体）"
+    if team_id:
+        return f"store 无此队（种子有 {team_id}，store 没同步）"
+
+    key = default_resolver()(name)
+    if key:
+        return f"store 无此队（认得出：{key.removeprefix('name:')}；库里没有这支队，不建实体）"
+    return "store 无此队（认不出：别名表没有这个名字）"
+
+
 def _run_locked(store, fixtures, fd_rows, report, *, today, run, dry_run) -> None:
     from nutmeg.decision.ontology import League, Team
     from nutmeg.decision.profile_notes import write_entity_notes
@@ -1003,7 +1020,7 @@ def _run_locked(store, fixtures, fd_rows, report, *, today, run, dry_run) -> Non
             team_id = fx.home_id if side == "home" else fx.away_id
             name = fx.home if side == "home" else fx.away
             if not team_id or store.get(Team, team_id) is None:
-                report["skipped"].append(f"{fx.ref} {name}: store 无此队")
+                report["skipped"].append(f"{fx.ref} {name}: {_why_no_team(name, team_id)}")
                 continue
             note = postmatch_note(fx, side, fd)
             written = _write_postmatch(store, team_id, note, dry_run=dry_run)

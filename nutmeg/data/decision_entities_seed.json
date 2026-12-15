@@ -3532,7 +3532,8 @@
    "name_zh": "米德尔斯堡",
    "name_en": "Middlesbrough",
    "aliases": [
-    "米德尔"
+    "米德尔",
+    "米堡"
    ],
    "competition_ids": [
     "eng-championship"
@@ -3962,7 +3963,8 @@
    "name_en": "Tottenham Hotspur",
    "aliases": [
     "热刺",
-    "Spurs"
+    "Spurs",
+    "Tottenham"
    ],
    "competition_ids": [
     "eng-premier"
@@ -6884,7 +6886,8 @@
     "布雷斯特",
     "布雷斯特29",
     "Brest",
-    "Stade Brestois 29"
+    "Stade Brestois 29",
+    "布雷斯"
    ],
    "competition_ids": [
     "fra-ligue1"
@@ -8802,7 +8805,8 @@
     "Red Star FC 93",
     "圣旺红星",
     "Red Star",
-    "Red Star FC"
+    "Red Star FC",
+    "圣红星"
    ],
    "competition_ids": [
     "fra-ligue2"
@@ -9746,7 +9750,8 @@
    "aliases": [
     "马格德堡",
     "1. FC Magdeburg",
-    "Magdeburg"
+    "Magdeburg",
+    "马格德"
    ],
    "competition_ids": [
     "ger-bundesliga2"
@@ -10003,7 +10008,8 @@
    "aliases": [
     "比勒费尔德",
     "Arminia Bielefeld",
-    "Bielefeld"
+    "Bielefeld",
+    "比勒费"
    ],
    "competition_ids": [
     "ger-bundesliga2"
@@ -10503,7 +10509,8 @@
    "aliases": [
     "德累斯顿",
     "Dynamo Dresden",
-    "Dresden"
+    "Dresden",
+    "德累斯"
    ],
    "competition_ids": [
     "ger-bundesliga2"
@@ -10707,7 +10714,8 @@
    "aliases": [
     "科特布斯",
     "Energie Cottbus",
-    "Cottbus"
+    "Cottbus",
+    "科特布"
    ],
    "competition_ids": [
     "ger-bundesliga2"
@@ -11215,7 +11223,8 @@
     "柏林赫塔",
     "Hertha Berlin",
     "Hertha BSC",
-    "Hertha"
+    "Hertha",
+    "赫塔"
    ],
    "competition_ids": [
     "ger-bundesliga2"
@@ -11462,7 +11471,8 @@
     "卡尔斯鲁厄",
     "Karlsruher SC",
     "卡尔斯鲁赫",
-    "Karlsruhe"
+    "Karlsruhe",
+    "卡尔斯"
    ],
    "competition_ids": [
     "ger-bundesliga2"
@@ -12311,7 +12321,8 @@
     "SV Elversberg",
     "埃弗斯贝格",
     "Elversberg",
-    "埃沃斯"
+    "埃沃斯",
+    "埃沃斯堡"
    ],
    "competition_ids": [
     "ger-bundesliga"
@@ -12832,7 +12843,8 @@
     "VfL Osnabruck",
     "VfL Osnabrück",
     "Osnabruck",
-    "Osnabrück"
+    "Osnabrück",
+    "奥斯纳"
    ],
    "competition_ids": [
     "ger-bundesliga2"
@@ -12914,7 +12926,8 @@
     "沃尔夫斯堡",
     "VfL Wolfsburg",
     "Wolfsburg",
-    "沃尔夫"
+    "沃尔夫",
+    "沃夫斯堡"
    ],
    "competition_ids": [
     "ger-bundesliga2"
@@ -13807,7 +13820,8 @@
    "name_en": "Cagliari",
    "aliases": [
     "卡利亚里",
-    "Cagliari"
+    "Cagliari",
+    "卡利亚"
    ],
    "competition_ids": [
     "ita-seriea"
@@ -14123,7 +14137,8 @@
     "弗罗西诺内",
     "Frosinone",
     "弗洛西诺内",
-    "弗洛西"
+    "弗洛西",
+    "弗洛西诺"
    ],
    "competition_ids": [
     "ita-seriea"
@@ -15919,7 +15934,8 @@
    "name_zh": "神户胜利船",
    "name_en": "Vissel Kobe",
    "aliases": [
-    "神户"
+    "神户",
+    "神户胜利"
    ],
    "competition_ids": [
     "jpn-j1"
@@ -15987,7 +16003,8 @@
    "name_zh": "町田泽维亚",
    "name_en": "Machida Zelvia",
    "aliases": [
-    "町田"
+    "町田",
+    "町田泽维"
    ],
    "competition_ids": [
     "jpn-j1"
@@ -16068,7 +16085,8 @@
    "name_zh": "名古屋鲸鱼",
    "name_en": "Nagoya Grampus",
    "aliases": [
-    "名古屋"
+    "名古屋",
+    "名古屋鲸"
    ],
    "competition_ids": [
     "jpn-j1"
@@ -16112,7 +16130,8 @@
    "name_zh": "清水心跳",
    "name_en": "Shimizu S-pulse",
    "aliases": [
-    "清水"
+    "清水",
+    "清水鼓动"
    ],
    "competition_ids": [
     "jpn-j1"
@@ -16611,7 +16630,9 @@
    "team_id": "ned-ajax",
    "name_zh": "阿贾克斯",
    "name_en": "Ajax",
-   "aliases": [],
+   "aliases": [
+    "阿贾克"
+   ],
    "competition_ids": [
     "ned-eredivisie"
    ],
@@ -16643,7 +16664,9 @@
    "aliases": [
     "阿尔梅勒城",
     "Almere City",
-    "Almere City FC"
+    "Almere City FC",
+    "阿尔城",
+    "阿尔梅勒"
    ],
    "competition_ids": [
     "ned-eerste-divisie"
@@ -16723,7 +16746,8 @@
    "name_en": "AZ Alkmaar",
    "aliases": [
     "阿尔克",
-    "AZ"
+    "AZ",
+    "阿尔克马"
    ],
    "competition_ids": [
     "ned-eredivisie"
@@ -16970,7 +16994,8 @@
    "name_zh": "鹿特丹精英",
    "name_en": "Excelsior",
    "aliases": [
-    "精英"
+    "精英",
+    "SBV精英"
    ],
    "competition_ids": [
     "ned-eredivisie"
@@ -17399,7 +17424,8 @@
     "赫拉克勒斯",
     "Heracles Almelo",
     "赫拉克勒",
-    "Heracles"
+    "Heracles",
+    "赫拉克"
    ],
    "competition_ids": [
     "ned-eerste-divisie"
@@ -17481,7 +17507,8 @@
     "阿贾克斯青年队",
     "Jong Ajax",
     "阿贾克斯青年",
-    "Ajax II"
+    "Ajax II",
+    "阿青年"
    ],
    "competition_ids": [
     "ned-eerste-divisie"
@@ -18151,7 +18178,8 @@
     "瓦尔韦克",
     "RKC Waalwijk",
     "Waalwijk",
-    "RKC"
+    "RKC",
+    "瓦尔韦"
    ],
    "competition_ids": [
     "ned-eerste-divisie"
@@ -18491,7 +18519,8 @@
    "aliases": [
     "维特斯",
     "Vitesse",
-    "SBV Vitesse"
+    "SBV Vitesse",
+    "维迪斯"
    ],
    "competition_ids": [
     "ned-eerste-divisie"
@@ -18857,7 +18886,8 @@
    "name_zh": "北马其顿",
    "name_en": "North Macedonia",
    "aliases": [
-    "North Macedonia"
+    "North Macedonia",
+    "FYR Macedonia"
    ],
    "competition_ids": [
     "uefa-nations-league"
@@ -19329,7 +19359,8 @@
    "name_zh": "卡萨比亚",
    "name_en": "Casa Pia",
    "aliases": [
-    "卡萨皮亚"
+    "卡萨皮亚",
+    "卡萨"
    ],
    "competition_ids": [
     "por-primeira"
@@ -19529,7 +19560,9 @@
    "team_id": "por-rio-ave",
    "name_zh": "里奥阿维",
    "name_en": "Rio Ave",
-   "aliases": [],
+   "aliases": [
+    "里奥阿"
+   ],
    "competition_ids": [
     "por-primeira"
    ],
@@ -19558,7 +19591,9 @@
    "team_id": "por-santa-clara",
    "name_zh": "圣克拉拉",
    "name_en": "Santa Clara",
-   "aliases": [],
+   "aliases": [
+    "圣克拉"
+   ],
    "competition_ids": [
     "por-primeira"
    ],
@@ -19696,7 +19731,8 @@
    "name_zh": "爱尔兰",
    "name_en": "Republic of Ireland",
    "aliases": [
-    "Republic of Ireland"
+    "Republic of Ireland",
+    "Rep. Of Ireland"
    ],
    "competition_ids": [
     "uefa-nations-league"
@@ -20259,7 +20295,8 @@
    "name_zh": "哈马比",
    "name_en": "Hammarby",
    "aliases": [
-    "Hammarby IF"
+    "Hammarby IF",
+    "Hammarby FF"
    ],
    "competition_ids": [
     "swe-allsvenskan"
@@ -20364,7 +20401,8 @@
    "name_en": "Mjallby AIF",
    "aliases": [
     "Mjällby",
-    "Mjallby"
+    "Mjallby",
+    "米亚尔"
    ],
    "competition_ids": [
     "swe-allsvenskan"

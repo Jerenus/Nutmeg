@@ -299,3 +299,13 @@ def test_schedule_answers_tell_answered_not_found_old_style_and_missing_apart():
     assert fu.schedule_answers(LEAGUE) == {"home_prev": "旧写法", "away_prev": "旧写法",
                                            "home_rotation": "没答", "away_rotation": "没答"}
     assert set(fu.schedule_answers(None).values()) == {"没答"}
+
+
+def test_namesake_unsure_ledger_rows_read_as_missing():
+    """台账记了同名队分不开（2026-12-15）：休息天数与 14 天场数都按缺，不拿可能混了别队的数。"""
+    load = _load(2, 4, 6, 2)
+    load["home_load"]["namesake_unsure"] = 1
+    research = _new(dict(LEAGUE_PREV, rest_days="not_found"), LEAGUE_PREV, "no", "no")
+    got = _fat(load, research=research)
+    assert got["level"] == fu.UNKNOWN
+    assert "台账休息天数" in got["missing"] and "台账 14 天场数" in got["missing"]

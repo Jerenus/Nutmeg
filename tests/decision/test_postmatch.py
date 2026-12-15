@@ -351,3 +351,15 @@ def test_team_load_name_placeholder_falls_back_to_alias_table_and_unknown_load()
     table = {norm_team("拉科鲁"): "esp-deportivo-la-coruna"}
     assert _ids("拉科鲁", "毕尔巴", row, table) == ("esp-deportivo-la-coruna", "esp-athletic-club")
     assert _loads(row) == {"home": {}, "away": {"rest_days": 4, "matches_14d": 3}}
+
+
+def test_skipped_teams_say_whether_they_are_unrecognised_or_just_not_in_the_store():
+    """2026-12-15 Jun「库里真没有这支队就列出来，不要造实体」：认得出但库里没有、认不出、
+    种子没同步，分开报。"""
+    from nutmeg.decision.postmatch import _why_no_team
+
+    assert "认得出：lillestrom" in _why_no_team("利勒斯特", None)
+    assert "不建实体" in _why_no_team("特罗姆瑟", None)
+    assert "认不出" in _why_no_team("某某联队", None)
+    assert "国家队 spain" in _why_no_team("西班牙", "spain")
+    assert "没同步" in _why_no_team("阿森纳", "eng-arsenal")

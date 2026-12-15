@@ -135,3 +135,8 @@ def schedule_check_cmd(
         typer.echo(f"{no} | " + " | ".join(got[c] for c in cols))
     for c in cols:
         typer.echo(f"{c}: " + "，".join(f"{k} {v}" for k, v in sorted(tally[c].items())))
+    from nutmeg.decision.team_load import unrecognised
+
+    # 台账认队（2026-12-15 Jun「球队别名表补上」）：认不出的队台账接不上英文日程，休息天数会缺
+    missing = unrecognised(Path(data_dir), day=day, issue=issue)
+    typer.echo("台账认不出的队：" + ("、".join(missing) if missing else "无"))

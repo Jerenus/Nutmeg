@@ -38,11 +38,27 @@ Resolve = Callable[[str], str | None]
 
 
 def default_resolver() -> Resolve:
-    """队名 → 种子实体 team_id（别名表与前提卡、深研 brief 同一张）。"""
+    """队名 → 队键：种子实体 team_id（别名表与前提卡、深研 brief 同一张）；种子没有的队，再查俱乐部
+    别名表（体彩中文名 → API-Football 英文名，`jczq_club_team_aliases.json`）——英文名在种子里
+    就是那个 team_id，不在就是 `name:<英文名>`，与日程行认不出时的占位同一个键，两边就接上了
+    （2026-12-15 Jun「球队别名表补上」：格罗宁、汉坎这类没有实体的队，以前中文、英文各占
+    一个键）。"""
+    from nutmeg.data.team_aliases import load_club_team_aliases
     from nutmeg.decision.entities import load_team_alias_table, resolve_team
 
     table = load_team_alias_table()
-    return lambda name: resolve_team(name, table)
+    club = {norm_team(k): v for k, v in load_club_team_aliases().items()}
+
+    def resolve(name: str) -> str | None:
+        got = resolve_team(name, table)
+        if got:
+            return got
+        english = club.get(norm_team(name))
+        if not english:
+            return None
+        return resolve_team(english, table) or f"name:{norm_team(english)}"
+
+    return resolve
 
 
 _NATIONAL: set[str] | None = None
@@ -69,6 +85,7 @@ class LoadIndex:
         self._resolve = resolve
         self._days: dict[str, set[date]] = {}
         self.alias: dict[str, str] = {}      # `name:` 键 → 种子键（`bridge_names` 从对手接上的）
+        self.unsure: dict[str, set[date]] = {}  # 同名队分不开、没算进出场的日子（`_namesake_row`）
 
     def key(self, name: str, *aliases: str) -> str:
         """队名 → 队键；`aliases`（如体彩全称）用于简称解析不了时再试一次。"""
@@ -101,12 +118,18 @@ class LoadIndex:
         before = [max(d for d in g if d <= edge) for g in games if g[0] <= edge]
         after = [g[0] for g in games if on + timedelta(days=2) <= g[0] <= ahead]
         rest = (on - before[-1]).days if before else None
-        return {
+        out = {
             "rest_days": rest,
             "matches_14d": sum(1 for d in before if d >= on - timedelta(days=WINDOW_DAYS)),
             "next_days": (after[0] - on).days if after else None,
             "long_break": rest is not None and rest >= LONG_BREAK_DAYS,
         }
+        unsure = [d for d in self.unsure.get(self.key(name), ())
+                  if on - timedelta(days=WINDOW_DAYS) <= d <= edge]
+        if unsure:
+            # 14 天窗口里有分不开的同名队出场：休息天数与场数都可能少算，读数端按缺处理
+            out["namesake_unsure"] = len(unsure)
+        return out
 
 
 def _date_of(value) -> date | None:
@@ -249,25 +272,110 @@ def build_index(data_dir: Path, resolve: Resolve | None = None) -> LoadIndex:
         idx._days.setdefault(kh, set()).add(when)
         idx._days.setdefault(ka, set()).add(when)
         pairs.add((when, frozenset((kh, ka))))
-    keyed = []
+    keyed, names = [], []
     for fx in sched:
         when = _date_of(fx.get("date"))
         keys = {side: resolve_fn(fx.get(side) or "") or en_map.get(fx.get(side))
                 or idx.key(fx.get(side)) for side in ("home", "away") if fx.get(side)}
+        known = {side: bool(resolve_fn(fx.get(side) or "") or en_map.get(fx.get(side)))
+                 for side in keys}
         same = len(keys) == 2 and any((when + timedelta(days=d), frozenset(keys.values()))
                                       in pairs for d in (-1, 0, 1))
         for side, key in keys.items():
-            keyed.append((key, when, fx.get(f"{side}_id"), same))
+            other = "away" if side == "home" else "home"
+            keyed.append((key, when, fx.get(f"{side}_id"), same, known.get(other, False),
+                          str(fx.get("league") or "")))
+            names.append((fx[side], side))
     # 只从「两队都对得上中文来源同一场」的行学 id——同名队那天碰巧也踢球学不进来
     learned: dict[str, set] = {}
-    for key, _when, api_id, same in keyed:
-        if api_id is not None and same:
-            learned.setdefault(key, set()).add(api_id)
-    for key, when, api_id, _same in keyed:
-        if api_id is not None and key in learned and api_id not in learned[key]:
-            continue                                  # 同名的另一支队
+    leagues: dict[str, set] = {}
+    for key, _when, api_id, same, _known, league in keyed:
+        if same:
+            leagues.setdefault(key, set()).add(league)
+            if api_id is not None:
+                learned.setdefault(key, set()).add(api_id)
+    shared = namesakes(sched)
+    for row, (name, _side) in zip(keyed, names, strict=True):
+        key, when, api_id, _same, opp_known, league = row
+        if api_id is not None and key in learned:
+            if api_id not in learned[key]:
+                continue                              # 同名的另一支队（id 对不上）
+        elif name in shared:
+            verdict = _namesake_row(shared[name], league, leagues.get(key, set()), opp_known)
+            if verdict == "drop":
+                continue
+            if verdict == "unsure":
+                idx.unsure.setdefault(key, set()).add(when)
+                continue
         idx._days.setdefault(key, set()).add(when)
     return idx
+
+
+def _namesake_row(pairs: set, league: str, mine: set, opp_known: bool) -> str:
+    """同一个英文名有两支队、这一行又没有学到的 id：keep / drop / unsure。不靠名字猜：
+
+    `mine` 是这支队对上过中文来源的赛事；和 `mine` 撞过车的另一头赛事（`theirs`）是同名队的。
+    - 这一行的赛事从没撞过车 → keep；
+    - 赛事在 `mine` 里 → keep；两支队就在同一个赛事里撞车（英格兰与白俄罗斯都叫 Premier League）时，
+      对手认不出的 → drop（这支队在这个赛事的对手中文来源都认得）；
+    - 赛事在 `theirs` 里 → drop（萨尔瓦多 Inter 的联赛、希腊的 Levante、巴西乙级 Athletic Club）；
+    - 撞车的另一头全在 `theirs` 里 → keep（莱万特国王杯对 Tarancón：和它撞车的是希腊丙级）；
+    - 其余（两头都不是这支队对上过的赛事：阿塞拜疆与马来西亚两个 Sabah FA 的联赛）→ unsure：
+      不算出场，台账这一队记「同名队分不开」。"""
+    hit = [pair for pair in pairs if league in pair]
+    if not hit:
+        return "keep"
+    if league in mine:
+        same_league = any(a == b == league for a, b in hit)
+        return "keep" if opp_known or not same_league else "drop"
+    theirs = {x for pair in pairs if set(pair) & mine for x in pair if x not in mine}
+    if league in theirs:
+        return "drop"
+    partners = {x for pair in hit for x in pair if x != league}
+    return "keep" if partners and partners <= theirs else "unsure"
+
+
+def unrecognised(data_dir: Path, *, day: str | None = None, issue: str | None = None,
+                 resolve: Resolve | None = None) -> list[str]:
+    """这一天体彩板面 / 这一期足彩里台账认不出的中文队名（2026-12-15 Jun「球队别名表补上」）：
+    简称、全称都解析不了（种子、国家队表、俱乐部表都没有），台账只能用中文名占位、接不上英文日程。
+    只读。"""
+    resolve = resolve or default_resolver()
+    pairs: list[tuple[str, str]] = []
+    if issue:
+        for match in (read_json(data_dir / "zucai" / f"{issue}-issue.json", {}) or {}).get(
+                "matches") or []:
+            pairs += [(match.get("home_team") or "", ""), (match.get("away_team") or "", "")]
+    if day:
+        doc = read_json(data_dir / "jczq" / "daily" / day / "sporttery_markets.json", {}) or {}
+        for raw in flatten(doc.get("value", doc) if isinstance(doc, dict) else {}):
+            pairs += [(raw.get("homeTeamAbbName") or "", raw.get("homeTeamAllName") or ""),
+                      (raw.get("awayTeamAbbName") or "", raw.get("awayTeamAllName") or "")]
+    out = []
+    for name, full in pairs:
+        if name and not resolve(name) and not (full and resolve(full)) and name not in out:
+            out.append(name)
+    return out
+
+
+def namesakes(sched: list[dict]) -> dict[str, set]:
+    """日程里有两支队的英文名 → 撞车的赛事对 {(赛事甲, 赛事乙)}：同一个名字前后不到 2 天对上两个
+    不同的对手（一支队踢不了）。2026-12-15 数过：8,730 个名字里 202 个，种子里的有 Arsenal、
+    Aston Villa、Athletic Club、FC Porto、Inter、Levante、Vitesse。"""
+    seen: dict[str, list[tuple[date, str, str]]] = {}
+    for fx in sched:
+        when = _date_of(fx.get("date"))
+        for side, other in (("home", "away"), ("away", "home")):
+            if fx.get(side):
+                seen.setdefault(fx[side], []).append(
+                    (when, str(fx.get(other) or ""), str(fx.get("league") or "")))
+    out: dict[str, set] = {}
+    for name, rows in seen.items():
+        rows.sort()
+        for a, b in zip(rows, rows[1:], strict=False):
+            if (b[0] - a[0]).days <= 1 and a[1] != b[1]:
+                out.setdefault(name, set()).add((a[2], b[2]))
+    return out
 
 
 def store_fixtures(data_dir: Path, day: date, fixtures: list, *,

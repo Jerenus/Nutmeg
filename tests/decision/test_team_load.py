@@ -329,3 +329,51 @@ def test_national_team_keys_come_from_the_national_alias_table():
 
     assert is_national("spain") and is_national("england")
     assert not is_national("eng-arsenal") and not is_national(None)
+
+
+def test_namesake_row_keeps_drops_or_marks_unsure_by_competition_not_by_name():
+    """2026-12-15：同名队没有学到 id 时按撞车的赛事分——不按名字猜。"""
+    from nutmeg.decision.team_load import _namesake_row
+
+    inter = {("Serie A", "Primera Division"), ("UEFA Champions League", "Primera Division")}
+    mine = {"Serie A", "UEFA Champions League"}
+    assert _namesake_row(inter, "Coppa Italia", mine, True) == "keep"        # 赛事从没撞过车
+    assert _namesake_row(inter, "Serie A", mine, False) == "keep"            # 自己的赛事
+    assert _namesake_row(inter, "Primera Division", mine, True) == "drop"    # 萨尔瓦多的 Inter
+    # 英格兰与白俄罗斯都叫 Premier League：同一赛事撞车时对手认不出的不算
+    arsenal = {("Premier League", "Premier League")}
+    assert _namesake_row(arsenal, "Premier League", {"Premier League"}, True) == "keep"
+    assert _namesake_row(arsenal, "Premier League", {"Premier League"}, False) == "drop"
+    # 两头都不是这支队对上过的赛事（两个 Sabah FA）→ 分不开
+    sabah = {("Premier League", "Super League")}
+    assert _namesake_row(sabah, "Super League", {"Europa League"}, True) == "unsure"
+
+
+def test_unsure_namesake_days_are_flagged_not_counted(tmp_path: Path):
+    data = tmp_path
+    _write(data / "zucai" / "26190-issue.json", {"issue_id": "26190", "matches": [
+        {"match_no": 1, "home_team": "沙巴", "away_team": "卡拉巴赫",
+         "kickoff_bj": "2026-12-10 23:00"}]})
+    _write(data / "schedule" / "apifootball" / "2026-12-10.json", [
+        {"date": "2026-12-10", "home": "Sabah FA", "away": "Qarabag", "league": "Premyer Liqa"},
+        {"date": "2026-12-12", "home": "Sabah FA", "away": "Neftchi", "league": "Premier League"},
+        {"date": "2026-12-12", "home": "Sabah FA", "away": "Kedah", "league": "Super League"}])
+    table = {"沙巴": "aze-sabah", "sabah fa": "aze-sabah", "卡拉巴赫": "aze-qarabag",
+             "qarabag": "aze-qarabag"}
+    idx = build_index(data, resolve=lambda n: table.get(n.strip().lower()))
+    assert date(2026, 12, 12) not in idx._days["aze-sabah"]
+    assert date(2026, 12, 12) in idx.unsure["aze-sabah"]
+    assert idx.features("沙巴", date(2026, 12, 16))["namesake_unsure"] == 1
+
+
+def test_default_resolver_joins_club_table_short_names_to_the_schedule_english_name():
+    """2026-12-15 别名补表：体彩中文简称经俱乐部表落到与日程英文名同一个键，台账两边接上。"""
+    from nutmeg.decision.team_load import default_resolver, is_national
+
+    idx = LoadIndex(default_resolver())
+    for zh, en in (("柔佛", "Johor Darul Takzim FC"), ("格罗宁", "Groningen"),
+                   ("格罗宁根", "Groningen"), ("雅典", "AEK Athens FC"), ("汉坎", "Ham-Kam"),
+                   ("利勒斯特", "Lillestrom"), ("特罗姆瑟", "Tromso")):
+        assert idx.key(zh) == idx.key(en), zh
+    assert idx.key("阿尔梅勒") == "ned-almere-city" and idx.key("米堡") == "eng-middlesbrough"
+    assert idx.key("巴林") == "bahrain" and is_national("bahrain")

@@ -110,7 +110,10 @@ def _int(x) -> int | None:
 
 
 def _rest(load: dict, key: str | None = None) -> int | None:
-    """台账休息天数；>30 天按缺赛程处理——国家队除外（国际比赛日之间隔一个多月是真的）。"""
+    """台账休息天数；>30 天按缺赛程处理——国家队除外（国际比赛日之间隔一个多月是真的）；
+    台账记了同名队分不开（`namesake_unsure`）的按缺。"""
+    if load.get("namesake_unsure"):
+        return None
     got = _int(load.get("rest_days"))
     if got is None:
         return None
@@ -274,7 +277,7 @@ def fatigue(side: str, *, load_row: dict | None, leg: dict | None = None,
             state.append(False)
 
     # ② 密集：14 天 4–5 场；>5 是台账重复计数，真实场数不知道 → 缺
-    n14 = mine.get("matches_14d")
+    n14 = None if mine.get("namesake_unsure") else mine.get("matches_14d")
     if isinstance(n14, int) and not isinstance(n14, bool) and 0 <= n14 <= DENSE_MAX:
         if n14 >= CONGESTED:
             signals.append(f"14 天 {n14} 场")
