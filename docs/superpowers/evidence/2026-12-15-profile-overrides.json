@@ -1,0 +1,311 @@
+[
+ {
+  "id": "eng-arsenal",
+  "key": "striker_depth_2026_10_18",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "某日可用前锋与首发"
+ },
+ {
+  "id": "eng-arsenal",
+  "key": "cb_pairing_2026_10_18",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "中卫搭档首发，失效条件已触发"
+ },
+ {
+  "id": "eng-arsenal",
+  "key": "saliba_2026_12_06",
+  "family": "availability",
+  "kind": "timely",
+  "reason": "伤愈复出"
+ },
+ {
+  "id": "eng-middlesbrough",
+  "key": "dm_cover_2026_10_12",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "双后腰连续首发"
+ },
+ {
+  "id": "eng-nottingham-forest",
+  "key": "squad_front_2026_10_18",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "前场首发构成（含伤）"
+ },
+ {
+  "id": "eng-sheffield-united",
+  "key": "midfield_2026_10_13",
+  "family": "availability",
+  "kind": "timely",
+  "reason": "伤愈/fit and available"
+ },
+ {
+  "id": "eng-sunderland",
+  "key": "adingra_2026_10_14",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "租借离队后左路首发分工（Jun 点名为时效）"
+ },
+ {
+  "id": "ger-bayern-munich",
+  "key": "gnabry_davies_2026_11_27",
+  "family": "availability",
+  "kind": "timely",
+  "reason": "恢复合练、仍缺阵"
+ },
+ {
+  "id": "ger-hamburg-sv",
+  "key": "capaldo_2026_11_27",
+  "family": "availability",
+  "kind": "timely",
+  "reason": "伤愈、首发候选"
+ },
+ {
+  "id": "ita-ac-milan",
+  "key": "tomori_2026_10_14",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "本季出场分钟与首发位置"
+ },
+ {
+  "id": "ita-cagliari",
+  "key": "attack_frozen_2026_08_22",
+  "family": "availability",
+  "kind": "timely",
+  "reason": "季前求售纠纷、不在预计首发"
+ },
+ {
+  "id": "ita-juventus",
+  "key": "fullbacks_2026_10_14",
+  "family": "availability",
+  "kind": "timely",
+  "reason": "伤愈回归大名单"
+ },
+ {
+  "id": "ita-torino",
+  "key": "midfield_core_2026_10_27",
+  "family": "availability",
+  "kind": "timely",
+  "reason": "10-26 拉伤、预计复出时间"
+ },
+ {
+  "id": "ned-feyenoord",
+  "key": "eredivisie_2026_12_07",
+  "family": "standing",
+  "kind": "timely",
+  "reason": "联赛位次与近况"
+ },
+ {
+  "id": "ned-nec",
+  "key": "eredivisie_2026_12_10",
+  "family": "standing",
+  "kind": "timely",
+  "reason": "联赛位次与积分"
+ },
+ {
+  "id": "ita-monza",
+  "key": "squad_spine_2026_11_29",
+  "family": "availability",
+  "kind": "timely",
+  "reason": "本场伤缺名单；现被当成 squad_spine 常设，正把季前中轴挤掉"
+ },
+ {
+  "id": "eng-aston-villa",
+  "key": "striker_2026_10_18",
+  "family": "striker",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "eng-aston-villa",
+  "key": "konsa_transfer_2026_10_31",
+  "family": "konsa_transfer",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "eng-crystal-palace",
+  "key": "transfers_2026_10_14",
+  "family": "transfers",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "eng-middlesbrough",
+  "key": "cb_signing_2026_10_12",
+  "family": "cb_signing",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "eng-wolves",
+  "key": "midfield_signings_2026_10_12",
+  "family": "midfield_signings",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "esp-barcelona",
+  "key": "striker_2026_12_08",
+  "family": "striker",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "esp-real-madrid",
+  "key": "signing_diomande_2026_10_20",
+  "family": "signing_diomande",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "fra-angers",
+  "key": "bermont_loan_2026_11_27",
+  "family": "bermont_loan",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "fra-annecy",
+  "key": "departure_drouhin_2026_09_04",
+  "family": "departure_drouhin",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "ger-eintracht-frankfurt",
+  "key": "sporting_director_2026_12_01",
+  "family": "sporting_director",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "ita-parma",
+  "key": "spine_cleared_2026_08_22",
+  "family": "spine_cleared",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "ita-sassuolo",
+  "key": "outputs_2026_10_27",
+  "family": "outputs",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "ned-az",
+  "key": "striker_parrott_2026_10_21",
+  "family": "striker_parrott",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "ned-volendam",
+  "key": "metric_caveat_2026_08_21",
+  "family": "metric_caveat",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "ned-vvv-venlo",
+  "key": "striker_2026_11_18",
+  "family": "striker",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "por-porto",
+  "key": "squad_flow_2026_10_13",
+  "family": "squad_flow",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "jpn-j1",
+  "key": "opening_round_2026_08_07_countersample",
+  "family": "opening_round_2026_08_07_countersample",
+  "kind": "standing",
+  "reason": "人审：转会/离队/口径类，保持常设"
+ },
+ {
+  "id": "esp-barcelona",
+  "key": "roster_forwards_2026_10_16",
+  "superseded_by": "striker_2026_12_08",
+  "reason": "人审：2026-12-08 起主力中锋是拉菲尼亚，Gabriel Jesus 不是首选中锋"
+ },
+ {
+  "id": "ger-sv-elversberg",
+  "key": "coach_2026_10_16",
+  "confirms_coach": "Vincent Wagner",
+  "basis": "coach_system_2026_27「现任主帅Vincent Wagner」；coach_2026_10_16「主帅 Vincent Wagner」"
+ },
+ {
+  "id": "ger-rb-leipzig",
+  "key": "coach_2026_10_23",
+  "confirms_coach": "Martín Demichelis",
+  "basis": "coach_system_2026_27「现任主帅Martín Demichelis」；coach_2026_10_23「现任主帅 Martín Demichelis」"
+ },
+ {
+  "id": "esp-villarreal",
+  "key": "coach_2026_10_29",
+  "confirms_coach": "Iñigo Pérez",
+  "basis": "coach_system_2026_27「现任主帅Iñigo Pérez」；coach_2026_10_29「现任主帅 Íñigo Pérez」"
+ },
+ {
+  "id": "ger-bayern-munich",
+  "key": "coach_2026_10_31",
+  "confirms_coach": "Vincent Kompany",
+  "basis": "coach_system_2026_27「现任主帅Vincent Kompany」；coach_2026_10_31「Kompany 仍是主帅」（住院期间助教代理）"
+ },
+ {
+  "id": "ger-bayern-munich",
+  "key": "coach_2026_11_28",
+  "confirms_coach": "Vincent Kompany",
+  "basis": "coach_system_2026_27「现任主帅Vincent Kompany」；coach_2026_11_28「Kompany 已回归…以主帅身份」"
+ },
+ {
+  "id": "esp-real-sociedad",
+  "key": "coach_2026_10_25",
+  "confirms_coach": "Pellegrino Matarazzo",
+  "basis": "coach_system_2026_27「现任主帅Pellegrino Matarazzo」；coach_2026_10_25「现任主帅 Pellegrino Matarazzo」"
+ },
+ {
+  "id": "ger-fc-augsburg",
+  "key": "coach_2026_10_16",
+  "confirms_coach": "Manuel Baum",
+  "basis": "coach_system_2026_27「现任主帅Manuel Baum」；coach_2026_10_16「主帅 Manuel Baum…2026-27 继续执教」"
+ },
+ {
+  "id": "fra-paris-saint-germain",
+  "key": "coach_2026_12_07",
+  "confirms_coach": "Luis Enrique",
+  "basis": "coach_system_2026_27「Luis Enrique…确认为在任」；coach_2026_12_07「现任主帅 Luis Enrique」"
+ },
+ {
+  "id": "eng-manchester-city",
+  "key": "coach_2026_10_13",
+  "confirms_coach": "Enzo Maresca",
+  "basis": "coach_system_2026_27「Enzo Maresca接替Pep Guardiola」；coach_2026_10_13「现任主帅 Enzo Maresca」"
+ },
+ {
+  "id": "esp-alaves",
+  "key": "coach_2026_12_03",
+  "confirms_coach": "Quique Sánchez Flores",
+  "basis": "coach_system_2026_27「现任主帅Quique Sánchez Flores」；coach_2026_12_03「现任主帅基克·桑切斯·弗洛雷斯」"
+ },
+ {
+  "id": "esp-atletico-madrid",
+  "key": "coach_2026_10_23",
+  "confirms_coach": "Diego Simeone",
+  "basis": "coach_system_2026_27「现任主帅Diego Simeone」；coach_2026_10_23「现任主帅为迭戈·西蒙尼」"
+ },
+ {
+  "id": "eng-bournemouth",
+  "key": "coach_2026_10_25",
+  "confirms_coach": "Marco Rose",
+  "basis": "coach_system_2026_27「Marco Rose接替去利物浦的Iraola」；coach_2026_10_25「2026-27 赛季主帅是 Marco Rose」"
+ }
+]
