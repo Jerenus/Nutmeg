@@ -794,6 +794,10 @@ def _rates(rows: list[FdRow]) -> dict | None:
             "goals": round(sum(h + a for h, a in games) / n, 3)}
 
 
+def _pp(value: float) -> str:
+    return f"{round(value * 100):+d}pp"
+
+
 def league_recent_notes(rows: list[FdRow], ref_day: date, *,
                         days: int = LEAGUE_RECENT_DAYS) -> dict[str, dict]:
     """每个覆盖联赛：截至 `ref_day` 最后一个比赛日往前 `days` 天的读数，对本季此前基线。
@@ -817,8 +821,8 @@ def league_recent_notes(rows: list[FdRow], ref_day: date, *,
             diff = {k: round(recent[k] - base[k], 4) for k in ("home", "draw", "away", "goals")}
             line += (f"；本季此前 n={base['n']}：主胜 {_pct(base['home'])}｜平 {_pct(base['draw'])}"
                      f"｜客胜 {_pct(base['away'])}｜场均 {base['goals']:.2f}；差 主"
-                     f"{diff['home'] * 100:+.0f}pp 平{diff['draw'] * 100:+.0f}pp "
-                     f"客{diff['away'] * 100:+.0f}pp 球{diff['goals']:+.2f}")
+                     f"{_pp(diff['home'])} 平{_pp(diff['draw'])} 客{_pp(diff['away'])} "
+                     f"球{diff['goals']:+.2f}")
         else:
             line += "；本季此前基线 unknown（窗口前没有比赛）"
         line += "（近期 n 小，只作参考）"
@@ -967,9 +971,12 @@ def run_postmatch(data_dir: Path, store, *, issue: str | None = None, day: str |
             tallies = watch_tallies(store, run)
             report["tallies"] = tallies
             if ledger is not None:
-                from nutmeg.decision.issue_tallies import replace_mechanical
+                from nutmeg.decision.issue_tallies import load, replace_mechanical
 
-                replace_mechanical(ledger, run, tallies, prefixes=("watch.",))
+                # 没有要写、账上也没有这一期的 watch.* 行：不碰计数账（整文件重写也免了）
+                if tallies or any(r["issue"] == run and r["counter"].startswith("watch.")
+                                  for r in load(ledger)):
+                    replace_mechanical(ledger, run, tallies, prefixes=("watch.",))
     return report
 
 

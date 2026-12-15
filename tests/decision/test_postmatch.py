@@ -276,6 +276,7 @@ def test_run_postmatch_end_to_end_idempotent(tmp_path):
     opened = {(t, k) for t, k, _ in report["opened"]}
     assert ("ger-werder-bremen", "obs_red_card_2026_12_14") in opened
     assert report["league_written"] == 1
+    assert not ledger.exists()                 # 没有结案就不碰计数账
     lev = {n["key"]: n for n in store.get(Team, "ger-bayer-leverkusen").profile_notes}
     assert lev["postmatch_2026_12_14"]["facts"]["xg_for"] == 2.41
     assert lev["postmatch_2026_12_11"]["facts"]["goals_for"] == UNKNOWN   # 欧战：只有彩果
