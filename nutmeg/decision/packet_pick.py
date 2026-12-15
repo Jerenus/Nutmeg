@@ -146,7 +146,7 @@ def audit(pick, rows: dict[str, dict], legs: dict, *, fatigue: dict[str, dict] |
         two = (fatigue or {}).get(no) or {}
         if single and two.get("state") == "yes":
             notes.append(f"场 {no} 当单，但翻车两步成立（热门疲劳高 × 对手能抓 "
-                         f"{two['exploit']['level']}）——写明为什么仍单")
+                         f"{two['exploit'].get('label') or two['exploit']['level']}）——写明为什么仍单")
         if single and warns is not None and len(warns) >= 2:
             errors.append(f"场 {no} 研究预警 {len(warns)} 条（{'、'.join(warns)}），不当单")
     unlicensed = [c for c in cells if c["single"] and not c["licensed"]]

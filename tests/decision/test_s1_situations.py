@@ -116,7 +116,7 @@ def _v2_row(**research):
 
 
 def test_v1_labels_unchanged_and_version_bumped():
-    assert ss.VIEW_VERSION == "v2"
+    assert ss.VIEW_VERSION == "v3"   # 12-15 晚翻车两步改严
     assert ss.FEATURES_V1 == (
         "band_A", "band_B", "band_b", "band_C", "fav_away", "close_match", "cup", "continental",
         "national", "fav_short_rest", "fav_less_rest", "fav_next_soon", "long_break",
@@ -169,6 +169,26 @@ def test_two_step_fatigue_from_ledger_and_research():
     assert s["fav_fatigue_high"] is False and s["fatigue_two_step"] is False
     s = ss.situations(ss.view_from_sample(_v2_row() | {"load": None}))
     assert s["fav_fatigue_high"] is None and s["fatigue_two_step"] is None   # 台账缺：unknown
+
+
+def test_two_step_fatigue_missing_previous_match_is_missing_not_false():
+    """v3（12-15 晚）：热门已有一条信号（短休），研究没写上一场、轮换没答 → 补上可能到高
+    → 缺（None），不是 0；上一场与轮换都答了「没有」→ False。只差一条、补上也到不了高 → False。"""
+    row = _v2_row()
+    row["load"]["away"] = {"rest_days": 3, "matches_14d": 2}
+    row["load"]["home"] = {"rest_days": 4, "matches_14d": 2}
+    s = ss.situations(ss.view_from_sample(row))
+    assert s["fav_fatigue_high"] is None and s["fatigue_two_step"] is None
+    done = _v2_row(schedule={"away_last": "12-06 联赛客场 1-0"},
+                   rubric={"S_crash_candidate": {"answer": "no"}, "F_rotation": {"answer": "none"},
+                           "S_spine_intact": {"answer": "yes"}})
+    done["load"] = row["load"]
+    s = ss.situations(ss.view_from_sample(done))
+    assert s["fav_fatigue_high"] is False and s["fatigue_two_step"] is False
+    row["load"]["away"] = {"rest_days": 7, "matches_14d": 2}
+    row["load"]["home"] = {"rest_days": 7, "matches_14d": 2}
+    s = ss.situations(ss.view_from_sample(row))
+    assert s["fav_fatigue_high"] is False and s["fatigue_two_step"] is False   # 最多到中
 
 
 def test_forward_signals_only_from_extra():

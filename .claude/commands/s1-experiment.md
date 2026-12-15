@@ -116,6 +116,12 @@ Nutmeg 是 Jun 的足球投注研究系统。系统一是一个「快速分类�
   只用来回答样本涨了有没有更准）、学习曲线与新旧口径 `s1/curve/<本周一>/curve.{md,json}`（步进式回放，每个周界
   只用之前的样本拟合、给之后一周打分；按周界先后三段汇总、对训练场数的斜率；v1 的 24 条 vs v2 全部标签逐场配对）。
   全部只新增、已存在不覆盖。定时 `com.nutmeg.s1.weekly` 周一 11:30（Jun 2026-12-15「每周作业装载」，已装载）。月度作业不变。
+- **v3**（2026-12-15 晚，Jun「缺上一场信息的要记成『缺』，把这个读法改严」）：条目不变，`fav_fatigue_high`、
+  `fatigue_two_step` 两条改读 `fatigue_upset` 的三态——缺的输入补上可能改结论时是 None（缺值），不再当 False；
+  「两步成立」在另一步已足以否定时是 False。样本表 2,216 个视图上：热门疲劳高 False→None 297、False→True 28
+  （研究上一场改认 `_last` 等写法）、True→None 5；两步成立 False→None 279、False→True 25、True→None 4。
+  拟合矩阵里 None 与 False 都按 0（`s1_calib.design`，所有标签同一口径，没改）。12-14 模型八个目标按现行门
+  全部照市场，修正值不受影响；下周一周作业按 v3 重拟合。分析包页对 v2 侧车按「旧口径侧车」现算。
 - **v2 标签**（`VIEW_VERSION=v2`，v1 的 24 条原样在 `FEATURES_V1`）：`hole_fav_unpriced`、`hole_gate2`、`hole_gate3`、
   `warn2`、`fav_fatigue_high`、`fatigue_two_step` 能从样本表复算；`fav_obs_open`、`fav_profile_stale` 只能往后攒
   （打分时读画像写进侧车 `forward`；训练只取开球前写下的侧车，`s1_monthly.forward_from_sidecars`）。

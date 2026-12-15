@@ -178,7 +178,7 @@ def test_build_card_does_not_write_and_forward_needs_a_team(tmp_path):
     doc = sm.build_card(rp, data_dir=tmp_path, model_dir=None, now="2026-11-30T14:00:00+08:00")
     assert sorted(q.name for q in day.iterdir()) == before
     assert doc["forward"] == {"fav_obs_open": None, "fav_profile_stale": None}   # 台账没有 team_id
-    assert doc["view_version"] == "v2"
+    assert doc["view_version"] == "v3"
 
 
 def test_forward_signals_read_the_profile(tmp_path):

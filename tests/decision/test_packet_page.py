@@ -691,6 +691,30 @@ def test_cards_carry_the_two_step_fatigue_read_from_the_ledger(tmp_path):
     assert "翻车两步成立" in hole
 
 
+def test_two_step_with_missing_inputs_reads_missing_not_none(tmp_path):
+    """12-15 晚：热门只有一条信号（短休）、研究没写上一场 → 可能两步成立但缺数据：卡上写「缺」
+    并写明缺哪一项，一览一个不标红的「疲劳两步 缺」，洞卡一行小字；不写「热门不疲劳」也不写
+    「只成立一步」。"""
+    root = _issue(tmp_path)
+    z = root / "zucai"
+    (z / f"{ISSUE}-team-load.json").write_text(json.dumps({"rows": {"1": {
+        "key": f"{ISSUE}-1", "home_load": {"rest_days": 3, "matches_14d": 2},
+        "away_load": {"rest_days": 4, "matches_14d": 2}}}}), "utf-8")
+    (z / f"{ISSUE}-legs-base.json").write_text(json.dumps({"legs": {"1": {
+        "fair": {"home": 0.7, "draw": 0.18, "away": 0.12},
+        "license_questions": {"q3a_opponent_scores": True},
+        "strength_balance": {"underdog_path": {"side": "away", "exists": True, "strength": "real",
+                                               "routes": ["快速反击"]}}}}}), "utf-8")
+    page = pp.render(pp.load(root, ISSUE))
+    m1 = _between(page, 'id="m1"', 'id="m2"')
+    assert "翻车两步：缺（判不了）" in m1 and "研究上一场" in m1
+    assert "热门不疲劳" not in m1 and "只成立一步" not in m1
+    board = page[page.index('id="s1"'):page.index('id="s1x"')]
+    assert "疲劳两步 缺" in board and "疲劳两步·高" not in board
+    hole = _between(page, 'id="hole"', 'id="shapes"')
+    assert "翻车两步 缺（缺" in hole and "翻车两步成立" not in hole
+
+
 def test_cards_carry_the_folded_situation_card_and_nearest_matches(tmp_path):
     """④ 系统一局面卡（影子）：每场一格折叠，标明影子；有样本表就列最像的 k 场；写不出的场写缺。"""
     root = _slim(tmp_path)

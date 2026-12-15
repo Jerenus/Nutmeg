@@ -211,7 +211,10 @@ def _row(r: dict, m: dict, fatigue: dict | None = None) -> tuple[str, dict]:
             if fp else e(str(r.get("flip"))) if r.get("flip") else "缺")
     if (fatigue or {}).get("state") == "yes":         # 翻车两步成立（2026-12-15，只展示）
         path += (f'<div class="hc-un">翻车两步成立：热门疲劳 高（{e("、".join(fatigue["fav"]["signals"]))}）'
-                 f'× 对手能抓 {e(fatigue["exploit"]["level"])}</div>')
+                 f'× 对手能抓 {e(fatigue["exploit"]["label"])}</div>')
+    elif (fatigue or {}).get("state") and fatigue.get("yes") is None:   # 可能成立、缺数据（12-15 晚）
+        miss = fatigue["fav"]["missing"] + fatigue["exploit"]["missing"]
+        path += f'<div class="sub">翻车两步 缺（缺{e("、".join(miss) or "数据")}）</div>'
     so, alt = _so(r, p)
     flags = [str(f) for f in r.get("flags") or []]
     tags = "".join(f'<span class="tag">{e(f)}</span>' for f in flags if f.startswith("热门带"))

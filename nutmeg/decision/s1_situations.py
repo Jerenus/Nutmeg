@@ -12,6 +12,11 @@ v2（2026-12-15，Jun「四块都做」②）：在 v1 的 24 条之后追加 8 
 （热门有开着的赛后观察项、热门画像没有当前有效的时效笔记，`MatchView.extra`）。前六条能从样本表的
 赛前字段复算；后两条历史上全是缺（按 0 计），收缩会把它们压到 0，直到攒够样本。
 v1 的 24 条（`FEATURES_V1`）原样不动，新旧口径可以在同一批数据上并排读。
+
+v3（2026-12-15 晚，Jun「缺上一场信息的要记成『缺』，把这个读法改严」）：标签表的条目不变，改的是
+「热门疲劳高」「翻车两步成立」两条的读法——`fatigue_upset` 的每条信号改成三态（有 / 没有 / 缺），缺的
+输入补上可能改结论时记缺（None），不再当「没有」。这两条在历史样本上的取值因此变了
+（多数是 False → None，少数 True → None），所以升版本。
 """
 from __future__ import annotations
 
@@ -22,7 +27,7 @@ from nutmeg.decision import tier_edge
 from nutmeg.decision.bj_time import bj_iso
 from nutmeg.decision.research_view import research_block
 
-VIEW_VERSION = "v2"
+VIEW_VERSION = "v3"
 FACES = ("3", "1", "0")
 _NAME = {"3": "home", "1": "draw", "0": "away"}
 _SIDE = {"3": ("home", "away"), "0": ("away", "home")}
@@ -302,17 +307,17 @@ def two_step(v: MatchView) -> dict | None:
     fs, ds = _SIDE[v.fav]
     load_row = {f"{fs}_load": v.load_fav, f"{ds}_load": v.load_dog}
     research = {"schedule": rs.get("schedule"), "anchor_side": rs.get("anchor_side")}
-    return fu.two_step({}, leg, load_row=load_row, research=research, fav=v.fav)
+    return fu.two_step({}, leg, load_row=load_row, research=research, fav=v.fav, row_inputs=False)
 
 
 def _fatigue(v: MatchView, what: str) -> bool | None:
     got = two_step(v)
     if got is None:
         return None
-    if what == "fav_high":
-        level = got["fav"]["level"]
-        return None if level == "unknown" else level == "高"
-    return None if got["state"] == "unknown" else got["state"] == "yes"
+    if what == "fav_high":           # 缺的补上能不能到「高」：能到但还不确定 → None
+        lo, hi = got["fav"]["lo"], got["fav"]["hi"]
+        return True if lo == "高" else False if hi != "高" else None
+    return got["yes"]                # 两步成立的三态：另一步已足以否定时是 False，判不了是 None
 
 
 FORWARD = ("fav_obs_open", "fav_profile_stale")

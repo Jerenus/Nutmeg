@@ -333,7 +333,8 @@ def card_block(m: dict, row: dict, tier: str | None, history: dict | None, issue
 
 def fatigue_line(f: dict | None, esc) -> str:
     """翻车两步（2026-12-15 Jun：先疲劳、再看对手能不能抓；`fatigue_upset`）。两步成立才占一整行、
-    标红；只成立一步、热门不疲劳、判不了都只写一行小字（Jun：只有疲劳、对手抓不住的不加分，最多写一句）。
+    标红；只成立一步、热门不疲劳、缺（判不了）都只写一行小字（Jun：只有疲劳、对手抓不住的不加分，最多写一句）。
+    缺的写明缺哪一项（12-15 晚 Jun：缺上一场信息的要记成「缺」）。
     独立于洞在热门 / 否决项 / F20，不改它们的级别与许可。"""
     if not f:
         return ""
@@ -370,8 +371,11 @@ def board_chips(m: dict, esc) -> str:
         chips.append(("否决项：" + "；".join(m["veto"]["items"]), "hot"))
     if m["fight"]["value"]:
         chips.append(("打架", ""))
-    if (m.get("fatigue") or {}).get("short"):
-        chips.append((m["fatigue"]["short"], "hot"))
+    fat = m.get("fatigue") or {}
+    if fat.get("short"):
+        chips.append((fat["short"], "hot"))
+    elif fat.get("state") and fat.get("yes") is None:      # 可能两步成立、缺数据：写「缺」，不标红
+        chips.append(("疲劳两步 缺", ""))
     sub = f'<small class="msub{" conf" if sc["conflict"] else ""}">弱方能进球 {esc(scores_word(m))}</small>'
     return "".join(f'<span class="mchip {cls}">{esc(t)}</span>' for t, cls in chips) + sub
 

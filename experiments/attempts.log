@@ -2455,3 +2455,4 @@
 2026-12-15T10:45 | rsi weights propose rubric_S_underdog_path | strict n=885 n_min=60 n_perm=1000 | obs=-2.884459pp p=0.27972 verdict=indistinguishable | propose_zero → 0.0pp (not written)
 2026-12-15T10:45 | rsi weights propose rubric_S_draw_mode | strict n=1036 n_min=60 n_perm=1000 | obs=12.848442pp p=0.191808 verdict=indistinguishable | propose_zero → 0.0pp (not written)
 2026-12-15T10:45 | rsi weights propose rubric_S_crash_candidate | strict n=883 n_min=60 n_perm=1000 | obs=2.296321pp p=0.665335 verdict=indistinguishable | propose_zero → 0.0pp (not written)
+2026-12-15T12:30 | 翻车两步改严·样本内回看（Jun「缺上一场记缺」） | 26152–26184 ≥57% 热门 n=157；三态信号、缺补上可改级别即 unknown；研究上一场认 _prev/_last/_last_match/_previous | 两步成立 n=53 开 62% vs 市场 70%，−7.4pp [−19.6,+4.8]；缺 67 场（改前 54 场 −6.8pp [−18.8,+5.3]、缺 19） | 样本内、看过结果，只当分布；不改规则切线

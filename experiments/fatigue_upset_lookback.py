@@ -47,6 +47,10 @@ def rows_of(data: Path, first: int, last: int) -> list[dict]:
                         "p_fav": max(p) / 100, "fav_open": opened == fav, "state": got["state"],
                         "fatigue": got["fav"]["level"], "exploit": got["exploit"]["level"],
                         "dog_fatigue": got["dog"]["level"], "signals": got["fav"]["signals"],
+                        "yes": got.get("yes"), "fatigue_range": [got["fav"]["lo"], got["fav"]["hi"]],
+                        "fatigue_missing": got["fav"]["missing"],
+                        "exploit_levels": got["exploit"].get("levels"),
+                        "exploit_missing": got["exploit"].get("missing"),
                         "has_research": fu.research_of(view, no) is not None})
     return out
 

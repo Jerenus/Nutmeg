@@ -350,9 +350,10 @@ def test_fatigue_two_step_is_its_own_family_from_26185(tmp_path):
     assert not [r for r in it.mechanical(z, "26184") if r["counter"].startswith("fatigue2.")]
     got = {r["counter"]: r for r in it.mechanical(z, "26185")
            if r["counter"].startswith("fatigue2.")}
-    # 场 1 疲劳高 × 能抓，开了客胜；场 2 不疲劳，热门开
+    # 场 1 疲劳高（短休·少休 + 密集，两条已够）× 能抓，开了客胜；
+    # 场 2 台账看不累，但没有研究原件（上一场、轮换都缺）→ 缺，不记进「不疲劳」（12-15 晚改严）
     assert (got["fatigue2.yes"]["hits"], got["fatigue2.yes"]["total"]) == (0, 1)
     assert (got["fatigue2.hh"]["hits"], got["fatigue2.hh"]["total"]) == (0, 1)
-    assert (got["fatigue2.no"]["hits"], got["fatigue2.no"]["total"]) == (1, 1)
+    assert "fatigue2.no" not in got and "fatigue2.unknown" not in got
     assert got["fatigue2.yes"]["expected"] == pytest.approx(0.70, abs=1e-3)
     assert "fatigue2." in it.MECHANICAL_PREFIXES
