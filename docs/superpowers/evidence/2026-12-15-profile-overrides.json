@@ -307,5 +307,24 @@
   "key": "coach_2026_10_25",
   "confirms_coach": "Marco Rose",
   "basis": "coach_system_2026_27「Marco Rose接替去利物浦的Iraola」；coach_2026_10_25「2026-27 赛季主帅是 Marco Rose」"
+ },
+ {
+  "id": "fra-rodez",
+  "key": "coach_2026_10_29",
+  "confirms_coach": "Didier Santini",
+  "basis": "coach_system_2026_27「现任主帅Didier Santini」；coach_2026_10_29「Santini仍是主帅，但因颈椎手术缺阵数周，由助教Emerick Darbelet临时带队」；coach_2026_12_11「仍由助教 Darbelet 带队，未见 Santini 回归」——名义在任、助教代理，按没换帅处理（Jun 2026-12-15）"
+ },
+ {
+  "id": "fra-rodez",
+  "key": "coach_2026_12_11",
+  "confirms_coach": "Didier Santini",
+  "basis": "coach_system_2026_27「现任主帅Didier Santini」；coach_2026_10_29「Santini仍是主帅，但因颈椎手术缺阵数周，由助教Emerick Darbelet临时带队」；coach_2026_12_11「仍由助教 Darbelet 带队，未见 Santini 回归」——名义在任、助教代理，按没换帅处理（Jun 2026-12-15）"
+ },
+ {
+  "id": "fra-monaco",
+  "key": "formation_2026_12_14",
+  "family": "lineup",
+  "kind": "timely",
+  "reason": "某一天的阵型（12-10 客场对布莱顿踢 3-4-3），归 lineup 时效族（Jun 2026-12-15）"
  }
 ]
