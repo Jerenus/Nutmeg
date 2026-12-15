@@ -144,9 +144,12 @@ def counters_ready(tally_rows: list[dict]) -> list[dict]:
         if not (s["issues"] >= READ_AT or (per_issue_cell and s["total"] >= READ_AT)):
             continue
         lo, hi = wilson(s["hits"], s["total"])
+        # 带市场预期的计数项（view.*、fatigue2.*、licence.single* 等）一并给出，读数时能和市场比；
+        # 有一期缺预期就不给（与 `retro tally show` 同一条件）
+        expected = s["expected"] if not s.get("expected_gaps") else None
         out.append({"counter": key, "what": issue_tallies.COUNTERS.get(key, "?"),
                     "hits": s["hits"], "total": s["total"], "issues": s["issues"],
-                    "rate": s["hits"] / s["total"], "ci": (lo, hi)})
+                    "rate": s["hits"] / s["total"], "ci": (lo, hi), "expected": expected})
     return out
 
 
@@ -310,8 +313,10 @@ def render(status: dict) -> str:
         lines.append("  没有")
     for c in ready:
         lo, hi = c["ci"]
+        market = (f"，市场预期 {c['expected']:.1f}（{c['expected'] / c['total']:.0%}）"
+                  if c.get("expected") is not None else "")
         lines.append(f"  {c['counter']}  {c['hits']}/{c['total']}＝{c['rate']:.0%} "
-                     f"[{lo:.0%}, {hi:.0%}]  {c['what']}")
+                     f"[{lo:.0%}, {hi:.0%}]{market}  {c['what']}")
     p = status["proposals"]
     lines += ["", f"## 3 提案（待签 {p['pending']} 条）"]
     for r in p["signed_not_done"]:

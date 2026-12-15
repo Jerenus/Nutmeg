@@ -234,7 +234,7 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
                 "p": None, "diagnosis": {}, "diagnosis_lines": [], "verdicts": [], "ratio": None,
                 "review_lines": ["进球彩只入账：不做预审否决，注金进月净值与止损口径"],
                 "discipline": [], "brake_line": brake_line(data_dir, slip.placed_at),
-                "vetoed": False, "reminders": [], "log_warning": None}
+                "vetoed": False, "reminders": [], "pact_lines": [], "log_warning": None}
     diagnosis = diagnose_slip(slip, data_dir, planned)
     verdict = review_verdict(slip, diagnosis, data_dir)
     brake = brake_line(data_dir, slip.placed_at)
@@ -253,7 +253,19 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
             "discipline": discipline, "brake_line": brake, "vetoed": vetoed,
             "reminders": [*white_line_reminders(slip, data_dir), *min_face_reminders(slip),
                           *ttg_reminders(slip, data_dir)],
+            "pact_lines": single_pact_lines(data_dir, [slip, *planned]),
             "log_warning": warning}
+
+
+def single_pact_lines(data_dir: Path, slips) -> list[str]:
+    """「本期承诺：守 / 破」（P-6b6f1c73，Jun 2026-12-11 签）：只报一行，不进 `discipline`、
+    不算否决、不改退出码、不记码。读不了（坏包等）不挡预审与登记，照实写一行。"""
+    from nutmeg.decision.single_pact import pact_lines
+
+    try:
+        return pact_lines(data_dir, list(slips))
+    except Exception as exc:  # noqa: BLE001 —— 承诺行出错不挡预审 / 登记
+        return [f"本期承诺：没核（{exc!r}）"[:160]]
 
 
 def register_reviewed(slip: BetSlip, data_dir: Path) -> dict:
@@ -293,9 +305,10 @@ def register_reviewed(slip: BetSlip, data_dir: Path) -> dict:
                            *(["COEXCL"] if any("同场共排" in x for x in discipline) else []),
                            *(["STOP"] if any("止损" in x or "已触发" in x
                                              for x in discipline) else [])]
+    pact = single_pact_lines(data_dir, [slip])       # 登记前算：同 slip_id 的旧行被这张替换
     summary = register_slip(data_dir, slip)
     return {"summary": summary,
             "lines": [*slip.diagnosis.get("lines", []), *verdict["lines"],
-                      *[x for x in discipline if not ("止损" in x or "已触发" in x)]],
+                      *[x for x in discipline if not ("止损" in x or "已触发" in x)], *pact],
             "after_kickoff": bool(slip.deviation_after_kickoff),
             "brake_line": brake_line(data_dir, slip.placed_at)}

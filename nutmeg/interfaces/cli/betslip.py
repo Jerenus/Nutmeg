@@ -135,7 +135,7 @@ def betslip_preview(
         _cli.typer.echo(f"预览 {channel} {out['notes']} 注 × {multiplier} 倍 = ¥{out['stake']:,}"
                         + (f"｜P(全对)={p * 100:.2f}%" if p is not None else ""))
         for line in [*out["diagnosis_lines"], *out["review_lines"], out["brake_line"],
-                     *out["discipline"], *out["reminders"]]:
+                     *out["discipline"], *out["reminders"], *out["pact_lines"]]:
             _cli.typer.echo("   " + line)
         if out["log_warning"]:
             _cli.typer.echo(out["log_warning"], err=True)
@@ -233,7 +233,12 @@ def betslip_preview_set(plan: Path = _PLAN, data_dir: Path = _DATA_DIR,
     `--given` 钉住赛果后各票还剩多少；备选模式改报「每张与已登记实购票合起来」。26136 那天
     第一版副单照抄主单的选法，主副同死 73.7%——单看两张的 P 读不出来。"""
     from nutmeg.decision.betslip import BetslipError
-    from nutmeg.decision.precheck import brake_line, log_preview_safe, precheck
+    from nutmeg.decision.precheck import (
+        brake_line,
+        log_preview_safe,
+        precheck,
+        single_pact_lines,
+    )
 
     try:
         pins = _pins(given, single=True)
@@ -283,6 +288,12 @@ def betslip_preview_set(plan: Path = _PLAN, data_dir: Path = _DATA_DIR,
                 f"{key} 在 {len(ids)} 张票上" for key, ids in worst))
         for line in _group_lines(slips, data_dir, alternatives, pins):
             _cli.typer.echo(line)
+        # 本期承诺（P-6b6f1c73）：整组一起看报一次；互斥备选每张只和已登记实购合起来看。只报不拦
+        pact = ([(f"【{s.slip_id[5:]}】", single_pact_lines(data_dir, [s])) for s in slips]
+                if alternatives else [("", single_pact_lines(data_dir, slips))])
+        for label, lines in pact:
+            for line in lines:
+                _cli.typer.echo(f"   {label}{line}")
         brake = brake_line(data_dir, slips[0].placed_at) if slips else ""
         if brake:
             _cli.typer.echo("   " + brake)

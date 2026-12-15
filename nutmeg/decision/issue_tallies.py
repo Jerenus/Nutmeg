@@ -36,6 +36,15 @@ B/b 档条件分档、条件逐条、底部警告格）由 `mechanical` 重算�
 2026-12-15（Jun 要赛后画像与持续观察）：新增 `watch.<类型>.<结论>`——观察项结案时成立 / 不成立 /
 数据不足，hits＝开项后第一场热门打出、total＝那一场有赛前市场的结案数；由
 `decision-profile-postmatch` 在结案那一轮写（`postmatch.watch_tallies`），从合并日起算。
+
+2026-12-15（Jun：「许可单开平从 26185 起单独计数」）：26171 场 5（4/5）、26182 场 8（5/5）
+两条许可单都开平，研究自己写的翻车路径就是低位拖平；许可只问弱方能不能进球，没问能不能拖平。
+n=2 不改规则，新增 `licence.single*` 三项（`licence_single_tallies`）：分母＝当期许可口径读成可单
+（`licence_of`，与 `load_packet` 挂在行上的 `row["licence"]` 同一读法）且默认面是单的场。
+`licence.single` 记单面开出，即手记键 `licensed_dan_open`「许可胆开出 / 条」的机械版：26184 及以前
+手记照留，26185 起由它接着记，手记键不再新记，两键不相加。`licence.single_draw` 记开平，
+`licence.single_draw_flip1` 记其中研究翻车面写平（旁车 `flip`，没有读 `c1.path`）的开平，都带市场
+预期。**26185 起记**，旧期不回填；只计数，不进许可、默认动作与 packet-check。
 """
 from __future__ import annotations
 
@@ -57,6 +66,7 @@ LEDGER = Path("experiments/issue-tallies.jsonl")
 BASELINE = "≤26161"                      # RULEBOOK 旧账迁移来的累计（逐期明细在 RULEBOOK-archive）
 BASELINE_END = BASELINE.removeprefix("≤")
 _FACE = {"home": "3", "draw": "1", "away": "0"}
+_KEY_OF = {v: k for k, v in _FACE.items()}
 _DRAFT_SHAPES = {"shape.d0": "初稿", "shape.white_line": "参考·白防线形"}
 RETIRED_KEYS = ("shape.drop_c",)
 """不再新记、历史保留的计数项（2026-12-14 Jun 淘汰丢光 C 档形）：重算时不清这些行。"""
@@ -89,6 +99,11 @@ COUNTERS = {
     **{f"cond.c{i}.{g}": f"C 档五条件 {'①②③④⑤'[i - 1]} {'成立' if g == 'pass' else '不成立'}"
                          "的场：热门开出 / 场"
        for i in range(1, 6) for g in ("pass", "fail")},
+    "licence.single": "许可单（当期许可口径可单、默认面是单）：单面开出 / 条（带市场预期；"
+                      "26185 起，接手记的 licensed_dan_open，两键不相加）",
+    "licence.single_draw": "许可单开平 / 条（带市场平局预期；26185 起）",
+    "licence.single_draw_flip1": "其中研究写的翻车面是平的许可单：开平 / 条（带市场平局预期；"
+                                 "翻车面读不到的记在备注；26185 起）",
     "veto.none": "B/b 档没有否决项的场（底部格、锚方 fail、预警 ≥2 都不中）：热门开出 / 场",
     "veto.any": "B/b 档有否决项的场：热门开出 / 场",
     "gates2.yes": "B/b 档两道门成立（洞在热门 × 弱方能进球）：热门开出 / 场",
@@ -102,7 +117,7 @@ COUNTERS = {
     "fatigue2.no": "≥57% 热门不疲劳：热门开出 / 场（26185 起）",
     "c_excluded_open": "C 档排除面开出 / 格",
     "unlicensed_single_open": "不许可单开出 / 条",
-    "licensed_dan_open": "许可胆开出 / 条",
+    "licensed_dan_open": "许可胆开出 / 条（手记，记到 26184；26185 起由 licence.single 机械记）",
     "edge_licence_single": "边线许可单开出 / 条",
     "upset_weak_flip": "翻车面标弱的场：翻了 / 场",
     "upset_real_face_right": "标真实的翻车面：面写对 / 场",
@@ -328,6 +343,7 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         out.append(record(issue, counter, hits=sum(ok for _, ok in got), total=len(got),
                           note=note, source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
     out += fatigue_tallies(zdir.parent, issue, packet, legs, results)
+    out += licence_single_tallies(issue, packet, legs, results)
     return out + ticket_tallies(zdir.parent, issue, results, packet, legs)
 
 
@@ -367,6 +383,88 @@ def fatigue_tallies(data_dir: Path, issue: str, packet: dict, legs: dict,
                    expected=sum(p for _, _, p in got),
                    source=f"{issue}-packet.json rows＋legs-base＋台账＋研究原件＋官方开奖")
             for counter, got in sorted(cells.items())]
+
+
+LICENCE_SINGLE_FROM = 26185
+"""许可单三项从这一期起记（2026-12-15 Jun「从 26185 起单独计数」）；更早的期不回填。"""
+
+
+def _flip_face(row: dict) -> str | None:
+    """研究写的翻车面（「弱方·标签·价态 → 1(18)」取第一个箭头后的面）：旁车 `flip`，没有读
+    `c1.path`；都读不到 → None（记缺，不猜）。"""
+    from nutmeg.decision.draw_read import _FLIP_FACE
+
+    c1 = row.get("c1") if isinstance(row.get("c1"), dict) else {}
+    for text in (row.get("flip"), c1.get("path")):
+        if hit := _FLIP_FACE.search(str(text or "")):
+            return hit.group(1)
+    return None
+
+
+def licence_single_tallies(issue: str, packet: dict, legs: dict,
+                           results: list[str]) -> list[dict]:
+    """许可单三项（2026-12-15）：当期许可口径读成可单（`licence_of`，B/b 档 26185 起看否决项、A 档
+    按条数）且默认面是单的场；价取 legs-base `fair`（缺则 `prior`），作废场与没有价的场不计。
+    `licence.single` 单面开出（与手记 `licensed_dan_open` 同口径；单面不是市场热门的在备注标
+    「非热门」）、`licence.single_draw` 开平、`licence.single_draw_flip1` 其中研究翻车面写平的开平，
+    都带市场预期（单面 / 平局概率之和）。翻车面读不到的场写进备注，
+    一条翻车面是平的都没有、又有读不到的 → 只有文字的记录。`LICENCE_SINGLE_FROM` 以前 → []。"""
+    from nutmeg.decision.packet_doc import licence_of
+
+    if not str(issue).isdigit() or int(issue) < LICENCE_SINGLE_FROM:
+        return []
+    legs = legs if isinstance(legs, dict) else {}
+    cells: list[tuple[str, str, str, dict, str | None]] = []
+    for row in packet.get("rows") or []:
+        if not isinstance(row, dict) or not str(row.get("no", "")).strip().isdigit():
+            continue
+        no = str(int(str(row["no"]).strip()))
+        default = str(row.get("default") or "")
+        leg = legs.get(no) or legs.get(str(row["no"]))
+        fair = (leg or {}).get("fair") or (leg or {}).get("prior")
+        if len(default) != 1 or default not in "310" or not fair or int(no) > len(results):
+            continue
+        if results[int(no) - 1] == VOID or not licence_of(row, leg, issue=issue)["licensed"]:
+            continue
+        cells.append((no, default, _FACE.get(max(fair, key=fair.get)), fair, _flip_face(row)))
+    if not cells:
+        return []
+    source = f"{AUTO_SOURCE}{issue}-packet.json rows（许可＋默认面＋flip）＋legs-base＋官方开奖"
+
+    def opened(no):
+        return results[int(no) - 1]
+
+    def tag(no, default):
+        return f"{no}单{default} 开{opened(no)}"
+
+    face_exp = sum(float(f[_KEY_OF[d]]) for _, d, _, f, _ in cells)
+    draw_exp = sum(float(f.get("draw") or 0) for *_, f, _ in cells)
+    out = [
+        record(issue, "licence.single", hits=sum(opened(no) == d for no, d, *_ in cells),
+               total=len(cells), expected=face_exp, source=source,
+               note="、".join(f"{tag(no, d)}{'✓' if opened(no) == d else '✗'}"
+                             + ("（非热门）" if d != fav else "")
+                             for no, d, fav, _, _ in cells) + f"；市场预期 {face_exp:.2f}"),
+        record(issue, "licence.single_draw", hits=sum(opened(no) == "1" for no, *_ in cells),
+               total=len(cells), expected=draw_exp, source=source,
+               note="、".join(f"{tag(no, d)}{'·平' if opened(no) == '1' else ''}"
+                             for no, d, *_ in cells) + f"；市场平局预期 {draw_exp:.2f}"),
+    ]
+    flip1 = [c for c in cells if c[4] == "1"]
+    missing = [no for no, *_, flip in cells if flip is None]
+    gap = f"；翻车面读不到 {'、'.join(missing)}" if missing else ""
+    if flip1:
+        exp = sum(float(f.get("draw") or 0) for *_, f, _ in flip1)
+        out.append(record(issue, "licence.single_draw_flip1",
+                          hits=sum(opened(no) == "1" for no, *_ in flip1), total=len(flip1),
+                          expected=exp, source=source,
+                          note="、".join(f"{tag(no, d)}{'·平' if opened(no) == '1' else ''}"
+                                        for no, d, *_ in flip1)
+                          + f"；市场平局预期 {exp:.2f}{gap}"))
+    elif missing:
+        out.append(record(issue, "licence.single_draw_flip1", source=source,
+                          note=f"没有翻车面写平的许可单{gap}（缺，不猜）"))
+    return out
 
 
 def view_tallies(issue: str, zucai_dir: Path, packet: dict, results: list[str]) -> list[dict]:

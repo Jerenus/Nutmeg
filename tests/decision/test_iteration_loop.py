@@ -81,6 +81,25 @@ def test_counters_are_ready_after_ten_issues_and_carry_a_wilson_interval():
     assert 0.70 < lo < 0.75 and hi == 1.0          # 10/10 的 Wilson 下界约 72%
 
 
+def test_counters_with_a_market_expectation_show_it_next_to_the_reading():
+    """2026-12-15（许可单开平计数）：带市场预期的计数项在回路读数里一起给，能和市场比；
+    有一期缺预期就不给。"""
+    rows = [it.record(str(26185 + i), "licence.single_draw", hits=i % 2, total=1,
+                      expected=0.25) for i in range(10)]
+    rows += [it.record(str(26185 + i), "licence.single", hits=1, total=1,
+                       expected=None if i == 3 else 0.6) for i in range(10)]
+    ready = {c["counter"]: c for c in il.counters_ready(rows)}
+    assert ready["licence.single_draw"]["expected"] == 2.5
+    assert ready["licence.single"]["expected"] is None
+    text = il.render({"at": "2026-12-15T10:00:00", "retro": [], "jqc_unsettled": [],
+                      "counters_ready": list(ready.values()),
+                      "proposals": {"pending": 0, "signed_not_done": [], "due_soon": []},
+                      "corrections_open": [], "trials_unrevealed": 0,
+                      "experiments": {"exits": [], "falsified_columns": [], "unreachable": [],
+                                      "errors": []}})
+    assert "licence.single_draw  5/10＝50% [" in text and "，市场预期 2.5（25%）" in text
+
+
 def test_proposals_state_lists_signed_but_not_done_without_settling_due_ones(tmp_path):
     data = tmp_path / "data"
     data.mkdir()

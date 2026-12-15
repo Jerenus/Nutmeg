@@ -357,3 +357,40 @@ def test_fatigue_two_step_is_its_own_family_from_26185(tmp_path):
     assert "fatigue2.no" not in got and "fatigue2.unknown" not in got
     assert got["fatigue2.yes"]["expected"] == pytest.approx(0.70, abs=1e-3)
     assert "fatigue2." in it.MECHANICAL_PREFIXES
+
+
+def test_licensed_singles_count_draws_and_the_draw_flip_from_26185(tmp_path):
+    """2026-12-15 Jun「许可单开平从 26185 起单独计数」：分母＝当期许可口径可单且默认面是单的场；
+    单面开出（接手记 licensed_dan_open）、开平、研究翻车面写平的开平，都带市场预期；旧期不记。"""
+    results = "1 3 * 3 1 3 3 3 3 0 0 0 0 0"
+    clean = {"anchor_integrity": "pass", "license_questions": {"q5_no_rotation_window": True}}
+    fair = {"home": 0.60, "draw": 0.25, "away": 0.15}
+    legs = {str(n): {"fair": fair, **clean} for n in range(1, 15)}
+    legs["4"] = {**legs["4"], "anchor_integrity": "fail"}                      # 否决
+    rows = [{"no": str(n), "tier": "D", "k": None, "n": None, "default": "310"}
+            for n in range(1, 15)]
+    rows[0] = {"no": "1", "tier": "B", "k": 5, "n": 5, "default": "3",
+               "flip": "弱方·弱·价内·低位拖平 → 1(25)"}                         # 开平
+    rows[1] = {"no": "2", "tier": "b", "k": 4, "n": 5, "default": "3",
+               "c1": {"path": "弱方·真实·价内 → 0(15)"}}                        # 开 3
+    rows[2] = {"no": "3", "tier": "B", "k": 5, "n": 5, "default": "3"}         # 作废，不计
+    rows[3] = {"no": "4", "tier": "B", "k": 5, "n": 5, "default": "3"}         # 锚方 fail 否决
+    rows[4] = {"no": "5", "tier": "B", "k": 3, "n": 5, "default": "3"}         # 开平；翻车面缺
+    rows[5] = {"no": "6", "tier": "B", "k": 5, "n": 5, "default": "31"}        # 双，不计
+
+    got = {r["counter"]: r for r in it.licence_single_tallies(
+        "26185", {"rows": rows}, legs, results.split())}
+    one = got["licence.single"]
+    assert (one["hits"], one["total"]) == (1, 3) and one["expected"] == pytest.approx(1.8)
+    draw = got["licence.single_draw"]
+    assert (draw["hits"], draw["total"]) == (2, 3) and draw["expected"] == pytest.approx(0.75)
+    flip = got["licence.single_draw_flip1"]
+    assert (flip["hits"], flip["total"]) == (1, 1) and flip["expected"] == pytest.approx(0.25)
+    assert "翻车面读不到 5" in flip["note"]
+    assert all(k.startswith(it.MECHANICAL_PREFIXES) for k in got)
+    assert it.licence_single_tallies("26184", {"rows": rows}, legs, results.split()) == []
+
+    only_missing = [r for r in rows if r["no"] != "1"]
+    gap = {r["counter"]: r for r in it.licence_single_tallies(
+        "26185", {"rows": only_missing}, legs, results.split())}["licence.single_draw_flip1"]
+    assert gap["hits"] is None and "翻车面读不到 5" in gap["note"]
