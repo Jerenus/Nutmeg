@@ -174,3 +174,91 @@ def test_profiles_for_board_returns_notes_and_flags_unresolved_league(tmp_path):
     assert payload["leagues"][0]["profile_notes"]
     assert payload["unresolved_leagues"] == ["火星联赛"]
     assert [t["team_id"] for t in payload["teams"]] == ["swe-hammarby"]
+
+
+# ── 2026-12-15 同步改安全（Jun「先修同步」）────────────────────────────────
+
+
+def _seeded(monkeypatch, teams, leagues=()):
+    import nutmeg.decision.entities as entities
+
+    monkeypatch.setattr(entities, "load_seed_entities", lambda: (list(teams), list(leagues)))
+
+
+def test_sync_keeps_store_note_stamps_when_the_seed_copy_ties(tmp_path, monkeypatch):
+    """回归：12-14 库里给笔记打的 kind/family，种子副本 at 相同、没有标记——旧版打平时种子赢，
+    1,571 条标记会被冲掉。现在库里已有的笔记一个字不改。"""
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.store import DecisionStore
+
+    plain = {"key": "coach_2026_10", "note": "主帅 X", "evidence": "e", "at": "2026-10-06"}
+    stamped = {**plain, "kind": "standing", "family": "coach"}
+    store = DecisionStore(tmp_path)
+    store.upsert(Team(team_id="t1", name_zh="甲", profile_notes=[stamped]))
+    _seeded(monkeypatch, [Team(team_id="t1", name_zh="甲", profile_notes=[plain])])
+    out = sync_entities(store)
+    assert store.get(Team, "t1").profile_notes == [stamped]
+    assert out["updated"] == 0 and out["conflicts"] == 0
+    assert out["plans"]["Team"][0]["kept"] == 1
+
+
+def test_sync_unions_aliases_fills_blanks_and_lists_conflicts(tmp_path, monkeypatch):
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.store import DecisionStore
+
+    store = DecisionStore(tmp_path)
+    store.upsert(Team(team_id="t1", name_zh="甲", name_en="", aliases=["库里的"],
+                      competition_ids=["l1"]))
+    _seeded(monkeypatch, [Team(team_id="t1", name_zh="甲改", name_en="Alpha",
+                               aliases=["种子的"], competition_ids=["l1", "l2"])])
+    out = sync_entities(store, dry_run=True)
+    row = out["plans"]["Team"][0]
+    assert store.get(Team, "t1").aliases == ["库里的"]               # 预演不写
+    assert any("name_zh" in c for c in row["conflicts"])
+    sync_entities(store)
+    got = store.get(Team, "t1")
+    assert got.aliases == ["库里的", "种子的"]                         # 并集，库里的在前
+    assert got.competition_ids == ["l1", "l2"]
+    assert got.name_en == "Alpha"                                    # 库里空 → 补
+    assert got.name_zh == "甲"                                       # 冲突不覆盖
+    assert sync_entities(store, dry_run=True)["updated"] == 0        # 幂等
+
+
+def test_sync_lists_a_newer_seed_note_as_conflict_and_leaves_the_store_note(tmp_path,
+                                                                           monkeypatch):
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.store import DecisionStore
+
+    old = {"key": "k", "note": "旧", "evidence": "e", "at": "2026-10-01", "kind": "timely"}
+    new = {"key": "k", "note": "新", "evidence": "e", "at": "2026-12-01"}
+    store = DecisionStore(tmp_path)
+    store.upsert(Team(team_id="t1", profile_notes=[old]))
+    _seeded(monkeypatch, [Team(team_id="t1", profile_notes=[new, {"key": "k2", "at": "x"}])])
+    out = sync_entities(store)
+    assert out["conflicts"] == 1
+    notes = store.get(Team, "t1").profile_notes
+    assert notes[0] == old and notes[1]["key"] == "k2"               # 新 key 追加
+
+
+def test_export_keeps_seed_aliases_and_seed_only_entities(tmp_path):
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.store import DecisionStore
+
+    seed = tmp_path / "seed.json"
+    seed.write_text(json.dumps({"_comment": "x", "leagues": [], "teams": [
+        {"team_id": "t1", "name_zh": "甲", "aliases": ["种子别名"], "profile_notes": [
+            {"key": "k", "note": "n", "evidence": "e", "at": "2026-10-01"}]},
+        {"team_id": "t2", "name_zh": "只在种子"}]}), encoding="utf-8")
+    store = DecisionStore(tmp_path / "store")
+    store.upsert(Team(team_id="t1", name_zh="甲", aliases=["库别名"], profile_notes=[
+        {"key": "k", "note": "n", "evidence": "e", "at": "2026-10-01", "kind": "standing"}]))
+    before = seed.read_text(encoding="utf-8")
+    export_entities_to_seed(store, seed, dry_run=True)
+    assert seed.read_text(encoding="utf-8") == before                # 预演不写
+    export_entities_to_seed(store, seed)
+    rows = {r["team_id"]: r for r in json.loads(seed.read_text(encoding="utf-8"))["teams"]}
+    assert rows["t1"]["aliases"] == ["种子别名", "库别名"]
+    assert rows["t1"]["profile_notes"][0]["kind"] == "standing"      # 笔记以库为准
+    assert "t2" in rows                                              # 种子独有的实体保留
+    again = export_entities_to_seed(store, seed, dry_run=True)
+    assert again["updated"] == 0 and again["conflicts"] == 0

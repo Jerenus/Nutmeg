@@ -42,22 +42,29 @@ def decision_entities_sync(
     output_dir: Path = _OUTPUT_DIR_OPTION,
     write_seed: bool = _cli.typer.Option(
         False, "--write-seed", help="反向:把 store 里领先的实体/笔记回灌种子文件"),
+    dry_run: bool = _cli.typer.Option(
+        False, "--dry-run", help="只出计划：逐类打印 新增 / 会改 / 冲突 的条数与明细，不写"),
+    detail: int = _cli.typer.Option(40, "--detail", help="每类最多打印几行明细"),
 ) -> None:
-    """决策本体 · 实体同步:种子 → store 幂等 upsert(画像笔记按 key 合并)。"""
-    from nutmeg.decision.entities import export_entities_to_seed, sync_entities
+    """决策本体 · 实体同步:种子 → store 只新增(新实体/别名/笔记/补空字段);store 里已有的
+    笔记与字段不改,两边不同的列「冲突」由人定(2026-12-15 改安全)。"""
+    from nutmeg.decision.entities import export_entities_to_seed, format_plan, sync_entities
     from nutmeg.decision.store import DecisionStore
 
     store = DecisionStore(Path(output_dir) / "decision")
+    verb = "预演" if dry_run else "已执行"
     if write_seed:
-        written = export_entities_to_seed(store)
+        out = export_entities_to_seed(store, dry_run=dry_run)
         _cli.typer.echo(
-            f"decision-entities-sync --write-seed: 回灌种子 "
-            f"{written['leagues']} 联赛 / {written['teams']} 球队")
-        return
-    stats = sync_entities(store)
-    _cli.typer.echo(
-        f"decision-entities-sync: 新增 {stats['added']} / 更新 {stats['updated']} / "
-        f"未变 {stats['unchanged']}")
+            f"decision-entities-sync --write-seed {verb}: 种子 {out['leagues']} 联赛 / "
+            f"{out['teams']} 球队；冲突 {out['conflicts']} 项（不覆盖）")
+    else:
+        out = sync_entities(store, dry_run=dry_run)
+        _cli.typer.echo(
+            f"decision-entities-sync {verb}: 新增实体 {out['added']} / 有变化 {out['updated']} / "
+            f"未变 {out['unchanged']} / 冲突 {out['conflicts']} 项（不覆盖）")
+    for line in format_plan(out, detail=detail):
+        _cli.typer.echo(line)
 
 
 @_cli.app.command("decision-profile")

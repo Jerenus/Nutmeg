@@ -106,70 +106,201 @@ def merge_profile_notes(existing: list[dict], incoming: list[dict]) -> list[dict
     return [by_key[k] for k in order]
 
 
-def _merged_entity(cls, current, seed):
-    """种子的非空标量覆盖 store,笔记按 key 合并。返回合并后对象(可能 == current)。"""
-    payload = current.to_dict()
-    for key, value in seed.to_dict().items():
-        if key != "profile_notes" and value:
+UNION_FIELDS = ("aliases", "competition_ids")   # 两边取并集，不丢任何一边已有的
+
+
+def _stamp(note: dict) -> tuple[str, str]:
+    return (str(note.get("at") or ""), str(note.get("updated_at") or ""))
+
+
+def plan_entity(target: dict, incoming: dict, *, notes_authority: str) -> dict:
+    """一个实体两侧合并的计划（2026-12-15 Jun「先修同步」）：不静默覆盖任何一边已有的东西。
+
+    - 别名、`competition_ids`：并集，incoming 多出来的追加在后（「新增」）；
+    - 标量（中英文名、国家、赛季）：target 空、incoming 有 → 补空（「新增」）；两边都有又不同 →
+      「冲突」，target 不动，由人定；
+    - 画像笔记：新 key 追加（「新增」）。同 key 不同时看 `notes_authority`：
+      `"target"`（种子 → 库）——库里已有的笔记连同 kind/family/有效期/退役标记一个字不改；
+      incoming 的 (at, updated_at) 更新的记「冲突」。
+      `"incoming"`（库 → 种子）——笔记以库为准，同 key 换成库的那条（「会改」）；种子那条更新的
+      记「冲突」。
+    返回 {"payload", "added": [...], "changed": [...], "conflicts": [...], "kept": int}。"""
+    payload = dict(target)
+    added: list[str] = []
+    changed: list[str] = []
+    conflicts: list[str] = []
+    for key, value in incoming.items():
+        if key == "profile_notes" or (key.endswith("_id") and key in target):
+            continue
+        mine = target.get(key)
+        if key in UNION_FIELDS:
+            have = list(mine or [])
+            extra = [x for x in (value or []) if x not in have]
+            if extra:
+                payload[key] = have + extra
+                added += [f"{key} +{x}" for x in extra]
+        elif value and not mine:
             payload[key] = value
-    payload["profile_notes"] = merge_profile_notes(
-        current.profile_notes, seed.profile_notes
-    )
-    return cls.from_dict(payload)
+            added.append(f"{key} 补空：{value}")
+        elif value and mine != value:
+            conflicts.append(f"{key}：现有「{mine}」 / 来源「{value}」")
+    notes = [n for n in (target.get("profile_notes") or []) if isinstance(n, dict)]
+    index = {str(n.get("key") or n.get("note") or ""): i for i, n in enumerate(notes)}
+    notes = list(notes)
+    kept = 0
+    for note in incoming.get("profile_notes") or []:
+        if not isinstance(note, dict):
+            continue
+        key = str(note.get("key") or note.get("note") or "")
+        if key not in index:
+            index[key] = len(notes)
+            notes.append(note)
+            added.append(f"笔记 +{key}")
+            continue
+        mine = notes[index[key]]
+        if mine == note:
+            continue
+        newer, older = _stamp(note) > _stamp(mine), _stamp(note) < _stamp(mine)
+        if notes_authority == "target":
+            if newer:
+                conflicts.append(
+                    f"笔记 {key}：来源 at/updated_at 更新 {_stamp(note)} > 现有 {_stamp(mine)}")
+            else:
+                kept += 1
+        elif older:
+            conflicts.append(
+                f"笔记 {key}：现有 at/updated_at 更新 {_stamp(mine)} > 来源 {_stamp(note)}")
+        else:
+            notes[index[key]] = note
+            changed.append(f"笔记 {key}")
+    payload["profile_notes"] = notes
+    return {"payload": payload, "added": added, "changed": changed, "conflicts": conflicts,
+            "kept": kept}
 
 
-def sync_entities(store) -> dict[str, int]:
-    """幂等 upsert 种子实体到 store(不再是"只在空库落种子")。
+def _summary(plans: dict) -> dict:
+    out = {"added": 0, "updated": 0, "unchanged": 0, "conflicts": 0, "plans": plans}
+    for rows in plans.values():
+        for row in rows:
+            if row["action"] == "new":
+                out["added"] += 1
+                continue
+            if row["added"] or row["changed"]:
+                out["updated"] += 1
+            else:
+                out["unchanged"] += 1
+            out["conflicts"] += len(row["conflicts"])
+    return out
 
-    旧 ``seed_entities_if_empty`` 在非空库上恒为 no-op,新增联赛/球队永远进不去
-    ——这是 2026-08-05 发现的缺口。合并规则见 ``merge_profile_notes``:
-    store 现场笔记与种子笔记双向保留,同 key 取更新的。
-    """
+
+def plan_sync(store) -> dict:
+    """种子 → 库的计划（不写）：每类实体一行一个 {id, action: new/merge, added, changed,
+    conflicts, kept, payload}。库里有、种子没有的实体不动。"""
     teams, leagues = load_seed_entities()
-    stats = {"added": 0, "updated": 0, "unchanged": 0}
+    plans: dict[str, list] = {}
     for cls, seeds in ((Team, teams), (League, leagues)):
         by_id = {o.id: o for o in store.load(cls)}
+        rows = []
         for seed in seeds:
             current = by_id.get(seed.id)
             if current is None:
-                store.upsert(seed)
-                stats["added"] += 1
+                rows.append({"id": seed.id, "action": "new", "added": ["实体"], "changed": [],
+                             "conflicts": [], "kept": 0, "payload": seed.to_dict()})
                 continue
-            merged = _merged_entity(cls, current, seed)
-            if merged == current:
-                stats["unchanged"] += 1
-            else:
-                store.upsert(merged)
-                stats["updated"] += 1
-    return stats
+            got = plan_entity(current.to_dict(), seed.to_dict(), notes_authority="target")
+            rows.append({"id": seed.id, "action": "merge", **got})
+        plans[cls.__name__] = rows
+    return _summary(plans)
 
 
-def export_entities_to_seed(store, path: Path | None = None) -> dict[str, int]:
-    """把 store 里领先的实体/笔记回灌种子文件——消除 store↔seed 漂移。
+def sync_entities(store, *, dry_run: bool = False) -> dict:
+    """种子 → 库，幂等（2026-12-15 改安全）：只新增——新实体、新别名、新笔记、补空字段；库里已有的
+    笔记（含 kind/family/有效期/退役）一个字不改，实体字段两边不同的列冲突不覆盖。
+    `dry_run` 只出计划。返回 added/updated/unchanged/conflicts 计数与 plans 明细。
 
-    (store 曾单向领先:``bra-serie-a`` 只在 store、``uefa-qualifiers`` store 3 条
-    笔记 vs 种子 1 条。种子是可 review 的策展真身,漂移久了就没人知道谁对。)
-    """
+    （旧版：种子的非空标量整列覆盖库、同 key 笔记 at 相同时种子副本赢——12-14 库里给 1,571 条
+    笔记打的 kind/family 会被没打标记的种子副本冲掉，别名也按种子整列替换。）"""
+    out = plan_sync(store)
+    if dry_run:
+        return out
+    for cls in (Team, League):
+        for row in out["plans"][cls.__name__]:
+            if row["action"] == "new" or row["added"] or row["changed"]:
+                store.upsert(cls.from_dict(row["payload"]))
+    return out
+
+
+def plan_export(store, path: Path | None = None) -> dict:
+    """库 → 种子的计划（不写）：笔记以库为准；别名等列表并集；标量两边不同列冲突；种子里有、
+    库里没有的实体保留。"""
     target = path or seed_path()
     data = json.loads(target.read_text(encoding="utf-8"))
-    written = {"teams": 0, "leagues": 0}
+    plans: dict[str, list] = {}
     for cls, field in ((Team, "teams"), (League, "leagues")):
-        seeded = {row.get(f"{cls.__name__.lower()}_id"): row for row in data.get(field) or []}
-        rows: list[dict] = []
+        id_key = f"{cls.__name__.lower()}_id"
+        seeded = {row.get(id_key): row for row in data.get(field) or []}
+        rows = []
         for obj in sorted(store.load(cls), key=lambda o: o.id):
-            payload = obj.to_dict()
             prior = seeded.get(obj.id)
-            if prior:
-                payload["profile_notes"] = merge_profile_notes(
-                    prior.get("profile_notes") or [], obj.profile_notes
-                )
-            rows.append(payload)
+            if prior is None:
+                rows.append({"id": obj.id, "action": "new", "added": ["实体"], "changed": [],
+                             "conflicts": [], "kept": 0, "payload": obj.to_dict()})
+                continue
+            got = plan_entity(prior, obj.to_dict(), notes_authority="incoming")
+            rows.append({"id": obj.id, "action": "merge", **got})
+        plans[cls.__name__] = rows
+    out = _summary(plans)
+    out["data"], out["path"] = data, target
+    return out
+
+
+def export_entities_to_seed(store, path: Path | None = None, *, dry_run: bool = False) -> dict:
+    """把库里领先的实体/笔记回灌种子文件（2026-12-15 改安全：别名并集、种子独有的实体保留、
+    冲突不覆盖）。返回 teams/leagues（写后种子行数）与计划计数；`dry_run` 不写。"""
+    out = plan_export(store, path)
+    data = out.pop("data")
+    target = out.pop("path")
+    for cls, field in ((Team, "teams"), (League, "leagues")):
+        id_key = f"{cls.__name__.lower()}_id"
+        rows = list(data.get(field) or [])
+        where = {row.get(id_key): i for i, row in enumerate(rows)}
+        for row in out["plans"][cls.__name__]:
+            if row["id"] in where:
+                rows[where[row["id"]]] = row["payload"]
+            else:
+                rows.append(row["payload"])
         data[field] = rows
-        written[field] = len(rows)
-    target.write_text(
-        json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
-    )
-    return written
+        out[field] = len(rows)
+    if not dry_run:
+        target.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return out
+
+
+def format_plan(out: dict, *, detail: int = 20) -> list[str]:
+    """预演打印：每类实体「新增 / 会改 / 冲突 / 不动」的条数，再列明细（每类最多 `detail` 行）。"""
+    lines = []
+    for cls_name, rows in out["plans"].items():
+        new = [r for r in rows if r["action"] == "new"]
+        add = sum(len(r["added"]) for r in rows if r["action"] == "merge")
+        chg = sum(len(r["changed"]) for r in rows)
+        con = sum(len(r["conflicts"]) for r in rows)
+        kept = sum(r["kept"] for r in rows)
+        notes_new = sum(1 for r in rows if r["action"] == "merge"
+                        for a in r["added"] if a.startswith("笔记"))
+        lines.append(f"{cls_name}：新增实体 {len(new)}；已有实体上新增 {add} 项（其中笔记 "
+                     f"{notes_new}）；会改 {chg} 项；冲突 {con} 项；"
+                     f"同 key 笔记两边不同、以现有为准不动 {kept} 条")
+        shown = 0
+        for r in rows:
+            for label, items in (("新增", r["added"]), ("会改", r["changed"]),
+                                 ("冲突", r["conflicts"])):
+                for item in items:
+                    if shown < detail:
+                        lines.append(f"  {label} {r['id']} {item}")
+                    shown += 1
+        if shown > detail:
+            lines.append(f"  …… 另有 {shown - detail} 项")
+    return lines
 
 
 def add_profile_note(store, *, league_id: str | None = None, team_id: str | None = None,

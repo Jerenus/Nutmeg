@@ -64,7 +64,7 @@
 - 小型事实修正：在原档案增加带日期的纠错说明、新证据与影响范围；同步更新本索引的刷新说明。
 - 实质性替代：新建日期化档案，把旧条目标记为 `superseded`，并在新旧条目中相互链接；不得静默覆盖旧结论。
 - 过期准备队列或单场深研：状态改为 `historical`，保留审计价值，但不得继续代表当前伤停、首发或市场。
-- Team/League 结构化纠错：先通过 `decision-profile --add-note` 更新 live store，再运行 `decision-entities-sync --write-seed` 回灌 seed；不能只改 Markdown。
+- Team/League 结构化纠错：先通过 `decision-profile --add-note` 更新 live store，再运行 `decision-entities-sync --write-seed` 回灌 seed（先加 `--dry-run` 看「新增 / 会改 / 冲突」；冲突不覆盖，由人定）；不能只改 Markdown。
 - 比赛级判断纠错：落在当前 canonical Read / reconcile / calibrate 链路，不把判断写成永久 Team 事实。
 
 ## Registration Checklist
