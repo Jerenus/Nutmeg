@@ -74,9 +74,10 @@ license_questions.q5_no_rotation_window（2026-10-24，26148 斯图加特欧冠�
 四个键名固定——
 ①上一场 `home_prev` / `away_prev`：日期、赛事名、kind（league 联赛 / cup 国内杯赛 /
 continental 欧战或洲际 / national 国家队）、到本场的休息天数（两场的日期相减）；
-②轮换窗口 `home_rotation` / `away_rotation`：本场前后约 3–4 天内有没有欧战、杯赛或强强对话——
-window 写 yes（是）/ no（否）/ not_found（查不到），basis 写依据（前一场、后一场各是什么赛事、
-隔几天）。查不到的格子写 "not_found"，不留空、不省略；动机、旅行、密度等其他赛程信息照写在
+②轮换窗口 `home_rotation` / `away_rotation`：这一方在本场前后约 3–4 天内有没有欧战（洲际）或
+杯赛——只算这两类，与许可 q5 同一口径，联赛（包括强强对话）不算；window 写 yes（是）/ no（否）/
+not_found（查不到），basis 写依据（前一场、后一场各是什么赛事、隔几天）。
+查不到的格子写 "not_found"，不留空、不省略；动机、旅行、密度等其他赛程信息照写在
 schedule 的其他键里。
 hole_location 语义绑定：attack = 破门端（中锋/射手）缺；creation = 组织端（前腰/组织核）缺；
 spine = 后腰屏障格缺；defense = 中卫对缺；goalkeeper = 门将缺；

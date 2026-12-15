@@ -16,9 +16,10 @@ from nutmeg.decision.rubric_items import items_markdown, question_table
 # 2026-12-15 改过一次（Jun「让研究每场必答轮换和上一场」）：契约 `schedule` 写出四个固定键
 # home_prev / away_prev / home_rotation / away_rotation 并加「赛程必答两项」一段，
 # 分析员定义的赛程一行加同一句；rubric、问题表、brief、重试提示没动。
-SYSTEM_PROMPT_SHA = "92f019b707ae871e4448594203e396a1094ec649ebe7a421c66ccdaa1f09a213"
+# 同日再改一次（Jun「只算欧战和杯赛」）：轮换窗口去掉「强强对话」，与许可 q5 同一口径。
+SYSTEM_PROMPT_SHA = "a1de90358f0094fa9f6ea862dc803863214316eed1170b5a4b0736ec28d772f7"
 RUBRIC_CONTRACT_SHA = "8e43863efdaed81853ed034f5f82bc9efee7fbfdccff3ebc28bdbbd62b91eab3"
-CONTRACT_SHA = "10a4a58a5b056acf657b60dfd4cbc46bab9b07a6fcef7db877d2a01993b1245e"
+CONTRACT_SHA = "872d5ba90e4e053adf29c8a867ffe0eabc415cff88dbf3d00291d8c545bc7c35"
 QUESTION_TABLE_SHA = "41d91d14f2cac1a6a9f776d9c243bc09ca8acb19324c6ac05a693e857ab5dc47"
 ITEMS_MARKDOWN_SHA = "a88a53cda30381a2d57f7ab0ff1898538a5c8eb9cf18dc8f42b2734ba125d4cd"
 RETRY_NOTE_GOLDEN = (

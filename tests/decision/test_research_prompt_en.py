@@ -223,3 +223,7 @@ def test_both_contracts_fix_the_two_mandatory_schedule_items():
             assert f'"{key}"' in contract, key
         assert '"window": "yes|no|not_found"' in contract
         assert '"kind": "league|cup|continental|national|not_found"' in contract
+    # 同日 Jun「只算欧战和杯赛」：窗口与许可 q5 同一口径，联赛强强对话不算
+    assert "联赛（包括强强对话）不算" in RESEARCH_JSON_CONTRACT
+    assert "top-of-the-table" not in RESEARCH_JSON_CONTRACT_EN
+    assert "only these two kinds count" in RESEARCH_JSON_CONTRACT_EN

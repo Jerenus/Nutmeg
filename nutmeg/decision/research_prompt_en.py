@@ -148,9 +148,11 @@ four key names fixed --
 1. previous match `home_prev` / `away_prev`: date, competition name, kind (league / cup = domestic
 cup / continental = European or other continental / national = national team), and rest days to
 this match (difference of the two match dates);
-2. rotation window `home_rotation` / `away_rotation`: is there a European, cup or top-of-the-table
-match within roughly 3-4 days before or after this one -- window is yes / no / not_found, and basis
-gives the grounds (what the previous and next matches are, and how many days apart).
+2. rotation window `home_rotation` / `away_rotation`: does this side have a European (continental)
+or cup match within roughly 3-4 days before or after this one -- only these two kinds count, the
+same scope as license question q5; league matches (big league matches included) do not count --
+window is yes / no / not_found, and basis gives the grounds (what the previous and next matches
+are, and how many days apart).
 Write "not_found" for anything you cannot find; never leave a field blank or omit it. Other schedule
 facts (motivation, travel, congestion) still go under other keys of schedule.
 hole_location semantics: attack = the finishing end (centre-forward / goalscorer) is missing;
