@@ -57,6 +57,19 @@
   "on_falsified": "none",
   "on_expired": "none"
  },
+ "revisions": [
+  {
+   "date": "2026-12-16",
+   "valid_readings_at_revision": "0/30",
+   "by": "Jun",
+   "words": "体彩板缺的场用国际盘补价（改实验规则和代码）",
+   "why": "第一期 26264（停售 2026-12-16 22:00）四场里两场欧协联（阿贾克斯-赫塔费、亚特兰大-米亚尔比，12-18 04:00 开球）到停售都没上体彩竞彩板：每小时巡检 07:00–20:00 推迟 14 次，21:00 最后一次记缺票（.nutmeg-data/jqc/paper/runs/2026-12-16.json）。照原规则，停售时还有场没上体彩板的期（如隔天开球的欧战）都出不了票。",
+   "change": "出票价源：体彩价优先。只有到了原本要记缺票的那一次尝试（下一次巡检赶不上停售 / 义务截止）、仍有场拿不到体彩价时，才只对缺价的那几场用国际盘补价并出三张纸面票：胜平负取现有国际欧赔通道 titan007 的入选书目即时赔共识（取不到时用 ESPN 同场 DraftKings 三路），进球数取 ESPN 公开接口上 DraftKings 的一条半球大小线（去水大球概率）；λ 用三路 + 这条线在同一张冻结 λ 网格上解（jqc_model.solve_over，权重同专题历史回放的大 2.5×2）。只有胜平负、没有任何进球数线的场不出票。补不齐才记缺票，写清缺哪场、哪一项。票上 pricing＝sporttery｜intl_fill、intl_filled 记补价场号、每场 price_source 记价源与取数时刻。",
+   "unchanged": "判据（metric、ci_lower、threshold 0、direction）、冻结基准 −0.112523、冻结模型（λ 网格、校正表 C、b、θ，model_hash 28768352b73d6763）、falsifier、30 期窗口与只判一次、三张票的定义与读数口径都不改。",
+   "readings": "补价期的读数计入 30 期，带 pricing=intl_fill 标记；jqc status 与 rsi status --exp JQ1 把读数分「全体彩价 / 含补价」两组展示，判决不分组。",
+   "issue_26264": "26264 维持缺票，不补出、不回填。"
+  }
+ ],
  "open_items_for_jun": [
   "到期：原件没写 date_to，系统默认登记日 + 182 天（2027-06-15）；进球彩约每天一期，30 期约 6–8 周，按默认足够，是否另定由 Jun 定",
   "到期仍不满 30 个有效读数（expired）时继续还是停止，原件没替 Jun 定",

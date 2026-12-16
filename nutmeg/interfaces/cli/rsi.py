@@ -1275,7 +1275,7 @@ def status(exp: str | None = _EXP_OPT, data_dir: Path = _DATA_DIR,
 
     try:
         lines = status_lines(_kernel(data_dir), registry_dir, exp=exp,
-                             now_iso=_now().isoformat(timespec="seconds"))
+                             now_iso=_now().isoformat(timespec="seconds"), data_dir=data_dir)
     except LookupError as exc:
         _fail(str(exc))
     for line in lines:

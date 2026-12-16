@@ -30,7 +30,7 @@ def _n0_floor_note(uow, exp: str) -> str:
 
 
 def status_lines(kernel, registry_dir: Path | str, *, exp: str | None = None,
-                 now_iso: str) -> list[str]:
+                 now_iso: str, data_dir: Path | str | None = None) -> list[str]:
     """`exp` 给了却没登记 → LookupError。"""
     from nutmeg.decision.rsi_loop import GRADED_EXPERIMENTS, UNGRADED
     from nutmeg.decision.rsi_prereg import base_exp_id, registry_role
@@ -89,6 +89,13 @@ def status_lines(kernel, registry_dir: Path | str, *, exp: str | None = None,
             if gaps:
                 line += f"  gaps={gaps}"
             out.append(line)
+            if data_dir is not None and base_exp_id(e.exp_id) == "JQ1":
+                # JQ1 修订 2026-12-16：读数分「全体彩价 / 含补价」两组展示（判决不分组）
+                from nutmeg.decision.jqc_paper import split_line
+
+                out.append(split_line(Path(data_dir), window=e.window,
+                                      model_hash=(e.falsifier or {}).get("model_hash"),
+                                      n_min=f.n_min))
             orphan_counts: dict[str, int] = {}
             for observation in uow.rsi.observations(e.exp_id):
                 if observation.population_stratum == f.stratum:

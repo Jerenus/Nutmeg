@@ -97,13 +97,21 @@ def paper(day: str = _DAY, issue: str | None = _ISSUE, data_dir: Path = _DATA_DI
     except Exception:  # noqa: BLE001 —— 读不到内核也照样出票（义务截止当作停售）
         due_at = None
     view = jqc_insale.insale_view(data_dir, now=at, live=not offline)
+    # JQ1 修订 2026-12-16：本来要记缺票的那一次，体彩缺价的场用国际盘补价（--offline 不联网，不补）
+    intl = None
+    if not offline:
+        from nutmeg.decision import jqc_intl
+
+        intl = jqc_intl.fill_missing
     summary = jqc_paper.run_day(data_dir, day=day, now=at, due_at=due_at, view=view,
-                                force_issue=issue)
+                                force_issue=issue, intl=intl)
     if summary.get("ticketed"):
         t = summary["ticketed"]
         p = t["p_hit"]
         rates = "  ".join(f"{k} {(p.get(k) or 0):.2%}" for k in ("R2", "R2E", "E2"))
-        _cli.typer.echo(f"jqc-paper ticketed {t['issue']}  {rates}  → {t['path']}")
+        tag = (f"（含补价：场 {'、'.join(str(n) for n in t['intl_filled'])} 用国际盘）"
+               if t.get("intl_filled") else "")
+        _cli.typer.echo(f"jqc-paper ticketed {t['issue']}{tag}  {rates}  → {t['path']}")
     for one in summary["settled"]:
         _cli.typer.echo(f"jqc-paper settled {one}")
     if summary.get("skipped"):
@@ -138,7 +146,7 @@ def status(data_dir: Path = _DATA_DIR, as_json: bool = _JSON) -> None:
         _cli.typer.echo(json.dumps(doc, ensure_ascii=False, indent=1))
         return
     names = ("R2", "R2E", "E2")
-    lines = ["期号 | 停售 | 停售前出票 | 事前命中 R2/R2E/E2 | 开出 | ①读数 | 0 球格 | "
+    lines = ["期号 | 停售 | 停售前出票 | 价源 | 事前命中 R2/R2E/E2 | 开出 | ①读数 | 0 球格 | "
              "中格 R2/R2E/E2"]
     for r in doc["rows"]:
         ph = "/".join(f"{(r['p_hit'].get(k) or 0):.1%}" for k in names)
@@ -148,12 +156,19 @@ def status(data_dir: Path = _DATA_DIR, as_json: bool = _JSON) -> None:
         else:
             reading = (r["why_no_reading"] or "未结") if r["settled"] else "未结"
         zeros = "-" if r["zero_cells"] is None else r["zero_cells"]
+        src = ("全体彩价" if r["pricing"] == jqc_paper.PRICING_SPORTTERY else
+               f"含补价（场 {'、'.join(str(n) for n in r['intl_filled'])}）")
         lines.append(" | ".join([r["issue"], str(r["sale_end"]),
-                                 "是" if r["prospective"] else "否", ph, r["combo"] or "-",
+                                 "是" if r["prospective"] else "否", src, ph, r["combo"] or "-",
                                  reading, str(zeros), right]))
     s = doc["summary"]
     mean = f"{s['mean_reading']:+.3f}" if s["mean_reading"] is not None else "—"
     kappa = f"{s['kappa']:+.3f}" if s["kappa"] is not None else "—（不足 5 期）"
     lines.append(f"①有效读数 {s['n_readings']} 期，均值 {mean}（冻结基准 {s['reference']:+.3f}）；"
                  f"③非 0 格系数 κ {kappa}（>0＝大众仍少买 0 球格）")
+    parts = []
+    for g in s["by_pricing"].values():
+        gm = f"均值 {g['mean']:+.3f}" if g["mean"] is not None else "—"
+        parts.append(f"{g['label']} {g['n']} 期 {gm}")
+    lines.append("  分组（修订 2026-12-16，只展示、判决不分组）：" + "；".join(parts))
     _cli.typer.echo("\n".join(lines))

@@ -14,6 +14,12 @@ Jun 2026-12-15「开，并登记成正式的前瞻实验」。
   为什么没出。
 - `examples/`：赛后回放的示例票（不计入实验）。
 
+价源（JQ1 修订 2026-12-16，Jun「体彩板缺的场用国际盘补价（改实验规则和代码）」）：体彩价优先；
+只有到了本来要记缺票的那一次尝试、仍有场拿不到体彩价时，才对缺的那几场用国际盘补价
+（`jqc_intl`：titan007 胜平负共识 + ESPN 上 DraftKings 的一条大小球线）出票，补不齐才记缺票。
+票上 `pricing`＝`sporttery`（四场全体彩价）或 `intl_fill`（含补价，`intl_filled` 记场号），
+每场 `price_source` 记价源与取数时刻；补价期的读数计入 30 期、带这个标记，读数可分两组看。
+
 实际大众占比＝官方一等奖注数 ÷（当期销量 ÷ 2）。作废格（官方串里的 `*`）与一等奖无人中的期没有
 ①读数（照记②，注明原因）。
 """
@@ -37,6 +43,10 @@ SWEEP_GAP = timedelta(minutes=65)
 # ln(实际占比) − ln(预测占比) 的均值。与 experiments/registry/JQ1.json 的 falsifier 一致
 # （测试守卫）。
 REFERENCE_LOGRATIO = -0.112523
+PRICING_SPORTTERY = "sporttery"
+PRICING_INTL = "intl_fill"
+PRICING_LABEL = {PRICING_SPORTTERY: "全体彩价", PRICING_INTL: "含补价"}
+REVISION_INTL = "2026-12-16 体彩板缺的场用国际盘补价"
 
 
 def paper_dir(data_dir: Path) -> Path:
@@ -71,10 +81,22 @@ def business_day_of(stamp: str) -> str:
 
 
 # ── 出票 ──────────────────────────────────────────────────────────────────────
+def _price_source(m: dict, view: dict) -> dict:
+    """一场的价源与取数时刻：体彩（在线 / 本地快照）或国际盘补价（`jqc_intl` 记的）。"""
+    p = m["price"]
+    if p.get("how") == "intl:1x2+ou":
+        return p["source"]
+    board = m.get("board") or {}
+    return {"kind": "sporttery", "source": board.get("source"),
+            "fetched_at": view.get("fetched_at"), "source_time": board.get("source_time")}
+
+
 def build_ticket(view: dict, *, created_at: datetime, notes: int = M.NOTES_384) -> dict:
-    """在售期取数（四场价齐）→ 纸面票文档。价不齐抛 ValueError（不补数）。"""
+    """在售期取数（四场价齐；可含 `jqc_intl.fill_missing` 补的国际盘价）→ 纸面票文档。
+    价不齐抛 ValueError。"""
     if view.get("status") != "ok" or not view.get("complete"):
-        raise ValueError("四场体彩价不齐，不出票")
+        raise ValueError("四场价不齐，不出票")
+    filled = [m["no"] for m in view["matches"] if m["price"].get("how") == "intl:1x2+ou"]
     lams = [tuple(m["price"]["lambda"]) for m in view["matches"]]
     tables = [M.joint(lh, la) for lh, la in lams]
     shares = M.crowd_match_tables(tables)
@@ -86,9 +108,14 @@ def build_ticket(view: dict, *, created_at: datetime, notes: int = M.NOTES_384) 
         "prospective": _bj_naive(created_at) < sale_end,
         "notes": notes, "stake_yuan": 2 * notes,
         "model_hash": M.model_hash(), "model": M.frozen_model(),
+        "pricing": PRICING_INTL if filled else PRICING_SPORTTERY, "intl_filled": filled,
+        **({"pricing_rule": REVISION_INTL} if filled else {}),
         "matches": [{
             "no": m["no"], "home": m["home"], "away": m["away"], "league": m["league"],
             "kickoff": m["kickoff"], "board": m["board"], "how": m["price"]["how"],
+            "price_source": _price_source(m, view),
+            **({"sporttery_why": m["price"].get("sporttery_why")}
+               if m["price"].get("how") == "intl:1x2+ou" else {}),
             "odds": m["price"]["odds"], "lambda": list(m["price"]["lambda"]),
             "table": [[round(float(x), 6) for x in row] for row in t],
             "crowd_share": [[round(float(x), 6) for x in row] for row in s],
@@ -109,6 +136,11 @@ def write_ticket_once(data_dir: Path, doc: dict) -> tuple[Path, bool]:
         return path, False
     _write(path, doc)
     return path, True
+
+
+def pricing_of(doc: dict) -> str:
+    """票 / 结账记录的价源组：修订前的票没有这个字段，只可能是全体彩价。"""
+    return str(doc.get("pricing") or PRICING_SPORTTERY)
 
 
 def tables_of(ticket: dict) -> list:
@@ -173,7 +205,8 @@ def settle_ticket(ticket: dict, official: dict) -> dict:
     out: dict = {
         "exp_id": EXP_ID, "issue": ticket["issue"], "sale_end": ticket["sale_end"],
         "ticket_created_at": ticket["created_at"], "prospective": bool(ticket["prospective"]),
-        "model_hash": ticket["model_hash"], "draw_raw": official["draw_raw"],
+        "model_hash": ticket["model_hash"], "pricing": pricing_of(ticket),
+        "intl_filled": list(ticket.get("intl_filled") or []), "draw_raw": official["draw_raw"],
         "first_prize_count": official["first_prize_count"],
         "prize_per_note": official["prize_per_note"], "sales": official["sales"],
         "paper_only": "纸面读数：不进 betslips.jsonl、不进净值",
@@ -249,12 +282,14 @@ def settle_pending(data_dir: Path, *, now: datetime, fetcher=None,
 # ── 每天一次的义务 ────────────────────────────────────────────────────────────
 def run_day(data_dir: Path, *, day: str, now: datetime, due_at: str | None,
             view: dict | None = None, fetcher=None, official=None,
-            force_issue: str | None = None) -> dict:
+            force_issue: str | None = None, intl=None) -> dict:
     """义务一轮：先结账，再给停售业务日＝day 的在售期出票。
 
-    返回 {status: done|deferred, settled, ticketed, skipped, artifact}。四场价不齐时：若下一次
-    巡检（约一小时后）还赶在本义务截止与停售之前就 deferred（不履行，下一小时再试），
-    否则记缺口并履行。"""
+    返回 {status: done|deferred, settled, ticketed, skipped, artifact}。四场体彩价不齐时：若下一次
+    巡检（约一小时后）还赶在本义务截止与停售之前就 deferred（不履行，下一小时再试）；否则就是
+    本来要记缺票的那一次——给了 `intl`（view → 补价后的 view，生产是
+    `jqc_intl.fill_missing`）就只对缺价的场用国际盘补价，补齐出票（`pricing=intl_fill`），
+    补不齐记缺口并写清缺哪场、哪一项；没给 `intl` 直接记缺口。"""
     from nutmeg.decision import jqc_insale
 
     summary: dict = {"day": day, "ran_at": now.isoformat(timespec="seconds"), "settled": [],
@@ -292,14 +327,34 @@ def run_day(data_dir: Path, *, day: str, now: datetime, due_at: str | None,
             summary["status"] = "deferred"
             summary["skipped"] = {"issue": issue, "why": "四场价不齐，下一次巡检再试",
                                   "missing": missing}
-        else:
+            return summary
+        if intl is None:
             summary["skipped"] = {"issue": issue,
                                   "why": "停售 / 义务截止前四场价仍不齐：本期无票（缺口）",
                                   "missing": missing}
-        return summary
+            return summary
+        try:
+            view = intl(view)
+        except Exception as exc:  # noqa: BLE001 —— 补价失败只等于补不齐
+            view = {**view, "complete": False,
+                    "intl_error": f"{type(exc).__name__}: {str(exc)[:120]}"}
+        summary["intl_fill"] = {
+            "attempted_at": view.get("intl_attempted_at"), "for": missing,
+            "filled": view.get("intl_filled") or [],
+            **({"error": view["intl_error"]} if view.get("intl_error") else {})}
+        if not view.get("complete"):
+            still = [f"{m['no']}. {m['home']}-{m['away']}：{m['price'].get('why')}"
+                     for m in view["matches"] if m["price"]["status"] != "ok"]
+            summary["skipped"] = {
+                "issue": issue, "missing": still or missing,
+                "missing_items": {str(m["no"]): m["price"].get("missing") or ["体彩价"]
+                                  for m in view["matches"] if m["price"]["status"] != "ok"},
+                "why": "停售 / 义务截止前体彩价不齐、国际盘补价也补不齐：本期无票（缺口）"}
+            return summary
     doc = build_ticket(view, created_at=now)
     path, fresh = write_ticket_once(data_dir, doc)
     summary["ticketed"] = {"issue": issue, "path": str(path), "fresh": fresh,
+                           "pricing": doc["pricing"], "intl_filled": doc["intl_filled"],
                            "p_hit": {k: (v or {}).get("p_hit") for k, v in doc["tickets"].items()}}
     return summary
 
@@ -313,7 +368,8 @@ def write_run(data_dir: Path, summary: dict) -> Path:
 # ── 读数汇总与结账适配器 ──────────────────────────────────────────────────────
 def readings(data_dir: Path, *, date_from: str | None = None, date_to: str | None = None,
              model_hash: str | None = None) -> list[dict]:
-    """有①读数、停售前出票、模型指纹对得上的结账记录，按停售时刻排序。窗口按停售日（业务日）。"""
+    """有①读数、停售前出票、模型指纹对得上的结账记录，按停售时刻排序。窗口按停售日（业务日）。
+    全体彩价与含补价两组都在内（修订 2026-12-16：补价期计入 30 期、带 `pricing` 标记）。"""
     sdir = paper_dir(data_dir) / "settled"
     out = []
     for path in sorted(sdir.glob("*.json")) if sdir.exists() else []:
@@ -386,6 +442,7 @@ def status(data_dir: Path, *, date_from: str | None = None) -> dict:
         s = _read(settled_path(data_dir, issue))
         rows.append({"issue": issue, "sale_end": t.get("sale_end"),
                      "created_at": t.get("created_at"), "prospective": t.get("prospective"),
+                     "pricing": pricing_of(t), "intl_filled": list(t.get("intl_filled") or []),
                      "p_hit": {k: (v or {}).get("p_hit")
                                for k, v in (t.get("tickets") or {}).items()},
                      "settled": s is not None,
@@ -401,5 +458,47 @@ def status(data_dir: Path, *, date_from: str | None = None) -> dict:
     summary = {"n_readings": len(vals),
                "mean_reading": sum(vals) / len(vals) if vals else None,
                "reference": REFERENCE_LOGRATIO,
-               "kappa": kappa_of(data_dir, recs)}
+               "kappa": kappa_of(data_dir, recs),
+               "by_pricing": by_pricing(recs)}
     return {"rows": rows, "summary": summary}
+
+
+def by_pricing(recs: list[dict]) -> dict:
+    """①读数按价源分两组：{sporttery: {n, mean, issues}, intl_fill: {...}}。只展示，判决不分组。"""
+    out = {}
+    for key in (PRICING_SPORTTERY, PRICING_INTL):
+        vals = [(r["issue"], float(r["reading"])) for r in recs if pricing_of(r) == key]
+        out[key] = {"label": PRICING_LABEL[key], "n": len(vals),
+                    "mean": sum(v for _i, v in vals) / len(vals) if vals else None,
+                    "issues": [i for i, _v in vals]}
+    return out
+
+
+def split_line(data_dir: Path, *, window: dict | None = None,
+               model_hash: str | None = None, n_min: int | None = None) -> str:
+    """`rsi status --exp JQ1` 的旁注一行：判决窗口内前 n_min 个读数的两组分布与补价期号。"""
+    window = window or {}
+    recs = readings(data_dir, date_from=window.get("date_from"), date_to=window.get("date_to"),
+                    model_hash=model_hash)
+    if n_min:
+        recs = recs[:n_min]
+    g = by_pricing(recs)
+
+    def one(key: str) -> str:
+        d = g[key]
+        mean = f"均值 {d['mean']:+.3f}" if d["mean"] is not None else "—"
+        return f"{d['label']} n={d['n']} {mean}"
+
+    intl = g[PRICING_INTL]["issues"]
+    line = f"  JQ1 读数分组：{one(PRICING_SPORTTERY)}；{one(PRICING_INTL)}"
+    if intl:
+        line += f"（补价期 {'、'.join(intl)}）"
+    tdir = paper_dir(data_dir) / "tickets"
+    pending = []
+    for path in sorted(tdir.glob("*.json")) if tdir.exists() else []:
+        t = _read(path) or {}
+        if pricing_of(t) == PRICING_INTL and t.get("issue") not in intl:
+            pending.append(str(t.get("issue")))
+    if pending:
+        line += f"；补价出票、尚无读数 {'、'.join(pending)}"
+    return line + "（判决不分组，补价期计入 30 期）"

@@ -79,6 +79,7 @@ def fetch_page(fetcher=None) -> str:
 def _board_rows(value: dict, source: str) -> list[dict]:
     from nutmeg.data.sporttery_board import flatten
 
+    stamp = value.get("lastUpdateTime") if isinstance(value, dict) else None
     out = []
     for m in flatten(value):
         d, t = str(m.get("matchDate") or ""), str(m.get("matchTime") or "")
@@ -92,7 +93,7 @@ def _board_rows(value: dict, source: str) -> list[dict]:
             "had": m.get("had") if isinstance(m.get("had"), dict) else {},
             "hhad": m.get("hhad") if isinstance(m.get("hhad"), dict) else {},
             "ttg": m.get("ttg") if isinstance(m.get("ttg"), dict) else {},
-            "source": source,
+            "source": source, "source_time": str(stamp) if stamp else None,
         })
     return out
 
@@ -200,8 +201,8 @@ def insale_view(data_dir: Path, *, now: datetime, html: str | None = None,
         row, why = match_board(m, rows)
         entry = {**m, "board": None, "price": {"status": "unknown", "why": why}}
         if row is not None:
-            entry["board"] = {k: row[k] for k in ("match_id", "match_num", "business_date",
-                                                  "source")}
+            entry["board"] = {k: row.get(k) for k in ("match_id", "match_num", "business_date",
+                                                      "source", "source_time")}
             entry["price"] = price_of(row)
         out_matches.append(entry)
     complete = all(e["price"]["status"] == "ok" for e in out_matches)

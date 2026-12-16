@@ -110,6 +110,25 @@ def solve(three: Sequence[float], line: int, ttg: Sequence[float]) -> tuple[floa
     return float(GRID[lh[g]]), float(GRID[la[g]])
 
 
+OVER_WEIGHT = 2.0   # 同专题 `experiments/jqc_topic/model.solve(over25=…)`：一条大小球线的权重 ×2
+
+
+def solve_over(three: Sequence[float], goal_line: float, over_p: float) -> tuple[float, float]:
+    """去水三路（主胜/平/客胜，平手）+ 一条半球大小线的去水大球概率 → 网格上的 (λ主, λ客)。
+
+    JQ1 修订（2026-12-16）的国际盘补价用：体彩没开这场时只有国际胜平负与一条大小球线，
+    做法同专题历史回放（football-data 胜平负 + 大 2.5，权重 2），只是线可以不是 2.5。
+    只收 x.5 线（整数线 / 四分之一线有走水，概率口径不同）。"""
+    if goal_line % 1 != 0.5 or not 0 < goal_line < 7:
+        raise ValueError(f"大小球线 {goal_line} 不是 0.5–6.5 的半球线")
+    lh, la, _margin, totals = _grid()
+    over = totals[:, int(goal_line) + 1:].sum(1)
+    loss = ((_three_way(0) - np.asarray(three)[None, :]) ** 2).sum(1)
+    loss = loss + OVER_WEIGHT * (over - float(over_p)) ** 2
+    g = int(loss.argmin())
+    return float(GRID[lh[g]]), float(GRID[la[g]])
+
+
 def _cells1(lam: float) -> np.ndarray:
     p = np.array([math.exp(-lam) * lam ** k / math.factorial(k) for k in range(3)])
     return np.append(p, 1 - p.sum())
