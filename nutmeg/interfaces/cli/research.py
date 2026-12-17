@@ -765,6 +765,64 @@ def _s1_fit_live(sm, NAMES: dict, *, cutoff: str, samples: Path, scores: Path, b
                    f"{d['rel_ci'][1]:+.2f}]；局面 {tops}")
 
 
+@research_app.command("s1-hot57")
+def s1_hot57_cmd(cutoff: str = typer.Option(..., "--cutoff", help="只用这一天之前开球的样本"),
+                 curve: bool = typer.Option(True, "--curve/--no-curve",
+                                            help="顺带按周界往前回放（与学习曲线同一组周界）"),
+                 curve_name: str | None = typer.Option(None, "--curve-name",
+                                                       help="回放读数的目录名前缀（缺省截止日）"),
+                 samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
+                 boot: int = typer.Option(300, "--boot", min=0),
+                 data_dir: Path = _DATA_DIR) -> None:
+    """系统一·≥57% 热门影子版（2026-12-17）：只用 ≥57% 热门的训练行拟合「热门胜」，方法同工作版。
+    写 `models/s1-hot57-<cutoff>/model.json` 与回放读数 `s1/curve/<cutoff>-hot57/`（都只新增）。
+    影子：不进 belief、不改档位 / 许可 / 默认动作 / 票，页面不显示。"""
+    from nutmeg.decision import s1_monthly as sm
+
+    views, _ = sm.load_views(samples, scores, data_dir=data_dir)
+    _s1_hot57(views, cutoff=cutoff, curve=curve, curve_name=curve_name, samples=samples,
+              boot=boot, data_dir=data_dir)
+
+
+def _s1_hot57(views, *, cutoff: str, curve: bool, curve_name: str | None, samples: Path,
+              boot: int, data_dir: Path) -> None:
+    from nutmeg.decision import s1_hot as sh
+    from nutmeg.decision import s1_monthly as sm
+    from nutmeg.decision import s1_weekly as sw
+
+    out = sh.model_dir_for(data_dir, cutoff)
+    if out.exists():
+        typer.echo(f"{out} 已存在，跳过拟合")
+    else:
+        try:
+            out = sh.fit_and_save(data_dir, cutoff=cutoff, views=views, samples=str(samples),
+                                  fingerprint=sm.fingerprint(samples), boot=boot)
+        except ValueError as exc:
+            typer.echo(f"≥57% 影子版跳过：{exc}")
+            return
+        typer.echo(f"≥57% 热门影子版 {out}（截止 {cutoff}，影子）")
+    model = json.loads((out / "model.json").read_text(encoding="utf-8"))
+    for line in sh.render_fit(model):
+        if line.startswith("|") or line.startswith("≥57%") or line.startswith("成对差"):
+            typer.echo(f"  {line}")
+    if not curve:
+        return
+    weeks = sw.curve_weeks(views, last_day=sw.plus(cutoff, -1))
+    try:
+        got = sh.write_curve(data_dir, name=f"{curve_name or cutoff}-hot57", views=views,
+                             weeks=weeks, model=model)
+    except FileExistsError as exc:
+        typer.echo(f"{exc}，跳过")
+        return
+    typer.echo(f"≥57% 影子版回放 {got['dir']}/curve.md（{len(weeks)} 个周界）")
+    for k, name in sh.VARIANTS:
+        pl = got["pooled"].get(k) or {}
+        if "raw_pct" in pl:
+            typer.echo(f"  {name}：n={pl['n']} 现役规则 {pl['live_pct']:+.2f}% "
+                       f"拟合值 {pl['raw_pct']:+.2f}% "
+                       f"[{pl['raw_ci'][0]:+.2f}, {pl['raw_ci'][1]:+.2f}]")
+
+
 @research_app.command("situations")
 def situations_cmd(day: str | None = typer.Option(None, "--day"),
                    issue: str | None = typer.Option(None, "--issue"),
@@ -897,11 +955,16 @@ def s1_weekly_cmd(today: str | None = typer.Option(None, "--today",
                   curve_name: str | None = typer.Option(
                       None, "--curve-name",
                       help="学习曲线另存的目录名（同一截止日补跑用，缺省本周一）"),
+                  hot57: bool = typer.Option(
+                      True, "--hot57/--no-hot57",
+                      help="顺带拟合 ≥57% 热门影子版 s1-hot57-<本周一> 与它的回放（已存在就跳过）"),
                   samples: Path = _S1_SAMPLES, scores: Path = _S1_SCORES,
                   boot: int = typer.Option(300, "--boot", min=0),
                   data_dir: Path = _DATA_DIR) -> None:
     """系统一工作版·每周（2026-12-15）：周一重训 + 上一周的样本外读数 + 学习曲线。
     写 `models/s1-situ-<本周一>/`、`s1/weekly/<上周一>/`、`s1/curve/<本周一>/`，全部只新增。
+    2026-12-17 起顺带 ≥57% 热门影子版：`models/s1-hot57-<本周一>/`、`s1/curve/<本周一>-hot57/`；
+    周报多两节（判单场景表、≥57% 版样本外）。
     影子：不进 belief、不改档位、许可与默认动作。外部场版仍随月度作业重拟合。"""
     from nutmeg.decision import s1_monthly as sm
     from nutmeg.decision import s1_weekly as sw
@@ -933,6 +996,12 @@ def s1_weekly_cmd(today: str | None = typer.Option(None, "--today",
             m, q = r["vs_market"], r["vs_market_raw"]
             typer.echo(f"  {r['name']}：n={r['n']} 训练 {r['n_train']} {sw.MODE[r['mode']]}；"
                        f"对市场 {sw._rel(m)}；拟合值 {sw._rel(q)}")
+    if hot57:
+        try:
+            _s1_hot57(views, cutoff=this_monday, curve=curve, curve_name=curve_name,
+                      samples=samples, boot=boot, data_dir=data_dir)
+        except Exception as exc:  # noqa: BLE001 — 影子版出错只留痕，不挡周作业的其余几段
+            typer.echo(f"≥57% 影子版失败：{exc!r}"[:300])
     if curve:
         weeks = sw.curve_weeks(views, last_day=sw.plus(this_monday, -1))
         try:

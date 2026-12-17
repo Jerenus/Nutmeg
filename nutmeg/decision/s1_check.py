@@ -106,11 +106,10 @@ def day_slots(data_dir: Path, day: str) -> list[Slot]:
     from nutmeg.decision.rubric_reader import research_files
 
     legs = (read_json(Path(data_dir) / "jczq" / "daily" / day / "jczq-legs-base.json", {}) or {}).get("legs") or {}
-    out, seen = [], set()
+    out = []
     for path in research_files(Path(data_dir), day=day):
         code = path.stem[len("research-"):]
         leg = legs.get(code) or {}
-        seen.add(code)
         out.append(Slot(no=code, name=str(leg.get("name") or leg.get("match") or ""),
                         kickoff=leg.get("kickoff_bj"), research=path))
     return out
@@ -469,6 +468,11 @@ def record_match(data_dir: Path, slot: Slot, face: str | None, *, deadline_day: 
     row["fav"] = fav
     row["market"] = {k: round(v, 4) for k, v in _market3(side["fair_c"], fav).items()}
     row["outcome"] = _face_outcome(face, fav)
+    from nutmeg.decision import s1_hot
+
+    situ = side.get("situations") or {}
+    row["hot57"] = {"hot": s1_hot.is_hot(side.get("fair"), fav),
+                    "core": {f: situ.get(f) for f in s1_hot.CORE}}
     near, src = side.get("near"), "开球前留存"
     if near is None and library is not None:
         q = packet_situ.case_from_card(side, key=str(side.get("match_id") or side.get("key")))
@@ -537,9 +541,24 @@ def build_issue_record(data_dir: Path | str, issue: str, *, samples: Path | None
         library = load_library(data_dir, samples, scores)
     rows = [record_match(data_dir, s, faces.get(s.no), deadline_day=deadline, library=library) for s in slots]
     now = now or datetime.now(BJ)
-    return {"issue": str(issue), "readings_version": READINGS_VERSION,
-            "written_at": now.isoformat(timespec="seconds"), "sale_deadline": doc.get("sale_deadline"),
-            "draw": draw, "matches": rows, "readings": readings(rows)}
+    rec = {"issue": str(issue), "readings_version": READINGS_VERSION,
+           "written_at": now.isoformat(timespec="seconds"), "sale_deadline": doc.get("sale_deadline"),
+           "draw": draw, "matches": rows, "readings": readings(rows)}
+    from nutmeg.decision import s1_hot
+
+    if str(issue) >= s1_hot.TABLE_FROM:
+        rec["hot57"] = hot_readings(rows)
+    return rec
+
+
+def hot_readings(rows: list[dict]) -> dict:
+    """判单场景读数（`s1_hot.TABLE_VERSION`）：开球前那张卡上热门 ≥57% 的场，按核心警示条数与翻车两步分组。"""
+    from nutmeg.decision import s1_hot
+
+    hot = [r for r in rows if (r.get("hot57") or {}).get("hot")]
+    items = [(r["hot57"]["core"], r["market"]["fav"], None if r.get("outcome") is None else r["outcome"] == "fav")
+             for r in hot]
+    return {"version": s1_hot.TABLE_VERSION, "n_hot": len(hot), "tally": s1_hot.tally(items)}
 
 
 def render_issue_record(rec: dict) -> str:
@@ -575,6 +594,12 @@ def render_issue_record(rec: dict) -> str:
         lines.append(f"- 最像的 k 场当预测（{kind}）对市场的对数损失差：n={g['n']}，均值 " + ("—" if mean is None else f"{mean:+.4f}") + "（负＝比市场准）")
     for s, g in rd["signals"].items():
         lines.append(f"- 信号「{NAMES.get(s, s)}」：{g['n']} 场，热门打出 {g['fav_won']}，市场预期 {g['market_fav']:.2f}")
+    if rec.get("hot57"):
+        from nutmeg.decision import s1_hot
+
+        h = rec["hot57"]
+        lines += ["", f"## 判单场景读数（{h['version']}，热门 ≥57% 的 {h['n_hot']} 场）", "", s1_hot.TABLE_NOTE, ""]
+        lines += s1_hot.render_table(h["tally"])
     return "\n".join(lines) + "\n"
 
 
@@ -618,7 +643,24 @@ def rolling(data_dir: Path | str) -> dict:
             t["n"] += g["n"]
             t["fav_won"] += g["fav_won"]
             t["market_fav"] = round(t["market_fav"] + g["market_fav"], 4)
+    out["hot57"] = hot_rolling(Path(data_dir), recs)
     return out
+
+
+def hot_rolling(data_dir: Path, recs: list[dict]) -> dict:
+    """判单场景读数的累计（从 `s1_hot.TABLE_FROM` 起、同一口径版本的期），差的区间按期整簇自助；
+    并排训练样本内基准（`s1_hot.baseline`）。"""
+    from nutmeg.decision import s1_hot
+
+    hs = [(r["issue"], r["hot57"]) for r in recs
+          if (r.get("hot57") or {}).get("version") == s1_hot.TABLE_VERSION]
+    ci = {}
+    for g, _ in s1_hot.GROUPS:
+        groups = [(h["tally"][g]["won"] - h["tally"][g]["market"], h["tally"][g]["n"]) for _, h in hs]
+        ci[g] = _boot_mean(groups)
+    return {"version": s1_hot.TABLE_VERSION, "from": s1_hot.TABLE_FROM, "issues": [i for i, _ in hs],
+            "tally": s1_hot.merge([h["tally"] for _, h in hs]), "ci": ci,
+            "baseline_cutoff": s1_hot.BASELINE_CUTOFF, "baseline": s1_hot.baseline(data_dir)}
 
 
 def render_rolling(roll: dict) -> str:
@@ -639,6 +681,20 @@ def render_rolling(roll: dict) -> str:
     lines += ["", "| 信号 | 亮的场 | 热门打出 | 市场预期 |", "|---|---|---|---|"]
     for s, g in sorted(roll["signals"].items(), key=lambda x: -x[1]["n"]):
         lines.append(f"| {NAMES.get(s, s)} | {g['n']} | {g['fav_won']} | {g['market_fav']:.2f} |")
+    h = roll.get("hot57")
+    if h:
+        from nutmeg.decision import s1_hot
+
+        bl = h.get("baseline") or {}
+        lines += ["", f"## 判单场景读数（{h['version']}，{h['from']} 起累计）", "",
+                  f"期：{'、'.join(h['issues']) or '—'}。{s1_hot.TABLE_NOTE}差的区间按期整簇自助（≥{MIN_ISSUES_FOR_CI} 期才出）。"
+                  f"样本内基准＝{h['baseline_cutoff']} 截止的训练行（样本内、规则在同批比赛上定）"
+                  + ("" if bl else "：基准模型还没拟合，暂缺") + "。", ""]
+        lines += s1_hot.render_table(h["tally"], baseline=bl.get("strict"), ci={
+            g: tuple(c) for g, c in h["ci"].items() if c})
+        if bl.get("none_as_zero"):
+            lines += ["", "同一批训练行、缺当 0 条的旧读法（12-17 核数口径，只对数用）：", ""]
+            lines += s1_hot.render_table(bl["none_as_zero"])
     return "\n".join(lines) + "\n"
 
 

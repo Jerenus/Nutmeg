@@ -244,6 +244,37 @@ def test_issue_record_is_append_only_and_rolls_up(tmp_path):
     assert c.record_targets(tmp_path) == []
 
 
+def test_issue_record_carries_the_hot57_table_from_its_first_issue_only(tmp_path, monkeypatch):
+    from nutmeg.decision import s1_hot
+
+    model, p, s = _model(tmp_path)
+    r1, _ = _issue(tmp_path)
+    library = c.load_library(tmp_path, p, s)
+    sm.score_research(r1, data_dir=tmp_path, model_dir=model, now=BEFORE, library=library)
+    (tmp_path / "zucai" / "official-results.json").write_text(json.dumps({ISSUE: "3 0"}), "utf-8")
+    monkeypatch.setattr(s1_hot, "TABLE_FROM", str(int(ISSUE) + 1))
+    assert "hot57" not in c.build_issue_record(tmp_path, ISSUE, library=library)   # 之前的期不带
+    monkeypatch.undo()
+    assert c.write_issue_record(tmp_path, ISSUE, library=library)["status"] == "written"
+    rec = json.loads(c.issue_record_path(tmp_path, ISSUE).read_text("utf-8"))
+    m1, m2 = rec["matches"]
+    assert m1["hot57"]["hot"] is True and set(m1["hot57"]["core"]) == set(s1_hot.CORE)
+    assert m1["hot57"]["core"]["anchor_fail"] is True
+    assert "hot57" not in m2                                     # 没卡的场没有这一栏
+    h = rec["hot57"]
+    assert h["version"] == s1_hot.TABLE_VERSION and h["n_hot"] == 1
+    core = {k: g["n"] for k, g in h["tally"].items() if k.startswith("core") and g["n"]}
+    assert sum(core.values()) == 1 and h["tally"][next(iter(core))]["won"] == 1
+    md = c.issue_record_path(tmp_path, ISSUE).with_suffix(".md").read_text("utf-8")
+    assert "判单场景读数（h1，热门 ≥57% 的 1 场）" in md
+    roll = json.loads((tmp_path / "s1" / "issues" / "rolling.json").read_text("utf-8"))
+    assert roll["hot57"]["issues"] == [ISSUE] and roll["hot57"]["baseline"] is None
+    assert roll["hot57"]["tally"] == h["tally"]
+    assert all(x is None for x in roll["hot57"]["ci"].values())
+    text = (tmp_path / "s1" / "issues" / "rolling.md").read_text("utf-8")
+    assert "基准模型还没拟合，暂缺" in text
+
+
 def test_settle_hook_writes_records_and_never_raises(tmp_path, monkeypatch):
     from nutmeg.decision import day_runner
 

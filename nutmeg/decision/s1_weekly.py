@@ -8,6 +8,8 @@
   两种读法都报：**现役规则**（折外没过 `s1_calib.GATE` 就照市场，此时修正为 0）与**拟合值**（照市场时
   也用拟合出来的常数与局面效应——回答「如果不退回市场，样本多了是否更准」）。
 - **新旧口径**：同一批周界、同一批样本外场，v1 的 24 条标签 vs v2 全部标签，逐场配对差。
+- **判单场景**（2026-12-17，`s1_hot`）：周报多两节——上一周 ≥57% 热门按核心警示条数 / 翻车两步分组的
+  热门胜率对市场，与 ≥57% 热门影子版的样本外读数（并排现行全体版）。
 
 只出读数，不进 belief、不改档位、许可与默认动作。读数文件只新增：`s1/weekly/<周一>/`（已存在就跳过）、
 `s1/curve/<截至日>/`（已存在就拒绝）。
@@ -141,13 +143,17 @@ def weekly(data_dir: Path, *, week: str, views: list[MatchView], model_note: str
     out = Path(data_dir) / "s1" / "weekly" / week
     if out.exists():
         return {"dir": str(out), "skipped": "已存在"}
+    from nutmeg.decision import s1_hot
+
     oos = oos_week(views, week)
+    hot = s1_hot.week_section(views, week, plus(week, WEEK))     # 2026-12-17：判单场景表 + ≥57% 影子版
     report = {"week": week, "end": plus(week, WEEK - 1),
               "built_at": datetime.now(BJ).isoformat(timespec="seconds"),
-              "samples": samples, "fingerprint": fingerprint, "oos": oos,
+              "samples": samples, "fingerprint": fingerprint, "oos": oos, "hot57": hot,
               "situation_names": NAMES}
+    md = render_week(week, oos, model_note) + "\n" + "\n".join(s1_hot.render_week_section(hot)) + "\n"
     write_text_atomic(out / "report.json", json.dumps(report, ensure_ascii=False, indent=1))
-    write_text_atomic(out / "report.md", render_week(week, oos, model_note))
+    write_text_atomic(out / "report.md", md)
     return {"dir": str(out), "oos": oos}
 
 
