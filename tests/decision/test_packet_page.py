@@ -810,3 +810,35 @@ def test_upset_cell_names_a_match_with_no_45_side_and_missing_price_stays_missin
     assert "翻车：无 ≥45% 热门" in pp._s1_note({"types": _types()}, card, {})
     missing = _s1_card(None)
     assert '<span class="mv">缺</span>' in _upset_cell(missing)
+
+
+# ---------- 2026-12-17：弱方取胜和翻车格并排（只改展示） ----------
+
+def _dog_cell(card):
+    cells = pp._meters(card, _types(), cell="td").split("</td>")
+    return cells[1] + "</td>"                       # 紧挨翻车格（第一格）
+
+
+def test_dog_cell_sits_next_to_upset_and_reads_the_card_number():
+    card = _s1_card({"3": 0.62, "1": 0.22, "0": 0.16})
+    v = card["probs"]["dog_win"]
+    assert 0 < v < card["probs"]["upset"]                     # 翻车含平，弱方取胜只算输的那一半
+    cell = _dog_cell(card)
+    assert 'class="mt dog"' in cell and 'class="tick"' not in cell
+    assert f'<span class="mv">{v * 100:.0f}</span>' in cell
+    note = pp._s1_note({"types": _types()}, card, {})
+    assert f"弱方取胜 {v * 100:.0f}%（只算输球那一半，不设门槛、不算点到）" in note
+    assert "dog_win" not in card["flagged"]
+
+
+def test_dog_cell_says_none_when_no_side_is_under_30_and_missing_when_card_lacks_it():
+    even = _s1_card({"3": 0.36, "1": 0.30, "0": 0.34})
+    assert even["probs"]["dog_win"] == 0
+    cell = _dog_cell(even)
+    assert "无 &lt;30% 的一方" in cell and '<span class="mv">0</span>' not in cell
+    assert "弱方取胜：无 <30% 的一方" in pp._s1_note({"types": _types()}, even, {})
+    old = _s1_card({"3": 0.62, "1": 0.22, "0": 0.16})
+    old["probs"].pop("dog_win")                               # 旧卡没有这个数
+    assert '<span class="mv">缺</span>' in _dog_cell(old)
+    assert "弱方取胜：缺" in pp._s1_note({"types": _types()}, old, {})
+    assert '<span class="mv">缺</span>' in _dog_cell(_s1_card(None))

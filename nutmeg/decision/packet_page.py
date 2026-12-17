@@ -388,9 +388,23 @@ def _upset_meter(card: dict, label: str, cell: str) -> str | None:
             f'</span></span><span class="mv">{_pct(v)}</span><small class="mk">小热门不胜</small></{cell}>')
 
 
+def _dog_meter(card: dict, label: str, cell: str) -> str:
+    """弱方取胜一格（2026-12-17 Jun「放出来，和翻车格并排」）：读卡里的 `dog_win`，不重算。
+    没有门槛、不算点到；卡里没有这个数写「缺」，是 0（没有一方赛前价不到 30%）写「无 <30% 的一方」。"""
+    v = card["probs"].get("dog_win")
+    if v is None:
+        return f'<{cell} class="mt dog">{label}<span class="mv">缺</span></{cell}>'
+    if v <= 0:
+        return f'<{cell} class="mt dog na">{label}<span class="mv">无 &lt;30% 的一方</span></{cell}>'
+    return (f'<{cell} class="mt dog" title="赢球一方赛前价不到 30% 的概率；只算输球那一半，不含平；'
+            f'不设门槛，不算点到">{label}<span class="meter"><span class="fill" '
+            f'style="width:{min(v / 0.6, 1) * 100:.0f}%"></span></span>'
+            f'<span class="mv">{_pct(v)}</span></{cell}>')
+
+
 def _meters(card: dict, types: list[dict], *, cell: str = "span") -> str:
     """五个带追问的类：条长是概率，竖线是门槛，过门槛的标色。翻车一格在热门不到 57% 的场改读
-    小热门不胜 / 无 ≥45% 热门（`_upset_meter`）。"""
+    小热门不胜 / 无 ≥45% 热门（`_upset_meter`）；紧挨翻车的是弱方取胜（`_dog_meter`，无门槛）。"""
     at = {t["id"]: t["flag_at"] for t in types}
     names = {t["id"]: t["name"] for t in types}
     out = []
@@ -399,16 +413,18 @@ def _meters(card: dict, types: list[dict], *, cell: str = "span") -> str:
         if i == "upset" and (other := _upset_meter(
                 card, "" if cell == "td" else f"{e(names[i])} ", cell)) is not None:
             out.append(other)
-            continue
-        if v is None or not line:
+        elif v is None or not line:
             out.append(f'<{cell} class="mt"><span class="mv">缺</span></{cell}>')
-            continue
-        label = "" if cell == "td" else f"{e(names[i])} "
-        out.append(
-            f'<{cell} class="mt {"on" if i in (card.get("flagged") or []) else ""}">{label}'
-            f'<span class="meter"><span class="fill" style="width:{min(v / 0.6, 1) * 100:.0f}%"></span>'
-            f'<span class="tick" style="left:{min(line / 0.6, 1) * 100:.0f}%"></span></span>'
-            f'<span class="mv">{_pct(v) if v > 0 else "—"}</span></{cell}>')
+        else:
+            label = "" if cell == "td" else f"{e(names[i])} "
+            out.append(
+                f'<{cell} class="mt {"on" if i in (card.get("flagged") or []) else ""}">{label}'
+                f'<span class="meter"><span class="fill" style="width:{min(v / 0.6, 1) * 100:.0f}%"></span>'
+                f'<span class="tick" style="left:{min(line / 0.6, 1) * 100:.0f}%"></span></span>'
+                f'<span class="mv">{_pct(v) if v > 0 else "—"}</span></{cell}>')
+        if i == "upset":
+            out.append(_dog_meter(card, "" if cell == "td" else f"{e(names.get('dog_win', '弱方取胜'))} ",
+                                  cell))
     return "".join(out)
 
 
@@ -557,7 +573,7 @@ def _s1_section(view: dict) -> str:
         name = _match(view, r["no"])["name"]
         head = f'<th scope="row"><a href="#m{r["no"]}">{r["no"]} {e(name)}</a></th>'
         if card is None:
-            trs.append(f'<tr>{head}<td colspan="8" class="sub">缺类型卡</td></tr>')
+            trs.append(f'<tr>{head}<td colspan="9" class="sub">缺类型卡</td></tr>')
             continue
         flagged = [i for i in card.get("flagged") or [] if card["probs"].get(i) is not None]
         if flagged:
@@ -567,8 +583,11 @@ def _s1_section(view: dict) -> str:
         trs.append(f'<tr>{head}<td class="res">{_axis_text(card, types, "result")}</td>'
                    f'<td class="shp">{_shape_bar(card, types)}</td>{_meters(card, types, cell="td")}'
                    f'<td class="mv">{_pct(over) if isinstance(over, (int, float)) else "—"}</td></tr>')
+    dog_head = (f'<th scope="col" class="mh">{e(names.get("dog_win", "弱方取胜"))}'
+                '<small>不设门槛；只算输球，不含平</small></th>')
     heads = "".join(f'<th scope="col" class="mh">{e(names[i])}<small>门槛 {_pct(at[i])}'
                     f'{"；45–57% 的场是小热门不胜" if i == "upset" else ""}</small></th>'
+                    + (dog_head if i == "upset" else "")
                     for i in _FLAG5 if at.get(i))
     legend = "".join(f'<span><i class="sw {cls}"></i>{e(t["name"])}</span>' for t, cls in
                      zip([t for t in types if t["axis"] == "shape"], _SHAPE_CLS, strict=False))
@@ -588,7 +607,10 @@ def _s1_section(view: dict) -> str:
 翻车一格：热门 ≥57% 的场是翻车（热门不胜）的概率，对门槛读；热门 45%–57% 的场写小热门不胜的概率
 （斜纹条，不设门槛，不算点到）；没有 ≥45% 面的场写「无 ≥45% 热门」。这个数就是 1 − 热门价；57% 是档位线口径，
 回测里翻车率随热门价平滑变化（外部 12,011 场：36–39 档 35.0%、39–41 档 38.4%、41–43 档 38.1%），门槛上下没有跳变，
-所以两种数可以并排比。半场到全场的 7 类和两个半场标记，市场价算不出来，这里不列。
+所以两种数可以并排比。
+弱方取胜一格紧挨翻车：翻车＝热门不胜（平 + 负）；弱方取胜只算输球那一半，不含平，
+而且只算赛前价不到 30% 的一方赢（卡里的 dog_win，不另算）。不设门槛，不算点到；
+没有一方不到 30% 的场写「无 &lt;30% 的一方」，旧卡没有这个数写「缺」。半场到全场的 7 类和两个半场标记，市场价算不出来，这里不列。
 最后一列是体彩总进球盘的大 2.5 球概率（只有对到竞彩的场才有），它是市场价本身，没有进前面各类的换算。
 这些数字是市场价的另一种读法，不是独立于价格的判断，不要当成第二个证据。{"本地模型一栏有数，见各场卡。" if model else "本地模型一栏没有数。"}
 只展示，不改默认动作。</p></section>'''
@@ -852,9 +874,12 @@ def _s1_note(view: dict, card: dict, study: dict) -> str:
         return f"{names[i]} {_pct(probs[i])}%（门槛 {_pct(at[i])}）"
 
     five = "、".join(one(i) for i in _FLAG5 if probs.get(i) is not None and at.get(i))
+    dog = probs.get("dog_win")
+    dog_txt = ("弱方取胜：缺" if dog is None else "弱方取胜：无 <30% 的一方" if dog <= 0
+               else f"弱方取胜 {_pct(dog)}%（只算输球那一半，不设门槛、不算点到）")
     hit = "、".join(names.get(i, i) for i in card.get("flagged") or []) or "没有"
     extra = "已答，见研究旁的 supplement 文件" if study.get("supplement") else "没有跑"
-    return f"五类的市场隐含概率：{five or '缺'}；点到：{hit}。补充考虑：{extra}。"
+    return f"五类的市场隐含概率：{five or '缺'}；{dog_txt}；点到：{hit}。补充考虑：{extra}。"
 
 
 def _item_html(view: dict, r: dict, n: int, title: str, body: str | None) -> str:
