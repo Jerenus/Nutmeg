@@ -3,6 +3,9 @@
 设计稿 docs/superpowers/specs/2026-10-09-polymarket-attention-design.md。
 
 单测一律注入 fetch(url, params) → JSON，不碰真网络。"""
+import httpx
+import pytest
+
 from nutmeg.data.polymarket import (
     normalize_event,
     price_trend,
@@ -95,6 +98,22 @@ def test_price_trend_returns_first_and_last_point():
     history = {"history": [{"t": 1, "p": 0.715}, {"t": 2, "p": 0.73}, {"t": 3, "p": 0.745}]}
     assert price_trend(lambda url, params: history, "tok") == (0.715, 0.745)
     assert price_trend(lambda url, params: {"history": []}, "tok") == (None, None)
+
+
+def _http_error(status: int):
+    def fetch(url, params):
+        request = httpx.Request("GET", url)
+        raise httpx.HTTPStatusError(f"{status}", request=request,
+                                    response=httpx.Response(status, request=request))
+    return fetch
+
+
+def test_price_trend_treats_delisted_token_404_410_as_no_history():
+    # 2026-12-17 26186：CLOB prices-history 对已下架代币回 410 Gone，整期快照被拖垮
+    assert price_trend(_http_error(410), "tok") == (None, None)
+    assert price_trend(_http_error(404), "tok") == (None, None)
+    with pytest.raises(httpx.HTTPStatusError):
+        price_trend(_http_error(500), "tok")
 
 
 def test_normalize_event_drops_side_markets_of_the_same_fixture():

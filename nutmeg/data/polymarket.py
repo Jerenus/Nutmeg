@@ -113,9 +113,19 @@ def normalize_event(ev: dict) -> dict | None:
 
 def price_trend(fetch: Fetch, token: str, *, interval: str = "1w",
                 fidelity: int = 360) -> tuple[float | None, float | None]:
-    """一个结果代币在区间内的首尾价格；无历史 → (None, None)。"""
-    doc = fetch(f"{CLOB}/prices-history",
-                {"market": token, "interval": interval, "fidelity": fidelity}) or {}
+    """一个结果代币在区间内的首尾价格；无历史 → (None, None)。
+
+    CLOB 对已下架 / 归档的代币回 404 或 410（2026-12-17 26186 首见 410 Gone）：按无历史处理，
+    不让一个代币的走势拖垮整期快照。"""
+    import httpx
+
+    try:
+        doc = fetch(f"{CLOB}/prices-history",
+                    {"market": token, "interval": interval, "fidelity": fidelity}) or {}
+    except httpx.HTTPStatusError as exc:
+        if exc.response is not None and exc.response.status_code in (404, 410):
+            return None, None
+        raise
     history = doc.get("history") if isinstance(doc, dict) else None
     if not history:
         return None, None
