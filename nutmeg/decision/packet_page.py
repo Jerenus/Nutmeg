@@ -360,13 +360,46 @@ def _s1_line(card: dict | None, types: list[dict]) -> str:
     return f'<span>{" · ".join(parts) or "没有可用的价"}</span>{chips}'
 
 
+def _fav_band(card: dict) -> str | None:
+    """这一场热门在哪一档：hot（≥57%）/ mild（45%–57%）/ even（没有 ≥45% 的面）；没价是 None。
+    看卡里结果轴哪一组有概率（类型表 t0 的 HOT / MILD 线），这里不重算价、不动线。"""
+    probs = card["probs"]
+    if probs.get("upset") is None:
+        return None
+    for band, ids in (("hot", ("hot_win", "hot_held", "hot_lost")),
+                      ("mild", ("mild_win", "mild_miss")), ("even", ("even_split", "even_draw"))):
+        if any((probs.get(i) or 0) > 0 for i in ids):
+            return band
+    return None
+
+
+def _upset_meter(card: dict, label: str, cell: str) -> str | None:
+    """翻车一格在热门不到 57% 时的读数（2026-12-17 Jun「只改展示，不动热门线」）：45%–57% 写
+    小热门不胜（卡里的 `mild_miss`，斜纹条、没有门槛竖线、不算点到），以下写「无 ≥45% 热门」。
+    热门 ≥57% 或没价 → None，照原来的翻车条 / 缺。"""
+    band = _fav_band(card)
+    if band == "even":
+        return f'<{cell} class="mt na">{label}<span class="mv">无 ≥45% 热门</span></{cell}>'
+    v = card["probs"].get("mild_miss")
+    if band != "mild" or v is None:
+        return None
+    return (f'<{cell} class="mt mild" title="小热门（45%–57%）不胜的概率＝1−热门价；不设门槛，不算点到">'
+            f'{label}<span class="meter"><span class="fill" style="width:{min(v / 0.6, 1) * 100:.0f}%">'
+            f'</span></span><span class="mv">{_pct(v)}</span><small class="mk">小热门不胜</small></{cell}>')
+
+
 def _meters(card: dict, types: list[dict], *, cell: str = "span") -> str:
-    """五个带追问的类：条长是概率，竖线是门槛，过门槛的标色。"""
+    """五个带追问的类：条长是概率，竖线是门槛，过门槛的标色。翻车一格在热门不到 57% 的场改读
+    小热门不胜 / 无 ≥45% 热门（`_upset_meter`）。"""
     at = {t["id"]: t["flag_at"] for t in types}
     names = {t["id"]: t["name"] for t in types}
     out = []
     for i in _FLAG5:
         v, line = card["probs"].get(i), at.get(i)
+        if i == "upset" and (other := _upset_meter(
+                card, "" if cell == "td" else f"{e(names[i])} ", cell)) is not None:
+            out.append(other)
+            continue
         if v is None or not line:
             out.append(f'<{cell} class="mt"><span class="mv">缺</span></{cell}>')
             continue
@@ -534,7 +567,8 @@ def _s1_section(view: dict) -> str:
         trs.append(f'<tr>{head}<td class="res">{_axis_text(card, types, "result")}</td>'
                    f'<td class="shp">{_shape_bar(card, types)}</td>{_meters(card, types, cell="td")}'
                    f'<td class="mv">{_pct(over) if isinstance(over, (int, float)) else "—"}</td></tr>')
-    heads = "".join(f'<th scope="col" class="mh">{e(names[i])}<small>门槛 {_pct(at[i])}</small></th>'
+    heads = "".join(f'<th scope="col" class="mh">{e(names[i])}<small>门槛 {_pct(at[i])}'
+                    f'{"；45–57% 的场是小热门不胜" if i == "upset" else ""}</small></th>'
                     for i in _FLAG5 if at.get(i))
     legend = "".join(f'<span><i class="sw {cls}"></i>{e(t["name"])}</span>' for t, cls in
                      zip([t for t in types if t["axis"] == "shape"], _SHAPE_CLS, strict=False))
@@ -550,7 +584,11 @@ def _s1_section(view: dict) -> str:
 <div class="scroll"><table class="s1"><thead><tr><th scope="col">场次</th><th scope="col">结果轴（7 类）</th>
 <th scope="col">比分轴（7 类）</th>{heads}<th scope="col" class="mh">大 2.5 球<small>体彩总进球价</small></th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>
 <p class="sub">读法：结果轴与比分轴各 7 类，每场恰好落在其中一类；五个标记可以叠加，过门槛（历史前一成）
-记为点到，条上的竖线是门槛。半场到全场的 7 类和两个半场标记，市场价算不出来，这里不列。
+记为点到，条上的竖线是门槛。
+翻车一格：热门 ≥57% 的场是翻车（热门不胜）的概率，对门槛读；热门 45%–57% 的场写小热门不胜的概率
+（斜纹条，不设门槛，不算点到）；没有 ≥45% 面的场写「无 ≥45% 热门」。这个数就是 1 − 热门价；57% 是档位线口径，
+回测里翻车率随热门价平滑变化（外部 12,011 场：36–39 档 35.0%、39–41 档 38.4%、41–43 档 38.1%），门槛上下没有跳变，
+所以两种数可以并排比。半场到全场的 7 类和两个半场标记，市场价算不出来，这里不列。
 最后一列是体彩总进球盘的大 2.5 球概率（只有对到竞彩的场才有），它是市场价本身，没有进前面各类的换算。
 这些数字是市场价的另一种读法，不是独立于价格的判断，不要当成第二个证据。{"本地模型一栏有数，见各场卡。" if model else "本地模型一栏没有数。"}
 只展示，不改默认动作。</p></section>'''
@@ -804,8 +842,16 @@ def _s1_note(view: dict, card: dict, study: dict) -> str:
     names = {t["id"]: t["name"] for t in view["types"]}
     at = {t["id"]: t["flag_at"] for t in view["types"]}
     probs = card["probs"]
-    five = "、".join(f"{names[i]} {_pct(probs[i])}%（门槛 {_pct(at[i])}）" for i in _FLAG5
-                    if probs.get(i) is not None and at.get(i))
+    band = _fav_band(card)
+
+    def one(i: str) -> str:
+        if i == "upset" and band == "mild" and probs.get("mild_miss") is not None:
+            return f"小热门不胜 {_pct(probs['mild_miss'])}%（热门 45%–57%，不设门槛、不算点到）"
+        if i == "upset" and band == "even":
+            return f"{names[i]}：无 ≥45% 热门"
+        return f"{names[i]} {_pct(probs[i])}%（门槛 {_pct(at[i])}）"
+
+    five = "、".join(one(i) for i in _FLAG5 if probs.get(i) is not None and at.get(i))
     hit = "、".join(names.get(i, i) for i in card.get("flagged") or []) or "没有"
     extra = "已答，见研究旁的 supplement 文件" if study.get("supplement") else "没有跑"
     return f"五类的市场隐含概率：{five or '缺'}；点到：{hit}。补充考虑：{extra}。"

@@ -762,3 +762,51 @@ def test_situation_card_shows_the_gate_and_an_old_gate_correction_switched_off()
     assert "95% 区间整体好于市场" in got and "Jun 2026-12-15" in got
     assert packet_situ.adjusted(entry) == []
     assert "局面修正" not in packet_situ.board_tag(entry)
+
+
+# ---------- 2026-12-17：翻车一格每场都有读数（只改展示，不动热门线） ----------
+
+def _s1_card(fair):
+    from nutmeg.decision import match_types as mt
+
+    return mt.classify(fair, at="2026-12-17T09:00:00+08:00")
+
+
+def _types():
+    from nutmeg.decision import match_types as mt
+
+    return [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at} for t in mt.TYPES]
+
+
+def _upset_cell(card):
+    cells = pp._meters(card, _types(), cell="td")
+    return cells[:cells.index("</td>") + 5]
+
+
+def test_upset_cell_keeps_the_score_and_the_line_for_a_hot_favourite():
+    card = _s1_card({"3": 0.62, "1": 0.22, "0": 0.16})
+    cell = _upset_cell(card)
+    assert 'class="tick"' in cell and "小热门不胜" not in cell
+    assert f'<span class="mv">{card["probs"]["upset"] * 100:.0f}</span>' in cell
+    note = pp._s1_note({"types": _types()}, card, {})
+    assert f"翻车 {card['probs']['upset'] * 100:.0f}%（门槛 39）" in note
+
+
+def test_upset_cell_reads_the_mild_miss_for_a_45_to_57_favourite_without_a_line():
+    card = _s1_card({"3": 0.551, "1": 0.25, "0": 0.199})
+    assert card["probs"]["upset"] == 0 and "upset" not in card["flagged"]      # 类型表照旧
+    cell = _upset_cell(card)
+    v = f'{card["probs"]["mild_miss"] * 100:.0f}'
+    assert 'class="mt mild"' in cell and 'class="tick"' not in cell and " on" not in cell
+    assert f'<span class="mv">{v}</span>' in cell and "小热门不胜" in cell
+    note = pp._s1_note({"types": _types()}, card, {})
+    assert f"小热门不胜 {v}%（热门 45%–57%，不设门槛、不算点到）" in note and "点到：没有" in note
+
+
+def test_upset_cell_names_a_match_with_no_45_side_and_missing_price_stays_missing():
+    card = _s1_card({"3": 0.38, "1": 0.30, "0": 0.32})
+    cell = _upset_cell(card)
+    assert "无 ≥45% 热门" in cell and "—" not in cell
+    assert "翻车：无 ≥45% 热门" in pp._s1_note({"types": _types()}, card, {})
+    missing = _s1_card(None)
+    assert '<span class="mv">缺</span>' in _upset_cell(missing)

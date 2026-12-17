@@ -181,6 +181,8 @@ td{font-variant-numeric:tabular-nums}
 .meter .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .mv{font:600 14px var(--num);margin-left:7px;color:var(--muted);font-variant-numeric:tabular-nums}
 .mt.on .fill{background:var(--hit)} .mt.on .mv{color:var(--hit);font-weight:700}
+.mt.mild .fill{background:repeating-linear-gradient(135deg,var(--drop) 0 3px,transparent 3px 6px)}
+.mt .mk{font-size:11.5px;color:var(--muted);margin-left:4px}
 .meters{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}
 .meters .mt{display:inline-flex;align-items:center;gap:6px}
 
