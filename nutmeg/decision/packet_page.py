@@ -908,7 +908,7 @@ def _merged_block(view: dict, r: dict) -> str:
 
 
 def _flip_form(view: dict, r: dict) -> str:
-    """双选格旁的「按翻车形式盖」一行（2026-12-18 Jun，只展示，不改默认与票）；默认不是双 → 空。"""
+    """默认动作下的「两种盖法」一行（2026-12-18 Jun，每场有热门的场都写；只展示，不改默认与票）。"""
     text = flip_form.card_line(r, view["legs"].get(r["no"]), view["packet"])
     return f'<div class="ff">{e(text)}</div>' if text else ""
 

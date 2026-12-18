@@ -52,9 +52,12 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 手记的五期原样迁进来、来源写明，机械重算不覆盖（`AUTO_KEYS`）。读数门槛照原文按场数 n≥40
 （`READ_AT_N`），不按期数。
 
-2026-12-18（Jun：双选按「翻车形式」盖平还是盖翻，先验证、票面规则不改）：新增
-`flip_form.cover`（两法不同的双选格：按研究翻车面盖活 / 格）与对照 `flip_form.price`（同一批格：
-按价格排最小面活 / 格），都带市场预期，口径与回测见 `flip_form.py`；**26187 起记**，旧期不回填。
+2026-12-18（Jun：双选按「翻车形式」盖平还是盖翻，先验证、票面规则不改）：新增 `flip_form.*`，
+口径与回测见 `flip_form.py`；**26187 起记**，旧期不回填。同日 Jun 再定两条：①从实际双选格放宽到
+所有有热门的场，每场按两法各记一次——`flip_form.cover`（两法不同格：按研究翻车面盖活 / 格）、
+对照 `flip_form.price`（同一批格：按价格排最小面活 / 格）、`flip_form.same`（两法相同格：活 / 格）；
+②第一次读数要攒满 100 个两法不同格（`READ_AT_N`，门槛按 `flip_form.cover` 的累计格数算，
+`READ_GATE_BY`），之前 `tally show` 与 `retro loop` 只显示进度 n/100、不出胜负（`BLIND_PREFIXES`）。
 只计数，不进许可、默认动作与 packet-check。
 """
 from __future__ import annotations
@@ -127,9 +130,10 @@ COUNTERS = {
     "fatigue2.partial": "≥57% 热门只成立一步（疲劳不到高或对手抓不住，不加分）：热门开出 / 场"
                         "（26185 起）",
     "fatigue2.no": "≥57% 热门不疲劳：热门开出 / 场（26185 起）",
-    "flip_form.cover": "两法不同的双选格（研究翻车面不是价格次面）：按翻车形式盖"
+    "flip_form.cover": "有热门的场里两法不同的格（研究翻车面不是价格次面）：按翻车形式盖"
                        "（留热门＋翻车面）活 / 格（带市场预期，备注带价格法活；26187 起）",
     "flip_form.price": "同一批格的对照：按价格排最小面（现行规则）活 / 格（带市场预期；26187 起）",
+    "flip_form.same": "有热门的场里两法相同的格：活 / 格（带市场预期；26187 起）",
     "c_excluded_open": "C 档排除面开出 / 格",
     "unlicensed_single_open": "不许可单开出 / 条",
     "licensed_dan_open": "许可胆开出 / 条（手记，记到 26184；26185 起由 licence.single 机械记）",
@@ -218,12 +222,36 @@ AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
 手记的保留。"""
 AUTO_SOURCE = "auto："
-READ_AT_N = {"upset_shape.": 40}
-"""按累计场数而不是期数读的计数项（键前缀 → 场数门槛，照各自原文）：翻车形状「n=40 前只记不用」。"""
+READ_AT_N = {"upset_shape.": 40, "flip_form.": flip_form.READ_AT_CELLS}
+"""按累计场数而不是期数读的计数项（键前缀 → 场数门槛，照各自原文）：翻车形状「n=40 前只记不用」；
+按翻车形式盖「攒满 100 个两法不同格」（Jun 2026-12-18）。"""
+READ_GATE_BY = {"flip_form.": "flip_form.cover"}
+"""门槛按哪一项的累计格数算（键前缀 → 计数项）：flip_form 三项都看两法不同格。没列的按自己。"""
+BLIND_PREFIXES = ("flip_form.",)
+"""到门槛前只显示进度、不出胜负的计数项（`render` 与 `retro loop`；账里照记）。"""
 
 
 def read_at_n(counter: str) -> int | None:
     return next((n for prefix, n in READ_AT_N.items() if counter.startswith(prefix)), None)
+
+
+def gate_progress(counter: str, rows: list[dict]) -> tuple[int, int] | None:
+    """→ (门槛那一项的累计格数, 门槛)；不按场数定门槛的计数项 → None。累计口径同 `summary`。"""
+    n = read_at_n(counter)
+    if n is None:
+        return None
+    prefix = next(p for p in READ_AT_N if counter.startswith(p))
+    key = READ_GATE_BY.get(prefix, counter)
+    got = summary([r for r in rows if r["counter"] == key]).get(key) or {}
+    return int(got.get("total") or 0), n
+
+
+def blinded(counter: str, rows: list[dict]) -> tuple[int, int] | None:
+    """还在门槛前、要遮住胜负的计数项 → (进度, 门槛)；否则 None。"""
+    if not counter.startswith(BLIND_PREFIXES):
+        return None
+    got = gate_progress(counter, rows)
+    return got if got and got[0] < got[1] else None
 
 
 def replace_mechanical(path: Path, issue: str, records: list[dict], *,
@@ -703,11 +731,23 @@ def ticket_tallies(data_dir: Path, issue: str, results: list[str], packet: dict,
     return out
 
 
-def render(rows: list[dict], *, counter: str | None = None, issue: str | None = None) -> str:
+def render(rows: list[dict], *, counter: str | None = None, issue: str | None = None,
+           gate_rows: list[dict] | None = None) -> str:
+    """累计一览。`BLIND_PREFIXES` 的计数项到门槛前只写进度 n/门槛与逐期格数，不写活几格与备注；
+    门槛按 `gate_rows`（默认就是 `rows`，`tally auto` 传整本账）的累计格数算。"""
     picked = [r for r in rows if (counter is None or r["counter"] == counter)
               and (issue is None or r["issue"] == str(issue))]
+    gate_rows = rows if gate_rows is None else gate_rows
     lines: list[str] = []
     for key, s in summary(picked).items():
+        if (hold := blinded(key, gate_rows)) is not None:
+            got, n = hold
+            lines.append(f"{key}｜{COUNTERS.get(key, '?')}：进度 {got}/{n} 个两法不同格"
+                         f"（本项 {s['total']} 格，{s['issues']} 期；满 {n} 前不出胜负）")
+            if counter is not None or issue is not None:
+                lines += [f"  {r['issue']} {r['total']} 格" for r in s["rows"]
+                          if r["total"] is not None]
+            continue
         head = f"{key}｜{COUNTERS.get(key, '?')}"
         if s["total"]:
             head += f"：累计 {s['hits']}/{s['total']}（{s['issues']} 期"

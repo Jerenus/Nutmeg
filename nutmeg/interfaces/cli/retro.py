@@ -90,7 +90,7 @@ def tally_auto(issue: str = _T_ISSUE, zucai_dir: Path = _ZUCAI_DIR,
         typer.echo(f"{issue}：官方开奖串未出或缺机读包，没有可重算的计数")
         raise typer.Exit(code=1)
     it.replace_mechanical(ledger, issue, records, prefixes=prefixes)
-    typer.echo(it.render(records, issue=issue))
+    typer.echo(it.render(records, issue=issue, gate_rows=it.load(ledger)))
 
 
 @tally_app.command("add")

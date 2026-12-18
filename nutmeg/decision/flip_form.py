@@ -14,9 +14,12 @@ Jun 12-18：每场先看优势队，再按研究信号判「翻车级别」（�
 回测（26152–26185，`experiments/flip_form_backtest.py`，报告 `.nutmeg-data/reports/2026-12-18-flip-form-backtest.md`）：
 实际双选 273 格里两法只在 34 格不同，B 比 A 少活 3 格 [−9.5, +3.5]，分不出高下。所以先只展示与计数。
 
-- 逐场卡：双选格旁并排写 B 的那一面与对全对的影响（`card_line`）。
-- 期计数账：`flip_form.cover`＝两法不同的双选格里 B 活 / 格，`flip_form.price`＝同一批格 A 活 / 格（对照），
-  都带市场预期；`FLIP_FORM_FROM` 起记，旧期不回填（`tallies`）。
+- 逐场卡：每场有热门的场都写两法各盖哪面；默认是双且 B 与默认不同时，再写对全对的影响（`card_line`）。
+- 期计数账（Jun 2026-12-18 同日再定「放宽到所有有热门的场」）：每场有热门的场都按两法各记一次，不管默认是单、
+  双还是丢——`flip_form.cover`＝两法不同格里 B 活 / 格，`flip_form.price`＝同一批格 A 活 / 格（对照），
+  `flip_form.same`＝两法相同格活 / 格（单独计数）；都带市场预期；`FLIP_FORM_FROM` 起记，旧期不回填（`tallies`）。
+- 读数门槛（Jun 2026-12-18）：第一次读数要攒满 `READ_AT_CELLS` 个两法不同格；之前 `retro tally show` 与
+  `retro loop` 只显示进度 n/100，不出胜负（`issue_tallies.READ_AT_N` / `BLIND_PREFIXES`）。
 """
 from __future__ import annotations
 
@@ -25,6 +28,8 @@ from nutmeg.decision.upset_shape import written_faces
 
 FLIP_FORM_FROM = 26187
 """期计数账 `flip_form.*` 从这一期起记（Jun 2026-12-18「从 26187 起记」）；更早的期不回填。"""
+READ_AT_CELLS = 100
+"""第一次读数门槛：累计两法不同格（`flip_form.cover` 的格数）满 100（Jun 2026-12-18）。"""
 FACES = "310"
 FACE_CN = {"3": "主", "1": "平", "0": "客"}
 _NA_WHY = {"two": "翻车面写了两个面", "none": "翻车面没写面", "fav": "翻车面写的是热门面",
@@ -41,17 +46,15 @@ def _price(row: dict, leg: dict | None) -> list[float] | None:
     return price_of(leg, page if all(isinstance(x, (int, float)) for x in page) else None)
 
 
-def cover(row: dict, leg: dict | None) -> dict | None:
-    """一场默认是双时两种盖法 → dict；默认不是双 → None。
-
-    {state: same / differ / na, why, fav, p {面: 百分}, price_keep, price_drop, flip, keep, drop,
-     default_keep}。`keep` / `drop` 是 B 的留面与排面（na 时为 None）。"""
+def cover(row: dict, leg: dict | None) -> dict:
+    """一场的两种盖法 → {state: same / differ / na, why, fav, p {面: 百分}, price_keep, price_drop,
+    flip, keep, drop, default_keep}。不管默认是单、双还是丢都算（2026-12-18 放宽）；`default_keep`
+    只在默认是双时有值。`keep` / `drop` 是 B 的留面与排面（na 时为 None）。"""
     default = str(row.get("default") or "")
-    if len(default) != 2 or not set(default) <= set(FACES):
-        return None
+    is_double = len(default) == 2 and set(default) <= set(FACES)
     price = _price(row, leg)
-    base = {"default_keep": _order(default), "fav": None, "p": None, "price_keep": None,
-            "price_drop": None, "flip": None, "keep": None, "drop": None}
+    base = {"default_keep": _order(default) if is_double else None, "fav": None, "p": None,
+            "price_keep": None, "price_drop": None, "flip": None, "keep": None, "drop": None}
     if not price:
         return {**base, "state": "na", "why": _NA_WHY["no_price"]}
     by_face = dict(zip(FACES, price, strict=True))
@@ -81,38 +84,50 @@ def _ticket(packet: dict, no: str, keep: str) -> tuple[str, float] | None:
 
 
 def card_line(row: dict, leg: dict | None, packet: dict | None = None) -> str | None:
-    """逐场卡双选格旁的一行（纯文字，调用方转义）。默认不是双 → None。
+    """逐场卡默认动作下的一行（纯文字，调用方转义）：每场有热门的场都写两法各盖哪面。
 
-    和默认的双比：B 留的面不同就写 B 的双、排哪面、这一格全对乘几；推荐票（或主形）里这一场
-    正是默认的双时，再写那张票的全对 P 会从多少变成多少。只展示，不改默认与票。"""
+    两法不同：「价格法 双XY（排某 p）｜翻车形式 双XZ（排某 q）」；默认是双、且 B 与默认的双不同时，
+    再写这一格全对乘几，推荐票（或主形）里这一场正是默认的双时写那张票的全对 P 从多少变成多少。
+    两法相同写一次；判不了写缺与原因，价格法照写。只展示，不改默认与票。没有价 → None。"""
     c = cover(row, leg)
-    if c is None:
-        return None
-    if c["state"] == "na":
-        return f"按翻车形式盖：缺（{c['why']}）"
-    if c["keep"] == c["default_keep"]:
-        return f"按翻车形式盖：双 {c['keep']}，同默认"
     p = c["p"]
-    now = sum(p[f] for f in c["default_keep"])
-    alt = sum(p[f] for f in c["keep"])
-    ratio = alt / now if now else None
-    text = f"按翻车形式盖：双 {c['keep']}（排{FACE_CN[c['drop']]} {p[c['drop']]:.1f}）"
-    if ratio is not None:
-        text += f"，这一格全对 ×{ratio:.3f}"
-        hit = _ticket(packet or {}, str(row.get("no")), c["default_keep"])
-        if hit:
-            name, tp = hit
-            text += f"；{name}全对 {tp * 100:.2f}% → {tp * ratio * 100:.2f}%"
+    if p is None:
+        return None
+    if c["fav"] is None:
+        return f"两种盖法：不比（{c['why']}）"
+
+    def double(keep: str, drop: str) -> str:
+        return f"双 {keep}（排{FACE_CN[drop]} {p[drop]:.1f}）"
+
+    price = f"价格法 {double(c['price_keep'], c['price_drop'])}"
+    if c["state"] == "na":
+        return f"两种盖法：{price}｜翻车形式 缺（{c['why']}）"
+    if c["state"] == "same":
+        return f"两种盖法相同：{double(c['keep'], c['drop'])}"
+    text = f"两种盖法：{price}｜翻车形式 {double(c['keep'], c['drop'])}"
+    now_keep = c["default_keep"]
+    if now_keep and now_keep != c["keep"]:
+        now = sum(p[f] for f in now_keep)
+        ratio = sum(p[f] for f in c["keep"]) / now if now else None
+        if ratio is not None:
+            text += f"；默认双 {now_keep} 换成翻车形式，这一格全对 ×{ratio:.3f}"
+            hit = _ticket(packet or {}, str(row.get("no")), now_keep)
+            if hit:
+                name, tp = hit
+                text += f"，{name}全对 {tp * 100:.2f}% → {tp * ratio * 100:.2f}%"
     pick = (packet or {}).get("pick") if isinstance((packet or {}).get("pick"), dict) else {}
     if _order(str((pick.get("faces") or {}).get(str(row.get("no"))) or "")) == c["keep"]:
-        text += "（推荐票这一场已是这个盖法）"
+        text += "（推荐票这一场已是翻车形式的盖法）"
     return text
 
 
 def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source: str) -> list[dict]:
-    """期计数账两项（`issue_tallies.record` 的参数字典，由调用方套 `record`）：两法不同的双选格里
-    `flip_form.cover`＝B 活 / 格、`flip_form.price`＝A 活 / 格，`expected` 是各自留面的市场概率之和。
-    本期没有两法不同的格 → 两项都记 0/0 并写明（期数照算）。判不了的格写进备注。作废场不计。
+    """期计数账三项（`issue_tallies.record` 的参数字典，由调用方套 `record`）。每场有热门的场都算，
+    不管默认是单、双还是丢（2026-12-18 放宽）：
+    - `flip_form.cover`＝两法不同格里 B 活 / 格，`flip_form.price`＝同一批格 A 活 / 格（对照）；
+    - `flip_form.same`＝两法相同格活 / 格（单独计数）。
+    `expected` 是各自留面的市场概率之和。一项没有格 → 记 0/0 并写明（期数照算）。判不了的场写进
+    `flip_form.cover` 的备注；默认是双的格在备注里标「双选」。作废场不计。
     `FLIP_FORM_FROM` 以前 / 开奖串不是 14 场 → []。"""
     from nutmeg.decision.zucai_official import VOID
 
@@ -127,35 +142,29 @@ def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source:
         if int(no) > len(results) or results[int(no) - 1] == VOID:
             continue
         c = cover(row, legs.get(no) or legs.get(str(row["no"])))
-        if c is None:
-            continue
+        cell = (no, c, results[int(no) - 1])
         if c["state"] == "differ":
-            differ.append((no, c, results[int(no) - 1]))
+            differ.append(cell)
         elif c["state"] == "same":
-            same.append(no)
+            same.append(cell)
         else:
             na.append(f"{no}（{c['why']}）")
-    tail = ""
-    if same:
-        tail += f"；两法相同 {'、'.join(same)}"
-    if na:
-        tail += f"；判不了 {'、'.join(na)}"
 
-    def cell(no, c, opened, keep) -> str:
-        return f"{no} 双{keep} 开{opened}{'✓' if opened in keep else '✗'}"
+    def one(no, c, opened, keep) -> str:
+        tag = "·双选" if c["default_keep"] else ""
+        return f"{no}{tag} 双{keep} 开{opened}{'✓' if opened in keep else '✗'}"
 
-    out = []
-    for counter, key in (("flip_form.cover", "keep"), ("flip_form.price", "price_keep")):
-        hits = sum(opened in c[key] for _, c, opened in differ)
-        exp = sum(sum(c["p"][f] for f in c[key]) / 100 for _, c, _ in differ)
-        if differ:
-            note = "、".join(cell(no, c, opened, c[key]) for no, c, opened in differ)
-            note += f"；市场预期 {exp:.2f}"
-        else:
-            note = "本期没有两法不同的双选格"
-        if counter == "flip_form.cover" and differ:
-            a = sum(opened in c["price_keep"] for _, c, opened in differ)
-            note += f"；价格法活 {a}/{len(differ)}"
-        out.append({"counter": counter, "hits": hits, "total": len(differ),
-                    "expected": exp if differ else None, "note": note + tail, "source": source})
-    return out
+    def rec(counter: str, cells: list, key: str, empty: str, extra: str = "") -> dict:
+        hits = sum(opened in c[key] for _, c, opened in cells)
+        exp = sum(sum(c["p"][f] for f in c[key]) / 100 for _, c, _ in cells)
+        note = ("、".join(one(no, c, opened, c[key]) for no, c, opened in cells)
+                + f"；市场预期 {exp:.2f}") if cells else empty
+        return {"counter": counter, "hits": hits, "total": len(cells),
+                "expected": exp if cells else None, "note": note + extra, "source": source}
+
+    tail = f"；判不了 {'、'.join(na)}" if na else ""
+    a = sum(opened in c["price_keep"] for _, c, opened in differ)
+    vs = f"；价格法活 {a}/{len(differ)}" if differ else ""
+    return [rec("flip_form.cover", differ, "keep", "本期没有两法不同的格", vs + tail),
+            rec("flip_form.price", differ, "price_keep", "本期没有两法不同的格"),
+            rec("flip_form.same", same, "price_keep", "本期没有两法相同的格")]

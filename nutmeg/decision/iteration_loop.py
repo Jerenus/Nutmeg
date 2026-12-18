@@ -136,15 +136,17 @@ def jqc_unsettled(data_dir: Path) -> list[str]:
 
 def counters_ready(tally_rows: list[dict]) -> list[dict]:
     """到读数门槛的计数项：逐期行满 10 期；并排形每期一格，累计满 10 期即算；原文按场数定门槛的
-    （`issue_tallies.READ_AT_N`，如翻车形状 n≥40）只看累计场数。"""
+    （`issue_tallies.READ_AT_N`，如翻车形状 n≥40）只看累计场数；门槛按另一项格数算的
+    （`READ_GATE_BY`，如 flip_form 三项都看两法不同格满 100）照那一项。"""
     out = []
     for key, s in issue_tallies.summary(tally_rows).items():
         if not s["total"]:
             continue
         per_issue_cell = key.startswith("shape.")
-        gate_n = issue_tallies.read_at_n(key)
-        if gate_n is not None:
-            if s["total"] < gate_n:
+        gate = issue_tallies.gate_progress(key, tally_rows)
+        gate_n = gate[1] if gate else None
+        if gate is not None:
+            if gate[0] < gate_n:
                 continue
         elif not (s["issues"] >= READ_AT or (per_issue_cell and s["total"] >= READ_AT)):
             continue
@@ -156,6 +158,24 @@ def counters_ready(tally_rows: list[dict]) -> list[dict]:
                     "hits": s["hits"], "total": s["total"], "issues": s["issues"],
                     "rate": s["hits"] / s["total"], "ci": (lo, hi), "expected": expected,
                     "gate_n": gate_n})
+    return out
+
+
+def counters_progress(tally_rows: list[dict]) -> list[dict]:
+    """到门槛前只给进度、不出胜负的计数族（`issue_tallies.BLIND_PREFIXES`，如 flip_form 满 100
+    个两法不同格才第一次读）：每族一行 {family, got, gate_n, issues}；没有记录的族也列。"""
+    out = []
+    for prefix in issue_tallies.BLIND_PREFIXES:
+        key = issue_tallies.READ_GATE_BY.get(prefix)
+        if key is None:
+            continue
+        got, gate_n = issue_tallies.gate_progress(key, tally_rows)
+        if got >= gate_n:
+            continue
+        issues = len({r["issue"] for r in tally_rows
+                      if r["counter"] == key and r["total"] is not None})
+        out.append({"family": prefix, "counter": key, "got": got, "gate_n": gate_n,
+                    "issues": issues})
     return out
 
 
@@ -284,6 +304,7 @@ def loop_status(data_dir: Path | str, *, repo: Path = REPO, now: datetime | None
         "retro": retro_steps(data_dir, tally_rows, now),
         "jqc_unsettled": jqc_unsettled(data_dir),
         "counters_ready": counters_ready(tally_rows),
+        "counters_progress": counters_progress(tally_rows),
         "proposals": proposals_state(data_dir, today),
         "corrections_open": corrections_open(data_dir),
         "experiments": experiments_state(data_dir, Path(repo) / "experiments" / "registry",
@@ -318,6 +339,9 @@ def render(status: dict) -> str:
               "区间是 Wilson 95%）"]
     if not ready:
         lines.append("  没有")
+    for c in status.get("counters_progress") or []:
+        lines.append(f"  进度（满门槛前不出胜负）：{c['family']}* 两法不同格 "
+                     f"{c['got']}/{c['gate_n']}（{c['issues']} 期，按 {c['counter']} 的格数）")
     for c in ready:
         lo, hi = c["ci"]
         market = (f"，市场预期 {c['expected']:.1f}（{c['expected'] / c['total']:.0%}）"
