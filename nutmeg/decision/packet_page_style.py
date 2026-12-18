@@ -126,6 +126,7 @@ a.row:hover{background:var(--panel)}
 .act.one{background:var(--accent);color:var(--on-accent)}
 .act.dbl{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
 .act.drop{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.ff{font-size:12px;line-height:1.35;color:var(--muted);margin-top:4px;max-width:22em;white-space:normal}
 .c-s1{font-size:13.5px;line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 .hit{background:var(--hit-soft);color:var(--hit);font-weight:600;padding:1px 6px;font-size:12.5px;white-space:nowrap}
 .c-watch{font-size:13.5px;line-height:1.4}
@@ -236,6 +237,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:14px;color:v
   .mg-sub{padding-left:0}
   details.card>summary{grid-template-columns:1fr auto}
   details.card>summary .c-faces{grid-column:1 / -1;grid-row:2}
+  details.card>summary .ff{max-width:13em;text-align:right}
   .items{grid-template-columns:1fr}
   .items>dt{border-top:1px solid var(--line);padding-bottom:0}
   .items>dd{border-top:0;padding-top:4px}

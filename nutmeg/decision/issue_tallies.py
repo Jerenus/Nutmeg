@@ -51,6 +51,11 @@ n=2 不改规则，新增 `licence.single*` 三项（`licence_single_tallies`）
 weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanical` 算、26161 起记；26160 及以前
 手记的五期原样迁进来、来源写明，机械重算不覆盖（`AUTO_KEYS`）。读数门槛照原文按场数 n≥40
 （`READ_AT_N`），不按期数。
+
+2026-12-18（Jun：双选按「翻车形式」盖平还是盖翻，先验证、票面规则不改）：新增
+`flip_form.cover`（两法不同的双选格：按研究翻车面盖活 / 格）与对照 `flip_form.price`（同一批格：
+按价格排最小面活 / 格），都带市场预期，口径与回测见 `flip_form.py`；**26187 起记**，旧期不回填。
+只计数，不进许可、默认动作与 packet-check。
 """
 from __future__ import annotations
 
@@ -58,7 +63,7 @@ import json
 import re
 from pathlib import Path
 
-from nutmeg.decision import upset_shape
+from nutmeg.decision import flip_form, upset_shape
 from nutmeg.decision.files import locked, read_json, write_text_atomic
 from nutmeg.decision.packet_doc import (  # noqa: F401 - parse_marks 给复盘脚本从这里取
     LICENCE_CONDITIONS,
@@ -122,6 +127,9 @@ COUNTERS = {
     "fatigue2.partial": "≥57% 热门只成立一步（疲劳不到高或对手抓不住，不加分）：热门开出 / 场"
                         "（26185 起）",
     "fatigue2.no": "≥57% 热门不疲劳：热门开出 / 场（26185 起）",
+    "flip_form.cover": "两法不同的双选格（研究翻车面不是价格次面）：按翻车形式盖"
+                       "（留热门＋翻车面）活 / 格（带市场预期，备注带价格法活；26187 起）",
+    "flip_form.price": "同一批格的对照：按价格排最小面（现行规则）活 / 格（带市场预期；26187 起）",
     "c_excluded_open": "C 档排除面开出 / 格",
     "unlicensed_single_open": "不许可单开出 / 条",
     "licensed_dan_open": "许可胆开出 / 条（手记，记到 26184；26185 起由 licence.single 机械记）",
@@ -204,7 +212,7 @@ def upsert(path: Path, *records: dict) -> None:
 
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
-                       "draw.", "view.", "fatigue2.")
+                       "draw.", "view.", "fatigue2.", "flip_form.")
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
              "upset_shape.real")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
@@ -327,6 +335,9 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         issue, packet, legs, results,
         source=f"{AUTO_SOURCE}{issue}-packet.json flip＋legs-base fair＋官方开奖")]
     out += view_tallies(issue, zdir, packet, results)
+    out += [record(issue, **rec) for rec in flip_form.tallies(
+        issue, packet, legs, results,
+        source=f"{AUTO_SOURCE}{issue}-packet.json default＋flip＋legs-base fair＋官方开奖")]
     cells: dict[str, list[tuple[str, bool]]] = {}
     c_draw_p: list[float] = []
     for row in packet.get("rows") or []:

@@ -39,6 +39,7 @@ from pathlib import Path
 from nutmeg.decision import (
     draw_read,
     fatigue_upset,
+    flip_form,
     packet_decisions,
     packet_front,
     packet_merged,
@@ -906,6 +907,12 @@ def _merged_block(view: dict, r: dict) -> str:
     return packet_merged.card_block(got["m"], r, got["tier"], view.get("history"), view["issue"], e)
 
 
+def _flip_form(view: dict, r: dict) -> str:
+    """双选格旁的「按翻车形式盖」一行（2026-12-18 Jun，只展示，不改默认与票）；默认不是双 → 空。"""
+    text = flip_form.card_line(r, view["legs"].get(r["no"]), view["packet"])
+    return f'<div class="ff">{e(text)}</div>' if text else ""
+
+
 def _card(view: dict, r: dict) -> str:
     no = r["no"]
     m = _match(view, no)
@@ -925,7 +932,7 @@ def _card(view: dict, r: dict) -> str:
     <div class="sub">{e(m["meta"])}</div></div></div>
   <div class="c-faces">{_faces(m["p"], r.get("default"))}</div>
   <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}{_reading(r)}</div>
-  <div class="c-act">{_action(r.get("default"))}</div>
+  <div class="c-act">{_action(r.get("default"))}{_flip_form(view, r)}</div>
 </summary>{_merged_block(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
 
 
