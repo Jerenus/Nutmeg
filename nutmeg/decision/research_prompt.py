@@ -86,8 +86,14 @@ both = 攻防两端同时缺（对称崩塌）；none = 无结构性洞。
   "field": "<画像笔记 key>", "given": "画像原文（画像为空写空串）", "correct": "你查到的事实",
   "evidence": "来源（站点+标题/URL）", "as_of": "YYYY-MM-DD",
   "supersedes": ["<被本条推翻的旧笔记 key>"], "confirms_coach": "<主帅名>" 或 false}]
-只收**持久的实体事实**（现任主帅、联赛级别与位次、欧战/杯赛路径、长期伤缺/报销）；
-本场伤停、状态、战意不写这里。subject 只能用 brief 里给出的 store id（"store 无此队"的不写）；
+只收**持久的实体事实**（现任主帅、联赛级别与位次、欧战/杯赛路径、长期伤缺/报销、
+**本季实际中轴与防线**——谁是本季联赛常首发的门将、中卫、后腰、核心，带出场与首发数）；
+本场伤停、状态、战意不写这里。画像里的中轴（squad_spine_*）、防线（defence_profile_*）条若
+仍按上季或季前写（点了已离队、本季很少首发的人，或漏了本季常首发的人），新建同族带日期的 key
+（如 squad_spine_2026_12_20、defence_profile_2026_12_20），correct 写本季实际名单与出场/首发数，
+supersedes 写被它推翻的旧条 key——不要改写成 goalkeeper_*、squad_*、first_xi_* 这类本场名单 key，
+那些会过期，旧的中轴、防线条照样留在画像里。
+subject 只能用 brief 里给出的 store id（"store 无此队"的不写）；
 field 纠正已有笔记就沿用它的 key，否则新建带日期的 key（如 coach_2026_10_08）；缺 evidence 的不收。
 supersedes（选填）：新建的 key 推翻了画像里哪几条旧笔记，就写那几条的 key
 （只能从 brief 画像里本队方括号中的键选）；只是补充或更新不算推翻，拿不准就不写。

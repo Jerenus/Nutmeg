@@ -112,3 +112,16 @@ def test_contract_requires_verifiable_sources_and_a_stop_rule():
         assert field in RESEARCH_JSON_CONTRACT, field
     assert "URL ｜ 原句≤40字" in rubric_contract()
     assert "停止规则" in system_prompt() and "研究引用制" in system_prompt()
+
+
+def test_contract_lets_research_correct_the_spine_and_defence_with_a_dated_same_family_key():
+    """2026-12-19：季前种子的中轴、防线条（按上季写）四个月没被换掉——契约只许纠正主帅、位次、
+    欧战杯赛路径、长伤，研究把名单事实写成 goalkeeper_<日> 这类会过期的 key，旧条原样留着。"""
+    from nutmeg.decision.research_prompt_en import RESEARCH_JSON_CONTRACT_EN
+
+    assert "本季实际中轴与防线" in RESEARCH_JSON_CONTRACT
+    for text in ("squad_spine_2026_12_20", "defence_profile_2026_12_20", "supersedes",
+                 "goalkeeper_*"):
+        assert text in RESEARCH_JSON_CONTRACT, text
+        assert text in RESEARCH_JSON_CONTRACT_EN, text
+    assert "this season's actual\nspine and defence" in RESEARCH_JSON_CONTRACT_EN

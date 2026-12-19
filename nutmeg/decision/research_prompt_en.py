@@ -169,8 +169,17 @@ none = no structural hole.
   "supersedes": ["<key of an old note this entry overturns>"],
   "confirms_coach": "<coach name>" or false}]
 Only **lasting entity facts** are accepted (current head coach, league tier and position,
-European / cup path, long-term injury absences / season-ending injuries);
-this match's injuries and suspensions, condition and motivation do not go here. subject may only
+European / cup path, long-term injury absences / season-ending injuries, **this season's actual
+spine and defence** — who regularly starts in the league this season in goal, at centre-back, in the
+holding midfield and as the core, with appearances and starts);
+this match's injuries and suspensions, condition and motivation do not go here. If the profile's
+spine (squad_spine_*) or defence (defence_profile_*) note is still written from last season or
+pre-season (it names players who have left or rarely start this season, or misses this season's
+regular starters), create a new dated key in the same family (e.g. squad_spine_2026_12_20,
+defence_profile_2026_12_20), write this season's actual names with appearances / starts in
+correct, and list the old note's key in supersedes — do not file it under goalkeeper_*, squad_* or
+first_xi_* match-squad keys: those expire and leave the old spine / defence note in the profile.
+subject may only
 be a store id given in the brief (no entry for a side shown as "not in store");
 to correct an existing note reuse its key as field, otherwise create a new dated key (e.g.
 coach_2026_10_08); entries without evidence are not accepted.

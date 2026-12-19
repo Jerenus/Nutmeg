@@ -662,3 +662,21 @@ def test_add_note_confirms_coach(tmp_path):
         add_profile_note(store, team_id="ger-bayer-leverkusen", key="standing_2026_12_10",
                          note="第3", evidence="https://x.test/c", at="2026-12-10",
                          confirms_coach={"coach": "A", "basis": "b"})
+
+
+def test_writeback_spine_correction_with_new_dated_key_retires_the_preseason_seed(tmp_path):
+    """2026-12-19：研究按契约新建 squad_spine_<日> 并点名旧条 → 季前种子条被取代、新条进提示。"""
+    seed = _note("squad_spine_2026_27", "2026-08-20", "中轴：Andrich(M,32场)")
+    store = _store(tmp_path, [seed])
+    research = {"captured_at": "2026-12-20T10:00:00+08:00", "premise_corrections": [
+        {"subject": "ger-bayer-leverkusen", "subject_type": "team",
+         "field": "squad_spine_2026_12_20", "given": "中轴：Andrich(M,32场)",
+         "correct": "本季联赛中轴：Flekken 13/13、Tapsoba 13/13；Andrich 首发 1/7",
+         "evidence": "https://x.test/roster", "as_of": "2026-12-20",
+         "supersedes": ["squad_spine_2026_27"]}]}
+    writeback_research(store, research, home_id="ger-bayer-leverkusen", away_id=None)
+    notes = store.get(Team, "ger-bayer-leverkusen").profile_notes
+    by_key = {n["key"]: n for n in notes}
+    assert by_key["squad_spine_2026_27"]["superseded_by"]["key"] == "squad_spine_2026_12_20"
+    shown = render_profile(notes, date(2026, 12, 20), keys=True)
+    assert "[squad_spine_2026_12_20]" in shown and "squad_spine_2026_27" not in shown

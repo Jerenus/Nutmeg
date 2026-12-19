@@ -19,9 +19,12 @@ from nutmeg.decision.rubric_items import items_markdown, question_table
 # 同日再改一次（Jun「只算欧战和杯赛」）：轮换窗口去掉「强强对话」，与许可 q5 同一口径。
 # 同日第三次（Jun「研究纠正画像时写明推翻了哪条旧笔记」）：premise_corrections 加选填
 # supersedes / confirms_coach 两个字段与三行说明；rubric、问题表、brief、重试提示没动。
-SYSTEM_PROMPT_SHA = "8c0b6e79e5f436ae9e1f4caccf61a9cf097759746ab12b6ab9d3b07017dbb71d"
+# 2026-12-19（分支提案，待 Jun 定）：premise_corrections 的可纠正项加「本季实际中轴与防线」，并写明
+# 用同族带日期新 key 加 supersedes、不改写成会过期的名单 key（季前种子中轴条四个月没换掉）；
+# rubric、问题表、brief、重试提示没动。
+SYSTEM_PROMPT_SHA = "4d10037b5550c36e25fb1eed27c7df278d4e5682cd27ad95c7b1aee5de6eee5f"
 RUBRIC_CONTRACT_SHA = "8e43863efdaed81853ed034f5f82bc9efee7fbfdccff3ebc28bdbbd62b91eab3"
-CONTRACT_SHA = "5e95acc1cbf3c258c78cae243d75b90507f984947d517776493adeaa5a99a70f"
+CONTRACT_SHA = "3599b31ade1781011433a54c0498ae26998f0eef1496ee9fb31fd02f6ddf95a0"
 QUESTION_TABLE_SHA = "41d91d14f2cac1a6a9f776d9c243bc09ca8acb19324c6ac05a693e857ab5dc47"
 ITEMS_MARKDOWN_SHA = "a88a53cda30381a2d57f7ab0ff1898538a5c8eb9cf18dc8f42b2734ba125d4cd"
 RETRY_NOTE_GOLDEN = (
