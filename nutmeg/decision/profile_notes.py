@@ -247,6 +247,7 @@ class NoteStatus:
     status: str          # current | retired | closed | expired | superseded | undated
     reason: str = ""
     caveat: tuple = ()   # 进提示时附的说明：("coach", 本条日期, 主帅记录 key, 主帅记录日期)
+    review: tuple = ()   # 点名类常设画像的时效标注：(起算日, 距今天数, 是否已超 REVIEW_DAYS)
 
     @property
     def current(self) -> bool:
@@ -277,6 +278,29 @@ CONFIRMS_COACH = "confirms_coach"
 COACH_CAVEAT_ZH = "写于 {d}，早于主帅记录 {k}（{c}）；涉及主帅与体系的说法以该条为准"
 COACH_CAVEAT_EN = ("written {d}, before the head-coach record {k} ({c}); "
                    "anything about the coach or system defers to that record")
+
+REVIEW_FAMILIES = frozenset({"squad_spine", "defence_profile", "attack_profile", "cohesion"})
+"""点了人名的常设画像（中轴、防线、进攻、名单连续性）：人员会变，写了很久没有更新或确认的，进提示
+时标写入日期和「只当线索」（2026-12-19，季前种子按上季出场写的中轴条四个月没换掉，26187 场 7）。
+记录类常设笔记（上季战绩、主客场、夏窗）是写定的历史事实，不标。"""
+
+REVIEW_DAYS = 45
+"""点名类常设画像多久没更新或确认就标「只当线索」。机器默认（约一个半月、六到七轮联赛），没回测；
+环境变量 `NUTMEG_PROFILE_REVIEW_DAYS` 覆盖。"""
+
+CONFIRMED_AT = "confirmed_at"
+"""笔记上的确认日期（YYYY-MM-DD）：有人核过这条仍然成立、内容不用改时写它，按它重新起算。"""
+
+REVIEW_MARK_ZH = "写于 {d}"
+REVIEW_STALE_ZH = "写于 {d}，{n} 天没有更新或确认：只当线索，人员以本季事实为准"
+REVIEW_MARK_EN = "written {d}"
+REVIEW_STALE_EN = ("written {d}, not updated or confirmed for {n} days: a lead only; "
+                   "go by this season's facts for who plays")
+
+
+def review_days() -> int:
+    raw = (os.environ.get("NUTMEG_PROFILE_REVIEW_DAYS") or "").strip()
+    return int(raw) if raw.isdigit() else REVIEW_DAYS
 
 
 def _key_day(note: dict) -> str:
@@ -425,8 +449,19 @@ def assess_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
             # 写在换帅记录之前；指向现行的那条主帅记录（可能是换帅后的确认）
             ref = coach_top if coach_top["family"] == "coach" else change_top
             caveat = ("coach", as_of, str(ref["note"].get("key") or ""), ref["as_of"])
-        out.append(make("current", caveat=caveat))
+        out.append(NoteStatus(note, family, kind, as_of, "current", "", caveat,
+                              _review(note, family, as_of, today)))
     return out
+
+
+def _review(note: dict, family: str, as_of: date | None, today: date) -> tuple:
+    """点名类常设画像的时效标注：起算日＝确认日（`confirmed_at`）与事实日期取晚的。"""
+    if family not in REVIEW_FAMILIES or as_of is None:
+        return ()
+    confirmed = _parse_day(str(note.get(CONFIRMED_AT) or ""))
+    start = max(as_of, confirmed) if confirmed else as_of
+    age = (today - start).days
+    return (start, age, age > review_days())
 
 
 def _by(row: dict, label: str) -> str:
@@ -460,11 +495,22 @@ def caveat_text(row: NoteStatus, *, lang: str = "zh") -> str:
         d=day, k=key, c=coach_day)
 
 
+def review_text(row: NoteStatus, *, lang: str = "zh") -> str:
+    """点名类常设画像的日期标注：没超期只写「写于 <日>」；超期写「…只当线索」；别的族返回空串。"""
+    if not row.review:
+        return ""
+    start, age, stale = row.review
+    if lang == "en":
+        return (REVIEW_STALE_EN if stale else REVIEW_MARK_EN).format(d=start, n=age)
+    return (REVIEW_STALE_ZH if stale else REVIEW_MARK_ZH).format(d=start, n=age)
+
+
 def render_note(row: NoteStatus, *, lang: str = "zh") -> str:
     text = str(row.note.get("note") or "").strip()
     if not row.timely:
-        mark = caveat_text(row, lang=lang)
-        if mark:
+        marks = [m for m in (review_text(row, lang=lang), caveat_text(row, lang=lang)) if m]
+        if marks:
+            mark = "; ".join(marks) if lang == "en" else "；".join(marks)
             return f"{text} ({mark})" if lang == "en" else f"{text}（{mark}）"
         return text
     mark = (STALE_MARK_EN if lang == "en" else STALE_MARK_ZH).format(d=row.as_of)

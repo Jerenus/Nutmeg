@@ -680,3 +680,36 @@ def test_writeback_spine_correction_with_new_dated_key_retires_the_preseason_see
     assert by_key["squad_spine_2026_27"]["superseded_by"]["key"] == "squad_spine_2026_12_20"
     shown = render_profile(notes, date(2026, 12, 20), keys=True)
     assert "[squad_spine_2026_12_20]" in shown and "squad_spine_2026_27" not in shown
+
+
+# ── 点名类常设画像的时效标注（2026-12-19，季前种子中轴条四个月没换掉）──────────────
+
+def test_named_standing_notes_carry_their_date_and_turn_into_leads_after_review_days():
+    notes = [_note("squad_spine_2026_27", "2026-08-20", "中轴：Andrich(M,32场)"),
+             _note("defence_profile_2026_12_19", "2026-12-19", "防线：Tapsoba 13/13"),
+             _note("strength_baseline_2026_27", "2026-08-20", "上季德甲第6")]
+    text = render_profile(notes, date(2026, 12, 20))
+    assert ("中轴：Andrich(M,32场)（写于 2026-08-20，122 天没有更新或确认：只当线索，"
+            "人员以本季事实为准）") in text
+    assert "防线：Tapsoba 13/13（写于 2026-12-19）" in text
+    assert "上季德甲第6；" in text or text.endswith("上季德甲第6")     # 记录类不标
+    en = render_profile(notes, date(2026, 12, 20), lang="en")
+    assert "written 2026-08-20, not updated or confirmed for 122 days: a lead only" in en
+
+
+def test_confirmed_at_restarts_the_clock_and_the_threshold_is_configurable(monkeypatch):
+    note = _note("squad_spine_2026_27", "2026-08-20", "中轴", confirmed_at="2026-12-01")
+    assert render_profile([note], date(2026, 12, 20)) == "中轴（写于 2026-12-01）"
+    monkeypatch.setenv("NUTMEG_PROFILE_REVIEW_DAYS", "10")
+    assert "19 天没有更新或确认：只当线索" in render_profile([note], date(2026, 12, 20))
+
+
+def test_review_mark_survives_premise_card_truncation_and_sits_with_the_coach_caveat():
+    long_text = "中轴：" + "某某(M,30场)、" * 40
+    notes = [_note("squad_spine_2026_27", "2026-08-20", long_text),
+             _note("coach_2026_10_18", "2026-10-18", "换帅：Hjulmand")]
+    card = build_card({"home": "勒沃", "away": "不来梅"}, match_no=7, fair={},
+                      profiles={"勒沃": notes}, today=date(2026, 12, 20))
+    line = next(x for x in card.render().splitlines() if "squad_spine_2026_27" in x)
+    assert "…（写于 2026-08-20，122 天没有更新或确认：只当线索" in line
+    assert "早于主帅记录 coach_2026_10_18" in line
