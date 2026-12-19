@@ -162,7 +162,8 @@ def render_rulings(view: dict) -> str:
                                                          latest_kept=view.get("latest_kept") or None)}
     trs = []
     for c in items:
-        state = (f'Jun 裁 <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")
+        who = "代裁" if c.get("delegated") else "Jun 裁"
+        state = (f'{who} <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")
                  if c["ruled"] else '<span class="fn-unruled">未裁</span>（按倾向出票）')
         trs.append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
                    f'<td><b>a</b> {e(str(c.get("a") or ""))}<div class="sub">{e(str(c.get("a_basis") or ""))}</div></td>'
@@ -173,7 +174,12 @@ def render_rulings(view: dict) -> str:
     table = ('<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>类</th><th>读法 a</th><th>读法 b</th>'
              f'<th>倾向</th><th>对票面的影响</th><th>裁决</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
              if trs else '<p class="sub">本期终审没有列出冲突。</p>')
-    return (f'<section id="rulings" class="front"><h2>人裁清单</h2>{table}'
+    # 有代裁（by=nutmeg-delegated，26187 起）时顶上一行总数；没有代裁的期页面不变
+    n_del = sum(1 for c in items if c.get("delegated"))
+    n_jun = sum(1 for c in items if c["ruled"] and not c.get("delegated"))
+    count = (f'<p class="sub">Jun 亲裁 {n_jun}、代裁 {n_del}、未裁 {len(items) - n_jun - n_del}'
+             '（代裁＝Jun 委托 Nutmeg 替他裁，不算 Jun 的裁决）</p>' if n_del else "")
+    return (f'<section id="rulings" class="front"><h2>人裁清单</h2>{count}{table}'
             f'{f"<ul class=pk-chk>{miss}</ul>" if miss else ""}'
             '<p class="sub">机械扫的项：默认动作对研究表态（分家）、对手能抓（终审对机械读法）、Jun 胆表读法对机器许可、终审对默认动作、'
             '终审任九留丢对初稿 D0、平局判读对排平、规则翻车面对排除面、§1d 偏差 ≥10pp、「会放弃」依据不足、选场骨架；'

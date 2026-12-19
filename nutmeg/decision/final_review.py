@@ -27,7 +27,9 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
 - `conflicts`（人裁清单）：每条 {`key`, `kind`, `no`, `a`, `a_basis`, `b`, `b_basis`, `lean`（a/b）,
   `impact`, `source`（机械/模型/反方）}；可选 `a_face` / `b_face`（这场按两种读法各写的面，计数用）。
   机械扫描出的每条（`mechanical_conflicts` 的 `key`）都要在这里有一条。
-- `rulings`：{冲突 key: {`pick`: a/b, `note`, `at`}}，Jun 的裁决；没裁的按 `lean` 出票、页面标「未裁」。
+- `rulings`：{冲突 key: {`pick`: a/b, `note`, `at`, `by`}}，Jun 的裁决；没裁的按 `lean` 出票、页面标「未裁」。
+  `by` 可缺（＝Jun）；`jun`＝Jun 亲裁；`nutmeg-delegated`＝Jun 委托代裁（26187 起：Jun 12-19 15:55 委托替他裁剩下的
+  条目）——页面标「代裁」，不进 `final.ruling` 与复盘「Jun 裁决对」，另记 `final.ruling_delegated`、复盘并排一行。
 - `adversary`：独立反方复核 {`by`, `at`, `items`}（另起子 agent，只给分析包与终审，只找冲突与叙事陷阱）。
 - `sfc`：胜负彩定稿 {`faces`（14 场）, `p`, `why`}；`renjiu`：{`skeleton`（D0/字典）, `tickets`:
   [{`label`, `faces`（≥9 场）, `p`}]（1–2 张）, `why`}；金额由代码按面算，帽见 `SFC_CAP_YUAN` 等。
@@ -67,6 +69,9 @@ CROWD = ("一边倒", "分散", "缺")
 PRICE_MOVE = ("跟", "未跟", "逆", "缺")
 VERDICTS = ("故事已进价", "故事未进价", "价格逆着故事走", "无故事")
 LEANS = ("a", "b")
+RULING_BY_JUN = ("jun",)                 # `by` 缺省也算 Jun 亲裁
+RULING_BY_DELEGATED = "nutmeg-delegated"  # Jun 委托代裁（26187 起）
+RULING_BY = RULING_BY_JUN + (RULING_BY_DELEGATED,)
 SOURCES = ("机械", "模型", "反方")
 T2_TIERS = ("A", "a", "B", "b")
 FACES = "310"
@@ -653,6 +658,9 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
         for key, r in rulings.items():
             if not isinstance(r, dict) or r.get("pick") not in LEANS:
                 errors.append(f"final.rulings {key} 要写 {{pick: a/b}}")
+            elif r.get("by") not in RULING_BY + (None, ""):
+                errors.append(f"final.rulings {key} 的 by 只能是 {'/'.join(RULING_BY)} 或不写"
+                              f"（不写＝Jun 亲裁），现为 {r.get('by')!r}")
 
     adv = final.get("adversary")
     if not isinstance(adv, dict) or not adv.get("by") or not adv.get("at") or not isinstance(adv.get("items"), int):
@@ -713,8 +721,15 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
     return errors
 
 
+def delegated(ruling: object) -> bool:
+    """这条裁决是代裁（`by` = nutmeg-delegated）；`by` 缺或是 Jun → False。"""
+    return isinstance(ruling, dict) and ruling.get("by") == RULING_BY_DELEGATED
+
+
 def rulings_applied(final: dict) -> list[dict]:
-    """人裁清单每条 + 裁决状态 → [{**conflict, ruled: bool, pick: a/b, pick_text}]。"""
+    """人裁清单每条 + 裁决状态 → [{**conflict, ruled: bool, delegated: bool, pick: a/b, pick_text}]。
+
+    `ruled` 含代裁；`delegated` 为真的是代裁（Jun 亲裁 = ruled 且非 delegated）。"""
     rulings = final.get("rulings") if isinstance(final.get("rulings"), dict) else {}
     out = []
     for c in final.get("conflicts") or []:
@@ -722,7 +737,8 @@ def rulings_applied(final: dict) -> list[dict]:
             continue
         r = rulings.get(str(c.get("key"))) if isinstance(rulings.get(str(c.get("key"))), dict) else None
         pick = (r or {}).get("pick") if (r or {}).get("pick") in LEANS else c.get("lean")
-        out.append({**c, "ruled": r is not None and r.get("pick") in LEANS, "pick": pick,
+        ruled = r is not None and r.get("pick") in LEANS
+        out.append({**c, "ruled": ruled, "delegated": ruled and delegated(r), "pick": pick,
                     "ruling_note": (r or {}).get("note")})
     return out
 
@@ -737,7 +753,8 @@ def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source:
       热门面（单面）开出 / 条；带市场预期。
     - `final.double`：终审胜负彩里的双，活 / 格（带市场预期）。
     - `final.lean` / `final.ruling`：人裁清单里写了两面（a_face / b_face）的条目，「我的倾向」那一面活 / 条，
-      Jun 裁了的条目按裁决那一面活 / 条（没裁的不进 ruling）。
+      Jun 亲裁的条目按裁决那一面活 / 条（没裁的、代裁的不进 ruling）；`final.ruling_delegated`：代裁的条目按
+      裁决那一面活 / 条（26187 起）。
     - `final.guide_model` / `final.guide_final` / `final.guide_price`：终审 T3 选了双的场，按本地决策模型
       信号最强的组合 / 终审选的组合 / 价格法（排价格最小面）各自活 / 格，带市场预期（局面卡读 `zucai_dir`
       下的 `situ-*.json`，读不到的场不进这三项）。
@@ -798,7 +815,7 @@ def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source:
         dbl = [(str(no), str(f), p_of(by_row[str(no)], str(f))) for no, f in faces.items()
                if len(str(f)) == 2 and str(no) in by_row and opened(str(no)) is not None]
         rec("final.double", sorted(dbl, key=lambda x: int(x[0])), "终审胜负彩没有双")
-        lean, ruled = [], []
+        lean, ruled, deleg = [], [], []
         for c in rulings_applied(final):
             no = str(c.get("no") or "")
             if not no.isdigit() or int(no) > 14 or opened(str(int(no))) is None:
@@ -808,7 +825,7 @@ def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source:
             if c.get("lean") in LEANS and side[c["lean"]]:
                 lean.append((no, str(side[c["lean"]]), None))
             if c["ruled"] and side[c["pick"]]:
-                ruled.append((no, str(side[c["pick"]]), None))
+                (deleg if c["delegated"] else ruled).append((no, str(side[c["pick"]]), None))
         sfc = sfc_cost(faces)
         if sfc is not None:
             alive = sum(1 for no, f in faces.items() if opened(str(no)) is None or opened(str(no)) in str(f))
@@ -849,6 +866,7 @@ def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source:
         rec("final.guide_price", gp, "终审 T3 没有可核的双（或局面卡缺）")
         rec("final.lean", lean, "人裁清单没有可核的两面", expect=False)
         rec("final.ruling", ruled, "Jun 没裁或裁的条目没有可核的面", expect=False)
+        rec("final.ruling_delegated", deleg, "没有代裁或代裁的条目没有可核的面", expect=False)
     orig, rule = [], []
     for row in rows:
         no = str(int(row["no"]))

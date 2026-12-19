@@ -251,12 +251,15 @@ def _t5(final, opened) -> list[str]:
     rulings = final.get("rulings") if isinstance(final.get("rulings"), dict) else {}
     out = ["**T5 人裁清单：我的倾向 vs Jun 的裁决**", "", "| 冲突 | 场 | 倾向 | 裁决 | a 面 | b 面 | 开 | 哪边对 |", "|---|---|---|---|---|---|---|---|"]
     lean_ok = rule_ok = judged = 0
+    deleg_ok = deleg_n = 0      # 代裁（by=nutmeg-delegated）：不算「Jun 裁决对」，另起一行
     for c in final.get("conflicts") or []:
         if not isinstance(c, dict):
             continue
         no = str(c.get("no") or "")
         o = opened(no) if no.isdigit() and 1 <= int(no) <= 14 else None
-        pick = ((rulings.get(c.get("key")) or {}) if isinstance(rulings.get(c.get("key")), dict) else {}).get("pick")
+        r = rulings.get(c.get("key")) if isinstance(rulings.get(c.get("key")), dict) else {}
+        pick = r.get("pick")
+        by_proxy = fr.delegated(r) and pick in ("a", "b")
         fa, fb = c.get("a_face"), c.get("b_face")
         side = "只列（没写面）"
         if o and o != VOID and fa and fb:
@@ -265,11 +268,17 @@ def _t5(final, opened) -> list[str]:
             if ra != rb:
                 judged += 1
                 lean_ok += (c.get("lean") == "a") == ra
-                if pick in ("a", "b"):
+                if by_proxy:
+                    deleg_n += 1
+                    deleg_ok += (pick == "a") == ra
+                elif pick in ("a", "b"):
                     rule_ok += (pick == "a") == ra
-        out.append(f"| {c.get('key')} | {no or '-'} | {c.get('lean') or '缺'} | {pick or '未裁'} | {_cn(str(fa)) if fa else '-'} "
+        out.append(f"| {c.get('key')} | {no or '-'} | {c.get('lean') or '缺'} | {(f'{pick}（代裁）' if by_proxy else pick) or '未裁'} | {_cn(str(fa)) if fa else '-'} "
                    f"| {_cn(str(fb)) if fb else '-'} | {_cn(o) if o else '-'} | {side} |")
     out += ["", f"两边分得出对错的 {judged} 条：倾向对 {lean_ok}、Jun 裁决对 {rule_ok}（未裁的不算裁决对）。" if judged else "没有写了两面且分得出对错的冲突（只列）。", ""]
+    if deleg_n:
+        out[-2] = out[-2].replace("（未裁的不算裁决对）", "（未裁、代裁的不算 Jun 裁决对）")
+        out.insert(-1, f"其中代裁 {deleg_n} 条：代裁对 {deleg_ok}（Jun 委托 Nutmeg 替他裁，与 Jun 裁决各算各的）。")
     return out
 
 

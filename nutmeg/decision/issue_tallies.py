@@ -53,7 +53,8 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 （`READ_AT_N`），不按期数。
 
 2026-12-19（Jun：把人工审包做进 SOP 的「终审」）：新增 `final.*`（Jun 胆表读法的单对机器许可的单、
-终审胜负彩的双、人裁清单「我的倾向」对 Jun 裁决）、`flip_rule.*`（翻车场里研究原翻车面对新规则「对手
+终审胜负彩的双、人裁清单「我的倾向」对 Jun 裁决；Jun 委托的代裁另记 `final.ruling_delegated`，不进
+`final.ruling`）、`flip_rule.*`（翻车场里研究原翻车面对新规则「对手
 抓不住→平」的面）与 `shape.final_sfc|final_rj`（终审两类票面），口径见 `final_review.tallies`；
 **26187 起记**，旧期不回填。只计数，不进许可、默认动作；读数照惯例每格满 10 期。
 
@@ -160,7 +161,9 @@ COUNTERS = {
     "final.guide_final": "同一批格：终审选的组合活 / 格（带市场预期；26187 起）",
     "final.guide_price": "同一批格：价格法（排价格最小面）活 / 格（带市场预期；26187 起）",
     "final.lean": "人裁清单里写了两面的条目：「我的倾向」那一面活 / 条（26187 起）",
-    "final.ruling": "人裁清单里 Jun 裁了的条目：裁决那一面活 / 条（26187 起）",
+    "final.ruling": "人裁清单里 Jun 亲裁的条目：裁决那一面活 / 条（26187 起；代裁不算）",
+    "final.ruling_delegated": "人裁清单里 Jun 委托代裁的条目（by=nutmeg-delegated）："
+                              "裁决那一面活 / 条（26187 起；与 final.ruling 并排，各算各的）",
     "flip_rule.orig": "翻车场（热门没赢）里研究原写的翻车面：写对 / 场（26187 起）",
     "flip_rule.rule": "同一批翻车场里按新规则（对手抓不住→平）落的翻车面：写对 / 场（26187 起）",
     "hole_fav.out": "前瞻实验：洞不在热门的场：热门开出 / 场（带市场预期；26188 起）",
