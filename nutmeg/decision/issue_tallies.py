@@ -64,6 +64,12 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 ②第一次读数要攒满 100 个两法不同格（`READ_AT_N`，门槛按 `flip_form.cover` 的累计格数算，
 `READ_GATE_BY`），之前 `tally show` 与 `retro loop` 只显示进度 n/100、不出胜负（`BLIND_PREFIXES`）。
 只计数，不进许可、默认动作与 packet-check。
+
+2026-12-19（Jun「两条都登记」）：终审回测顺带看到的两条登记成前瞻实验，口径冻结在 `hole_catch.py`
+（回测脚本从那里 import）——`hole_fav.out|in`（洞不在 / 在热门：热门开出 / 场，带市场预期）、
+`catch_draw.no|yes`（对手抓不住组 / 另一组热门没赢的场：开平 / 场，带市场条件预期），各带一项
+`*.gap`（缺 / 场）；**26188 起记**，旧期不回填。第一次读数按主组累计场数（`hole_catch.READ_AT`），
+之前与 flip_form 一样只显示进度、不出胜负。只计数，不进许可、默认动作、定稿与 packet-check。
 """
 from __future__ import annotations
 
@@ -71,7 +77,7 @@ import json
 import re
 from pathlib import Path
 
-from nutmeg.decision import flip_form, upset_shape
+from nutmeg.decision import flip_form, hole_catch, upset_shape
 from nutmeg.decision.files import locked, read_json, write_text_atomic
 from nutmeg.decision.packet_doc import (  # noqa: F401 - parse_marks 给复盘脚本从这里取
     LICENCE_CONDITIONS,
@@ -152,6 +158,13 @@ COUNTERS = {
     "final.ruling": "人裁清单里 Jun 裁了的条目：裁决那一面活 / 条（26187 起）",
     "flip_rule.orig": "翻车场（热门没赢）里研究原写的翻车面：写对 / 场（26187 起）",
     "flip_rule.rule": "同一批翻车场里按新规则（对手抓不住→平）落的翻车面：写对 / 场（26187 起）",
+    "hole_fav.out": "前瞻实验：洞不在热门的场：热门开出 / 场（带市场预期；26188 起）",
+    "hole_fav.in": "前瞻实验对照：洞在热门的场：热门开出 / 场（带市场预期；26188 起）",
+    "hole_fav.gap": "前瞻实验：洞位认不出、没价或平局最大的场：缺 / 场（26188 起）",
+    "catch_draw.no": "前瞻实验：对手抓不住组（洞不在热门或翻车面标弱）热门没赢的场：开平 / 场"
+                     "（带市场条件预期 平 /（平＋冷）；26188 起）",
+    "catch_draw.yes": "前瞻实验对照：另一组热门没赢的场：开平 / 场（带市场条件预期；26188 起）",
+    "catch_draw.gap": "前瞻实验：热门没赢、洞位与翻车面标签都缺的场：缺 / 场（26188 起）",
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
     "shape.final_rj": "终审任九定稿（1–2 张）：中的张 / 张（26187 起）",
     "c_excluded_open": "C 档排除面开出 / 格",
@@ -236,18 +249,26 @@ def upsert(path: Path, *records: dict) -> None:
 
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
-                       "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.")
+                       "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.",
+                       "hole_fav.", "catch_draw.")
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
              "upset_shape.real")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
 手记的保留。"""
 AUTO_SOURCE = "auto："
-READ_AT_N = {"upset_shape.": 40, "flip_form.": flip_form.READ_AT_CELLS}
+READ_AT_N = {"upset_shape.": 40, "flip_form.": flip_form.READ_AT_CELLS,
+             **{hole_catch.PREFIX[k]: n for k, n in hole_catch.READ_AT.items()}}
 """按累计场数而不是期数读的计数项（键前缀 → 场数门槛，照各自原文）：翻车形状「n=40 前只记不用」；
-按翻车形式盖「攒满 100 个两法不同格」（Jun 2026-12-18）。"""
-READ_GATE_BY = {"flip_form.": "flip_form.cover"}
-"""门槛按哪一项的累计格数算（键前缀 → 计数项）：flip_form 三项都看两法不同格。没列的按自己。"""
-BLIND_PREFIXES = ("flip_form.",)
+按翻车形式盖「攒满 100 个两法不同格」（Jun 2026-12-18）；两条前瞻实验按主组场数
+（`hole_catch.READ_AT`）。"""
+READ_GATE_BY = {"flip_form.": "flip_form.cover",
+                **{hole_catch.PREFIX[k]: v for k, v in hole_catch.MAIN.items()}}
+"""门槛按哪一项的累计格数算（键前缀 → 计数项）：flip_form 三项都看两法不同格；前瞻实验看主组。
+没列的按自己。"""
+GATE_UNIT = {"flip_form.": "个两法不同格",
+             **{hole_catch.PREFIX[k]: reg["unit"] for k, reg in hole_catch.REGISTRATION.items()}}
+"""进度行里门槛的单位（键前缀 → 文字）。"""
+BLIND_PREFIXES = ("flip_form.", *hole_catch.PREFIX.values())
 """到门槛前只显示进度、不出胜负的计数项（`render` 与 `retro loop`；账里照记）。"""
 
 
@@ -386,6 +407,9 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
     out += [record(issue, **rec) for rec in flip_form.tallies(
         issue, packet, legs, results,
         source=f"{AUTO_SOURCE}{issue}-packet.json default＋flip＋legs-base fair＋官方开奖")]
+    out += [record(issue, **rec) for rec in hole_catch.tallies(
+        issue, packet, legs, results,
+        source=f"{AUTO_SOURCE}{issue}-packet.json hole＋flip＋market＋legs-base fair＋官方开奖")]
     from nutmeg.decision import final_review
 
     out += [record(issue, **rec) for rec in final_review.tallies(
@@ -768,7 +792,8 @@ def render(rows: list[dict], *, counter: str | None = None, issue: str | None = 
     for key, s in summary(picked).items():
         if (hold := blinded(key, gate_rows)) is not None:
             got, n = hold
-            lines.append(f"{key}｜{COUNTERS.get(key, '?')}：进度 {got}/{n} 个两法不同格"
+            unit = next((u for p, u in GATE_UNIT.items() if key.startswith(p)), "")
+            lines.append(f"{key}｜{COUNTERS.get(key, '?')}：进度 {got}/{n} {unit}"
                          f"（本项 {s['total']} 格，{s['issues']} 期；满 {n} 前不出胜负）")
             if counter is not None or issue is not None:
                 lines += [f"  {r['issue']} {r['total']} 格" for r in s["rows"]

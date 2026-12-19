@@ -28,9 +28,20 @@ from nutmeg.decision.bj_time import parse_bj
 from nutmeg.decision.draft_selection import DRAFT_LABEL
 from nutmeg.decision.fatigue_upset import UNKNOWN, exploit
 from nutmeg.decision.files import read_json
-from nutmeg.decision.final_review import combo_faces, fav_of, model_combos, passed, price
+from nutmeg.decision.final_review import combo_faces, model_combos, passed
+from nutmeg.decision.hole_catch import (
+    catch_group,
+    draw_share_expect,
+    fav_expect,
+    flip_label,
+    hole_in_fav,
+    market,
+)
 from nutmeg.decision.packet_doc import licence, row_marks
 from nutmeg.decision.zucai_official import VOID
+
+# 热门与市场价、洞位、翻车面标签、「对手抓不住」分组与两种市场预期从 hole_catch 取：
+# 前瞻实验冻结的那一段（Jun 2026-12-19「两条都登记」），回测与期计数账走同一份代码。
 
 FACES = ("3", "1", "0")
 DOG = {"3": "0", "0": "3"}
@@ -59,20 +70,6 @@ def load_issue(zdir: Path, issue: str, results_all: dict) -> dict | None:
         "late_packet": bool(built and deadline and built >= deadline),
         "draft": read_json(zdir / f"{issue}-draft.json", {}) or {},
     }
-
-
-def hole_in_fav(row: dict, fav: str | None) -> str:
-    """洞在不在热门：锚方 / 两边 → 在；弱方 / 无 → 不在；写主队 / 客队按热门在哪边；别的 → 缺。"""
-    head = str(row.get("hole") or "").split("·")[0].strip()
-    if head.startswith("锚方") or head.startswith("两边"):
-        return "在热门"
-    if head.startswith("弱方") or head.startswith("无"):
-        return "不在热门"
-    if head.startswith("主队") and fav:
-        return "在热门" if fav == "3" else "不在热门"
-    if head.startswith("客队") and fav:
-        return "在热门" if fav == "0" else "不在热门"
-    return "缺"
 
 
 _NUM = {
@@ -144,18 +141,6 @@ def q3a_soft(row: dict) -> bool | None:
 _SEASON = re.compile(r"(\d+)\s*(?:轮|场|战)\s*(?:进|打进|共进)?\s*(\d+)\s*球")
 
 
-def flip_label(row: dict) -> str | None:
-    parts = str(row.get("flip") or "").split("·")
-    if len(parts) < 2:
-        return None
-    lab = parts[1]
-    if lab.startswith("弱"):
-        return "弱"
-    if "强" in lab or "真实" in lab:
-        return "真实/强"
-    return None
-
-
 def path_strength(leg: dict | None, fav: str) -> str | None:
     up = ((leg or {}).get("strength_balance") or {}).get("underdog_path")
     if not isinstance(up, dict):
@@ -179,11 +164,10 @@ def match_rows(item: dict, zdir: Path) -> list[dict]:
         if opened == VOID:
             continue
         leg = legs.get(no)
-        p = price(row, leg)
-        fav = fav_of(row, leg)
-        if not p or fav not in DOG:
+        got = market(row, leg)        # 热门定义与市场价：前瞻实验冻结的同一段
+        if got is None:
             continue
-        pr = {f: p[f] / 100 for f in FACES}
+        fav, pr = got
         dog = DOG[fav]
         lic = licence(row, leg, rule="veto")
         ex = exploit("away" if fav == "3" else "home", row=row, leg=leg)
@@ -355,12 +339,12 @@ def block_flip(ms: list[dict]) -> tuple[list[str], dict]:
             if not g:
                 continue
             n, dr = len(g), sum(m["opened"] == "1" for m in g)
-            exp = sum(m["p"]["1"] / (m["p"]["1"] + m["p"][m["dog"]]) for m in g) / n
+            exp = sum(draw_share_expect(m["p"], m["fav"]) for m in g) / n
             out.append(f"| {val} | {n} | {dr} | {n - dr} | {pct(dr / n)} | {pct(exp)} |{small(n)}")
         return out
 
     n, dr = len(fails), sum(m["opened"] == "1" for m in fails)
-    exp = sum(m["p"]["1"] / (m["p"]["1"] + m["p"][m["dog"]]) for m in fails) / max(n, 1)
+    exp = sum(draw_share_expect(m["p"], m["fav"]) for m in fails) / max(n, 1)
     lines = [
         f"热门没赢共 {n} 场：开平 {dr}、开负 {n - dr}（平占 {pct(dr / max(n, 1))}，市场条件预期 {pct(exp)}）。",
         "",
@@ -394,13 +378,7 @@ RULERS = {
     "洞不在热门（弱方 / 无 → 没洞可抓）": lambda m: (
         None if m["hole"] == "缺" else ("不能" if m["hole"] == "不在热门" else "能")
     ),
-    "组合：洞不在热门 或 翻车面标签弱": lambda m: (
-        None
-        if m["hole"] == "缺" and m["flip_label"] is None
-        else "不能"
-        if (m["hole"] == "不在热门" or m["flip_label"] == "弱")
-        else "能"
-    ),
+    "组合：洞不在热门 或 翻车面标签弱": lambda m: catch_group(m["hole"], m["flip_label"]),
     "C 档条件 ③（✗ → 抓不住，只 C 档）": lambda m: (
         None if m["c3"] not in ("✓", "✗") else ("能" if m["c3"] == "✓" else "不能")
     ),
@@ -447,7 +425,7 @@ def block_catch(ms: list[dict]) -> tuple[list[str], list[dict]]:
             n = len(fails)
             dr = sum(m["opened"] == "1" for m in fails)
             exp = (
-                sum(m["p"]["1"] / (m["p"]["1"] + m["p"][m["dog"]]) for m in fails) / n
+                sum(draw_share_expect(m["p"], m["fav"]) for m in fails) / n
                 if n
                 else None
             )
@@ -587,9 +565,9 @@ def block_extra(ms: list[dict]) -> list[str]:
         if not g:
             continue
         fw = sum(m["opened"] == m["fav"] for m in g)
-        pf = [m["p"][m["fav"]] for m in g]
+        pf = [fav_expect(m["p"], m["fav"]) for m in g]
         fails = [m for m in g if m["opened"] != m["fav"]]
-        q = [m["p"]["1"] / (m["p"]["1"] + m["p"][m["dog"]]) for m in fails]
+        q = [draw_share_expect(m["p"], m["fav"]) for m in fails]
         dr = sum(m["opened"] == "1" for m in fails)
         lines.append(
             f"| {name} | {len(g)} | {fw} / {sum(pf):.1f} | {_z(fw, pf)} | {len(fails)} | {dr} / {sum(q):.1f} "

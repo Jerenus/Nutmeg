@@ -136,7 +136,7 @@ def test_before_100_differing_cells_the_status_shows_progress_only(tmp_path):
     assert "进度 12/100" in one
     # 迭代回路：门槛前不进「到读数门槛」，只有进度行
     assert not [c for c in il.counters_ready(rows) if c["counter"].startswith("flip_form.")]
-    prog = il.counters_progress(rows)
+    prog = [c for c in il.counters_progress(rows) if c["family"] == "flip_form."]
     assert [(c["family"], c["got"], c["gate_n"], c["issues"]) for c in prog] == [("flip_form.", 12, 100, 3)]
     assert il.counters_progress([])[0]["got"] == 0
     assert it.read_at_n("flip_form.same") == 100
@@ -149,7 +149,7 @@ def test_at_100_differing_cells_the_reading_opens(tmp_path):
     ready = {c["counter"]: c for c in il.counters_ready(rows) if c["counter"].startswith("flip_form.")}
     assert set(ready) == {"flip_form.cover", "flip_form.price", "flip_form.same"}
     assert ready["flip_form.same"]["gate_n"] == 100
-    assert il.counters_progress(rows) == []
+    assert [c for c in il.counters_progress(rows) if c["family"] == "flip_form."] == []
 
 
 def test_the_card_shows_both_covers_under_the_default_action(tmp_path):

@@ -175,7 +175,7 @@ def counters_progress(tally_rows: list[dict]) -> list[dict]:
         issues = len({r["issue"] for r in tally_rows
                       if r["counter"] == key and r["total"] is not None})
         out.append({"family": prefix, "counter": key, "got": got, "gate_n": gate_n,
-                    "issues": issues})
+                    "issues": issues, "unit": issue_tallies.GATE_UNIT.get(prefix, "")})
     return out
 
 
@@ -340,8 +340,9 @@ def render(status: dict) -> str:
     if not ready:
         lines.append("  没有")
     for c in status.get("counters_progress") or []:
-        lines.append(f"  进度（满门槛前不出胜负）：{c['family']}* 两法不同格 "
-                     f"{c['got']}/{c['gate_n']}（{c['issues']} 期，按 {c['counter']} 的格数）")
+        lines.append(f"  进度（满门槛前不出胜负）：{c['family']}* "
+                     f"{c['got']}/{c['gate_n']} {c.get('unit', '')}"
+                     f"（{c['issues']} 期，按 {c['counter']} 的格数）")
     for c in ready:
         lo, hi = c["ci"]
         market = (f"，市场预期 {c['expected']:.1f}（{c['expected'] / c['total']:.0%}）"

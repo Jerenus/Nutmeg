@@ -52,6 +52,8 @@ from nutmeg.decision import (
 )
 from nutmeg.decision.board_difficulty import reference as difficulty_reference
 from nutmeg.decision.files import read_json
+from nutmeg.decision.hole_catch import ledger_rows
+from nutmeg.decision.hole_catch import page_html as lab_html
 from nutmeg.decision.packet_hole_card import render_card
 from nutmeg.decision.packet_page_style import CSS, JS
 
@@ -206,6 +208,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "difficulty_ref": difficulty_reference(data_dir),
             "situ": _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10], library),
             "s1_status": _s1_status(data_dir, issue, library),
+            "tallies": ledger_rows(),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
 
@@ -1056,6 +1059,9 @@ def render(view: dict, *, now: str = "") -> str:
         blocks.append('<section id="tail"><h2>跨场底稿（机器文件原样）</h2>'
                       + "".join(_prose(x) for x in extra) + "</section>")
         nav.append(("tail", "底稿"))
+    if lab := lab_html(issue, view.get("tallies")):     # 前瞻实验进度（2026-12-19；只展示，不进决策层）
+        blocks.append(lab)
+        nav.append(("lab", "实验"))
     if not parts["sections"]:
         blocks.insert(0, f'<section id="s0">{_verdict(view)}</section>{_decision_card(view)}'
                       f'<section id="s1"><h2>14 场一览</h2>'
