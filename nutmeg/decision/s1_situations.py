@@ -374,6 +374,38 @@ SITUATIONS: tuple[Situation, ...] = (
     Situation("fav_profile_stale", "热门画像没有当前有效的时效笔记",
               lambda v: _extra(v, "fav_profile_stale")),
 )
+
+
+FINAL_CANDIDATES: tuple[tuple[str, str, Callable[[dict], "bool | None"]], ...] = (
+    ("fr_hole_fav", "终审：洞在热门", lambda f: f.get("hole_in_fav")),
+    ("fr_catch_no", "终审：对手抓不住",
+     lambda f: None if f.get("catch") in (None, "不明") else f["catch"] == "不能"),
+    ("fr_quit", "终审：有一方会放弃（≥2 条依据）", lambda f: f.get("quit")),
+    ("fr_combo_draw", "终审补面选正平",
+     lambda f: None if not f.get("t3_combo") else f["t3_combo"] == "正平"),
+    ("fr_combo_dog", "终审补面选正反",
+     lambda f: None if not f.get("t3_combo") else f["t3_combo"] == "正反"),
+    ("fr_story_unpriced", "终审：故事未进价",
+     lambda f: None if not f.get("t4_verdict") else f["t4_verdict"] == "故事未进价"),
+)
+"""终审标记的**候选**局面标签（Jun 2026-12-19「让每周重训以后能学到」）。
+**不在 `SITUATIONS` 里、不进训练、不进局面卡**：样本表只记录（`row["final_review"]`，
+来自 `final_review.sample_marks`），等样本够、折外赢过市场（`s1_calib` 的纪律）再由 Jun 定
+是否启用。26187 起才有。"""
+
+
+def final_candidates(sample_row: dict) -> dict[str, bool | None]:
+    """样本表一行 → 终审候选标签 {id: True/False/None}；没有终审块 → 全 None。"""
+    block = sample_row.get("final_review") if isinstance(sample_row, dict) else None
+    if not isinstance(block, dict):
+        return {cid: None for cid, _, _ in FINAL_CANDIDATES}
+    out = {}
+    for cid, _, rule in FINAL_CANDIDATES:
+        got = rule(block)
+        out[cid] = None if got is None else bool(got)
+    return out
+
+
 NAMES = {s.id: s.name for s in SITUATIONS}
 V1_COUNT = 1 + [s.id for s in SITUATIONS].index("context_flag")
 FEATURES_V1 = tuple(s.id for s in SITUATIONS[:V1_COUNT])

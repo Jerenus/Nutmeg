@@ -203,3 +203,70 @@ def test_the_front_page_puts_the_final_review_where_the_pick_was(tmp_path):
     assert at == sorted(at) and 'id="pick"' not in page
     assert "胜负彩定稿（14 场）" in page and "进球彩（只出分析）" in page and "缺——没取到" in page
     assert "对手能抓：不能（终审）——q3a ✗" in page and "热门不胜时开平 缺（12-21 重训后有）" in page
+
+
+def test_catch_criteria_list_each_reading_and_keep_the_mechanical_default():
+    """2026-12-19 回测：候选尺子统计上分不开 → 机械口径不换，逐条判据只展示。"""
+    row = {"no": "1", "tier": "C", "market": MARKET, "hole": "弱方·中轴·价内", "flip": "乙·弱·价内 → 1(25)",
+           "c1": {"q3a": "✓ 但进攻低产"}, "marks": {"1": "✓", "2": "✗", "3": "✗", "4": "✓", "5": "✓"}, "k": 3, "n": 5}
+    got = {c["name"]: c["read"] for c in fr.catch_criteria(row, None)}
+    assert got["机械（疲劳可抓，现行）"] == fr.catch_mech(row, None)["catch"]
+    assert got["洞位"] == "不能" and got["翻车面标签"] == "不能" and got["q3a 弱方能进球"] == "不能"
+    assert got["C 档条件 ③"] == "不能" and got["候选：洞不在热门或标签弱（未启用）"] == "不能"
+    assert fr.flip_rule(row, None)["catch"] == fr.catch_mech(row, None)["catch"]      # 规则仍读机械口径
+    row2 = dict(row, hole="锚方·防守·未价", flip="乙·真实·价内 → 0(15)", c1={"q3a": "✓"}, tier="B")
+    got2 = {c["name"]: c["read"] for c in fr.catch_criteria(row2, None)}
+    assert got2["洞位"] == "能" and got2["翻车面标签"] == "能" and "C 档条件 ③" not in got2
+    assert fr.hole_in_fav({"hole": "主队·中轴"}, "0") == "不在" and fr.hole_in_fav({"hole": "?"}, "3") is None
+
+
+def test_final_marks_go_into_the_sample_row_but_not_into_training():
+    from nutmeg.decision import s1_situations as s1
+
+    rows = _rows()
+    final = _final(rows)
+    final["t1"][0] |= {"hole_side": "两边", "catch": "不能", "quit": True, "quit_basis": ["战意", "轮换"]}
+    final["t4"][0] |= {"verdict": "故事未进价"}
+    packet = {"rows": rows, "final": final, "built_at": "2026-12-19T10:00:00+08:00"}
+    got = fr.sample_marks(packet, 1, deadline="2026-12-19T22:00:00+08:00")
+    assert got == {"hole_side": "两边", "hole_in_fav": True, "catch": "不能", "quit": True, "direct": None,
+                   "t3_choice": None, "t3_combo": None, "t4_verdict": "故事未进价", "t4_crowd": "分散",
+                   "t4_price": "未跟", "prospective": True}
+    assert fr.sample_marks(packet, 3)["t3_combo"] == "正平"           # C 档选 31，热门主 → 正平
+    assert fr.sample_marks({"rows": rows}, 1) is None
+    cands = s1.final_candidates({"final_review": got})
+    assert cands["fr_catch_no"] is True and cands["fr_quit"] is True and cands["fr_story_unpriced"] is True
+    assert s1.final_candidates({}) == {cid: None for cid, _, _ in s1.FINAL_CANDIDATES}
+    assert not {cid for cid, _, _ in s1.FINAL_CANDIDATES} & {s.id for s in s1.SITUATIONS}   # 不进训练特征
+
+
+def test_jqc_team_leans_are_required_from_26188_and_compared_with_the_market():
+    rows = _rows()
+    final = _covered(_final(rows), rows)
+    assert fr.validate(final, _packet(rows, final), "26187") == []          # 26187 旧字段照过
+    errs = fr.validate(final, _packet(rows, final), "26188")
+    assert any("script" in x for x in errs) and any("home_lean" in x for x in errs)
+    for m in final["jqc"]["matches"]:
+        m |= {"script": "闷局", "home_lean": "1", "away_lean": "0",
+              "home_basis": {"attack": "场均 1.1", "defense": "对手失球少", "lineup": "缺"},
+              "away_basis": {"attack": "客场哑火", "defense": "缺", "lineup": "前锋伤"}}
+    assert fr.validate(final, _packet(rows, final), "26188") == []
+    final["jqc"]["matches"][0]["home_lean"] = "4"
+    assert any("home_lean" in x for x in fr.validate(final, _packet(rows, final), "26187"))   # 写了就查格式
+    assert fr.jqc_vs_market("2", [0.2, 0.38, 0.31, 0.11]) == "倾向 2 球：市场 31%；市场最像 1 球 38%"
+    assert fr.jqc_vs_market("1", [0.2, 0.38, 0.31, 0.11]) == "倾向 1 球：市场 38%，与市场最像的一格相同"
+    assert fr.jqc_vs_market("3+", None) is None
+
+
+def test_jqc_page_shows_each_team_lean_against_the_market():
+    from nutmeg.decision import packet_final as pf
+
+    table = [[0.10, 0.08, 0.04, 0.01], [0.12, 0.10, 0.05, 0.02], [0.09, 0.08, 0.04, 0.02], [0.08, 0.10, 0.04, 0.03]]
+    jq1 = {"issue": "26265", "notes": 16, "stake_yuan": 32, "matches": [{"table": table}] * 4}
+    jqc = {"issue": "26265", "matches": [{"no": 1, "home": "甲", "away": "乙", "read": "闷", "script": "闷局",
+                                           "home_lean": "1", "away_lean": "0",
+                                           "home_basis": {"attack": "低产", "defense": "缺", "lineup": "缺"},
+                                           "away_basis": {"attack": "哑火", "defense": "强", "lineup": "缺"}}]}
+    html = pf._jqc(jqc, jq1)
+    assert "这场：闷局" in html and "主队 倾向 1 球：市场 29%" in html and "客队 倾向 0 球：市场 39%" in html
+    assert "进攻 低产" in html and "JQ1 纸面票" in html

@@ -31,7 +31,8 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
 - `adversary`：独立反方复核 {`by`, `at`, `items`}（另起子 agent，只给分析包与终审，只找冲突与叙事陷阱）。
 - `sfc`：胜负彩定稿 {`faces`（14 场）, `p`, `why`}；`renjiu`：{`skeleton`（D0/字典）, `tickets`:
   [{`label`, `faces`（≥9 场）, `p`}]（1–2 张）, `why`}；金额由代码按面算，帽见 `SFC_CAP_YUAN` 等。
-- `jqc`：进球彩节（**只出分析、不出票**，Jun 2026-12-19）{`issue`, `matches`: [{`no`, `home`, `away`, `read`}],
+- `jqc`：进球彩节（**只出分析、不出票**，Jun 2026-12-19）{`issue`, `matches`: [{`no`, `home`, `away`, `read`,
+  26188 起另写 `script`、`home_lean` / `away_lean`、`home_basis` / `away_basis`（`jqc_team_errors`）}],
   `why`}；或 {`missing`: 原因}。市场隐含分布由页面从 JQ1 当期纸面票的比分表现算；JQ1 只并排展示，规则、
   出票、结算代码不动。
 
@@ -41,6 +42,7 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from nutmeg.decision.betslip import BetslipError, parse_faces, zucai_note_count
@@ -123,6 +125,78 @@ def catch_mech(row: dict, leg: dict | None) -> dict:
     level = ex["level"]
     catch = "不明" if level == UNKNOWN else ("不能" if level == "无" else "能")
     return {"catch": catch, "text": ex["text"], "level": level}
+
+
+CATCH_BACKTEST = ".nutmeg-data/reports/2026-12-19-final-review-backtest.md"
+"""「对手能不能抓」候选尺子的回测（26152–26185，474 场）：11 把尺子没有一把在统计上分得开（最好的
+「洞不在热门 或 翻车面标签弱」抓不住组翻车时平占 59% 对市场 51%，能组 49% 对 49%，Fisher p=0.15，样本内、
+未校正）。按 Jun 的规矩「分不开就不换」：机械读法仍是 `fatigue_upset.exploit`，下面各条判据只逐场展示。"""
+_SOFT_Q3A = re.compile(r"弱|但|低产|窄|几乎不|有限|乏力|哑火")
+
+
+def hole_in_fav(row: dict, fav: str | None) -> str | None:
+    """洞在不在热门（旁车 `hole` 第一段）：锚方 / 两边 → 在；弱方 / 无 → 不在；主队 / 客队按热门在哪边；
+    认不出 → None。"""
+    head = str(row.get("hole") or "").split("·")[0].strip()
+    if head.startswith(("锚方", "两边")):
+        return "在"
+    if head.startswith(("弱方", "无")):
+        return "不在"
+    if head.startswith("主队") and fav in _SIDE_OF:
+        return "在" if fav == "3" else "不在"
+    if head.startswith("客队") and fav in _SIDE_OF:
+        return "在" if fav == "0" else "不在"
+    return None
+
+
+def q3a_soft(row: dict) -> bool | None:
+    """旁车 c1.q3a：干脆 ✓ → True；✗ 或「✓ 但 / 弱 / 低产…」→ False；没写 → None。"""
+    c1 = row.get("c1") if isinstance(row.get("c1"), dict) else {}
+    text = str(c1.get("q3a") or "").strip()
+    if text.startswith("✗"):
+        return False
+    if text.startswith("✓"):
+        return not _SOFT_Q3A.search(text[:30])
+    return None
+
+
+def catch_criteria(row: dict, leg: dict | None) -> list[dict]:
+    """「对手能不能抓」逐条判据 → [{name, read（能/不能/不明）, text}]，只展示（回测见 `CATCH_BACKTEST`）。
+    第一条是现行机械读法；最后一条是回测里最好的候选尺子（未启用）。"""
+    from nutmeg.decision.packet_merged import flip_label
+
+    fav = fav_of(row, leg)
+    mech = catch_mech(row, leg)
+    hole = hole_in_fav(row, fav)
+    label = flip_label(row.get("flip"))
+    q = q3a_soft(row)
+    out = [{"name": "机械（疲劳可抓，现行）", "read": mech["catch"], "text": mech["text"]},
+           {"name": "洞位", "read": "不明" if hole is None else ("能" if hole == "在" else "不能"),
+            "text": "洞位缺" if hole is None else f"洞{hole}热门"},
+           {"name": "翻车面标签", "read": "不明" if label is None else ("不能" if label == "weak" else "能"),
+            "text": {"weak": "弱", "real": "真实", "strong": "强"}.get(label, "缺")},
+           {"name": "q3a 弱方能进球", "read": "不明" if q is None else ("能" if q else "不能"),
+            "text": "缺" if q is None else ("✓" if q else "✗ 或带限定")}]
+    if row.get("tier") == "C":
+        m3 = row_marks_of(row).get("3")
+        out.append({"name": "C 档条件 ③", "read": {"✓": "能", "✗": "不能"}.get(m3, "不明"),
+                    "text": m3 or "缺"})
+    cand = ("不明" if hole is None and label is None
+            else "不能" if hole == "不在" or label == "weak" else "能")
+    out.append({"name": "候选：洞不在热门或标签弱（未启用）", "read": cand,
+                "text": "回测最好的一把，统计上没分开"})
+    return out
+
+
+def row_marks_of(row: dict) -> dict[str, str]:
+    from nutmeg.decision.packet_doc import row_marks
+
+    return row_marks(row)
+
+
+def catch_line(row: dict, leg: dict | None) -> str:
+    """逐条判据一行：「机械 能 · 洞位 不能（洞不在热门）· …」。"""
+    return " · ".join(f"{c['name']} {c['read']}（{c['text']}）" for c in catch_criteria(row, leg))
 
 
 def flip_rule(row: dict, leg: dict | None, t1: dict | None = None) -> dict:
@@ -268,6 +342,89 @@ def situ_card(zucai_dir: Path | str, issue: str, no: str) -> dict | None:
 
     doc = read_json(Path(zucai_dir) / f"{issue}-situ-m{no}.json", None)
     return doc if isinstance(doc, dict) else None
+
+
+# —— 进球彩逐队倾向（2026-12-19 第二段：T8 固定做法）——————————————————————————————
+
+JQC_TEAMS_FROM = 26188
+"""这一期起 `final.jqc.matches` 每场必写逐队倾向（26187 由现行代码出包，旧字段照读）。"""
+JQC_LEANS = ("0", "1", "2", "3+")
+JQC_SCRIPTS = ("一边倒", "对攻", "闷局")
+JQC_BASIS = ("attack", "defense", "lineup")
+"""依据三项：`attack` 本队进攻产出、`defense` 对手防守、`lineup` 阵容（缺的写「缺」）。"""
+
+
+def jqc_team_errors(jqc: dict, issue) -> list[str]:
+    """逐队倾向：每场 `script`（一边倒/对攻/闷局）、`home_lean` / `away_lean`（0/1/2/3+）、
+    `home_basis` / `away_basis`（{attack, defense, lineup}）。`JQC_TEAMS_FROM` 起必写；之前写了就查格式。"""
+    out: list[str] = []
+    must = str(issue).isdigit() and int(issue) >= JQC_TEAMS_FROM
+    for i, m in enumerate(jqc.get("matches") or [], 1):
+        if not isinstance(m, dict):
+            continue
+        has = any(k in m for k in ("script", "home_lean", "away_lean", "home_basis", "away_basis"))
+        if not must and not has:
+            continue
+        tag = f"final.jqc 第 {i} 场"
+        if m.get("script") not in JQC_SCRIPTS:
+            out.append(f"{tag} script 只能是 {'/'.join(JQC_SCRIPTS)}（这场是一边倒、对攻还是闷局）")
+        for side in ("home", "away"):
+            if str(m.get(f"{side}_lean")) not in JQC_LEANS:
+                out.append(f"{tag} {side}_lean 只能是 {'/'.join(JQC_LEANS)}（这队倾向进几个）")
+            basis = m.get(f"{side}_basis")
+            if not isinstance(basis, dict) or any(not str(basis.get(k) or "").strip() for k in JQC_BASIS):
+                out.append(f"{tag} {side}_basis 要写 {'/'.join(JQC_BASIS)} 三项依据（缺的写「缺」）")
+    return out
+
+
+def jqc_vs_market(lean, dist) -> str | None:
+    """逐队倾向对市场隐含分布（0/1/2/3+ 四格，和为 1）→「倾向 2 球：市场 31%；市场最像 1 球 38%」。"""
+    lean = str(lean) if lean is not None else ""
+    if lean not in JQC_LEANS or not isinstance(dist, list) or len(dist) != len(JQC_LEANS):
+        return None
+    try:
+        probs = [float(x) for x in dist]
+    except (TypeError, ValueError):
+        return None
+    mode = max(range(len(probs)), key=lambda i: probs[i])
+    at = JQC_LEANS.index(lean)
+    same = "，与市场最像的一格相同" if mode == at else f"；市场最像 {JQC_LEANS[mode]} 球 {probs[mode] * 100:.0f}%"
+    return f"倾向 {lean} 球：市场 {probs[at] * 100:.0f}%{same}"
+
+
+# —— 终审标记进样本表（Jun 2026-12-19：只记录，不启用）——————————————————————————
+
+def sample_marks(packet: dict, no, *, legs: dict | None = None, deadline=None) -> dict | None:
+    """决策样本表一行的 `final_review` 块（`experiments/decision_samples_build.py` 读）：T1 洞在谁、对手能不能抓、
+    会放弃，T3 选的组合，T4 判读。旁车没有 `final` 或这场没写 → None。`prospective`＝包在停售前落盘
+    （`built_at` 早于 `deadline`；任一缺 → None）。标签候选在 `s1_situations.FINAL_CANDIDATES`，**不进训练**。"""
+    from nutmeg.decision.bj_time import parse_bj
+
+    final = packet.get("final") if isinstance(packet, dict) else None
+    if not isinstance(final, dict):
+        return None
+    no = str(int(no)) if str(no).strip().isdigit() else str(no)
+    t1, t3, t4 = (_by_no(final.get(k)).get(no) or {} for k in ("t1", "t3", "t4"))
+    if not (t1 or t3 or t4):
+        return None
+    row = _by_no(packet.get("rows")).get(no) or {}
+    fav = fav_of(row, (legs or {}).get(no)) if row else None
+    side = t1.get("hole_side")
+    fav_side = {"3": "主", "0": "客"}.get(fav or "")
+    hole_fav = (None if side not in HOLE_SIDES or fav_side is None
+                else side in (fav_side, "两边"))
+    basis = [b for b in t1.get("quit_basis") or [] if str(b).strip()]
+    choice = str(t3.get("choice") or "")
+    combo = next((c for c in COMBOS if fav and combo_faces(c, fav) == choice), None)
+    built, closes = parse_bj(packet.get("built_at")), parse_bj(deadline)
+    return {"hole_side": side if side in HOLE_SIDES else None, "hole_in_fav": hole_fav,
+            "catch": t1.get("catch") if t1.get("catch") in CATCH else None,
+            "quit": bool(t1.get("quit")) and len(basis) >= QUIT_MIN_BASIS if t1 else None,
+            "direct": t1.get("direct") or None, "t3_choice": choice or None, "t3_combo": combo,
+            "t4_verdict": t4.get("verdict") if t4.get("verdict") in VERDICTS else None,
+            "t4_crowd": t4.get("crowd") if t4.get("crowd") in CROWD else None,
+            "t4_price": t4.get("price") if t4.get("price") in PRICE_MOVE else None,
+            "prospective": None if built is None or closes is None else built < closes}
 
 
 # —— 机械冲突扫描 ———————————————————————————————————————————————
@@ -529,6 +686,7 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
             errors.append("final.jqc.matches 要写四场、每场一句进球判断 read")
         if "cells" in jqc or "ticket" in jqc:
             errors.append("final.jqc 只出分析、不出票（Jun 2026-12-19），不写 cells / ticket")
+        errors += jqc_team_errors(jqc, issue)
 
     if zucai_dir is not None:
         path = log_path(zucai_dir, str(issue))

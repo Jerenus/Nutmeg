@@ -151,6 +151,7 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
                      "machine_single": fr.machine_single(r, leg),
                      "licence": (r.get("licence") or {}).get("label"),
                      "catch_mech": fr.catch_mech(r, leg)["catch"], "fav": rule["fav"],
+                     "catch_criteria": fr.catch_criteria(r, leg),
                      "flip_orig": rule["orig"], "flip_rule": rule["rule"],
                      "d1_diff": d1.get("diff"), "d0_kept": kept.get(int(no)),
                      "draw_read": (r.get("draw_read") or {}).get("tier")
@@ -170,6 +171,8 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
             f"Jun读法 {x['jun_default'] or '-'} 机器 {single} 对手能抓(机械) {x['catch_mech']} "
             f"翻车面 {x['flip_orig'] or '缺'}→{x['flip_rule'] or '缺'} "
             f"§1d差 {x['d1_diff']} D0 {d0}")
+        _cli.typer.echo("        能不能抓·逐条：" + " · ".join(
+            f"{c['name']} {c['read']}" for c in x["catch_criteria"]))
     _cli.typer.echo(f"机械冲突 {len(conflicts)} 条"
                     "（每条要在 final.conflicts 里写两种读法与倾向）：")
     for c in conflicts:
@@ -181,6 +184,18 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
             cost = fr.renjiu_cost((t or {}).get("faces"))
             _cli.typer.echo(f"任九第 {i} 张：{cost or '面写坏/缺'}")
         _cli.typer.echo(f"任九合计帽 ¥{fr.RENJIU_CAP_YUAN}；进球彩只出分析、不出票")
+
+
+@judgment_app.command("final-retro")
+def final_retro_cmd(issue: str = _cli.typer.Option(..., "--issue"),
+                    data_dir: Path = _DATA_DIR) -> None:
+    """复盘 §5「终审逐步」表（2026-12-19，26187 起）：T1 直接单与翻车面、T2 两种读法、
+    T3 终审 / 本地模型 / 价格法、T4 叙事判读、T5 倾向与裁决、T6/T7 定稿票对初稿 D0 与字典主形。
+    只读；官方开奖后跑，原样贴进 §5。"""
+    from nutmeg.decision import final_retro
+
+    for line in final_retro.steps(Path(data_dir) / "zucai", issue):
+        _cli.typer.echo(line)
 
 
 def _s1_warning(data_dir: Path, issue: str) -> None:

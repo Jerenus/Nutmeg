@@ -28,6 +28,7 @@ table.fn{width:100%;border-collapse:collapse;font-size:14px}
 table.fn th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:7px 6px}
 table.fn td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
 .fn-wrap{overflow-x:auto}
+.fn-catch{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 @media (max-width:640px){.fn-tk .strip9{grid-template-columns:repeat(7,minmax(0,1fr))}}
 """
 
@@ -95,8 +96,18 @@ def _jqc(jqc, jq1: dict | None) -> str:
             got = by_pos.get(i)
             home = m.get("home_dist") or (got[0] if got else None)
             away = m.get("away_dist") or (got[1] if got else None)
+            leans = ""
+            if any(k in m for k in ("script", "home_lean", "away_lean")):
+                bits = [f"这场：{m.get('script') or '缺'}"]
+                for side, cn, dist in (("home", "主", home), ("away", "客", away)):
+                    basis = m.get(f"{side}_basis") if isinstance(m.get(f"{side}_basis"), dict) else {}
+                    vs = fr.jqc_vs_market(m.get(f"{side}_lean"), dist) or f"倾向 {m.get(f'{side}_lean') or '缺'} 球（市场分布缺）"
+                    why = "；".join(f"{lab} {basis.get(k) or '缺'}" for k, lab in
+                                   (("attack", "进攻"), ("defense", "对手防守"), ("lineup", "阵容")))
+                    bits.append(f"{cn}队 {vs}（{why}）")
+                leans = "<br>" + "<br>".join(e(b) for b in bits)
             trs.append(f'<tr><td>{e(str(m.get("no") or i + 1))} {e(str(m.get("home") or ""))}–{e(str(m.get("away") or ""))}</td>'
-                       f'<td>{e(str(m.get("read") or "缺"))}</td><td>主 {e(_dist(home))}<br>客 {e(_dist(away))}</td></tr>')
+                       f'<td>{e(str(m.get("read") or "缺"))}{leans}</td><td>主 {e(_dist(home))}<br>客 {e(_dist(away))}</td></tr>')
         body = (f'<p class="sub">第 {e(str(jqc.get("issue") or "缺"))} 期 · 只出分析，不出票（Jun 2026-12-19）</p>'
                 '<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>进球判断</th><th>市场隐含（JQ1 冻结模型按当期报价折出）</th></tr></thead>'
                 f'<tbody>{"".join(trs)}</tbody></table></div>'
@@ -201,6 +212,7 @@ def card_line(view: dict, r: dict) -> str:
     flip = ("翻车面 原 " + (fr.FACE_CN.get(rule["orig"]) or "缺") + " → 规则 " + (fr.FACE_CN.get(rule["rule"]) or "缺")
             if rule["fav"] else "没有热门面，翻车面不比")
     bits.append(e(f"{catch}；{flip}"))
+    bits.append('<span class="fn-catch">' + e("能不能抓·逐条：" + fr.catch_line(r, leg)) + "</span>")
     t3 = fr._by_no((final or {}).get("t3")).get(no)
     if t3:
         combos = t3.get("combos") if isinstance(t3.get("combos"), dict) else {}

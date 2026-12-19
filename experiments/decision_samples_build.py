@@ -22,6 +22,7 @@ from datetime import datetime
 
 from nutmeg.data.prices import devig  # 去水只许一处（tests/test_single_source.py，2026-10-19 接入）
 from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.final_review import sample_marks
 from nutmeg.decision.research_view import (  # noqa: F401  2026-12-01 挪出，训练与打分共用
     hole_from_research,
     prospective,
@@ -340,6 +341,9 @@ def main():
                 no2mid.setdefault(int(no) if str(no).isdigit() else no, v)
         co = load(f"{D}/zucai/{issue}-closing-odds.json") or {}
         oi = load(f"{D}/zucai/{issue}-odds-intl.json") or {}
+        # 终审标记（2026-12-19 Jun：只记录、不启用；候选标签见 s1_situations.FINAL_CANDIDATES）
+        packet = load(f"{D}/zucai/{issue}-packet.json") or {}
+        legs_by_no = {str(n): lg for n, lg in legs}
         intl = {m.get("match_no"): m for m in (oi.get("matches") or []) if isinstance(m, dict)}
         for k, leg in legs:
             im = imatch.get(k, {})
@@ -384,6 +388,9 @@ def main():
                 }
             row["src"] = sorted(set(row["src"]) | {"zucai"})
             row["zucai"] = {"issue": issue, "no": k, "deadline": iss.get("sale_deadline")}
+            fr_block = sample_marks(packet, k, legs=legs_by_no, deadline=iss.get("sale_deadline"))
+            if fr_block:
+                row["final_review"] = {**fr_block, "src": f"zucai/{issue}-packet.json final"}
             if k <= len(draw) and draw[k - 1] in FACES and "result" not in row:
                 row["result"] = {
                     "ft": None,
@@ -675,6 +682,11 @@ def main():
         cov("polymarket", lambda r: r.get("polymarket")),
         cov("load（损耗台账）", lambda r: r.get("load")),
         cov("overrides_n", lambda r: r.get("overrides_n")),
+        cov("final_review（终审标记，26187 起，只记录）", lambda r: r.get("final_review")),
+        cov(
+            "final_review.prospective=True",
+            lambda r: (r.get("final_review") or {}).get("prospective") is True,
+        ),
         "",
         "## 行数按月",
         "",
@@ -694,6 +706,8 @@ def main():
         "- `upset_label_src` 以 `derived:` 开头的是 09-26 前旧研究的机械代理（牌照 q2_route）；"
         "`underdog_path.strength` 才是分析包「弱/真实」标签的原字段。",
         "- 本表没有任何事后补写的研究；2026-09-19 之前的行只有价格、belief 与赛果。",
+        "- `final_review` 是终审标记（T1 洞在谁 / 对手能不能抓 / 会放弃、T3 选的组合、T4 判读），"
+        "只记录不进训练；候选标签见 `s1_situations.FINAL_CANDIDATES`。",
     ]
     with open("experiments/decision-samples-v1.coverage.md", "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
