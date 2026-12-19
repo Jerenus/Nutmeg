@@ -161,12 +161,15 @@ def render_pending(final: dict) -> str:
     pend = final.get("pending")
     if not isinstance(pend, dict) or not pend.get("rows"):
         return ""
+    # 与底稿表同一套行内转换；packet_page 在模块级引本模块，这里只能晚引
+    from nutmeg.decision.packet_page import inline_md
+
     known = {True: "能", False: "<b>拿不到</b>"}
     trs = "".join(
-        f'<tr><td>{e(str(r.get("no") or "-"))}</td><td>{e(str(r.get("what") or ""))}</td>'
-        f'<td>{e(str(r.get("when") or ""))}</td>'
+        f'<tr><td>{e(str(r.get("no") or "-"))}</td><td>{inline_md(r.get("what"))}</td>'
+        f'<td>{inline_md(r.get("when"))}</td>'
         f'<td>{known.get(r.get("before_close"), e(str(r.get("before_close") or "缺")))}</td>'
-        f'<td>{e(str(r.get("veto") or ""))}</td><td>{e(str(r.get("found") or "")) or "—"}</td></tr>'
+        f'<td>{inline_md(r.get("veto"))}</td><td>{inline_md(r.get("found")) or "—"}</td></tr>'
         for r in pend["rows"] if isinstance(r, dict))
     head = (f'<p class="sub">{e(str(pend.get("rule") or ""))}'
             f'{"（截至 " + e(str(pend["at"])) + "）" if pend.get("at") else ""}</p>')

@@ -277,10 +277,16 @@ def _view_label(view: dict, no: str) -> str | None:
     return view_draft.label(doc["faces"][no], view["packet"]["by_no"].get(no))
 
 
-def _markdown():
+def _markdown(html: bool = True):
     from markdown_it import MarkdownIt
 
-    return MarkdownIt("commonmark", {"html": True}).enable("table")
+    return MarkdownIt("commonmark", {"html": html}).enable("table")
+
+
+def inline_md(text) -> str:
+    """旁车里的短文字 → 行内 HTML：与底稿正文同一套 markdown 行内转换（反引号→等宽、两个星号→加粗），
+    但不放行原始 HTML——尖括号照样转义，旁车文字变不成可执行的标签。"""
+    return _markdown(html=False).renderInline(str(text or ""))
 
 
 def md_html(text: str) -> str:

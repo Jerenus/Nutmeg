@@ -38,3 +38,19 @@ def test_pending_table_sits_between_rulings_and_hole_and_is_validated(tmp_path):
     assert [x for x in fr.validate(bad, {"rows": rows, "final": bad}, "26188") if "pending" in x] == [
         "final.pending 第 1 行缺 what", "final.pending 第 1 行 before_close 只能是 true/false/\"部分\""]
     assert fr.pending_errors([]) == ["final.pending 要写 {at, rule, rows: [...]}，rows 至少一行（没有就别写这个字段）"]
+
+
+def test_pending_cells_render_inline_markdown_and_stay_escaped():
+    """表格单元格与底稿同一套行内转换：反引号→等宽、两个星号→加粗，不留原始记号；尖括号照样转义。"""
+    from nutmeg.decision import packet_final as pf
+
+    rows = [{"no": "4", "what": "看 `lineup` 里的 **门将**", "when": "**停售前拿不到**", "before_close": False,
+             "veto": "缺 → 否决 `单 2`", "found": "<script>alert(1)</script> 与 <b>x</b> & `<i>`"}]
+    out = pf.render_pending({"pending": {"at": "", "rule": "r", "rows": rows}})
+    body = out.split("<tbody>")[1]
+    assert "<code>lineup</code>" in body and "<strong>门将</strong>" in body
+    assert "<strong>停售前拿不到</strong>" in body and "<code>单 2</code>" in body
+    assert "`" not in body and "**" not in body
+    assert "<script>" not in out and "&lt;script&gt;alert(1)&lt;/script&gt;" in body
+    assert "&lt;b&gt;x&lt;/b&gt; &amp; <code>&lt;i&gt;</code>" in body
+    assert "<td><b>拿不到</b></td>" in body                         # before_close 的固定标记照旧
