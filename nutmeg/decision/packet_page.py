@@ -37,6 +37,7 @@ import re
 from pathlib import Path
 
 from nutmeg.decision import (
+    draft_d0,
     draw_read,
     fatigue_upset,
     final_review,
@@ -50,7 +51,6 @@ from nutmeg.decision import (
     view_draft,
 )
 from nutmeg.decision.board_difficulty import reference as difficulty_reference
-from nutmeg.decision.draft_selection import draft_kept
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_hole_card import render_card
 from nutmeg.decision.packet_page_style import CSS, JS
@@ -194,7 +194,11 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "draft": draft_doc, "view_draft": view_draft.of_draft(draft_doc),
             "brake": _brake(data_dir, issue),
             "jq1": packet_final.jq1_ticket(data_dir, packet.get("final")),
-            "d0_kept": draft_kept(zdir, issue),
+            # 初稿 D0 读只写一次的 `<期>-draft-d0.json`（没有退回 draft.json）；两版不同时页面并排给最新版
+            "draft_d0": draft_d0.d0_or_latest(zdir, issue)[0],
+            "draft_versions": draft_d0.versions(zdir, issue),
+            "d0_kept": draft_d0.d0_kept(zdir, issue),
+            "latest_kept": draft_d0.latest_kept(zdir, issue),
             "prescription": legs_doc.get("prescription") if isinstance(legs_doc.get("prescription"), dict) else {},
             "board": packet_front.board_of(data_dir, issue, packet["rows"], legs),
             "history": packet_merged.load_history(history if history is not None

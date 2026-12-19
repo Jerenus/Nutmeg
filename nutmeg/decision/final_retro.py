@@ -14,11 +14,14 @@
   有没有往故事那边走（热门概率比终审时的市场价低算走了）；结果（热门赢没赢）并列写，不当对错。其余判读只列不判。
 - T5：每条冲突「我的倾向」与 Jun 的裁决：写了 `a_face` / `b_face` 的按开出判哪边对；没写面的只列。
 - T6/T7：定稿票（胜负彩 14 场、任九 1–2 张）对比初稿 D0（任九九场、胜负彩初稿）与字典主形：各对几场、中没中。
+  初稿 D0 取只写一次的 `<期>-draft-d0.json`（研究齐后第一次落盘，2026-12-19；没有退回 draft.json）；
+  滚动的 draft.json 任九初稿与它不同时另列一行「初稿最新版·任九」。胜负彩初稿照旧取 draft.json。
 """
 from __future__ import annotations
 
 from pathlib import Path
 
+from nutmeg.decision import draft_d0
 from nutmeg.decision import final_review as fr
 from nutmeg.decision.files import read_json
 from nutmeg.decision.zucai_official import VOID
@@ -51,6 +54,8 @@ def load(zucai_dir: Path, issue: str) -> dict:
             "legs": (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {},
             "results": str(draw or "").split(),
             "draft": read_json(zdir / f"{issue}-draft.json", {}) or {},
+            "draft_d0": draft_d0.d0_or_latest(zdir, issue)[0],
+            "versions": draft_d0.versions(zdir, issue),
             "closing": read_json(zdir / f"{issue}-closing-odds.json", {}) or {},
             "zdir": zdir}
 
@@ -87,7 +92,7 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
         out += _t3(rows, t3, leg, opened, d["zdir"], issue)
         out += _t4(rows, t4, leg, opened, d["closing"])
         out += _t5(final, opened)
-    out += _t67(final, d["draft"], packet, res)
+    out += _t67(final, d["draft"], packet, res, d0=d["draft_d0"], versions=d["versions"])
     return out
 
 
@@ -254,16 +259,22 @@ def _t5(final, opened) -> list[str]:
     return out
 
 
-def _t67(final, draft, packet, res) -> list[str]:
+def _t67(final, draft, packet, res, *, d0: dict | None = None, versions: dict | None = None) -> list[str]:
     out = ["**T6/T7 定稿票 vs 初稿 D0 vs 字典主形**", "", "| 票 | 对几场 | 中没中 |", "|---|---|---|"]
     lines: list[tuple[str, object]] = []
     if final:
         lines.append(("胜负彩定稿（14 场）", (final.get("sfc") or {}).get("faces")))
         for i, t in enumerate((final.get("renjiu") or {}).get("tickets") or [], 1):
             lines.append((f"任九定稿第 {i} 张", (t or {}).get("faces")))
-    for cand in draft.get("candidates") or []:
-        if cand.get("label") == "初稿":
-            lines.append(("初稿 D0·任九" if cand.get("channel") == "renjiu" else "胜负彩初稿", cand.get("faces")))
+    rj = draft_d0.initial(d0 if d0 is not None else draft)
+    if rj:
+        lines.append(("初稿 D0·任九", rj.get("faces")))
+    if versions:
+        lines.append((f"初稿最新版·任九（{versions.get('latest_hash')}；{draft_d0.diff_text(versions)}）",
+                      versions["latest"].get("faces")))
+    sfc = draft_d0.initial(draft, channel="shengfucai")
+    if sfc:
+        lines.append(("胜负彩初稿", sfc.get("faces")))
     lines.append(("字典主形", (packet.get("main_shape") or {}).get("faces")))
     for name, faces in lines:
         got = _hits(faces, res)

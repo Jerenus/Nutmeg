@@ -298,17 +298,22 @@ def write_crowd_section(data_dir: Path, issue: str, section: str) -> None:
 
 
 def _write_outputs(data_dir: Path, issue: str, doc: dict, legs_raw: dict) -> None:
+    from nutmeg.decision import draft_d0
     from nutmeg.decision.workbench import append_candidate
 
     zdir = data_dir / "zucai"
     zdir.mkdir(parents=True, exist_ok=True)
-    (zdir / f"{issue}-draft.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1),
-                                              encoding="utf-8")
     md = zdir / f"{issue}-draft.md"
     # 人群地图段由 `judgment draft` 命令在初稿之后追加；12:30 / 18:45 判决页作业重建初稿时只写
     # 正文，此前会把那一段冲掉（26163–26165 的终版都没有人群地图）。重建时原样接回上一次的。
     carried = crowd_section_of(md.read_text(encoding="utf-8")) if md.exists() else ""
-    md.write_text(with_crowd_section(render_draft(doc), carried), encoding="utf-8")
+    md_text = with_crowd_section(render_draft(doc), carried)
+    # 初稿 D0（2026-12-19）：研究齐后第一次落盘的那版另存一份、只写一次；draft.json 照旧滚动
+    doc["d0"] = draft_d0.freeze(zdir, issue, doc, md_text,
+                                researched=draft_d0.legs_researched(legs_raw))
+    (zdir / f"{issue}-draft.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1),
+                                              encoding="utf-8")
+    md.write_text(md_text, encoding="utf-8")
     for cand in doc["candidates"]:
         if cand["label"] != "初稿" or not cand.get("faces"):
             continue

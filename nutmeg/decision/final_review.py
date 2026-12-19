@@ -440,12 +440,14 @@ def _by_no(block) -> dict[str, dict]:
 
 
 def mechanical_conflicts(final: dict | None, packet: dict, legs: dict, *,
-                         d0_kept: dict[int, bool] | None = None) -> list[dict]:
+                         d0_kept: dict[int, bool] | None = None,
+                         latest_kept: dict[int, bool] | None = None) -> list[dict]:
     """机械扫一遍 → [{key, kind, no, text}]。终审模型要对每条在 `final.conflicts` 写两种读法与倾向。
 
     扫的项：默认动作对研究表态（分家）、终审 t1 的「对手能抓」对机械读法、Jun 读法对机器许可、
     终审胜负彩面对默认动作、终审任九留丢对初稿 D0、平局判读前两档对排平、规则翻车面对排除面、
-    §1d |差| ≥10pp、「会放弃」只有一条依据。没写终审时只扫与终审无关的几项。"""
+    §1d |差| ≥10pp、「会放弃」只有一条依据、初稿两版（D0 与滚动最新版，`draft_d0`）九场不同。
+    没写终审时只扫与终审无关的几项。"""
     final = final if isinstance(final, dict) else {}
     legs = legs if isinstance(legs, dict) else {}
     t1, t2 = _by_no(final.get("t1")), _by_no(final.get("t2"))
@@ -501,7 +503,22 @@ def mechanical_conflicts(final: dict | None, packet: dict, legs: dict, *,
     if final and d0_kept and _skeleton_gap(final, d0_kept):
         out.append({"key": "m:skeleton:-", "kind": "skeleton", "no": "-",
                     "text": _skeleton_gap(final, d0_kept)})
+    if d0_kept and latest_kept and _versions_gap(d0_kept, latest_kept):
+        out.append({"key": "m:draft_versions:-", "kind": "draft_versions", "no": "-",
+                    "text": _versions_gap(d0_kept, latest_kept)})
     return out
+
+
+def _versions_gap(d0_kept: dict[int, bool], latest_kept: dict[int, bool]) -> str | None:
+    """初稿 D0 与滚动最新版的任九九场不同（2026-12-19）→ 一句；相同或不是九场 → None。"""
+    d0 = {n for n, k in d0_kept.items() if k}
+    latest = {n for n, k in latest_kept.items() if k}
+    if len(d0) != 9 or len(latest) != 9 or d0 == latest:
+        return None
+    only_d0 = "、".join(str(n) for n in sorted(d0 - latest))
+    only_new = "、".join(str(n) for n in sorted(latest - d0))
+    return (f"初稿两版九场不同：D0 留场 {only_d0}、最新版换成场 {only_new}（差 {len(d0 - latest)} 场）："
+            "选场骨架用哪一版")
 
 
 def _renjiu_kept(final: dict) -> set[str] | None:
@@ -535,7 +552,8 @@ def _need(row: dict, keys: tuple[str, ...]) -> list[str]:
 
 
 def validate(final, packet: dict, issue, *, legs: dict | None = None,
-             zucai_dir: Path | str | None = None, d0_kept: dict[int, bool] | None = None) -> list[str]:
+             zucai_dir: Path | str | None = None, d0_kept: dict[int, bool] | None = None,
+             latest_kept: dict[int, bool] | None = None) -> list[str]:
     """→ 错误列表。`FINAL_FROM` 以前且没写 `final` → []（旧期不追溯；写了照核格式）。"""
     if final is None:
         return [f"缺 final（终审，{FINAL_FROM} 起必填；清单见 zucai-packet.md「终审」）"] if required(issue) else []
@@ -625,7 +643,7 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
             errors.append(f"final.conflicts 第 {i} 项 lean 只能是 a/b")
         if c.get("source") not in SOURCES + (None,):
             errors.append(f"final.conflicts 第 {i} 项 source 只能是 {'/'.join(SOURCES)}")
-    for m in mechanical_conflicts(final, packet, legs, d0_kept=d0_kept):
+    for m in mechanical_conflicts(final, packet, legs, d0_kept=d0_kept, latest_kept=latest_kept):
         if m["key"] not in have:
             errors.append(f"人裁清单漏了机械冲突 {m['key']}（{m['text']}）")
     rulings = final.get("rulings", {})

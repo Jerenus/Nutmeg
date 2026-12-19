@@ -158,7 +158,8 @@ def render_rulings(view: dict) -> str:
     items = fr.rulings_applied(final)
     legs = view.get("legs") or {}
     mech = {m["key"]: m for m in fr.mechanical_conflicts(final, view["packet"], legs,
-                                                         d0_kept=view.get("d0_kept") or {})}
+                                                         d0_kept=view.get("d0_kept") or {},
+                                                         latest_kept=view.get("latest_kept") or None)}
     trs = []
     for c in items:
         state = (f'Jun 裁 <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")

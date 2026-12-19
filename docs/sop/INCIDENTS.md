@@ -28,6 +28,7 @@ out 与 err 各自追加，launchd 与 OpenClaw 各管一半链路。状态页�
 
 **出生事故 2026-09-19/20**：headless 竞彩研究两天共 9 场被拒，全部是这两种格式问题，救回后内容 9/9 合格；其中 2026-09-20 周日001 的 `venue_anomaly（中立场：刈谷市球场…）` 旗判得**完全正确**（亚运男足中立场），只因拖了说明就丢掉整份深研。一条自由文本废掉一个预算位（约 3 分钟），代价比它防住的风险大。
 **出生事故 26125-26128**：每期用 /tmp 脚本搬 14 份研究、零校验；实测 26128 一跑抓出 8 条 WARN，含场2 的 (c) 在三个面上取两个值、场7 `q3b=false` 而同一份 summary 写「③b 的答案是『在』」——此前全靠肉眼 |
+**数据勘误：研究遥测的模型标签（2026-12-19 查出，未改原记录）**：9 行研究运行记录的 `model` 写成 `claude-haiku-5-5`——26185 场 4（`jczq/daily/2026-12-16/research-run-2026-12-16.json`，足彩26185-04）、26186 场 1/3/4/5/7/9/14（`jczq/daily/2026-12-18/research-run-2026-12-18.json`，run rr-19379b234…）、26187 场 9（`jczq/daily/2026-12-19/research-run-2026-12-19.json`，周六017）；同样写 Haiku 的研究原件 13 份（`zucai/26185-research-m4.json`、`zucai/26186-research-m{1,3,4,5,7,9,14}.json`、`jczq/daily/2026-12-18/research-周五{002,003,004,007}.json`、`jczq/daily/2026-12-19/research-周六017.json`）。按费用推断主模型是 Fable：每场 $3.66–7.36、1.7–2.3 万输出 token，与同期 Fable 行同量级（Haiku 从没配给研究，研究只配 Fable 主、Opus 回退，Opus 研究历史最高 $3.27）。病根是 `claude_models.parse_claude_json_output` 取 `modelUsage` 的第一个键，CLI 顺带调的辅助小模型排在前面时整场被记成它；045bbbf4 起改取费用最大的模型。原始的分模型用量没落盘（`claude -p` 以 `--no-session-persistence` 跑），核实不了，所以原记录不改；按模型分的研究费用汇总（`telemetry.by_model`）读这几天时把这 9 行算 Fable。
 
 ## B4c
 

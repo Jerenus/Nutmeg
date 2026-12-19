@@ -240,6 +240,11 @@ def mechanical_twin(pick: dict, view: dict) -> str | None:
     mine = {str(k): str(v) for k, v in faces.items()}
     main = (view.get("packet") or {}).get("main_shape")
     cands = [("字典主形", (main or {}).get("faces"))] if isinstance(main, dict) else []
+    d0 = view.get("draft_d0") if isinstance(view.get("draft_d0"), dict) else {}
+    if d0.get("d0_of"):         # 只写一次的初稿 D0（2026-12-19）；与滚动版同面时先报 D0
+        for c in d0.get("candidates") or []:
+            if isinstance(c, dict) and c.get("label") in ("初稿", "刹车档"):
+                cands.append((f"draft-d0.json「{c['label']}」", c.get("faces")))
     for c in (view.get("draft") or {}).get("candidates") or []:
         if isinstance(c, dict) and c.get("label") in ("初稿", "刹车档", "参考·白防线形"):
             cands.append((f"draft.json「{c['label']}」", c.get("faces")))

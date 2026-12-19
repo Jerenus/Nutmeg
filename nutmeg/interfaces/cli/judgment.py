@@ -131,15 +131,18 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
     翻车面原→规则、§1d 差、初稿 D0 留丢，加机械冲突清单与票面金额核算。只读，不写旁车。"""
     import json
 
+    from nutmeg.decision import draft_d0
     from nutmeg.decision import final_review as fr
-    from nutmeg.decision.draft_selection import draft_kept
     from nutmeg.decision.files import read_json
     from nutmeg.decision.packet_doc import load_packet
 
     zdir = Path(data_dir) / "zucai"
     packet = load_packet(Path(data_dir), issue)
     legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
-    kept = draft_kept(zdir, issue)
+    # 初稿 D0 读只写一次的 `<期>-draft-d0.json`（没有退回 draft.json）；滚动最新版与它不同时两版都给
+    kept = draft_d0.d0_kept(zdir, issue)
+    two = draft_d0.versions(zdir, issue)
+    latest = draft_d0.latest_kept(zdir, issue) if two else {}
     final = packet.get("final") if isinstance(packet.get("final"), dict) else None
     rows = []
     for r in packet["rows"]:
@@ -154,17 +157,32 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
                      "catch_criteria": fr.catch_criteria(r, leg),
                      "flip_orig": rule["orig"], "flip_rule": rule["rule"],
                      "d1_diff": d1.get("diff"), "d0_kept": kept.get(int(no)),
+                     **({"latest_kept": latest.get(int(no))} if two else {}),
                      "draw_read": (r.get("draw_read") or {}).get("tier")
                      if isinstance(r.get("draw_read"), dict) else None})
-    conflicts = fr.mechanical_conflicts(final, packet, legs, d0_kept=kept)
+    conflicts = fr.mechanical_conflicts(final, packet, legs, d0_kept=kept,
+                                        latest_kept=latest or None)
     if as_json:
         doc = {"issue": issue, "rows": rows, "mechanical_conflicts": conflicts}
+        if two:
+            doc["draft_versions"] = {"d0_hash": two["d0_hash"], "latest_hash": two["latest_hash"],
+                                     "diff": two["diff"], "text": draft_d0.diff_text(two)}
         _cli.typer.echo(json.dumps(doc, ensure_ascii=False, indent=1))
         return
     _cli.typer.echo(f"终审机械底稿 {issue}（只读；判断由终审模型写进旁车 final）")
+    if two:
+        d0_file = draft_d0.d0_path(zdir, issue).name
+        _cli.typer.echo(f"初稿两版不同：D0 {two['d0_hash']}（{d0_file}）、最新版 "
+                        f"{two['latest_hash']}（{issue}-draft.json）；{draft_d0.diff_text(two)}")
+
+    def _kept_cn(v: bool | None) -> str:
+        return "留" if v else "丢" if v is False else "缺"
+
     for x in rows:
         k = x["passed"] if x["passed"] is not None else "?"
-        d0 = "留" if x["d0_kept"] else "丢" if x["d0_kept"] is False else "缺"
+        d0 = _kept_cn(x["d0_kept"])
+        if two:
+            d0 += f"·最新 {_kept_cn(x.get('latest_kept'))}"
         single = "可单" if x["machine_single"] else "不可单"
         _cli.typer.echo(
             f"  场{x['no']:>2} {x['tier'] or '?'} 默认 {x['default'] or '缺'} 条件 {k}/5 "
@@ -196,6 +214,64 @@ def final_retro_cmd(issue: str = _cli.typer.Option(..., "--issue"),
 
     for line in final_retro.steps(Path(data_dir) / "zucai", issue):
         _cli.typer.echo(line)
+
+
+_D0_FROM_FILE = _cli.typer.Option(
+    None, "--from-file", help="从一份存档的 <期>-draft.json 回填（同目录的 .md 一并抄）")
+_D0_FROM_WB = _cli.typer.Option(False, "--from-workbench",
+                                help="从工作台的机器初稿事件回填（只有候选）")
+_D0_HASH = _cli.typer.Option(None, "--hash", help="工作台回填取哪一版；不给就列出各版、不写")
+_D0_WRITE = _cli.typer.Option(False, "--write", help="真写；不给只报会写什么")
+
+
+@judgment_app.command("draft-d0")
+def draft_d0_cmd(issue: str = _cli.typer.Option(..., "--issue"),
+                 from_file: Path | None = _D0_FROM_FILE,
+                 from_workbench: bool = _D0_FROM_WB,
+                 digest: str | None = _D0_HASH,
+                 write: bool = _D0_WRITE,
+                 data_dir: Path = _DATA_DIR) -> None:
+    """初稿 D0（2026-12-19）：看本期 D0 与滚动最新版；或给没有 D0 文件的期回填一份（只写一次，
+    D0 文件已在就不动）。默认只读。"""
+    import json
+
+    from nutmeg.decision import draft_d0
+
+    zdir = Path(data_dir) / "zucai"
+    echo = _cli.typer.echo
+    if from_file is None and not from_workbench:
+        d0 = draft_d0.d0_doc(zdir, issue)
+        name = draft_d0.d0_path(zdir, issue).name
+        echo(f"{issue} 初稿 D0：" + (f"{d0.get('hash')}（{name}，落盘 {d0.get('built_at')}）"
+                                    if d0 else "没有 D0 文件（读者退回 draft.json）"))
+        latest = draft_d0.latest_doc(zdir, issue)
+        echo(f"滚动最新版：{latest.get('hash') or '缺'}（落盘 {latest.get('built_at') or '缺'}）")
+        two = draft_d0.versions(zdir, issue)
+        if two:
+            echo(f"两版任九初稿不同：{draft_d0.diff_text(two)}")
+        return
+    if from_file is not None:
+        doc = json.loads(from_file.read_text(encoding="utf-8"))
+        md = from_file.with_suffix(".md")
+        out = draft_d0.backfill(zdir, issue, doc, source=str(from_file), write=write,
+                                md_text=md.read_text(encoding="utf-8") if md.exists() else None)
+    else:
+        versions = draft_d0.workbench_versions(Path(data_dir), issue)
+        pick = next((v for v in versions if v["hash"] == digest), None)
+        if pick is None:
+            echo(f"{issue} 工作台里的机器初稿各版（用 --hash 选一版）：")
+            for v in versions:
+                rj = draft_d0.initial({"candidates": v["candidates"]})
+                nine = ",".join(sorted((rj or {}).get("faces") or {}, key=int))
+                echo(f"  {v['hash']}  {v['at']}  任九初稿留 {nine or '缺'}")
+            if digest:
+                raise _cli.typer.Exit(1)
+            return
+        out = draft_d0.backfill(zdir, issue, draft_d0.doc_from_workbench(issue, pick),
+                                source=f"工作台 draft@{digest}", write=write)
+    echo(f"{issue} 初稿 D0 回填：{json.dumps(out, ensure_ascii=False)}")
+    if out["status"] == "bad_source":
+        raise _cli.typer.Exit(1)
 
 
 def _s1_warning(data_dir: Path, issue: str) -> None:

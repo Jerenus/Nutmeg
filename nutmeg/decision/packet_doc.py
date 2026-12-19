@@ -480,15 +480,15 @@ def _front_errors(packet: dict, issue: str, zdir: Path) -> list[str]:
 def _final_errors(packet: dict, issue: str, zdir: Path, base: Path) -> list[str]:
     """终审（2026-12-19）：`final_review.FINAL_FROM` 起必填各块、两类票在预算内、
     机械冲突都进了人裁清单、留痕文件在；更早的包写了 final 也照核格式（不查留痕）。"""
-    from nutmeg.decision import final_review
-    from nutmeg.decision.draft_selection import draft_kept
+    from nutmeg.decision import draft_d0, final_review
 
     final = packet.get("final")
     if final is None and not final_review.required(issue):
         return []
     legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
     return [f"终审：{x}" for x in final_review.validate(
-        final, packet, issue, legs=legs, d0_kept=draft_kept(zdir, issue),
+        final, packet, issue, legs=legs, d0_kept=draft_d0.d0_kept(zdir, issue),
+        latest_kept=draft_d0.latest_kept(zdir, issue),
         zucai_dir=base if final_review.required(issue) else None)]
 
 

@@ -158,25 +158,45 @@ def _channel(s: dict) -> str:
     return "shengfucai" if len(s.get("faces") or {}) == 14 else "renjiu"
 
 
-def _from_draft(view: dict, channel: str, label: str) -> dict | None:
-    for c in (view.get("draft") or {}).get("candidates") or []:
+def _from_draft(view: dict, channel: str, label: str, key: str = "draft") -> dict | None:
+    """`key`＝"draft"（滚动的 draft.json）或 "draft_d0"（只写一次的 D0 文件，没有时 view 里放的是
+    draft.json）。"""
+    doc = view.get(key) if key in view else view.get("draft")
+    src = "draft-d0.json" if (doc or {}).get("d0_of") else "draft.json"
+    for c in (doc or {}).get("candidates") or []:
         if c.get("channel") == channel and c.get("label") == label and isinstance(c.get("faces"), dict):
             return {"label": label, "faces": c["faces"], "price": c.get("stake_yuan"),
-                    "p": c.get("p_all"), "src": f"draft.json「{label}」"}
+                    "p": c.get("p_all"), "src": f"{src}「{label}」"}
     return None
 
 
 def _draft_slot(view: dict, listed: list[dict], channel: str) -> dict | None:
     """初稿 D0（任九）/ 胜负彩初稿：默认原价，刹车生效（单票帽 <¥800）换刹车档。旁车列了对应那一版
-    （标签带不带「刹车」）就用旁车的（出包时的预审数）；没列从 draft.json 取对应那一版；都没有才退到
-    旁车里同通道的另一版。"""
+    （标签带不带「刹车」）就用旁车的（出包时的预审数）；没列从 draft.json 取对应那一版（任九从只写一次的
+    `<期>-draft-d0.json` 取，没有才退回 draft.json，2026-12-19）；都没有才退到旁车里同通道的另一版。"""
     braked = _braked(view)
     mine = [s for s in listed if "初稿" in str(s.get("label")) and _channel(s) == channel]
     pref = [s for s in mine if ("刹车" in str(s.get("label"))) == braked]
     if pref:
         return {**pref[0], "src": "旁车"}
-    got = _from_draft(view, channel, "刹车档" if braked else "初稿")
+    got = _from_draft(view, channel, "刹车档" if braked else "初稿",
+                      key="draft_d0" if channel == "renjiu" else "draft")
     return got or ({**mine[0], "src": "旁车"} if mine else None)
+
+
+def latest_companion(view: dict) -> dict | None:
+    """② 初稿 D0 的附行「初稿最新版」（2026-12-19）：滚动的 draft.json 任九初稿与 D0 不同时才有，
+    标出差在哪几场；两版相同或没有 D0 文件 → None。不是第六形，只跟在 ② 下面。"""
+    from nutmeg.decision import draft_d0
+
+    v = view.get("draft_versions")
+    if not v:
+        return None
+    got = _from_draft(view, "renjiu", "刹车档" if _braked(view) else "初稿")
+    if not got:
+        return None
+    return {"slot": "② 附 初稿最新版", "shape": {**got, "label": f"初稿最新版 {v.get('latest_hash')}"},
+            "note": "", "diff": f"与 D0 {v.get('d0_hash')} 不同：{draft_d0.diff_text(v)}"}
 
 
 def five_shapes(view: dict) -> list[dict]:
@@ -213,7 +233,12 @@ def render_shapes(view: dict) -> str:
 
     ref = view.get("difficulty_ref")
     trs = []
+    items = []
     for item in five_shapes(view):
+        items.append(item)
+        if item["slot"].startswith("②") and (extra := latest_companion(view)):
+            items.append(extra)
+    for item in items:
         s = item["shape"]
         if s is None:
             trs.append(f'<tr><td><b>{e(item["slot"])}</b></td><td colspan="6" class="sub">缺：{e(item["note"])}</td></tr>')
@@ -238,14 +263,15 @@ def render_shapes(view: dict) -> str:
             else:
                 h = (f'<td>{e(hist["name"])}</td><td class="num">{hist["hits"]}/{hist["n"]}</td>'
                      f'<td class="num">{_pct(hist.get("roi"))}</td><td class="num">{_pct(hist.get("roi_ex_top"))}</td>')
-        sub = " · ".join(x for x in (str(s.get("label") or ""), form, f"取自{s.get('src')}") if x)
+        sub = " · ".join(x for x in (str(s.get("label") or ""), form, f"取自{s.get('src')}",
+                                     item.get("diff") or "") if x)
         cls = ' class="view"' if s.get("view") else ""
         trs.append(f'<tr{cls}><td><b>{e(item["slot"])}</b><div class="sub">{e(sub)}</div></td>'
                    f'<td class="num">{price}</td><td class="num">{p_txt}</td>{h}</tr>')
     sample = (ref or {}).get("sample") or {}
     brake = "刹车生效，初稿取刹车档" if _braked(view) else "初稿取原价（刹车生效时换刹车档）"
     return f'''<section id="shapes" class="front"><h2>票形对照</h2>
-<p class="lead">只列五形（2026-12-14 Jun 定）：14 场看法稿（不计成本，只看不买）、初稿 D0、胜负彩初稿、字典主形、白防线形；{brake}。右边是同一票形在 {e(str(sample.get("n", "?")))} 期（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）按当期市场价机械重出（单挑最大面、双排最小面）、用官方单注奖金结算的成绩——测的是票形底色，不含研究与许可，也不是这张票本身。</p>
+<p class="lead">只列五形（2026-12-14 Jun 定）：14 场看法稿（不计成本，只看不买）、初稿 D0、胜负彩初稿、字典主形、白防线形；{brake}。{"② 下面的「初稿最新版」是附行：滚动重建的初稿与只写一次的 D0 不同时才出现。" if view.get("draft_versions") else ""}右边是同一票形在 {e(str(sample.get("n", "?")))} 期（{e(str(sample.get("from", "?")))}–{e(str(sample.get("to", "?")))}）按当期市场价机械重出（单挑最大面、双排最小面）、用官方单注奖金结算的成绩——测的是票形底色，不含研究与许可，也不是这张票本身。</p>
 <div class="scroll"><table class="sh"><thead><tr><th>票形</th><th>价</th><th>全对（出包时）</th><th>历史同形</th><th>中/期</th><th>回报率</th><th>去掉最大一注</th></tr></thead>
 <tbody>{"".join(trs)}</tbody></table></div>
 <p class="sub">不再列：替代 3单6双、按研究盖平的变体、易段 4单5双、1单8双、帽内 max-P、丢光 C 档形（2026-12-14 Jun 淘汰；旁车里旧包写了的也不显示）。正回报率几乎都来自一两期大奖，去掉最大一注那一列更接近常态；形与形的差大多在区间里分不开（回测报告：reports/{e(str((ref or {}).get("report") or "2026-12-14-shape-difficulty-backtest.md"))}；参考文件 {e(str((ref or {}).get("file") or "缺"))}）。</p>
