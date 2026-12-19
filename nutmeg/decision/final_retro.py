@@ -16,6 +16,8 @@
 - T6/T7：定稿票（胜负彩 14 场、任九 1–2 张）对比初稿 D0（任九九场、胜负彩初稿）与字典主形：各对几场、中没中。
   初稿 D0 取只写一次的 `<期>-draft-d0.json`（研究齐后第一次落盘，2026-12-19；没有退回 draft.json）；
   滚动的 draft.json 任九初稿与它不同时另列一行「初稿最新版·任九」。胜负彩初稿照旧取 draft.json。
+- 末行（2026-12-19，26186 起）：未讨论的改动——实购票对初稿、对登记时标的讨论版，改错 / 改对 / 无影响的
+  本期数与累计（口径见 `undiscussed.py`；累计读 `experiments/issue-tallies.jsonl`）。只记数。
 """
 from __future__ import annotations
 
@@ -93,7 +95,19 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
         out += _t4(rows, t4, leg, opened, d["closing"])
         out += _t5(final, opened)
     out += _t67(final, d["draft"], packet, res, d0=d["draft_d0"], versions=d["versions"])
+    out += [_undiscussed_line(d["zdir"], issue, res), ""]
     return out
+
+
+def _undiscussed_line(zdir: Path, issue: str, res: list[str]) -> str:
+    """§5 一行：未讨论的改动本期数与累计（2026-12-19；本期现算，累计读计数账其余期）。"""
+    from nutmeg.decision import issue_tallies, undiscussed
+
+    try:
+        rows = issue_tallies.load(issue_tallies.LEDGER)
+    except (OSError, ValueError):
+        rows = []
+    return undiscussed.retro_line(Path(zdir).parent, issue, res, rows)
 
 
 def _t1(rows, t1, leg, opened) -> list[str]:

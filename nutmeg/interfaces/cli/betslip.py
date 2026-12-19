@@ -38,6 +38,12 @@ _DEVIATION = _cli.typer.Option(
     help="相对机器初稿的偏离理由：fact_self_judged | price_instinct | stake_allocation "
          "| structure_preference | other（有差异时登记）")
 _PREDICTION = _cli.typer.Option("", "--prediction", help="偏离附带的一句赛后可核验预测")
+_DISCUSSED_FACES = _cli.typer.Option(
+    None, "--discussed-faces",
+    help="买前讨论过的那一版票面（位置式或点名式；桥后票 / Jun 定过的草案）。与实票不同的格＝"
+         "未讨论的格，复盘 undiscussed.talk.* 记改对 / 改错 / 无影响（只记数，2026-12-19）")
+_DISCUSSED_LABEL = _cli.typer.Option(
+    "", "--discussed-label", help="讨论版是哪一版，如「12-18 上午 Jun 草案」「桥后票 B1」")
 _ISSUE_FILTER = _cli.typer.Option(None, "--issue")
 _CHANNEL_FILTER = _cli.typer.Option(None, "--channel")
 _SLIP_FILTER = _cli.typer.Option(None, "--slip-id")
@@ -85,17 +91,29 @@ def betslip_register(
     note: str = _NOTE,
     deviation: str = _DEVIATION,
     prediction: str = _PREDICTION,
+    discussed_faces: str | None = _DISCUSSED_FACES,
+    discussed_label: str = _DISCUSSED_LABEL,
     data_dir: Path = _DATA_DIR,
 ) -> None:
     """登记一张已买的票（幂等，同 slip_id 覆盖）。偏离初稿时带 --deviation/--prediction
-    （只记录，登记是事实）。"""
-    from nutmeg.decision.betslip import BetslipError
+    （只记录，登记是事实）；有买前讨论过的版本时带 --discussed-faces/--discussed-label。"""
+    from nutmeg.decision.betslip import (
+        ZUCAI_CHANNELS,
+        BetslipError,
+        discussed_record,
+        parse_faces_row,
+    )
     from nutmeg.decision.precheck import register_reviewed
 
     try:
         slip = _slip_from_args(slip_id, channel, placed_at, faces, legs_file, fair_file, combo,
                                multiplier, issue, scheme_no, trial, note, data_dir, deviation,
                                prediction)
+        if discussed_faces:
+            if channel not in ZUCAI_CHANNELS:
+                raise BetslipError("--discussed-faces 只对任九 / 胜负彩")
+            slip.discussed = discussed_record(parse_faces_row(discussed_faces), discussed_label,
+                                              at_registration=True)
         out = register_reviewed(slip, data_dir)
         _cli.typer.echo(out["summary"])
         for line in out["lines"]:
@@ -105,6 +123,23 @@ def betslip_register(
                             "但不进「人的偏离」按理由的净值")
         _cli.typer.echo("   " + out["brake_line"])
     except (BetslipError, KeyError, ValueError) as exc:
+        _fail(exc)
+
+
+@betslip_app.command("discussed")
+def betslip_discussed(
+    slip_id: str = _SLIP_ID,
+    faces: str = _cli.typer.Option(..., "--faces", help="买前讨论过的那一版票面"),
+    label: str = _cli.typer.Option(..., "--label", help="哪一版、出处（如登记时 note 原文）"),
+    data_dir: Path = _DATA_DIR,
+) -> None:
+    """给已登记的足彩票补「讨论版」标记（2026-12-19）：只改这一行的 discussed，票面、审票记录、
+    偏离理由原样不动；补标写 at_registration=false。复盘 undiscussed.talk.* 用它数未讨论的格。"""
+    from nutmeg.decision.betslip import BetslipError, mark_discussed, parse_faces_row
+
+    try:
+        _cli.typer.echo(mark_discussed(data_dir, slip_id, parse_faces_row(faces), label))
+    except (BetslipError, ValueError) as exc:
         _fail(exc)
 
 

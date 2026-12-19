@@ -259,6 +259,10 @@ class BetSlip:
     registered_at: str = ""
     deviation_at: str = ""
     first_kickoff: str = ""
+    # 2026-12-19（Jun「给没讨论过的改动单独设一个计数」）：买前讨论过的那一版票面
+    # {faces, label, at, at_registration}。实票与它不同的格＝未讨论的格，复盘 `undiscussed.talk.*`
+    # 按开奖记改对 / 改错 / 无影响。只记数，不拦票、不进审票。
+    discussed: dict = field(default_factory=dict)
 
     # -- 算术 ------------------------------------------------------------
     @property
@@ -339,6 +343,7 @@ class BetSlip:
             registered_at=str(payload.get("registered_at", "") or ""),
             deviation_at=str(payload.get("deviation_at", "") or ""),
             first_kickoff=str(payload.get("first_kickoff", "") or ""),
+            discussed=dict(payload.get("discussed") or {}),
         )
 
     @property
@@ -589,6 +594,8 @@ def register_slip(data_dir, slip: BetSlip, *, now: datetime | None = None) -> st
         stamp = (now or datetime.now(BJ)).isoformat(timespec="seconds")
         old = next((r for r in rows if r.get("slip_id") == slip.slip_id), None) or {}
         slip.registered_at = old.get("registered_at") or ("" if old else stamp)
+        if not slip.discussed and old.get("discussed"):
+            slip.discussed = dict(old["discussed"])   # 重登记没带讨论版：沿用登记时的标记
         if slip.deviation:
             # 同一理由：沿用当初的时刻（旧行没有时刻就保持未知，不拿现在冒充）
             same = old.get("deviation") == slip.deviation
@@ -612,6 +619,41 @@ def register_slip(data_dir, slip: BetSlip, *, now: datetime | None = None) -> st
             + (f"｜P(中任意一串)={q * 100:.2f}%"
                if (q := slip.p_any_combo) is not None and len(slip.combo_sizes) > 1 else "")
             + (f"｜方案 {slip.scheme_no}" if slip.scheme_no else "｜⚠️方案号待补"))
+
+
+def discussed_record(faces: dict[str, str], label: str, *, at_registration: bool,
+                     now: datetime | None = None) -> dict:
+    """讨论版标记（2026-12-19）：票面、哪一版（label 写明出处）、写下的时刻、是不是登记时就标的。"""
+    if not faces:
+        raise BetslipError("讨论版票面不能为空")
+    if not (label or "").strip():
+        raise BetslipError("讨论版要写明是哪一版（--discussed-label），如「12-18 上午 Jun 草案」")
+    return {"faces": {str(int(k)): str(v) for k, v in faces.items()}, "label": label.strip(),
+            "at": (now or datetime.now(BJ)).isoformat(timespec="seconds"),
+            "at_registration": bool(at_registration)}
+
+
+def mark_discussed(data_dir, slip_id: str, faces: dict[str, str], label: str, *,
+                   now: datetime | None = None) -> str:
+    """给已登记的票补「讨论版」标记（2026-12-19）：只改这一行的 `discussed`，票面、审票记录、
+    偏离理由与时刻原样不动（走 `register` 会按当下的刹车 / 止损重算审票，改写登记时的历史）。
+    补标记 `at_registration=False`，时刻照实写。"""
+    path = registry_path(data_dir)
+    with locked(path):
+        rows = ([json.loads(ln) for ln in path.read_text("utf-8").splitlines() if ln.strip()]
+                if path.exists() else [])
+        row = next((r for r in rows if r.get("slip_id") == slip_id), None)
+        if row is None:
+            raise BetslipError(f"登记簿里没有 {slip_id}")
+        if row.get("channel") not in ZUCAI_CHANNELS:
+            raise BetslipError(f"{slip_id} 不是任九 / 胜负彩，讨论版只对足彩票记")
+        row["discussed"] = discussed_record(faces, label, at_registration=False, now=now)
+        write_text_atomic(path,
+                          "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+    base, real = row["discussed"]["faces"], row.get("faces") or {}
+    diff = sorted((no for no in set(base) | set(real) if base.get(no) != real.get(no)), key=int)
+    return (f"{slip_id} 讨论版：{label.strip()}；与实票不同 {len(diff)} 格"
+            + (f"（{'、'.join(diff)}）" if diff else ""))
 
 
 def format_slips(slips: list[BetSlip]) -> str:

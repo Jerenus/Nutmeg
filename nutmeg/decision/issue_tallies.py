@@ -70,6 +70,11 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 `catch_draw.no|yes`（对手抓不住组 / 另一组热门没赢的场：开平 / 场，带市场条件预期），各带一项
 `*.gap`（缺 / 场）；**26188 起记**，旧期不回填。第一次读数按主组累计场数（`hole_catch.READ_AT`），
 之前与 flip_form 一样只显示进度、不出胜负。只计数，不进许可、默认动作、定稿与 packet-check。
+
+2026-12-19（Jun「给没讨论过的改动单独设一个计数」）：新增 `undiscussed.draft.*`（实购票对
+停售前最后一版初稿）与 `undiscussed.talk.*`（实购票对登记时标的讨论版，登记簿 `discussed`）两族，
+各记改错 / 改对 / 无影响（hits＝该类格数，total＝改过的格），口径见 `undiscussed.py`；
+**26186 起记**（26186 回填），旧期不回填。只记数，不改规则、不拦票。
 """
 from __future__ import annotations
 
@@ -77,7 +82,7 @@ import json
 import re
 from pathlib import Path
 
-from nutmeg.decision import flip_form, hole_catch, upset_shape
+from nutmeg.decision import flip_form, hole_catch, undiscussed, upset_shape
 from nutmeg.decision.files import locked, read_json, write_text_atomic
 from nutmeg.decision.packet_doc import (  # noqa: F401 - parse_marks 给复盘脚本从这里取
     LICENCE_CONDITIONS,
@@ -167,6 +172,11 @@ COUNTERS = {
     "catch_draw.gap": "前瞻实验：热门没赢、洞位与翻车面标签都缺的场：缺 / 场（26188 起）",
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
     "shape.final_rj": "终审任九定稿（1–2 张）：中的张 / 张（26187 起）",
+    **{f"undiscussed.{fam}.{kind}":
+       f"实购票对{base}改过的格：{zh} / 改过的格（26186 起；只记数）"
+       for fam, base in (("draft", "停售前最后一版初稿"),
+                         ("talk", "登记时标的讨论版（未讨论的格）"))
+       for kind, zh in (("wrong", "改错"), ("right", "改对"), ("neutral", "无影响"))},
     "c_excluded_open": "C 档排除面开出 / 格",
     "unlicensed_single_open": "不许可单开出 / 条",
     "licensed_dan_open": "许可胆开出 / 条（手记，记到 26184；26185 起由 licence.single 机械记）",
@@ -253,7 +263,7 @@ def upsert(path: Path, *records: dict) -> None:
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
                        "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.",
-                       "hole_fav.", "catch_draw.")
+                       "hole_fav.", "catch_draw.", "undiscussed.")
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
              "upset_shape.real")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
@@ -463,6 +473,7 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
                           note=note, source=f"{issue}-packet.json rows＋legs-base＋官方开奖"))
     out += fatigue_tallies(zdir.parent, issue, packet, legs, results)
     out += licence_single_tallies(issue, packet, legs, results)
+    out += [record(issue, **rec) for rec in undiscussed.tallies(zdir.parent, issue, results)]
     return out + ticket_tallies(zdir.parent, issue, results, packet, legs)
 
 
