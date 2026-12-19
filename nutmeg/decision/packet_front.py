@@ -78,7 +78,7 @@ def render_difficulty(view: dict) -> str:
                       f'{got["pct"] * 100:.0f}%（越低越难）；落在<b>{e(got["band"] or "缺")}</b>段（{cut_txt}）。</li>'
                       f'<li><b>任九单注奖金（按回测回归换算）</b>：中位 {_money(got["median"])}，80% 区间 '
                       f'{_money(got["lo"])}–{_money(got["hi"])}。同一个 P9 下单注能差两个数量级。</li></ul>')
-            detail += render_fine(got.get("fine"), ref)
+            detail += render_fine(got.get("fine"), ref, issue=view.get("issue"))
     src = f'价：{e(board["source"])}' + (f'；参考：reports/{e(ref["file"])}' if ref else "；参考：缺")
     return f'''<section id="difficulty" class="front"><h2>今日盘面难度</h2>
 <div class="verdict df"><div class="vmain"><small>P9 · 最强 9 场热门全开的概率</small>{main}</div>
@@ -92,7 +92,15 @@ def _pct(x) -> str:
     return f"{x * 100:+.0f}%" if isinstance(x, (int, float)) else "缺"
 
 
-def render_fine(fine: dict | None, ref: dict | None) -> str:
+def caps_text(issue=None) -> str:
+    """帽的一句（2026-12-19 Jun「替换成新口径」，26187 起；更早的期照旧文）。"""
+    s = str(issue or "").strip()
+    if s.isdigit() and int(s) >= 26187:
+        return "胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张合计 ≤¥1,024，止损、刹车照旧，倍投也不越帽。"
+    return "单票 ¥800、每期 ¥1,000 帽与止损、刹车照旧，倍投也不越帽。"
+
+
+def render_fine(fine: dict | None, ref: dict | None, issue=None) -> str:
     """细档（2026-12-15 Jun：难度分细、每档给版型建议）：今天在第几档、七档阶梯（本档加粗）、本档版型
     建议与样本外读数。参考文件没有细档 → 写「缺」与怎么补。只排版，数全取自回测小 JSON。"""
     bands = (ref or {}).get("bands") if isinstance(ref, dict) else None
@@ -132,7 +140,7 @@ def render_fine(fine: dict | None, ref: dict | None) -> str:
             + f'<p class="sub">每档约 21 期，单档的命中与回报率噪声很大；建议按事前写定的判据从回测里机械读出：'
               f'换主形——{e(str(rules.get("switch", "缺")))}；倍投——{e(str(rules.get("mult", "缺")))}；'
               f'冲 14 场——{e(str(rules.get("sfc", "缺")))}；分析价值——{e(str(rules.get("analysis", "缺")))}。{oos_txt}'
-              f'单票 ¥800、每期 ¥1,000 帽与止损、刹车照旧，倍投也不越帽。</p>')
+              f'{caps_text(issue)}</p>')
 
 
 DRAFT_CAP = 800                     # 初稿原价的帽（zucai_draft.DEFAULT_CAP）；刹车单票低于它＝刹车生效

@@ -393,7 +393,7 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
     if not isinstance(doc, dict):
         return {"issue": issue, "rows": [], "by_no": {}, "main_shape": None,
                 "alternatives": [], "default": None, "signed_bold": [], "decisions": None,
-                "pick": None, "errors": [f"缺 {name}（/zucai-packet 未出旁车）"]}
+                "pick": None, "final": None, "errors": [f"缺 {name}（/zucai-packet 未出旁车）"]}
     errors = []
     rows = []
     for r in doc.get("rows") or []:
@@ -446,20 +446,23 @@ def load_packet(data_dir: Path, issue: str, *, overlay: Path | None = None) -> d
     return {"issue": issue, "rows": rows, "by_no": {r["no"]: r for r in rows},
             "main_shape": main_shape, "alternatives": alternatives,
             "default": doc.get("default"), "signed_bold": doc.get("signed_bold") or [],
-            "decisions": decisions, "pick": doc.get("pick"),
+            "decisions": decisions, "pick": doc.get("pick"), "final": doc.get("final"),
             "built_at": doc.get("built_at"), "errors": errors}
 
 
 def _front_errors(packet: dict, issue: str, zdir: Path) -> list[str]:
     """首页两项（2026-12-14）：`pick` 与每行 `draw_read`。FRONT_FROM 起必填；更早的包写了也照核。"""
+    from nutmeg.decision import final_review
     from nutmeg.decision.draw_read import validate as validate_draw
     from nutmeg.decision.packet_pick import audit
 
     required = str(issue).isdigit() and int(issue) >= FRONT_FROM
     out = []
     pick = packet.get("pick")
+    # 2026-12-19：终审定稿接替推荐票的位置——26187 起写了 final 的包不再要求 pick（写了照核）
+    replaced = final_review.required(issue) and packet.get("final") is not None
     if pick is None:
-        if required:
+        if required and not replaced:
             out.append(f"缺 pick（Nutmeg 当日推荐票，{FRONT_FROM} 起必填）")
     else:
         legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
@@ -472,6 +475,21 @@ def _front_errors(packet: dict, issue: str, zdir: Path) -> list[str]:
         elif (bad := validate_draw(value)) is not None:
             out.append(f"场 {row['no']} {bad}")
     return out
+
+
+def _final_errors(packet: dict, issue: str, zdir: Path, base: Path) -> list[str]:
+    """终审（2026-12-19）：`final_review.FINAL_FROM` 起必填各块、两类票在预算内、
+    机械冲突都进了人裁清单、留痕文件在；更早的包写了 final 也照核格式（不查留痕）。"""
+    from nutmeg.decision import final_review
+    from nutmeg.decision.draft_selection import draft_kept
+
+    final = packet.get("final")
+    if final is None and not final_review.required(issue):
+        return []
+    legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
+    return [f"终审：{x}" for x in final_review.validate(
+        final, packet, issue, legs=legs, d0_kept=draft_kept(zdir, issue),
+        zucai_dir=base if final_review.required(issue) else None)]
 
 
 def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -> dict:
@@ -504,6 +522,7 @@ def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -
 
     errors += missing_for_delivery(packet, issue)
     errors += _front_errors(packet, issue, zdir)
+    errors += _final_errors(packet, issue, zdir, Path(overlay) if overlay is not None else zdir)
     from nutmeg.decision import view_draft
 
     errors += [f"看法稿：{x}" for x in view_draft.errors(view_draft.load(zdir, issue),

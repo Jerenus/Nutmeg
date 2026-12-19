@@ -148,9 +148,11 @@ def _wiped(doc: dict) -> bool | None:
 
 STANDING_PRECOMMIT_KEY = "precommit-standing"
 """常设期前定额在记分牌 `adjudications` 里的键（2026-12-07 Jun：「预算不用每次都问我，每个月8000，
-每期 1000，单张最多520」；2026-12-14 Jun 把单票提到 ¥800，每期 1,000 与月止损不变）。
-数只在记分牌里，改数＝再写一次（`account standing --from-issue 26185 --slip-yuan 800
---issue-yuan 1000`），不改代码。"""
+每期 1000，单张最多520」；2026-12-14 Jun 把单票提到 ¥800，每期 1,000 与月止损不变；2026-12-19 Jun
+「替换成新口径」：26187 起胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张、合计 ≤¥1,024——
+单票与每期写成 `account standing --from-issue 26187 --slip-yuan 512 --issue-yuan 1024`，任九合计与
+张数在 `renjiu_cap_check` / `slip_group.tickets_per_issue`；月止损、刹车、中奖后不加码不变）。
+数只在记分牌里，改数＝再写一次，不改代码。"""
 
 
 def standing_caps(adjudications: dict, issue: str) -> dict | None:
@@ -299,6 +301,24 @@ def sfc_cap_check(stake_yuan: int, *, already_yuan: int = 0) -> str | None:
         return None
     return (f"⛔胜负彩上限：本期胜负彩合计 ¥{total:,} > ¥{SFC_ISSUE_CAP_YUAN}"
             "（Jun 2026-11-24 改签；改票后再审，人坚持就登记并另立裁决）")
+
+
+RENJIU_ISSUE_CAP_YUAN = 512
+RENJIU_CAP_FROM = 26187
+"""2026-12-19 Jun「替换成新口径」：26187 起任九 1–2 张、一期合计 ≤¥512（胜负彩一张 ≤¥512 照
+`SFC_ISSUE_CAP_YUAN`；每期合计 ≤¥1,024 与单票 ≤¥512 走常设定额 `account standing`）。"""
+
+
+def renjiu_cap_check(issue, stake_yuan: int, *, already_yuan: int = 0) -> str | None:
+    """26187 起任九一期合计 ≤¥512：这张连同本期已买的任九超了 → 一行 ⛔；更早的期不查。"""
+    s = str(issue or "").strip()
+    if not s.isdigit() or int(s) < RENJIU_CAP_FROM:
+        return None
+    total = already_yuan + stake_yuan
+    if total <= RENJIU_ISSUE_CAP_YUAN:
+        return None
+    return (f"⛔任九上限：本期任九合计 ¥{total:,} > ¥{RENJIU_ISSUE_CAP_YUAN}"
+            "（Jun 2026-12-19 新口径；改票后再审，人坚持就登记并另立裁决）")
 
 
 def brake_check(data_dir: Path, issue: str, stake_yuan: int, *,

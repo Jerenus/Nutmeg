@@ -65,17 +65,36 @@ SECOND_TICKET_MIN = 0.03
 均投入 ¥718 对单票期 ¥376；26160 T1+T2 只多 0.04pp。5 次全中里当期第三张以后的票一次没中。"""
 
 
-def ticket_cap_check(others: list[dict], this: dict, fair: dict) -> str | None:
-    """本期已有的票（实购 + 同组计划）→ 这张该不该买：第三张起否决；第二张增量 <3pp 否决。"""
-    if len(others) >= TICKETS_PER_ISSUE:
-        return (f"⛔两张上限：本期第 {len(others) + 1} 张（一期最多 {TICKETS_PER_ISSUE} 张）"
-                "→ 只买前两张（人坚持就登记并另立裁决）")
+TICKETS_NEW_FROM = 26187
+TICKETS_PER_ISSUE_NEW = 3
+"""2026-12-19 Jun「替换成新口径」：26187 起一期最多 3 张（胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、
+合计 ≤¥1,024），替换「单票 ≤¥800、每期 ≤¥1,000、最多两张」。加票的增量门（≥3pp）不变。"""
+
+
+def tickets_per_issue(issue=None) -> int:
+    """这一期最多几张：26187 起 3 张，之前（和期号缺）2 张。"""
+    s = str(issue or "").strip()
+    new = s.isdigit() and int(s) >= TICKETS_NEW_FROM
+    return TICKETS_PER_ISSUE_NEW if new else TICKETS_PER_ISSUE
+
+
+def ticket_cap_check(others: list[dict], this: dict, fair: dict, *, issue=None) -> str | None:
+    """本期已有的票（实购 + 同组计划）→ 这张该不该买：超过张数上限否决（26187 起 3 张，之前 2 张）；
+    加的这张让至少中一张多不到 3pp 也否决。"""
+    cap = tickets_per_issue(issue)
+    if len(others) >= cap:
+        head = "两张上限" if cap == TICKETS_PER_ISSUE else "张数上限"
+        return (f"⛔{head}：本期第 {len(others) + 1} 张（一期最多 {cap} 张）"
+                f"→ 只买前{'两' if cap == 2 else f' {cap} '}张（人坚持就登记并另立裁决）")
     if not others:
         return None
     before, after = p_any(others, fair), p_any([*others, this], fair)
     if after - before >= SECOND_TICKET_MIN:
         return None
-    return (f"⛔两张上限：第二张只把至少中一张从 {before * 100:.2f}% 提到 {after * 100:.2f}%"
+    head = "两张上限" if cap == TICKETS_PER_ISSUE else "张数上限"
+    nth = "第二张" if len(others) == 1 else f"第 {len(others) + 1} 张"
+    return (f"⛔{head}：{nth}只把至少中一张从 {before * 100:.2f}% "
+            f"提到 {after * 100:.2f}%"
             f"（+{(after - before) * 100:.2f}pp，<{SECOND_TICKET_MIN * 100:.0f}pp）"
             "→ 这组是一注，只买一张（换单和排除面后再审）")
 

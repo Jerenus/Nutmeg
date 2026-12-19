@@ -116,7 +116,7 @@ def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
     2026-12-08 加同场共排承诺（P-5ca6bdc7：≥2 张票不在同一场一起排掉市场 ≥30% 的面）。"""
     if slip.channel == "jczq" or not slip.issue:
         return []
-    from nutmeg.decision.bankroll import post_win_check, sfc_cap_check
+    from nutmeg.decision.bankroll import post_win_check, renjiu_cap_check, sfc_cap_check
     from nutmeg.decision.betslip_diagnosis import shared_excluded_faces
     from nutmeg.decision.slip_group import (
         PACT_EXCLUDED_MIN,
@@ -134,9 +134,13 @@ def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
     if slip.channel == "shengfucai":
         lines.append(sfc_cap_check(slip.stake_yuan, already_yuan=sum(
             s.stake_yuan for s in others if s.channel == "shengfucai")))
+    if slip.channel == "renjiu":
+        lines.append(renjiu_cap_check(slip.issue, slip.stake_yuan, already_yuan=sum(
+            s.stake_yuan for s in others if s.channel == "renjiu")))
     if arithmetic_ready(slip) and all(arithmetic_ready(s) for s in others):
         fair = {leg.key: leg.fair for s in [*others, slip] for leg in s.legs}
-        lines.append(ticket_cap_check([s.faces for s in others], slip.faces, fair))
+        lines.append(ticket_cap_check([s.faces for s in others], slip.faces, fair,
+                                      issue=slip.issue))
     lines.append(shared_excluded_pact_check(
         shared_excluded_faces(slip, others, PACT_EXCLUDED_MIN), own=slip.slip_id))
     return [x for x in lines if x]
@@ -300,7 +304,9 @@ def register_reviewed(slip: BetSlip, data_dir: Path) -> dict:
                            *(["BRAKE"] if any("刹车" in x for x in discipline) else []),
                            *(["DAYCAP"] if any("日帽" in x for x in discipline) else []),
                            *(["POSTWIN"] if any("中奖后不加码" in x for x in discipline) else []),
-                           *(["TWOCAP"] if any("两张上限" in x for x in discipline) else []),
+                           *(["TWOCAP"] if any("两张上限" in x or "张数上限" in x
+                                               for x in discipline) else []),
+                           *(["RJCAP"] if any("任九上限" in x for x in discipline) else []),
                            *(["SFCCAP"] if any("胜负彩上限" in x for x in discipline) else []),
                            *(["COEXCL"] if any("同场共排" in x for x in discipline) else []),
                            *(["STOP"] if any("止损" in x or "已触发" in x

@@ -39,8 +39,10 @@ from pathlib import Path
 from nutmeg.decision import (
     draw_read,
     fatigue_upset,
+    final_review,
     flip_form,
     packet_decisions,
+    packet_final,
     packet_front,
     packet_merged,
     packet_pick,
@@ -48,6 +50,7 @@ from nutmeg.decision import (
     view_draft,
 )
 from nutmeg.decision.board_difficulty import reference as difficulty_reference
+from nutmeg.decision.draft_selection import draft_kept
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_hole_card import render_card
 from nutmeg.decision.packet_page_style import CSS, JS
@@ -190,6 +193,8 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "results": _results(zdir, issue, nos, sidecar),
             "draft": draft_doc, "view_draft": view_draft.of_draft(draft_doc),
             "brake": _brake(data_dir, issue),
+            "jq1": packet_final.jq1_ticket(data_dir, packet.get("final")),
+            "d0_kept": draft_kept(zdir, issue),
             "prescription": legs_doc.get("prescription") if isinstance(legs_doc.get("prescription"), dict) else {},
             "board": packet_front.board_of(data_dir, issue, packet["rows"], legs),
             "history": packet_merged.load_history(history if history is not None
@@ -932,7 +937,7 @@ def _card(view: dict, r: dict) -> str:
     <div class="sub">{e(m["meta"])}</div></div></div>
   <div class="c-faces">{_faces(m["p"], r.get("default"))}</div>
   <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}{_reading(r)}</div>
-  <div class="c-act">{_action(r.get("default"))}{_flip_form(view, r)}</div>
+  <div class="c-act">{_action(r.get("default"))}{_flip_form(view, r)}{packet_final.card_line(view, r)}</div>
 </summary>{_merged_block(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
 
 
@@ -1058,10 +1063,19 @@ def render(view: dict, *, now: str = "") -> str:
     notices = "".join(f'<p class="notice">{e(x)}</p>' for x in view["packet"].get("errors") or [])
     if not view["md"]:
         notices += f'<p class="notice">缺正文 {e(issue)}-packet.md，只排得出旁车里有的部分。</p>'
-    front_nav = [("difficulty", "难度"), ("pick", "推荐票"), ("hole", "洞卡"), ("shapes", "票形")]
-    links = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in [*front_nav, *nav])
+    if view["packet"].get("final") is None and final_review.required(issue):
+        notices += f'<p class="notice">{e(packet_final.MISSING_NOTE)}</p>'
     matches = {r["no"]: _match(view, r["no"]) for r in rows}
-    front = (_s1_status_html(view) + packet_front.render_difficulty(view) + packet_pick.render(view, matches)
+    final_html = packet_final.render_front(view)
+    if final_html is None:          # 旧包（没有终审）：推荐票照旧
+        front_nav = [("difficulty", "难度"), ("pick", "推荐票"), ("hole", "洞卡"), ("shapes", "票形")]
+        second = packet_pick.render(view, matches)
+    else:                           # 26187 起：终审定稿 → 人裁清单接替推荐票的位置（2026-12-19）
+        front_nav = [("difficulty", "难度"), ("final", "终审"), ("rulings", "人裁"), ("hole", "洞卡"),
+                     ("shapes", "票形")]
+        second = final_html
+    links = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in [*front_nav, *nav])
+    front = (_s1_status_html(view) + packet_front.render_difficulty(view) + second
              + render_card(view, matches) + packet_front.render_shapes(view)
              + '<div class="basehead" id="base"><b>底稿 · 完整分析包</b><span>以下是原来的整页，一段不删</span></div>')
     nos = "".join(f'<a href="#m{r["no"]}">{r["no"]}</a>' for r in rows)
@@ -1071,7 +1085,7 @@ def render(view: dict, *, now: str = "") -> str:
 <title>足彩 {e(issue)} 分析包</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}</style></head><body>
+<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}</style></head><body>
 <header class="top"><div>{f'<div class="eyebrow">{e(tail)}</div>' if tail else ""}
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>

@@ -71,6 +71,14 @@ def _shape_base(tid: str):
     return lambda v: implied_types(v.fair_c)[tid]
 
 
+def _upset_draw_base(v: MatchView) -> float | None:
+    """市场的条件概率：热门不胜时开平＝平 /（1 − 热门）。热门是平或没价 → None。"""
+    if v.fav not in ("3", "0") or not v.fair_c:
+        return None
+    rest = 1.0 - float(v.fair_c[v.fav])
+    return float(v.fair_c["1"]) / rest if rest > 1e-9 else None
+
+
 def _clv_y(face_of: Callable[[MatchView], str]):
     """终盘 − 读判时（同为比例去水）；只认样本表的读判时价与 closing_odds 终盘。"""
     def y(v: MatchView):
@@ -89,6 +97,13 @@ TARGETS: tuple[Target, ...] = (
     *(Target(t.id, t.name, "prob", _shape_base(t.id), _shape_y(t.id)) for t in _SHAPE_TYPES),
     Target("clv_fav", "盘口走向·热门", "pp", lambda v: 0.0, _clv_y(lambda v: v.fav)),
     Target("clv_draw", "盘口走向·平局", "pp", lambda v: 0.0, _clv_y(lambda v: "1")),
+    # 2026-12-19 Jun「双选引导用本地决策模型的方式」：热门没赢时开平还是开负——
+    # 只在热门没赢的样本上学
+    # （y：平＝1、负＝0；热门赢了的行不进），基线＝市场的条件概率 平 /（平＋负）。
+    # 纪律同其余目标：折外不明确胜过市场就照市场、拟合值照记、影子。
+    # 旧模型文件没有这个目标，`predict` 跳过（页面写缺）。
+    Target("upset_draw", "热门不胜时开平", "prob", lambda v: _upset_draw_base(v),
+           lambda v: None if v.face is None or v.face == v.fav else float(v.face == "1")),
 )
 TARGET_BY_ID = {t.id: t for t in TARGETS}
 

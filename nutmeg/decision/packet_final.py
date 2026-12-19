@@ -1,0 +1,252 @@
+# ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
+"""分析包首页的终审块（Jun 2026-12-19；契约与核对在 `final_review`）。
+
+首页顺序（26187 起，写了 `final` 的包）：盘面难度 → **终审定稿**（胜负彩、任九、进球彩；锚点 `final`）→
+**人裁清单**（锚点 `rulings`）→ 洞卡 → 票形对照。原来「Nutmeg 当日推荐票」的位置由终审定稿接替；旧包
+（没有 `final`）照旧排推荐票。逐场卡卡头加一行终审标记（T1）、规则翻车面与三种双选组合的依据强度（T3）。
+
+只排版：注数与金额由 `final_review` 按票面现算，全对概率照抄旁车（betslip preview-set 的数）。
+"""
+from __future__ import annotations
+
+import html
+import json
+from pathlib import Path
+
+from nutmeg.decision import final_review as fr
+
+e = html.escape
+
+CSS = """
+.fn-tk{border:2px solid var(--ink);padding:14px 16px;display:grid;gap:10px;max-width:760px;margin:10px 0 16px}
+.fn-tk .strip9{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}
+.fn-why{margin:4px 0;max-width:78ch}
+.fn-line{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+.fn-line b{color:var(--ink);font-weight:600}
+.fn-unruled{color:var(--hit);font-weight:600}
+table.fn{width:100%;border-collapse:collapse;font-size:14px}
+table.fn th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:7px 6px}
+table.fn td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
+.fn-wrap{overflow-x:auto}
+@media (max-width:640px){.fn-tk .strip9{grid-template-columns:repeat(7,minmax(0,1fr))}}
+"""
+
+
+def _strip(faces: dict, rows: list[dict]) -> str:
+    out = []
+    for r in rows:
+        face = str(faces.get(r["no"]) or "")
+        kind = "none" if not face else {1: "single", 2: "double", 3: "full"}.get(len(face), "none")
+        out.append(f'<div class="cell {kind}"><span class="cn">{e(r["no"])}</span>'
+                   f'<span class="cf">{e(face) if face else "·"}</span></div>')
+    return f'<div class="strip9">{"".join(out)}</div>'
+
+
+def _money(cost: dict | None) -> str:
+    return f"{cost['notes']} 注 · ¥{cost['price']:,}" if cost else "缺（面写坏了，注数算不出）"
+
+
+def _p(x) -> str:
+    return f"{x * 100:.2f}%" if isinstance(x, (int, float)) and not isinstance(x, bool) else "缺"
+
+
+def _ticket(title: str, faces: dict, rows: list[dict], cost: dict | None, p, why: str | None, cap: int) -> str:
+    over = cost is not None and cost["price"] > cap
+    warn = f'<p class="fn-unruled">超过 ¥{cap} 帽</p>' if over else ""
+    return (f'<div class="fn-tk"><div><b>{e(title)}</b></div>{_strip({str(k): str(v) for k, v in (faces or {}).items()}, rows)}'
+            f'<div class="tkn"><span><small>注数·金额</small>{e(_money(cost))}</span><span><small>全对概率（只展示）</small>{_p(p)}</span></div>'
+            f'{warn}{f"<p class=fn-why>{e(why)}</p>" if why else ""}</div>')
+
+
+def _marginals(table) -> tuple[list[float], list[float]] | None:
+    """JQ1 票里一场的联合比分表（主进球 × 客进球，末格＝3+）→ (主 0/1/2/3+, 客 0/1/2/3+)。"""
+    if not isinstance(table, list) or not table or not all(isinstance(r, list) and r for r in table):
+        return None
+    try:
+        home = [float(sum(r)) for r in table]
+        away = [float(sum(r[j] for r in table)) for j in range(len(table[0]))]
+    except (TypeError, ValueError):
+        return None
+    return home, away
+
+
+def _dist(xs) -> str:
+    if not isinstance(xs, list) or not xs:
+        return "缺"
+    labels = ["0", "1", "2", "3+"] if len(xs) == 4 else [str(i) for i in range(len(xs))]
+    return " ".join(f"{lab}:{x * 100:.0f}%" for lab, x in zip(labels, xs, strict=False))
+
+
+def _jqc(jqc, jq1: dict | None) -> str:
+    """进球彩节（Jun 2026-12-19「只出分析，不出票」）：四场的进球判断 + 市场隐含分布 + JQ1 纸面票并排。"""
+    by_pos = {}
+    for i, m in enumerate((jq1 or {}).get("matches") or []):
+        if isinstance(m, dict):
+            by_pos[i] = _marginals(m.get("table"))
+    if not isinstance(jqc, dict):
+        body = '<div class="pk-missing">缺：final.jqc（进球彩节）。</div>'
+    elif str(jqc.get("missing") or "").strip():
+        body = f'<p class="notice">进球彩：缺——{e(str(jqc["missing"]))}</p>'
+    else:
+        trs = []
+        for i, m in enumerate(jqc.get("matches") or []):
+            if not isinstance(m, dict):
+                continue
+            got = by_pos.get(i)
+            home = m.get("home_dist") or (got[0] if got else None)
+            away = m.get("away_dist") or (got[1] if got else None)
+            trs.append(f'<tr><td>{e(str(m.get("no") or i + 1))} {e(str(m.get("home") or ""))}–{e(str(m.get("away") or ""))}</td>'
+                       f'<td>{e(str(m.get("read") or "缺"))}</td><td>主 {e(_dist(home))}<br>客 {e(_dist(away))}</td></tr>')
+        body = (f'<p class="sub">第 {e(str(jqc.get("issue") or "缺"))} 期 · 只出分析，不出票（Jun 2026-12-19）</p>'
+                '<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>进球判断</th><th>市场隐含（JQ1 冻结模型按当期报价折出）</th></tr></thead>'
+                f'<tbody>{"".join(trs)}</tbody></table></div>'
+                + (f'<p class="fn-why">{e(str(jqc["why"]))}</p>' if jqc.get("why") else ""))
+    if jq1:
+        body += (f'<p class="fn-line">并排：JQ1 纸面票（登记过的前瞻实验，只展示，规则不动）第 {e(str(jq1.get("issue")))} 期 '
+                 f'{e(str(jq1.get("notes")))} 注 ¥{e(str(jq1.get("stake_yuan")))}（纸面，不下注）。</p>')
+    else:
+        body += '<p class="fn-line">并排：JQ1 纸面票——本期还没有出票文件（缺）。</p>'
+    return f'<h3>进球彩（只出分析）</h3>{body}'
+
+
+def render_front(view: dict) -> str | None:
+    """终审定稿 + 人裁清单两块。没有 `final` → None（照旧排推荐票）。"""
+    final = view["packet"].get("final")
+    if final is None:            # 没写终审：照旧排推荐票；26187 起页首另有一行「缺 final」（packet_page）
+        return None
+    if not isinstance(final, dict):
+        return '<section id="final" class="front"><h2>终审定稿</h2><div class="pk-missing">final 不是对象。</div></section>'
+    rows = view["packet"]["rows"]
+    sfc = final.get("sfc") if isinstance(final.get("sfc"), dict) else {}
+    parts = [_ticket("胜负彩定稿（14 场）", sfc.get("faces") or {}, rows, fr.sfc_cost(sfc.get("faces")),
+                     sfc.get("p"), sfc.get("why"), fr.SFC_CAP_YUAN)]
+    rj = final.get("renjiu") if isinstance(final.get("renjiu"), dict) else {}
+    total = 0
+    for i, t in enumerate(rj.get("tickets") or [], 1):
+        if not isinstance(t, dict):
+            continue
+        cost = fr.renjiu_cost(t.get("faces"))
+        total += cost["price"] if cost else 0
+        parts.append(_ticket(f"任九定稿 {i}：{t.get('label') or ''}", t.get("faces") or {}, rows, cost,
+                             t.get("p"), t.get("why"), fr.RENJIU_CAP_YUAN))
+    sk = rj.get("skeleton")
+    parts.append(f'<p class="fn-line">任九选场骨架：<b>{e(str(sk or "缺"))}</b>'
+                 f'（{"初稿 D0 九场" if sk == "D0" else "字典九场" if sk == "字典" else "未写"}）；'
+                 f'任九合计 ¥{total:,}（帽 ¥{fr.RENJIU_CAP_YUAN}）。{e(str(rj.get("why") or ""))}</p>')
+    parts.append(_jqc(final.get("jqc"), view.get("jq1")))
+    adv = final.get("adversary") if isinstance(final.get("adversary"), dict) else {}
+    head = (f'<p class="sub">终审由写包模型按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '
+            f'T5 人裁清单 → 定稿）；反方复核：{e(str(adv.get("by") or "缺"))} {e(str(adv.get("at") or ""))}，'
+            f'提出 {e(str(adv.get("items", "缺")))} 条。票面由 Jun 定；没裁的条目按「我的倾向」出票。</p>')
+    final_html = f'<section id="final" class="front"><h2>终审定稿</h2>{head}{"".join(parts)}</section>'
+    return final_html + render_rulings(view)
+
+
+def render_rulings(view: dict) -> str:
+    final = view["packet"].get("final") or {}
+    items = fr.rulings_applied(final)
+    legs = view.get("legs") or {}
+    mech = {m["key"]: m for m in fr.mechanical_conflicts(final, view["packet"], legs,
+                                                         d0_kept=view.get("d0_kept") or {})}
+    trs = []
+    for c in items:
+        state = (f'Jun 裁 <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")
+                 if c["ruled"] else '<span class="fn-unruled">未裁</span>（按倾向出票）')
+        trs.append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
+                   f'<td><b>a</b> {e(str(c.get("a") or ""))}<div class="sub">{e(str(c.get("a_basis") or ""))}</div></td>'
+                   f'<td><b>b</b> {e(str(c.get("b") or ""))}<div class="sub">{e(str(c.get("b_basis") or ""))}</div></td>'
+                   f'<td>{e(str(c.get("lean") or "缺"))}</td><td>{e(str(c.get("impact") or ""))}</td><td>{state}</td></tr>')
+    missing = [m for k, m in mech.items() if k not in {str(c.get("key")) for c in items}]
+    miss = "".join(f'<li class="bad">漏进清单的机械冲突：{e(m["text"])}（{e(m["key"])}）</li>' for m in missing)
+    table = ('<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>类</th><th>读法 a</th><th>读法 b</th>'
+             f'<th>倾向</th><th>对票面的影响</th><th>裁决</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
+             if trs else '<p class="sub">本期终审没有列出冲突。</p>')
+    return (f'<section id="rulings" class="front"><h2>人裁清单</h2>{table}'
+            f'{f"<ul class=pk-chk>{miss}</ul>" if miss else ""}'
+            '<p class="sub">机械扫的项：默认动作对研究表态（分家）、对手能抓（终审对机械读法）、Jun 胆表读法对机器许可、终审对默认动作、'
+            '终审任九留丢对初稿 D0、平局判读对排平、规则翻车面对排除面、§1d 偏差 ≥10pp、「会放弃」依据不足、选场骨架；'
+            '再加模型扫与独立反方复核。裁决写回旁车 final.rulings。</p></section>')
+
+
+MISSING_NOTE = (f"缺：旁车没有 final（终审）。{fr.FINAL_FROM} 起分析包在 A 三屏之后、B 桥之前走终审"
+                "（zucai-packet.md「终审」），胜负彩、任九定稿与进球彩分析都出在首页「终审定稿」；"
+                "补上之前首页照旧排推荐票。")
+
+
+def card_line(view: dict, r: dict) -> str:
+    """逐场卡卡头一行（26187 起，或写了 final 的包）：T1 标记、对手能抓与规则翻车面、T3 三组合强度与终审选面。"""
+    final = view["packet"].get("final")
+    if final is None and not fr.required(view.get("issue")):
+        return ""
+    no = str(r["no"])
+    leg = (view.get("legs") or {}).get(no)
+    t1 = fr._by_no((final or {}).get("t1")).get(no) or {}
+    rule = fr.flip_rule(r, leg, t1)
+    bits = []
+    if t1:
+        tags = [f"洞在{t1.get('hole_side') or '缺'}·{t1.get('hole_type') or '缺'}"]
+        if t1.get("dog_big_hole"):
+            tags.append("弱方大洞")
+        if t1.get("quit"):
+            tags.append(f"会放弃（依据 {len([b for b in t1.get('quit_basis') or [] if str(b).strip()])} 条）")
+        if t1.get("direct"):
+            tags.append(f"直接单 {t1['direct']}")
+        bits.append("<b>终审</b> " + e(" · ".join(tags)))
+    mech = fr.catch_mech(r, leg)
+    catch = f"对手能抓：{rule['catch']}（{'终审' if rule['source'] == '终审' else '机械'}）"
+    if rule["source"] == "终审" and t1.get("catch_why"):
+        catch += f"——{t1['catch_why']}"
+    if rule["source"] == "终审" and mech["catch"] != "不明" and mech["catch"] != rule["catch"]:
+        catch += f"；机械读法 {mech['catch']}"
+    flip = ("翻车面 原 " + (fr.FACE_CN.get(rule["orig"]) or "缺") + " → 规则 " + (fr.FACE_CN.get(rule["rule"]) or "缺")
+            if rule["fav"] else "没有热门面，翻车面不比")
+    bits.append(e(f"{catch}；{flip}"))
+    t3 = fr._by_no((final or {}).get("t3")).get(no)
+    if t3:
+        combos = t3.get("combos") if isinstance(t3.get("combos"), dict) else {}
+        fav = rule["fav"]
+        cs = []
+        for name in fr.COMBOS:
+            c = combos.get(name) if isinstance(combos.get(name), dict) else {}
+            faces = fr.combo_faces(name, fav)
+            cs.append(f"{name}{f'({faces})' if faces else ''} {c.get('strength') or '缺'}")
+        extra = f"；崩塌故事，买入候选 {t3['collapse_buy']}" if t3.get("collapse") and t3.get("collapse_buy") else ""
+        bits.append("<b>补面</b> " + e(" · ".join(cs) + f"；终审选 {t3.get('choice') or '缺'}{extra}"))
+    sig = fr.model_combos(((view.get("situ") or {}).get(no) or {}).get("card"),
+                          ((view.get("situ") or {}).get(no) or {}).get("near"), r)
+    if sig is not None:
+        cs = []
+        for name in fr.COMBOS:
+            c = sig["combos"][name]
+            m = "缺" if c["model"] is None else f"{c['model'] * 100:.1f}"
+            d = "" if c["diff"] is None else f"（{c['diff'] * 100:+.1f}）"
+            nr = f" 最像{c['near']['covered']}/{c['near']['k']}" if c["near"] else ""
+            ce = f" 同格{c['cell']['covered']}/{c['cell']['n']}" if c["cell"] else ""
+            cs.append(f"{name} 模型{m}{d} 市场{c['market'] * 100:.1f}{nr}{ce}")
+        ud = (f"{sig['upset_draw'] * 100:.0f}%" if sig["upset_draw"] is not None else fr.UPSET_DRAW_MISSING)
+        udm = f"（市场 {sig['upset_draw_market'] * 100:.0f}%）" if sig["upset_draw_market"] is not None else ""
+        bits.append("<b>本地模型</b> " + e(" · ".join(cs) + f"；信号最强 {sig['best'] or '缺'}；热门不胜时开平 {ud}{udm}"))
+    elif t3 is not None:
+        bits.append("<b>本地模型</b> 缺（没有局面卡）")
+    t2 = fr._by_no((final or {}).get("t2")).get(no)
+    if t2:
+        bits.append("<b>胆表</b> " + e(f"Jun 读法 {t2.get('jun_read') or '缺'}（条件 {fr.passed(r) if fr.passed(r) is not None else '?'}/5）"
+                                     f" · 机器许可 {'可单' if fr.machine_single(r, leg) else '不可单'}"))
+    face = ((final or {}).get("sfc") or {}).get("faces", {}).get(no) if isinstance((final or {}).get("sfc"), dict) else None
+    if face:
+        bits.append("<b>胜负彩定稿</b> " + e(str(face)))
+    return '<div class="fn-line">' + "<br>".join(bits) + "</div>"
+
+
+def jq1_ticket(data_dir, final) -> dict | None:
+    """JQ1 纸面票（只读；`jqc/paper/tickets/<期>.json`）。没写进球彩期号或没文件 → None。"""
+    jqc = (final or {}).get("jqc") if isinstance(final, dict) else None
+    issue = str((jqc or {}).get("issue") or "").strip() if isinstance(jqc, dict) else ""
+    if not issue:
+        return None
+    path = Path(data_dir) / "jqc" / "paper" / "tickets" / f"{issue}.json"
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None

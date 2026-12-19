@@ -52,6 +52,11 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 手记的五期原样迁进来、来源写明，机械重算不覆盖（`AUTO_KEYS`）。读数门槛照原文按场数 n≥40
 （`READ_AT_N`），不按期数。
 
+2026-12-19（Jun：把人工审包做进 SOP 的「终审」）：新增 `final.*`（Jun 胆表读法的单对机器许可的单、
+终审胜负彩的双、人裁清单「我的倾向」对 Jun 裁决）、`flip_rule.*`（翻车场里研究原翻车面对新规则「对手
+抓不住→平」的面）与 `shape.final_sfc|final_rj`（终审两类票面），口径见 `final_review.tallies`；
+**26187 起记**，旧期不回填。只计数，不进许可、默认动作；读数照惯例每格满 10 期。
+
 2026-12-18（Jun：双选按「翻车形式」盖平还是盖翻，先验证、票面规则不改）：新增 `flip_form.*`，
 口径与回测见 `flip_form.py`；**26187 起记**，旧期不回填。同日 Jun 再定两条：①从实际双选格放宽到
 所有有热门的场，每场按两法各记一次——`flip_form.cover`（两法不同格：按研究翻车面盖活 / 格）、
@@ -134,6 +139,21 @@ COUNTERS = {
                        "（留热门＋翻车面）活 / 格（带市场预期，备注带价格法活；26187 起）",
     "flip_form.price": "同一批格的对照：按价格排最小面（现行规则）活 / 格（带市场预期；26187 起）",
     "flip_form.same": "有热门的场里两法相同的格：活 / 格（带市场预期；26187 起）",
+    "final.jun_single": "终审 Jun 胆表读法读成单的 A/a/B/b 档场：单面开出 / 条"
+                        "（带市场预期；26187 起）",
+    "final.machine_single": "同期机器许可（否决项口径）可单的 A/a/B/b 档场：热门开出 / 条"
+                            "（带市场预期；26187 起）",
+    "final.double": "终审胜负彩定稿里的双：活 / 格（带市场预期；26187 起）",
+    "final.guide_model": "终审 T3 选双的场：按本地决策模型信号最强的组合活 / 格"
+                         "（带市场预期；26187 起）",
+    "final.guide_final": "同一批格：终审选的组合活 / 格（带市场预期；26187 起）",
+    "final.guide_price": "同一批格：价格法（排价格最小面）活 / 格（带市场预期；26187 起）",
+    "final.lean": "人裁清单里写了两面的条目：「我的倾向」那一面活 / 条（26187 起）",
+    "final.ruling": "人裁清单里 Jun 裁了的条目：裁决那一面活 / 条（26187 起）",
+    "flip_rule.orig": "翻车场（热门没赢）里研究原写的翻车面：写对 / 场（26187 起）",
+    "flip_rule.rule": "同一批翻车场里按新规则（对手抓不住→平）落的翻车面：写对 / 场（26187 起）",
+    "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
+    "shape.final_rj": "终审任九定稿（1–2 张）：中的张 / 张（26187 起）",
     "c_excluded_open": "C 档排除面开出 / 格",
     "unlicensed_single_open": "不许可单开出 / 条",
     "licensed_dan_open": "许可胆开出 / 条（手记，记到 26184；26185 起由 licence.single 机械记）",
@@ -216,7 +236,7 @@ def upsert(path: Path, *records: dict) -> None:
 
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
-                       "draw.", "view.", "fatigue2.", "flip_form.")
+                       "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.")
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
              "upset_shape.real")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
@@ -366,6 +386,12 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
     out += [record(issue, **rec) for rec in flip_form.tallies(
         issue, packet, legs, results,
         source=f"{AUTO_SOURCE}{issue}-packet.json default＋flip＋legs-base fair＋官方开奖")]
+    from nutmeg.decision import final_review
+
+    out += [record(issue, **rec) for rec in final_review.tallies(
+        issue, packet, legs, results,
+        source=f"{AUTO_SOURCE}{issue}-packet.json final＋rows＋legs-base＋situ＋官方开奖",
+        zucai_dir=zdir)]
     cells: dict[str, list[tuple[str, bool]]] = {}
     c_draw_p: list[float] = []
     for row in packet.get("rows") or []:

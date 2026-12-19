@@ -122,6 +122,67 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
         raise _cli.typer.Exit(code=1)
 
 
+@judgment_app.command("final-scan")
+def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
+               as_json: bool = _cli.typer.Option(False, "--json",
+                                                 help="输出终审骨架 JSON（只含机械读数）"),
+               data_dir: Path = _DATA_DIR) -> None:
+    """终审的机械底稿（2026-12-19）：逐场档、条件、Jun 读法默认、机器许可、对手能抓（机械）、
+    翻车面原→规则、§1d 差、初稿 D0 留丢，加机械冲突清单与票面金额核算。只读，不写旁车。"""
+    import json
+
+    from nutmeg.decision import final_review as fr
+    from nutmeg.decision.draft_selection import draft_kept
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.packet_doc import load_packet
+
+    zdir = Path(data_dir) / "zucai"
+    packet = load_packet(Path(data_dir), issue)
+    legs = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("legs") or {}
+    kept = draft_kept(zdir, issue)
+    final = packet.get("final") if isinstance(packet.get("final"), dict) else None
+    rows = []
+    for r in packet["rows"]:
+        no, leg = r["no"], legs.get(r["no"])
+        rule = fr.flip_rule(r, leg, fr._by_no((final or {}).get("t1")).get(no))
+        d1 = r.get("d1") if isinstance(r.get("d1"), dict) else {}
+        rows.append({"no": no, "tier": r.get("tier"), "default": r.get("default"),
+                     "passed": fr.passed(r), "jun_default": fr.jun_default(r),
+                     "machine_single": fr.machine_single(r, leg),
+                     "licence": (r.get("licence") or {}).get("label"),
+                     "catch_mech": fr.catch_mech(r, leg)["catch"], "fav": rule["fav"],
+                     "flip_orig": rule["orig"], "flip_rule": rule["rule"],
+                     "d1_diff": d1.get("diff"), "d0_kept": kept.get(int(no)),
+                     "draw_read": (r.get("draw_read") or {}).get("tier")
+                     if isinstance(r.get("draw_read"), dict) else None})
+    conflicts = fr.mechanical_conflicts(final, packet, legs, d0_kept=kept)
+    if as_json:
+        doc = {"issue": issue, "rows": rows, "mechanical_conflicts": conflicts}
+        _cli.typer.echo(json.dumps(doc, ensure_ascii=False, indent=1))
+        return
+    _cli.typer.echo(f"终审机械底稿 {issue}（只读；判断由终审模型写进旁车 final）")
+    for x in rows:
+        k = x["passed"] if x["passed"] is not None else "?"
+        d0 = "留" if x["d0_kept"] else "丢" if x["d0_kept"] is False else "缺"
+        single = "可单" if x["machine_single"] else "不可单"
+        _cli.typer.echo(
+            f"  场{x['no']:>2} {x['tier'] or '?'} 默认 {x['default'] or '缺'} 条件 {k}/5 "
+            f"Jun读法 {x['jun_default'] or '-'} 机器 {single} 对手能抓(机械) {x['catch_mech']} "
+            f"翻车面 {x['flip_orig'] or '缺'}→{x['flip_rule'] or '缺'} "
+            f"§1d差 {x['d1_diff']} D0 {d0}")
+    _cli.typer.echo(f"机械冲突 {len(conflicts)} 条"
+                    "（每条要在 final.conflicts 里写两种读法与倾向）：")
+    for c in conflicts:
+        _cli.typer.echo(f"  {c['key']}：{c['text']}")
+    if final:
+        sfc = fr.sfc_cost((final.get("sfc") or {}).get("faces"))
+        _cli.typer.echo(f"胜负彩定稿：{sfc or '面写坏/缺'}（帽 ¥{fr.SFC_CAP_YUAN}）")
+        for i, t in enumerate((final.get("renjiu") or {}).get("tickets") or [], 1):
+            cost = fr.renjiu_cost((t or {}).get("faces"))
+            _cli.typer.echo(f"任九第 {i} 张：{cost or '面写坏/缺'}")
+        _cli.typer.echo(f"任九合计帽 ¥{fr.RENJIU_CAP_YUAN}；进球彩只出分析、不出票")
+
+
 def _s1_warning(data_dir: Path, issue: str) -> None:
     """系统一本期自检（2026-12-15）：缺的场醒目列出，分析包页首自动写明哪几场、为什么。
     系统一是影子：只警告，不改 packet-check 的退出码。"""

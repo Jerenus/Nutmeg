@@ -136,3 +136,22 @@ def test_ticket_cap_check_blocks_the_third_ticket_and_a_second_that_adds_under_3
     far = {"1": "10", "2": "10"}                      # 换排除面：增量 0.5×0.4 = 20pp
     assert ticket_cap_check([A], far, FAIR) is None
     assert ticket_cap_check([A, far], B, FAIR).startswith("⛔两张上限：本期第 3 张")
+
+
+def test_from_26187_an_issue_takes_three_tickets_and_renjiu_is_capped_at_512_in_total():
+    """2026-12-19 Jun「替换成新口径」：胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张。"""
+    from nutmeg.decision.bankroll import renjiu_cap_check
+    from nutmeg.decision.slip_group import ticket_cap_check, tickets_per_issue
+
+    got = (tickets_per_issue("26186"), tickets_per_issue("26187"), tickets_per_issue(None))
+    assert got == (2, 3, 2)
+    far = {"1": "10", "2": "10"}
+    assert ticket_cap_check([A, far], B, FAIR, issue="26186").startswith("⛔两张上限：本期第 3 张")
+    third = ticket_cap_check([A, far], B, FAIR, issue="26187")
+    assert third is None or not third.startswith("⛔张数上限：本期第")
+    fourth = ticket_cap_check([A, far, B], A, FAIR, issue="26187")
+    assert fourth.startswith("⛔张数上限：本期第 4 张")
+    assert renjiu_cap_check("26186", 768) is None
+    assert renjiu_cap_check("26187", 256, already_yuan=256) is None
+    line = renjiu_cap_check("26187", 384, already_yuan=256)
+    assert line.startswith("⛔任九上限：本期任九合计 ¥640 > ¥512")
