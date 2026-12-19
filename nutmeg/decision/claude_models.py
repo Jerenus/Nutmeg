@@ -261,7 +261,7 @@ def parse_claude_json_output(stdout: str) -> tuple[str, dict]:
     model_usage = doc.get("modelUsage") if isinstance(doc.get("modelUsage"), dict) else {}
     duration_ms = doc.get("duration_ms")
     meta = {
-        "model": next(iter(model_usage), None),
+        "model": _main_model(model_usage),
         "duration_s": round(float(duration_ms) / 1000, 1) if duration_ms is not None else None,
         "input_tokens": usage.get("input_tokens"),
         "cache_read_input_tokens": usage.get("cache_read_input_tokens"),
@@ -281,6 +281,25 @@ def parse_claude_json_output(stdout: str) -> tuple[str, dict]:
     if "result" not in doc:
         return stdout, meta
     return str(doc.get("result") or ""), meta
+
+
+def _main_model(model_usage: dict) -> str | None:
+    """modelUsage 里的主模型：费用最大的那个，费用一样再比输出 token，都没有才按出现顺序。
+
+    2026-12-19：此前取第一个键；CLI 会顺带调辅助小模型（Haiku），它排在前面时整场被记成
+    Haiku——26186 七场、26185 场 4、26187 场 9 的研究都是 Fable 量级的费用（$3.7–7.4、
+    1.7–2.3 万输出 token）却记成 claude-haiku-5-5。"""
+    def weight(item: tuple[int, tuple[str, object]]) -> tuple[float, float, int]:
+        index, (_, usage) = item
+        usage = usage if isinstance(usage, dict) else {}
+        cost = usage.get("costUSD")
+        out = usage.get("outputTokens")
+        return (float(cost) if isinstance(cost, int | float) else 0.0,
+                float(out) if isinstance(out, int | float) else 0.0,
+                -index)
+    if not model_usage:
+        return None
+    return max(enumerate(model_usage.items()), key=weight)[1][0]
 
 
 def _web_searches(model_usage: dict) -> int | None:

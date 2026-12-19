@@ -468,3 +468,24 @@ def test_judgment_stages_and_factcheck_call_their_own_models(monkeypatch):
     seen.clear()
     fact_check._claude_cli("sys", "in")
     assert seen == ["opus-fc"]
+
+
+def test_json_output_parser_takes_the_main_model_not_the_first_key():
+    """2026-12-19：26187 场 9 研究 $4.72、2.08 万输出 token 却记成 Haiku——modelUsage 第一个键
+    是 CLI 顺带调的辅助小模型。主模型＝费用最大，费用相同比输出 token，都没有按出现顺序。"""
+    import json
+
+    from nutmeg.decision.claude_models import parse_claude_json_output
+
+    doc = {"result": "{}", "modelUsage": {
+        "claude-haiku-5-5": {"outputTokens": 900, "costUSD": 0.0123, "webSearchRequests": 0},
+        "claude-fable-5-2": {"outputTokens": 20790, "costUSD": 4.7094, "webSearchRequests": 7}}}
+    meta = parse_claude_json_output(json.dumps(doc))[1]
+    assert meta["model"] == "claude-fable-5-2" and meta["web_searches"] == 7
+    doc["modelUsage"] = {"claude-haiku-5-5": {"outputTokens": 50},  # 无费用 → 比输出
+                         "claude-opus-5-5": {"outputTokens": 9000}}
+    assert parse_claude_json_output(json.dumps(doc))[1]["model"] == "claude-opus-5-5"
+    doc["modelUsage"] = {"claude-opus-5-5": {}, "claude-haiku-5-5": {}}     # 什么都没有 → 第一个
+    assert parse_claude_json_output(json.dumps(doc))[1]["model"] == "claude-opus-5-5"
+    doc["modelUsage"] = {}
+    assert parse_claude_json_output(json.dumps(doc))[1]["model"] is None
