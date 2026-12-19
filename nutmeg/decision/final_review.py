@@ -311,8 +311,10 @@ def mechanical_conflicts(final: dict | None, packet: dict, legs: dict, *,
             add("catch", no, f"终审写对手{mine['catch']}抓，机械读法是{mech['catch']}（{mech['text']}）")
         if row.get("tier") in T2_TIERS:
             j = (t2.get(no) or {}).get("jun_read")
+            if j not in JUN_READS:   # 终审还没写：先按 Jun 胆表默认读法亮出来
+                j = jun_default(row)
             m = machine_single(row, leg)
-            if j in JUN_READS and _is_single_read(j) != m:
+            if j and _is_single_read(j) != m:
                 add("licence", no, f"Jun 读法「{j}」，机器许可「{'可单' if m else '不可单'}」"
                                    f"（{(row.get('licence') or {}).get('label') or '缺'}）")
         face = _final_face(final, no)
