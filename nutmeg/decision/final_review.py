@@ -30,6 +30,8 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
 - `rulings`：{冲突 key: {`pick`: a/b, `note`, `at`, `by`}}，Jun 的裁决；没裁的按 `lean` 出票、页面标「未裁」。
   `by` 可缺（＝Jun）；`jun`＝Jun 亲裁；`nutmeg-delegated`＝Jun 委托代裁（26187 起：Jun 12-19 15:55 委托替他裁剩下的
   条目）——页面标「代裁」，不进 `final.ruling` 与复盘「Jun 裁决对」，另记 `final.ruling_delegated`、复盘并排一行。
+- `pending`（可选，26188 起）：停售前还要看的 {`at`, `rule`, `rows`: [{`no`, `what`, `when`, `before_close`
+  （true/false/"部分"）, `veto`, `found`}]}；页首排在人裁清单之后、洞卡之前（`pending_errors` 核结构）。
 - `adversary`：独立反方复核 {`by`, `at`, `items`}（另起子 agent，只给分析包与终审，只找冲突与叙事陷阱）。
 - `sfc`：胜负彩定稿 {`faces`（14 场）, `p`, `why`}；`renjiu`：{`skeleton`（D0/字典）, `tickets`:
   [{`label`, `faces`（≥9 场）, `p`}]（1–2 张）, `why`}；金额由代码按面算，帽见 `SFC_CAP_YUAN` 等。
@@ -662,6 +664,8 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
                 errors.append(f"final.rulings {key} 的 by 只能是 {'/'.join(RULING_BY)} 或不写"
                               f"（不写＝Jun 亲裁），现为 {r.get('by')!r}")
 
+    errors += pending_errors(final.get("pending"))
+
     adv = final.get("adversary")
     if not isinstance(adv, dict) or not adv.get("by") or not adv.get("at") or not isinstance(adv.get("items"), int):
         errors.append("final.adversary 要写独立反方复核 {by, at, items}（另起子 agent，只给分析包与终审）")
@@ -718,6 +722,30 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
         path = log_path(zucai_dir, str(issue))
         if not path.exists() or not path.stat().st_size:
             errors.append(f"缺终审留痕 {path.name}")
+    return errors
+
+
+PENDING_FIELDS = ("no", "what", "when", "veto")
+PENDING_KNOWN = (True, False, "部分")
+
+
+def pending_errors(pend: object) -> list[str]:
+    """可选的 `final.pending`（停售前还要看的，26188 起）：{`at`, `rule`, `rows`: [{`no`, `what`, `when`,
+    `before_close`（true/false/"部分"）, `veto`, `found`}]}。没写不报；写了结构不对报错。"""
+    if pend is None:
+        return []
+    if not isinstance(pend, dict) or not isinstance(pend.get("rows"), list) or not pend["rows"]:
+        return ["final.pending 要写 {at, rule, rows: [...]}，rows 至少一行（没有就别写这个字段）"]
+    errors = []
+    for i, r in enumerate(pend["rows"], 1):
+        if not isinstance(r, dict):
+            errors.append(f"final.pending 第 {i} 行要写对象")
+            continue
+        miss = [k for k in PENDING_FIELDS if not str(r.get(k) or "").strip()]
+        if miss:
+            errors.append(f"final.pending 第 {i} 行缺 {'、'.join(miss)}")
+        if r.get("before_close") not in PENDING_KNOWN:
+            errors.append(f"final.pending 第 {i} 行 before_close 只能是 true/false/\"部分\"")
     return errors
 
 

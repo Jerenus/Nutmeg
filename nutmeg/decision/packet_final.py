@@ -150,7 +150,28 @@ def render_front(view: dict) -> str | None:
             f'T5 人裁清单 → 定稿）；反方复核：{e(str(adv.get("by") or "缺"))} {e(str(adv.get("at") or ""))}，'
             f'提出 {e(str(adv.get("items", "缺")))} 条。票面由 Jun 定；没裁的条目按「我的倾向」出票。</p>')
     final_html = f'<section id="final" class="front"><h2>终审定稿</h2>{head}{"".join(parts)}</section>'
-    return final_html + render_rulings(view)
+    return final_html + render_rulings(view) + render_pending(final)
+
+
+def render_pending(final: dict) -> str:
+    """「停售前还要看的」（旁车 `final.pending`，26188 起；Jun 12-19「缺的信息要读起来是做完的」）：排在人裁清单
+    之后、洞卡之前。没有这个字段的期返回空串，页面不变。"""
+    pend = final.get("pending")
+    if not isinstance(pend, dict) or not pend.get("rows"):
+        return ""
+    known = {True: "能", False: "<b>拿不到</b>"}
+    trs = "".join(
+        f'<tr><td>{e(str(r.get("no") or "-"))}</td><td>{e(str(r.get("what") or ""))}</td>'
+        f'<td>{e(str(r.get("when") or ""))}</td>'
+        f'<td>{known.get(r.get("before_close"), e(str(r.get("before_close") or "缺")))}</td>'
+        f'<td>{e(str(r.get("veto") or ""))}</td><td>{e(str(r.get("found") or "")) or "—"}</td></tr>'
+        for r in pend["rows"] if isinstance(r, dict))
+    head = (f'<p class="sub">{e(str(pend.get("rule") or ""))}'
+            f'{"（截至 " + e(str(pend["at"])) + "）" if pend.get("at") else ""}</p>')
+    return (f'<section id="pending" class="front"><h2>停售前还要看的</h2>{head}'
+            '<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>看什么</th><th>几点能知道</th>'
+            f'<th>停售前能知道</th><th>哪种结果否决哪一格</th><th>已查到</th></tr></thead><tbody>{trs}</tbody>'
+            '</table></div></section>')
 
 
 def render_rulings(view: dict) -> str:
