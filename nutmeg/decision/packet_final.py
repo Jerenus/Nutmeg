@@ -28,6 +28,8 @@ table.fn{width:100%;border-collapse:collapse;font-size:14px}
 table.fn th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:7px 6px}
 table.fn td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
 .fn-wrap{overflow-x:auto}
+details.fn-ruled{margin:8px 0}
+details.fn-ruled>summary{cursor:pointer;color:var(--accent);font-size:14.5px;padding:6px 0}
 .fn-catch{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 @media (max-width:640px){.fn-tk .strip9{grid-template-columns:repeat(7,minmax(0,1fr))}}
 """
@@ -181,23 +183,31 @@ def render_rulings(view: dict) -> str:
     mech = {m["key"]: m for m in fr.mechanical_conflicts(final, view["packet"], legs,
                                                          d0_kept=view.get("d0_kept") or {},
                                                          latest_kept=view.get("latest_kept") or None)}
-    trs = []
+    trs, ruled_trs = [], []
     for c in items:
         who = "代裁" if c.get("delegated") else "Jun 裁"
         state = (f'{who} <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")
                  if c["ruled"] else '<span class="fn-unruled">未裁</span>（按倾向出票）')
-        trs.append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
+        (ruled_trs if c["ruled"] else trs).append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
                    f'<td><b>a</b> {e(str(c.get("a") or ""))}<div class="sub">{e(str(c.get("a_basis") or ""))}</div></td>'
                    f'<td><b>b</b> {e(str(c.get("b") or ""))}<div class="sub">{e(str(c.get("b_basis") or ""))}</div></td>'
                    f'<td>{e(str(c.get("lean") or "缺"))}</td><td>{e(str(c.get("impact") or ""))}</td><td>{state}</td></tr>')
     missing = [m for k, m in mech.items() if k not in {str(c.get("key")) for c in items}]
     miss = "".join(f'<li class="bad">漏进清单的机械冲突：{e(m["text"])}（{e(m["key"])}）</li>' for m in missing)
-    table = ('<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>类</th><th>读法 a</th><th>读法 b</th>'
-             f'<th>倾向</th><th>对票面的影响</th><th>裁决</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
-             if trs else '<p class="sub">本期终审没有列出冲突。</p>')
-    # 有代裁（by=nutmeg-delegated，26187 起）时顶上一行总数；没有代裁的期页面不变
+
+    def _table(rows: list[str]) -> str:
+        return ('<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>类</th><th>读法 a</th><th>读法 b</th>'
+                f'<th>倾向</th><th>对票面的影响</th><th>裁决</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
+
+    # 有代裁（by=nutmeg-delegated，26187 起）时顶上一行总数；没有代裁的期不出这一行
     n_del = sum(1 for c in items if c.get("delegated"))
     n_jun = sum(1 for c in items if c["ruled"] and not c.get("delegated"))
+    # 未裁的展开在前；已裁的（亲裁、代裁）默认收进一个折叠块（2026-12-19：26187 几十条全裁完，整张表把洞卡推得太靠下）
+    table = (_table(trs) if trs else "") + (
+        f'<details class="fn-ruled"><summary>已裁 {len(ruled_trs)} 条'
+        f'{f"：Jun 亲裁 {n_jun}、代裁 {n_del}" if n_del else ""}（点开看）</summary>'
+        f'{_table(ruled_trs)}</details>' if ruled_trs else "")
+    table = table or '<p class="sub">本期终审没有列出冲突。</p>'
     count = (f'<p class="sub">Jun 亲裁 {n_jun}、代裁 {n_del}、未裁 {len(items) - n_jun - n_del}'
              '（代裁＝Jun 委托 Nutmeg 替他裁，不算 Jun 的裁决）</p>' if n_del else "")
     return (f'<section id="rulings" class="front"><h2>人裁清单</h2>{count}{table}'

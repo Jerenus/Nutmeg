@@ -27,6 +27,9 @@
 （看法稿、初稿 D0、胜负彩初稿、字典主形、白防线形，旁车里旧包列的其余形不显示）；§2 票一节多一张 14 格的
 看法稿；14 场一览与决策卡每场带「看法 单 X / 双 XY / 包（倾向 X）」小标记，包没写倾向写「包（倾向 缺）」。
 
+2026-12-19 页内跳转条挪到页头下面、「今日盘面难度」前面（仍吸顶，锚点与文字不变）：26187 起终审定稿与
+人裁清单排在洞卡前，跳转条原在票形对照之后，被推得太靠下。
+
 页内锚点沿用 `s0…s5` 与 `m1…m14`。命令：`nutmeg judgment packet-page --issue <期>`。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
@@ -1100,9 +1103,9 @@ def render(view: dict, *, now: str = "") -> str:
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>
 </header>
-{notices}{front}{_result_strip(view)}<div class="status">{_prose(parts["lead"])}</div>
 <nav class="jump" aria-label="页内跳转">{links}<span class="nos">{nos}</span>
 <button type="button" id="fold">全部收起</button></nav>
+{notices}{front}{_result_strip(view)}<div class="status">{_prose(parts["lead"])}</div>
 {"".join(blocks)}
 <footer><p>本页由 <code>nutmeg judgment packet-page --issue {e(issue)}</code> 生成{f"（{e(now)}）" if now else ""}，只排版：
 正文取自 {e(issue)}-packet.md，决策表取自旁车（出包时刻 {e(str(built))}），系统一取自 {len(view["s1"])} 张类型卡。</p></footer>

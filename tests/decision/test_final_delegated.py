@@ -55,11 +55,39 @@ def test_page_labels_delegated_rulings_and_counts_them_on_top():
     assert html.count("Jun 裁 <b>") == 2
     n_unruled = len(final["conflicts"]) - 4
     assert f"Jun 亲裁 2、代裁 2、未裁 {n_unruled}" in html
-    # 没有代裁的期：页面与原来逐字相同（不出总数行）
+    # 没有代裁的期：不出总数行，折叠块摘要只写条数
     for r in final["rulings"].values():
         r.pop("by", None)
     plain = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
     assert "代裁" not in plain and "Jun 亲裁" not in plain and plain.count("Jun 裁 <b>") == 4
+
+
+def test_ruled_items_fold_behind_the_unruled_ones():
+    """2026-12-19：已裁的（亲裁、代裁）默认收进折叠块，摘要写条数；未裁的展开、排在折叠块前；合计行照旧。"""
+    rows = _rows()
+    final = _mixed(rows)
+    html = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
+    n_unruled = len(final["conflicts"]) - 4
+    assert '<details class="fn-ruled"><summary>已裁 4 条：Jun 亲裁 2、代裁 2（点开看）</summary>' in html
+    assert "<details class=\"fn-ruled\" open" not in html                       # 默认收起
+    fold = html.index('<details class="fn-ruled">')
+    assert html.index("未裁 " + str(n_unruled)) < html.index("fn-unruled") < fold   # 合计行 → 未裁表 → 折叠块
+    assert html.count("fn-unruled") == n_unruled and html.rindex("fn-unruled") < fold
+    assert html.index("代裁 <b>a</b>") > fold and html.index("Jun 裁 <b>") > fold
+    # 全部已裁：只剩合计行和折叠块，没有展开的表
+    for c in final["conflicts"]:
+        final["rulings"].setdefault(c["key"], {"pick": "a", "by": "nutmeg-delegated"})
+    html = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
+    n = len(final["conflicts"])
+    head = html[:html.index('<details class="fn-ruled">')]
+    assert "<table" not in head and "fn-unruled" not in html
+    assert f"Jun 亲裁 2、代裁 {n - 2}、未裁 0" in head
+    assert f"<summary>已裁 {n} 条：Jun 亲裁 2、代裁 {n - 2}（点开看）</summary>" in html
+    # 没有代裁：摘要只写条数
+    for r in final["rulings"].values():
+        r["by"] = "jun"
+    html = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
+    assert f"<summary>已裁 {n} 条（点开看）</summary>" in html and "代裁" not in html
 
 
 def test_tallies_count_jun_and_delegated_rulings_apart(tmp_path):

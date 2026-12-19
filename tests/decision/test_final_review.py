@@ -192,6 +192,8 @@ def test_the_front_page_puts_the_final_review_where_the_pick_was(tmp_path):
     page = pp.render(pp.load(root, ISSUE))
     assert 'id="pick"' in page and 'id="final"' not in page                    # 没写 final：照旧排推荐票
     assert "缺：旁车没有 final（终审）" in page
+    # 跳转条在页头下面、难度前面（2026-12-19），新旧包都一样
+    assert page.index("</header>") < page.index('<nav class="jump"') < page.index('id="difficulty"')
     rows = PACKET["rows"]
     final = {"sfc": {"faces": {"1": "31", "2": "310"}, "p": 0.1, "why": "示例"},
              "renjiu": {"skeleton": "D0", "tickets": [], "why": ""}, "conflicts": [], "rulings": {},
@@ -201,6 +203,8 @@ def test_the_front_page_puts_the_final_review_where_the_pick_was(tmp_path):
     page = pp.render(pp.load(root, ISSUE))
     at = [page.index(f'id="{x}"') for x in ("difficulty", "final", "rulings", "hole", "shapes", "base")]
     assert at == sorted(at) and 'id="pick"' not in page
+    assert page.index("</header>") < page.index('<nav class="jump"') < page.index('id="difficulty"')
+    assert page.count('<nav class="jump"') == 1
     assert "胜负彩定稿（14 场）" in page and "进球彩（只出分析）" in page and "缺——没取到" in page
     assert "对手能抓：不能（终审）——q3a ✗" in page and "热门不胜时开平 缺（12-21 重训后有）" in page
 
