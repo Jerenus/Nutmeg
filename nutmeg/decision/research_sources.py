@@ -22,7 +22,15 @@ from nutmeg.decision.rubric_items import FACT_ITEMS, ITEMS
 
 # 完整 URL，或研究员惯写的「站点/路径」裸形（搜狐 sohu.com/a/1090953957）；
 # 纯域名（spotvnews.co.kr）不算——点不开具体页
-_URL_BODY = r"[A-Za-z0-9\-._~:/?#@!$&'*+=%]+"    # URL 字符；括号/竖线/逗号/分号当作散文分隔
+# URL 字符：RFC 3986 的保留与非保留字符（含逗号、分号、圆括号——hessenschau 的
+# `…-v1,eintracht-leverkusen-vorschau-100.html`、维基的 `…_(mannen)`），加非 ASCII 的拉丁字母
+# （`2026_Tromsø_IL_season`）；中日韩文字、全角标点（｜，。（）「」）与空白当分隔——研究员常把
+# 中文紧贴在网址后面（「…/2026_Allsvenskan积分榜」），中文路径的网址实测都写成了百分号编码。
+# 2026-12-19：此前逗号、分号、括号都算分隔，带逗号的网址在逗号处截断，回抓 404，26187 场 7 报
+# 「9 条引文 6 条打不开」，完整地址全能打开。
+_CJK = "\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef"
+_URL_BODY = rf"(?:[A-Za-z0-9\-._~:/?#@!$&'*+=%,;()]|[^\x00-\x7F\W{_CJK}])+"
+_TRAIL = ".。、:：,;!?'("          # 句末标点、紧贴中文前的左括号贴在网址后面时去掉
 _URL_RE = re.compile(
     rf"https?://{_URL_BODY}"
     rf"|(?<![\w/.])(?:[A-Za-z0-9-]+\.)+[A-Za-z]{{2,}}/{_URL_BODY}"
@@ -53,12 +61,25 @@ def extract_urls(text: object) -> list[str]:
         return []
     out: list[str] = []
     for raw in _URL_RE.findall(text):
-        url = raw.rstrip(".。、:：")
+        url = _trim(raw)
         if "://" not in url:
             url = "https://" + url
         if url not in out:
             out.append(url)
     return out
+
+
+def _trim(raw: str) -> str:
+    """去掉贴在网址后的句末标点，和没配对的右括号（「（见 https://a.com/x）」写成半角时）。"""
+    url = raw
+    while url:
+        if url[-1] in _TRAIL:
+            url = url[:-1]
+        elif url[-1] == ")" and url.count(")") > url.count("("):
+            url = url[:-1]
+        else:
+            break
+    return url
 
 
 def site_of(url: str) -> str:

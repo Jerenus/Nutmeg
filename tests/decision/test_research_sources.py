@@ -174,3 +174,67 @@ def test_attach_sources_adds_quote_check_and_tipster_count():
     assert summary["quotes"]["checked"] == 3 and summary["quotes"]["unreadable"] == 3
     assert summary["tipster_urls"] == 1                              # forebet 的预测页
     assert "quotes" not in attach_sources(_quoted_research())        # 不给抓取器 → 不核验
+
+
+# 26187 场 7 的真实引文（2026-12-19）：hessenschau 的网址带逗号，探针曾在逗号处截断 → 回抓 404
+HESSEN = "https://www.hessenschau.de/sport/fussball/eintracht-frankfurt/"
+REAL_COMMA_URLS = [
+    HESSEN + "news-zu-eintracht-frankfurt--atubolu-trotz-virus-in-leverkusen-dabei-"
+             ",bundesliga-ticker-104.html",
+    HESSEN + "eintracht-frankfurt-in-leverkusen-diese-statistiken-sprechen-fuer-die-sge-v1"
+             ",eintracht-leverkusen-vorschau-100.html",
+    HESSEN + "news-zu-eintracht-frankfurt--collins-abschied-huetter-deutet-gespraeche-an-"
+             ",bundesliga-ticker-104~_p-2.html",
+]
+
+
+def test_urls_with_commas_are_kept_whole():
+    for url in REAL_COMMA_URLS:
+        assert extract_urls(f"{url} ｜ den verletzten Kapitän Robin Koch") == [url]
+        assert extract_urls(f"见 {url}。") == [url]
+    assert extract_urls("www.sportschau.de/regional/mdr/a-esteve,vorschau-koeln-rbl-100.html") \
+        == ["https://www.sportschau.de/regional/mdr/a-esteve,vorschau-koeln-rbl-100.html"]
+
+
+def test_other_legal_url_characters_and_prose_punctuation():
+    wiki = "https://nl.wikipedia.org/wiki/FC_Twente_in_het_seizoen_2026/27_(mannen)"
+    faroe = ("https://en.wikipedia.org/wiki/Faroe_Islands_national_football_team_results_"
+             "(2020%E2%80%93present)")
+    assert extract_urls(f"{wiki} ｜ Trainer") == [wiki]                   # 括号是网址的一部分
+    assert extract_urls(f"（{faroe}）") == [faroe]                         # 百分号编码
+    assert extract_urls("https://a.example/x;y=1 和 https://a.example/z") == [
+        "https://a.example/x;y=1", "https://a.example/z"]                 # 分号
+    assert extract_urls("https://en.wikipedia.org/wiki/2026_Tromsø_IL_season ｜ x") == [
+        "https://en.wikipedia.org/wiki/2026_Tromsø_IL_season"]            # 非 ASCII 拉丁字母
+    # 散文标点贴在网址后：逗号、分号、没配对的右括号、紧贴中文前的左括号都不算网址
+    prose = "见 https://a.example/x, 以及 https://b.example/y; 另 (https://c.example/z)"
+    assert extract_urls(prose) == [
+        "https://a.example/x", "https://b.example/y", "https://c.example/z"]
+    assert extract_urls("https://www.jornadaperfecta.com/lesionados-sancionados/(鼻骨骨折）") == [
+        "https://www.jornadaperfecta.com/lesionados-sancionados/"]
+    # 中文紧贴在网址后面是散文（实测研究员常这么写），全角标点同理
+    assert extract_urls("https://en.wikipedia.org/wiki/2026_Allsvenskan积分榜") == [
+        "https://en.wikipedia.org/wiki/2026_Allsvenskan"]
+    assert extract_urls("https://sports.yahoo.com/a-1.html）；Stach 全周合练") == [
+        "https://sports.yahoo.com/a-1.html"]
+    assert extract_urls("https://pouletips.nl/eredivisie/excelsior-az/，搜索摘要") == [
+        "https://pouletips.nl/eredivisie/excelsior-az/"]
+
+
+def test_the_probe_and_quote_check_see_the_whole_comma_url():
+    research = {"strength_balance": {"events": [
+        {"source": f"{url} ｜ Robin Koch fehlt"} for url in REAL_COMMA_URLS]}}
+    seen: list[str] = []
+
+    def probe(urls):
+        seen.extend(urls)
+        return {u: {"ok": u in REAL_COMMA_URLS, "status": 200 if u in REAL_COMMA_URLS else 404}
+                for u in urls}
+
+    def pages(urls):
+        return {u: ("x " * 200 + "Robin Koch fehlt") if u in REAL_COMMA_URLS else None
+                for u in urls}
+
+    summary = attach_sources(research, probe=probe, pages=pages)
+    assert seen == REAL_COMMA_URLS and summary["probe_ok"] == 3
+    assert summary["quotes"]["found"] == 3 and summary["quotes"]["unreadable"] == 0
