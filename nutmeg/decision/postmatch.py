@@ -36,6 +36,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from nutmeg.decision.store import writes
+
 UNKNOWN = "unknown"
 
 FD_FROZEN = Path("external") / "football-data"
@@ -759,6 +761,7 @@ def evaluate_watch(note: dict, notes: list[dict], *, today: date) -> dict | None
     }
 
 
+@writes
 def add_watch_feedback(store, *, team_id: str, key: str, text: str, evidence: str, at: str,
                        source: str) -> int:
     """研究对观察项的确认 / 否定 → 该项的 `feedback`（同文同出处跳过）。返回写入条数。"""
@@ -849,6 +852,7 @@ def league_recent_notes(rows: list[FdRow], ref_day: date, *,
 
 # ── 一次跑 ────────────────────────────────────────────────────────────────────
 
+@writes
 def _write_postmatch(store, team_id: str, note: dict, *, dry_run: bool) -> int:
     from nutmeg.decision.ontology import Team
     from nutmeg.decision.profile_notes import write_entity_notes
@@ -875,6 +879,7 @@ def _write_postmatch(store, team_id: str, note: dict, *, dry_run: bool) -> int:
     return write_entity_notes(store, Team, team_id, [merged])
 
 
+@writes
 def close_watches(store, team_id: str, *, today: date, run: str, dry_run: bool) -> list[dict]:
     from nutmeg.decision.ontology import Team
     from nutmeg.decision.profile_notes import now_iso

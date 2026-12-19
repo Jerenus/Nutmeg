@@ -15,6 +15,7 @@ from pathlib import Path
 
 from nutmeg.decision.identity import norm_team
 from nutmeg.decision.ontology import League, Team
+from nutmeg.decision.store import writes
 
 _ENTITIES_RESOURCE = "decision_entities_seed.json"
 _NATIONAL_RESOURCE = "jczq_national_team_aliases.json"
@@ -213,6 +214,7 @@ def plan_sync(store) -> dict:
     return _summary(plans)
 
 
+@writes
 def sync_entities(store, *, dry_run: bool = False) -> dict:
     """种子 → 库，幂等（2026-12-15 改安全）：只新增——新实体、新别名、新笔记、补空字段；库里已有的
     笔记（含 kind/family/有效期/退役）一个字不改，实体字段两边不同的列冲突不覆盖。
@@ -303,6 +305,7 @@ def format_plan(out: dict, *, detail: int = 20) -> list[str]:
     return lines
 
 
+@writes
 def add_profile_note(store, *, league_id: str | None = None, team_id: str | None = None,
                      key: str, note: str, evidence: str, at: str,
                      valid_until: str = "", kind: str = "", family: str = "",

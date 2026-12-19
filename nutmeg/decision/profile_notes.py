@@ -33,6 +33,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 
+from nutmeg.decision.store import writes
+
 STANDING = "standing"
 TIMELY = "timely"
 
@@ -514,6 +516,7 @@ def _entity(store, *, league_id: str | None, team_id: str | None):
     return cls, entity
 
 
+@writes
 def retire_note(store, *, key: str, reason: str, by: str,
                 league_id: str | None = None, team_id: str | None = None) -> str:
     """软退役一条笔记：留在 store，不进提示；`retired` 记谁、何时、理由，`history` 留痕。"""
@@ -533,6 +536,7 @@ def retire_note(store, *, key: str, reason: str, by: str,
     return f"{cls.__name__} {entity.id}: {key} 已退役（{reason}）"
 
 
+@writes
 def restore_note(store, *, key: str, by: str, reason: str = "",
                  league_id: str | None = None, team_id: str | None = None) -> str:
     cls, entity = _entity(store, league_id=league_id, team_id=team_id)
@@ -579,6 +583,7 @@ def plan_cleanup(store, today: date) -> list[dict]:
     return plan
 
 
+@writes
 def apply_cleanup(store, today: date, *, by: str) -> dict:
     """执行：给全库笔记补 `kind`/`family`（迁移归类），把预演清单里的时效笔记软退役。"""
     from nutmeg.decision.ontology import League, Team
@@ -741,6 +746,7 @@ def plan_reclassify(store, *, overrides: dict | None = None) -> dict:
     return plan
 
 
+@writes
 def apply_reclassify(store, *, by: str, overrides: dict | None = None) -> dict:
     """执行 `plan_reclassify`：改 `family`/`kind`（人审的另标 `classified_by=manual`）、盖
     `confirms_coach`、盖 `superseded_by`，每样都在 `history` 记一笔。笔记内容、日期、退役状态
@@ -935,6 +941,7 @@ def write_notes(store, *, team_id: str, notes: list[dict]) -> int:
     return write_entity_notes(store, Team, team_id, notes)
 
 
+@writes
 def write_entity_notes(store, cls, entity_id: str, notes: list[dict]) -> int:
     """`write_notes` 的通用版（球队或联赛）。
 
@@ -1003,6 +1010,7 @@ def stamp_superseded(notes: list[dict], by_note: dict, *, at: str | None = None,
     return out
 
 
+@writes
 def supersede_note(store, *, key: str, superseded_by: str, by: str, reason: str = "",
                    league_id: str | None = None, team_id: str | None = None) -> str:
     """手工标「被取代」：`key` 那条被同一实体的 `superseded_by` 那条取代（两条都得在）。"""
@@ -1175,6 +1183,7 @@ def render_supersede_entry(row: dict) -> str:
     return head + "：" + ("；".join(parts) or "无声明")
 
 
+@writes
 def writeback_research(store, research: dict, *, home_id: str | None, away_id: str | None,
                        origin: str = "", fallback_day: str = "", dry_run: bool = False,
                        log_file: str = "") -> dict:
