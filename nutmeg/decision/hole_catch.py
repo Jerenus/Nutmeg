@@ -15,10 +15,15 @@
 
 - 期计数账（`retro tally auto` 机械算，开奖后记，`issue_tallies.mechanical` 调 `tallies`）：
   `hole_fav.out|in|gap`、`catch_draw.no|yes|gap`，**26188 起记**，26187 及以前不回填。
-- 第一次读数门槛（`READ_AT`，`experiments/hole_catch_threshold.py` 算的建议值，Jun 可改）：之前
+- 第一次读数门槛（`READ_AT`，`experiments/hole_catch_threshold.py` 算，Jun 2026-12-19 定）：之前
   `retro tally show`、`retro loop` 与分析包页面只显示进度，不出开出数（`issue_tallies.BLIND_PREFIXES`）。
 - 分析包页面：底稿末尾一节并排写两条的进度与离门槛还差多少（`page_html`），标「实验，未进规则」；
   不进首页推荐票的理由、不进决策层。
+- RSI 内核正式登记（Jun 2026-12-19「现在就走正式登记」）：甲＝F23、乙＝F24（原件
+  `experiments/registry/F23.json`、`F24.json`）。**一份数据两处读**：计数账（`experiments/issue-tallies.jsonl`
+  里本模块 `tallies` 写的行）是唯一数据；`retro tally show`、分析包页面与内核结账（`rsi grade --exp F23|F24`
+  → `rsi_grading.grade_f23_prospective` / `grade_f24_prospective` → 本模块 `reading`）都只读这份账，
+  内核不另算一遍逐场，所以两边的数不会分家。
 """
 from __future__ import annotations
 
@@ -28,11 +33,14 @@ FROM = 26188
 """前瞻计数从这一期起记（Jun 2026-12-19）；26187 及以前不计入。"""
 
 READ_AT = {"hole_fav": 240, "catch_draw": 260}
-"""第一次读数门槛（主组累计场数）：建议值，由 `experiments/hole_catch_threshold.py` 算——
+"""第一次读数门槛（主组累计场数）：Jun 2026-12-19「按建议：240 场和 260 场」。由 `experiments/hole_catch_threshold.py` 算——
 n＝(1.96＋0.84)²·v̄/δ²（双侧 95% 区间、功效 80%；v̄、δ 取回测主组：甲 0.233、+8.7/100 → 240；
 乙 0.247、+8.6/100 → 260），再取到 10 的倍数，模拟核对功效 81%。δ 是样本内、事后挑出的效应，真实效应
 只有一半时功效约 30%。按回测期速度（每期约 4.9 / 2.3 场、每周约 4.7 期）甲约 50 期、乙约 112 期。
-Jun 可改；改了在 `REGISTRATION` 里记修订（日期、原话、改前已记场数）。"""
+登记进内核后改门槛＝改判据，走 `rsi amend` / 新 epoch，不在这里直接改。"""
+
+EXP_ID = {"hole_fav": "F23", "catch_draw": "F24"}
+"""RSI 内核里的实验号（Jun 2026-12-19「现在就走正式登记」）。"""
 
 FACES = ("3", "1", "0")
 DOG = {"3": "0", "0": "3"}
@@ -122,8 +130,25 @@ def cells(packet: dict, legs: dict, results: list[str]) -> list[dict]:
     return out
 
 
+def late_packet(packet: dict, sale_deadline) -> str | None:
+    """包不是停售前落盘的 → 原因（「包在停售后落盘…」）；停售前落盘 → None。读不出时刻也算不计
+    （与 `packet_doc.licence_passed` / F21 同一条：赛后重建的包可能看过赛果）。"""
+    from nutmeg.decision.bj_time import parse_bj
+
+    built, closes = parse_bj(packet.get("built_at")), parse_bj(sale_deadline)
+    if built is None or closes is None:
+        return f"包的落盘时刻或停售时刻读不出（built_at={packet.get('built_at')}，停售={sale_deadline}），整期不计"
+    if built >= closes:
+        return f"包在停售后落盘（built_at={packet.get('built_at')}，停售={sale_deadline}），整期不计"
+    return None
+
+
+COUNTERS = ("hole_fav.out", "hole_fav.in", "hole_fav.gap", "catch_draw.no", "catch_draw.yes",
+            "catch_draw.gap")
+
+
 def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source: str,
-            start: int | None = FROM) -> list[dict]:
+            start: int | None = FROM, sale_deadline: str | None = None) -> list[dict]:
     """期计数账六项（`issue_tallies.record` 的参数字典，由调用方套 `record`）：
 
     - 甲 `hole_fav.out`＝洞不在热门的场：热门开出 / 场（`expected`＝热门去水概率之和）；
@@ -132,12 +157,17 @@ def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source:
     - 乙 `catch_draw.no`＝对手抓不住组（洞不在热门或翻车面标弱）里热门没赢的场：开平 / 场
       （`expected`＝平 /（平＋冷）之和）；`catch_draw.yes`＝另一组（对照）；`catch_draw.gap`＝
       缺 / 热门没赢的场（洞位与翻车面标签都认不出、分不了组）。
+    主组与对照组带 `variance`＝各场 p(1−p) 之和（内核结账算区间用）。
     一项没有场记 0/0 并写明。缺的场写进备注，不补默认值。`start` 以前的期 / 开奖串不是 14 场 → []。
-    `start=None` 只给回测重算用（不进账）。"""
+    前瞻记数（`start` 不是 None）只认停售前落盘的包：否则六项都记成只有文字的行（整期不计，原因写明）。
+    `start=None` 只给回测重算用（不进账、不看落盘时刻，与回测报告同口径）。"""
     if start is not None and (not str(issue).isdigit() or int(issue) < start):
         return []
     if len(results) != 14:
         return []
+    if start is not None and (why := late_packet(packet, sale_deadline)):
+        return [{"counter": c, "hits": None, "total": None, "note": why, "source": source}
+                for c in COUNTERS]
     ms = cells(packet, legs, results)
     priced = [m for m in ms if m["fav"]]
     nofav = [m["no"] for m in ms if not m["fav"]]
@@ -152,7 +182,9 @@ def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source:
         e = sum(exp(m) for m in got)
         note = ("、".join(fmt(m) for m in got) + f"；市场预期 {e:.2f}") if got else empty
         return {"counter": counter, "hits": sum(hit(m) for m in got), "total": len(got),
-                "expected": e if got else None, "note": note, "source": source}
+                "expected": e if got else None,
+                "variance": sum(exp(m) * (1 - exp(m)) for m in got) if got else None,
+                "note": note, "source": source}
 
     a_out = [m for m in priced if m["hole"] == "不在热门"]
     a_in = [m for m in priced if m["hole"] == "在热门"]
@@ -183,32 +215,32 @@ REGISTRATION = {
     "hole_fav": {
         "name": "洞不在热门时，热门开得比市场预期多",
         "hypothesis": "研究写的洞不在热门一方（洞在弱方，或没有洞）时，热门实际开出的比例高于市场去水概率给的预期。",
-        "groups": "热门＝市场三面最大的面（出包时记下的市场价优先，没有再用基础盘口的去水价；平局最大的场没有热门，记缺）。洞位读分析包「洞」一栏的第一段：锚方 / 两边 → 洞在热门；弱方 / 无 → 洞不在热门；主队 / 客队按热门在哪边；认不出 → 缺。作废场不计。",
+        "groups": "热门＝市场三面最大的面（出包时记下的市场价优先，没有再用基础盘口的去水价；平局最大的场没有热门，记缺）。洞位读分析包「洞」一栏的第一段：锚方 / 两边 → 洞在热门；弱方 / 无 → 洞不在热门；主队 / 客队按热门在哪边；认不出 → 缺。作废场不计。只认停售前落盘的分析包：包在停售后才落盘（赛后重建过）的期整期不计，写明原因。",
         "primary": "洞不在热门组：热门开出场数 − 市场预期（各场热门去水概率之和），折成每 100 场多开几场，带 95% 区间（正态近似，方差＝各场 p(1−p) 之和）。",
         "baseline": "市场预期（多开 0 场）；对照组＝洞在热门组，同一口径并排记。",
         "from": FROM,
-        "read_at": "洞不在热门组累计满 {n} 场（不按期数）",
+        "read_at": "洞不在热门组累计满 {n} 场（不按期数；Jun 2026-12-19「按建议：240 场和 260 场」）",
         "read_at_how": "按回测主组算：每场方差均值 0.233、样本内每 100 场多开 8.7 场，双侧 95% 区间、功效 80% 要 240 场；真实效应只有一半时功效约三成。按回测期速度约 50 期（三月初）。",
         "unit": "场洞不在热门",
-        "verdict": "只判一次，在第一次满门槛的那期复盘后判：区间下界 > 0 → 偏差还在；区间上界 < 0 → 方向反了；其余 → 看不出。对照组同样给区间，只作参照。",
-        "forbidden": "读数前不改分组口径、热门定义、市场预期算法与门槛；不进任何规则、档位、许可、默认动作、定稿与推荐票的理由；不提前看开出数（账照记，页面与复盘命令只显示进度）。",
+        "verdict": "只判一次，在第一次满门槛的那期复盘后判（按期号顺序累计，算到让主组首次满门槛的那一期为止，之后的期不进这次读数）：区间下界 ≥ 0 → 偏差还在；区间上界 < 0 → 方向反了；其余 → 看不出。对照组同样给区间，只作参照。到期仍不满门槛记作到期、不判方向。",
+        "forbidden": "读数前不改分组口径、热门定义、市场预期算法与门槛；不进任何规则、档位、许可、默认动作、定稿与推荐票的理由；不提前看开出数（账照记，页面、复盘命令与实验结账在满门槛前都只显示进度）。",
         "background": "样本内（26152–26185，34 期 474 场，未做多重比较校正）：洞不在热门 166 场，热门开 104，市场预期 89.5（z +2.33）；洞在热门 300 场，开 163，预期 162.1；缺 8 场。只作背景，不计入前瞻计数。",
-        "authorization": "Jun 2026-12-19「两条都登记」",
+        "authorization": "Jun 2026-12-19「两条都登记」；门槛 Jun 2026-12-19「按建议：240 场和 260 场」；正式登记 Jun 2026-12-19「现在就走正式登记」",
     },
     "catch_draw": {
         "name": "对手抓不住时，热门没赢多半是平",
         "hypothesis": "「对手抓不住」组（洞不在热门，或研究把翻车面标成弱）里热门没赢的场，开平的比例高于市场条件预期。",
-        "groups": "热门、市场价与洞位同上。翻车面标签读分析包「翻车面」一栏的第二段：以「弱」开头 → 弱；含「强」或「真实」→ 真实/强；认不出 → 缺。洞不在热门或标签弱 → 抓不住组；洞位与标签都缺 → 缺；其余 → 另一组。只看热门没赢的场，作废场不计。",
-        "primary": "抓不住组热门没赢的场：开平场数 − 市场条件预期（各场 平 /（平＋冷）之和），折成每 100 场多平几场，带 95% 区间（同上）。",
+        "groups": "热门＝市场三面最大的面（出包时记下的市场价优先，没有再用基础盘口的去水价；平局最大的场没有热门，记缺）。洞位读分析包「洞」一栏的第一段：锚方 / 两边 → 洞在热门；弱方 / 无 → 洞不在热门；主队 / 客队按热门在哪边；认不出 → 缺。翻车面标签读分析包「翻车面」一栏的第二段：以「弱」开头 → 弱；含「强」或「真实」→ 真实/强；认不出 → 缺。洞不在热门或标签弱 → 抓不住组；洞位与标签都缺 → 缺；其余 → 另一组。只看热门没赢的场，作废场不计。只认停售前落盘的分析包：包在停售后才落盘（赛后重建过）的期整期不计，写明原因。",
+        "primary": "抓不住组热门没赢的场：开平场数 − 市场条件预期（各场 平 /（平＋冷）之和），折成每 100 场多平几场，带 95% 区间（正态近似，方差＝各场 q(1−q) 之和，q＝平 /（平＋冷））。",
         "baseline": "市场条件预期（多平 0 场）；对照组＝另一组热门没赢的场，同一口径并排记；两组之差只作参照。",
         "from": FROM,
-        "read_at": "抓不住组热门没赢的场累计满 {n} 场（不按期数）",
+        "read_at": "抓不住组热门没赢的场累计满 {n} 场（不按期数；Jun 2026-12-19「按建议：240 场和 260 场」）",
         "read_at_how": "按回测主组算：每场方差均值 0.247、样本内每 100 场多平 8.6 场，双侧 95% 区间、功效 80% 要 260 场；真实效应只有一半时功效约三成。按回测期速度约 112 期（六月初）。",
         "unit": "场抓不住组热门没赢",
-        "verdict": "只判一次，规则同上：区间下界 > 0 → 偏平还在；区间上界 < 0 → 方向反了；其余 → 看不出。",
-        "forbidden": "同上；另外不改「对手能不能抓」的机械读法与终审里各条判据的展示。",
+        "verdict": "只判一次，在第一次满门槛的那期复盘后判（按期号顺序累计，算到让主组首次满门槛的那一期为止，之后的期不进这次读数）：区间下界 ≥ 0 → 偏平还在；区间上界 < 0 → 方向反了；其余 → 看不出。到期仍不满门槛记作到期、不判方向。对照组同样给区间，只作参照。",
+        "forbidden": "读数前不改分组口径、热门定义、市场条件预期算法与门槛；不进任何规则、档位、许可、默认动作、定稿与推荐票的理由；不提前看开出数（账照记，页面、复盘命令与实验结账在满门槛前都只显示进度）；另外不改「对手能不能抓」的机械读法与终审里各条判据的展示。",
         "background": "样本内（同一批 474 场）：抓不住组 220 场，热门没赢 79 场开平 47（59%），市场条件预期 51%；另一组 254 场，热门没赢 125 场开平 61（49%），预期 49%；Fisher p≈0.15，去掉停售后落盘的三期 p≈0.30。只作背景，不计入前瞻计数。",
-        "authorization": "Jun 2026-12-19「两条都登记」",
+        "authorization": "Jun 2026-12-19「两条都登记」；门槛 Jun 2026-12-19「按建议：240 场和 260 场」；正式登记 Jun 2026-12-19「现在就走正式登记」",
     },
 }
 """两条的事前登记原文（26188 起算）。`read_at` 里的 {n} 取 `READ_AT`。"""
@@ -246,6 +278,55 @@ def ledger_rows() -> list[dict] | None:
         return issue_tallies.load(Path(__file__).resolve().parents[2] / issue_tallies.LEDGER)
     except (OSError, ValueError):
         return None
+
+
+Z975 = 1.959964
+
+
+def _sum_rows(got: list[dict]) -> dict:
+    n = sum(int(r["total"]) for r in got)
+    hits = sum(int(r["hits"]) for r in got)
+    exp = sum(float(r.get("expected") or 0.0) for r in got)
+    if any(int(r["total"]) and not isinstance(r.get("variance"), (int, float)) for r in got):
+        bad = sorted({r["issue"] for r in got if int(r["total"]) and not isinstance(r.get("variance"), (int, float))}, key=int)
+        raise ValueError(f"计数账这几期缺 variance：{'、'.join(bad)}——先重跑 `nutmeg retro tally auto --issue <期>`")
+    var = sum(float(r.get("variance") or 0.0) for r in got)
+    if not n:
+        return {"n": 0, "hits": hits, "expected": exp, "variance": var, "metric_pp": 0.0,
+                "ci_low_pp": 0.0, "ci_high_pp": 0.0}
+    metric = (hits - exp) / n * 100
+    half = Z975 * var ** 0.5 / n * 100
+    return {"n": n, "hits": hits, "expected": exp, "variance": var, "metric_pp": metric,
+            "ci_low_pp": metric - half, "ci_high_pp": metric + half}
+
+
+def reading(rows: list[dict], exp: str, *, n_min: int | None = None, issue_from: int = FROM,
+            keep=None) -> dict:
+    """登记的主要读数（冻结；内核结账 `rsi_grading.grade_f23_prospective` / `grade_f24_prospective`
+    与复盘只调这一份）：只读计数账里本模块写的行，不重算逐场。
+
+    - 期：`issue_from` 起、有数的行（整期不计的只有文字的行跳过），`keep(期号)` 为假的跳过（到期之后的期）；
+      按期号顺序累计主组场数，**算到让主组首次满 `n_min` 的那一期为止**，之后的期不进这次读数——
+      什么时候结账都是同一批期（只判一次）。
+    - 主组：开出 − 市场预期，折成每 100 场（pp）；95% 区间＝± 1.96·√Σp(1−p) / n（正态近似）。
+    - 对照组：同一批期、同一口径，只作参照。
+    → {exp, issues, n, hits, expected, variance, metric_pp, ci_low_pp, ci_high_pp, crossed, control}"""
+    main_key, control_key = MAIN[exp], CONTROL[exp]
+    usable = [r for r in rows if str(r.get("issue", "")).isdigit() and int(r["issue"]) >= issue_from
+              and r.get("total") is not None and r.get("hits") is not None
+              and (keep is None or keep(str(r["issue"])))]
+    main = sorted((r for r in usable if r["counter"] == main_key), key=lambda r: int(r["issue"]))
+    picked, n = [], 0
+    for r in main:
+        if n_min is not None and n >= n_min:
+            break
+        picked.append(r)
+        n += int(r["total"])
+    issues = [r["issue"] for r in picked]
+    control = [r for r in usable if r["counter"] == control_key and r["issue"] in set(issues)]
+    out = {"exp": exp, "issues": issues, **_sum_rows(picked),
+           "crossed": n_min is not None and n >= n_min, "control": _sum_rows(control)}
+    return out
 
 
 def page_html(issue: str, rows: list[dict] | None) -> str:

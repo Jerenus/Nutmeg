@@ -207,7 +207,8 @@ COUNTERS = {
 
 
 def record(issue: str, counter: str, *, hits: int | None = None, total: int | None = None,
-           note: str = "", source: str = "", expected: float | None = None) -> dict:
+           note: str = "", source: str = "", expected: float | None = None,
+           variance: float | None = None) -> dict:
     if counter not in COUNTERS:
         raise ValueError(f"没有这个计数项：{counter}（词表在 issue_tallies.COUNTERS，"
                          "新增计数项先改词表）")
@@ -217,6 +218,8 @@ def record(issue: str, counter: str, *, hits: int | None = None, total: int | No
            "note": note, "source": source}
     if expected is not None:          # 市场预期命中（同一批场按去水价求和）；没有的计数项不带这个键
         out["expected"] = round(float(expected), 4)
+    if variance is not None:          # 各场 p(1−p) 之和（F23/F24 结账算区间用；2026-12-19）
+        out["variance"] = round(float(variance), 4)
     return out
 
 
@@ -409,7 +412,8 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         source=f"{AUTO_SOURCE}{issue}-packet.json default＋flip＋legs-base fair＋官方开奖")]
     out += [record(issue, **rec) for rec in hole_catch.tallies(
         issue, packet, legs, results,
-        source=f"{AUTO_SOURCE}{issue}-packet.json hole＋flip＋market＋legs-base fair＋官方开奖")]
+        source=f"{AUTO_SOURCE}{issue}-packet.json hole＋flip＋market＋legs-base fair＋官方开奖",
+        sale_deadline=(read_json(zdir / f"{issue}-issue.json", {}) or {}).get("sale_deadline"))]
     from nutmeg.decision import final_review
 
     out += [record(issue, **rec) for rec in final_review.tallies(

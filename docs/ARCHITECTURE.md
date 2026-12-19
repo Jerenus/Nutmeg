@@ -549,6 +549,8 @@ stateDiagram-v2
 | S2 | 结构（展示道） | 机器初稿留下的九场，模态面残差高于它丢掉的五场 | 2026-11-23 登记，窗口 11-24 起、留下的场 n_min 270（约 30 期）；34 期回放 +11.0（区间 4.7–17.4），只作提名；出口＝决策表「初稿留丢」列 |
 | F21 | 判断（展示道） | 足彩 B/b 档里许可条件 ①–⑤ 全不成立的场，热门没有同档其余场的溢价 | 2026-11-23 登记，窗口 11-24 起、目标组 n_min 30（约每两期一场）；期计数账回看旧口径 1/6 格 2/9、其余四格 51/58，事后挑格，只作提名；出口＝决策表「例外提示」列 |
 | JQ1 | 结构（观察型） | 进球彩大众少买 0 球格的偏差在前瞻 30 期里仍在（开出组合「实际 ÷ 冻结模型预测」的大众占比对数均值不显著高于基准 −0.1125，且重拟的非 0 格系数 κ>0）；只检验偏差在不在，不检验能否盈利 | 2026-12-15 Jun「开，并登记成正式的前瞻实验」；窗口 12-16 起、n_min 30 期、单次结账；出口只「继续纸面跟踪 / 停止」（停止由人 retire），真钱另由 Jun 定；纸面票 `nutmeg jqc paper / settle / status`，在售期取数 `nutmeg jqc insale`；2026-12-16 修订（Jun「体彩板缺的场用国际盘补价（改实验规则和代码）」，修订时有效读数 0/30）：体彩缺价的场在最后一次尝试用国际盘补价，补价期计入 30 期、读数分「全体彩价 / 含补价」两组展示，判据与冻结基准不变 |
+| F23 | 判断（观察型，展示道） | 研究写的洞不在热门一方时，热门开出比市场去水预期多（主组「洞不在热门」每 100 场多开几场 > 0） | 2026-12-19 Jun「两条都登记」「按建议：240 场和 260 场」「现在就走正式登记」；26188 起、主组 n_min 240 场、单次结账（looks 1）、2027-06-19 到期；出口全 none；要研究才能算、展示道 → 不要外部样本（`require_external_first` 2026-11-16 条款）；读数只读期计数账 `hole_fav.*`（`hole_catch.reading`），满门槛前 `rsi grade` 只报进度、不写 grade |
+| F24 | 判断（观察型，展示道） | 「对手抓不住」组（洞不在热门或翻车面标弱）里热门没赢的场开平比市场条件预期多 | 同 F23；主组 n_min 260 场、2027-12-19 到期；读 `catch_draw.*` |
 | N0 | 噪音地板 | 判断因子效应要超出标签置换噪音地板（首个挂接对象 F14b） | 2026-11-18 判 falsified（序贯第二看提前止损，n=80/120）。判决口径待 Jun 复核，见 `plans/2026-11-18-project-tidy-up.md` J1 |
 | F14 · F11 | 判断 | 表态面命中 vs 覆盖 / 保险点名识别翻车 | **v2 证伪**（10-12 n=77 / 10-17 n=80；F11 → C19 永久退休） |
 | K1 | 判断 | rubric 合并 κ | v2 结账 10-08 survived（由 K2 接替） |
@@ -570,7 +572,7 @@ flowchart TB
   end
   subgraph JUDGE["结账与判决"]
     direction LR
-    L4["4 grade_prospective<br/>F9（监测）F10 F14b F17<br/>F18 F19 K2（监测）N0 CR2<br/>F20 F21 S2（展示道）<br/>JQ1（进球彩纸面）"] --> L5["5 verdict_due<br/>单次结账（系统）"] --> L6["6 factor_propose<br/>T13 提案 · 含 rubric 逐项"]
+    L4["4 grade_prospective<br/>F9（监测）F10 F14b F17<br/>F18 F19 K2（监测）N0 CR2<br/>F20 F21 S2（展示道）<br/>JQ1（进球彩纸面）<br/>F23 F24（期计数账，满门槛前只报进度）"] --> L5["5 verdict_due<br/>单次结账（系统）"] --> L6["6 factor_propose<br/>T13 提案 · 含 rubric 逐项"]
   end
   subgraph CMP["指数、计数与提交"]
     direction LR
@@ -898,6 +900,7 @@ flowchart TB
 | v1.60 | 2026-12-19 | 终审第二段：历史回测 `experiments/final_review_backtest.py`（报告 `.nutmeg-data/reports/2026-12-19-final-review-backtest.md`）；复盘「终审逐步」`decision/final_retro.py` 与 `judgment final-retro`；对手能不能抓逐条判据（只展示，`final_review.catch_criteria`）；终审标记进样本表（`final_review.sample_marks`、`s1_situations.FINAL_CANDIDATES`，不进重训）；进球彩逐队倾向（26188 起，`jqc_team_errors` / `jqc_vs_market`）；平局判读写法纪律（单队赛季平局数不单独当依据）。 |
 | v1.61 | 2026-12-19 | 初稿 D0 只写一次（Jun「初稿 D0 要一直保留，重跑不得覆盖原初稿文件」）：`decision/draft_d0.py`——研究齐后第一次落盘的初稿另存 `<期>-draft-d0.json` / `.md`（独占创建，重建 hash 变了打印提示），`draft.json` 照旧滚动；D0 读者（`final-scan`、终审机械冲突、`final-retro` T6/T7、包 ② 与 `packet_pick`）改读 D0、没有退回 draft.json；两版任九初稿不同时 ② 附「初稿最新版」行、`final-scan` 并列最新版留丢并多一条 `m:draft_versions:-`。S2 `draft_kept`、`shape.d0`、选择账、gym 不动。 |
 | v1.62 | 2026-12-19 | 两条前瞻实验（Jun 2026-12-19「两条都登记」；只记数、只展示）：口径冻结在 `decision/hole_catch.py`（洞位、翻车面标签、「对手抓不住」分组、热门与两种市场预期；`experiments/final_review_backtest.py` 改为从这里 import，26152–26185 重跑与报告逐字相同）；期计数账 `hole_fav.out|in|gap`、`catch_draw.no|yes|gap` 由 `retro tally auto` 机械算，26188 起；门槛 240 / 260 场（`experiments/hole_catch_threshold.py` 算，含口径核对），门槛前只显示进度（`issue_tallies.BLIND_PREFIXES` / `GATE_UNIT`）；分析包底稿末尾加「前瞻实验」一节（`hole_catch.page_html`），不进首页与决策层 |
+| v1.63 | 2026-12-19 | 两条前瞻实验走 RSI 内核正式登记（Jun「按建议：240 场和 260 场」「现在就走正式登记」）：原件 `experiments/registry/F23.json`（洞不在热门）、`F24.json`（对手抓不住），登记文字与 `hole_catch.REGISTRATION` 同源（测试逐段核对）；判断类展示道、min_tier deep_research → 不要外部样本；结账 `rsi grade --exp F23|F24` 走专门分支：核原件冻结指纹 → 读期计数账 → `rsi_grading.grade_f23/f24_prospective` → `hole_catch.reading`（按期号累计、算到首次满门槛那一期为止；正态区间，方差由 `tallies` 记进账的 Σp(1−p)），满门槛前且未到期只打印进度、不写 grade（判决因此报「没有 prospective 档」＝未到期）；期计数只认停售前落盘的包（`hole_catch.late_packet`，赛后重建的期整期记文字行）；`rsi_loop.GRADED_EXPERIMENTS` 加 F23、F24 |
 | v1.58 | 2026-12-18 | 按翻车形式盖的口径放宽与读数门槛（Jun 2026-12-18 同日再定）：`flip_form` 从实际双选格放宽到所有有热门的场，每场按价格法与翻车形式法各记一次——`flip_form.cover|price`（两法不同格）加 `flip_form.same`（两法相同格）；逐场卡单、丢的场也写两法各盖哪面；第一次读数攒满 100 个两法不同格（`issue_tallies.READ_AT_N` / `READ_GATE_BY` / `BLIND_PREFIXES`），之前 `retro tally show` 只写进度、`retro loop` 第 2 节加进度行（`iteration_loop.counters_progress`），不出胜负 |
 | v1.57 | 2026-12-18 | 按翻车形式盖双（Jun 2026-12-18「先验证，两步都做」；只展示、只计数，双选仍排价格最小面）：①回测 `experiments/flip_form_backtest.py`（报告 `.nutmeg-data/reports/2026-12-18-flip-form-backtest.md`）——26152–26185 实际双选两法不同 34 格，B−A＝−3 [−9.5, +3.5]；②`decision/flip_form.py`：逐场卡卡头默认动作下并排写「按翻车形式盖」的双与全对影响（`packet_page._flip_form`）；期计数账 `flip_form.cover|price` 由 `retro tally auto` 机械算，26187 起记。票形对照与初稿 D0 不动 |
 | v1.56 | 2026-12-15 | 建库里没有的队（Jun 2026-12-15「先修同步再建那些队」）：`experiments/entity_backfill.py` 列出近两个月足彩期次 / 体彩板面里台账认得出、画像库没有的俱乐部，按中文来源赛事名（只见过洲际赛的退到日程联赛名）定所属联赛，逐队给一场同场作证；种子追加 152 队、20 个联赛，只写身份字段（id、中英文名、别名、competition_ids），画像留空。同名队（哈茨、葡国民、萨巴赫）、找不到同场作证的 7 队不建；埃夫斯堡种子里已有（swe-elfsborg），补「埃夫斯堡」「IF Elfsborg」两个别名。沙盒：同步预演只有新增（172 实体 + 已有实体 37 个别名，会改 0、冲突 0），真跑后再预演 0；赛后画像预演「库里没有这支队」25 → 1（葡国民），157 场回看与 schedule-check、台账读数不变（只是队键从 `name:` 换成种子 id）。生产库等 26185 出完再跑。 |

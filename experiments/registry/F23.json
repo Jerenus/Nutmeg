@@ -1,0 +1,49 @@
+{
+ "exp_id": "F23",
+ "claim": "洞不在热门时，热门开得比市场预期多：研究写的洞不在热门一方（洞在弱方，或没有洞）时，热门实际开出的比例高于市场去水概率给的预期。只记数和展示（分析包底稿「实验，未进规则」一节），不进任何规则、档位、许可、默认动作、定稿与推荐票的理由。",
+ "mechanism": "来历：终审人工读法历史回测（experiments/final_review_backtest.py，source_doc）顺带看到。样本内（26152–26185，34 期 474 场，未做多重比较校正）：洞不在热门 166 场，热门开 104，市场预期 89.5（z +2.33）；洞在热门 300 场，开 163，预期 162.1；缺 8 场。只作背景，不计入前瞻计数。门槛怎么来的：按回测主组算：每场方差均值 0.233、样本内每 100 场多开 8.7 场，双侧 95% 区间、功效 80% 要 240 场；真实效应只有一半时功效约三成。按回测期速度约 50 期（三月初）。（experiments/hole_catch_threshold.py 重算回测数并算门槛。）到期日取登记日 + 182 天（内核默认），比预计满门槛晚约三个半月。要研究才能算：分组用研究写的洞位（分析包「洞」一栏），回溯会碰到赛后重建的包、泄漏赛果，所以只做前瞻。一份数据两处读：逐期计数只由 nutmeg/decision/hole_catch.py 的 tallies 写进期计数账 experiments/issue-tallies.jsonl（hole_fav.out 主组、hole_fav.in 对照，开奖后 retro tally auto 机械算）；retro tally show、分析包页面与 rsi grade 都只读这份账，内核结账调 hole_catch.reading（rsi_grading.grade_f23_prospective），不另算逐场。",
+ "tier": "observation",
+ "layer": "judgment",
+ "population": "zucai",
+ "min_tier": "deep_research",
+ "window": {
+  "date_from": "2026-12-19",
+  "n_min": 240,
+  "date_to": "2027-06-19",
+  "issue_from": "26188"
+ },
+ "falsifier": {
+  "metric": "hole_fav_excess_per100",
+  "stratum": "zucai",
+  "n_min": 240,
+  "bound": "ci_upper",
+  "threshold_pp": 0.0,
+  "direction": "lt_means_falsified",
+  "looks": 1,
+  "unit": "每 100 场（开出 − 市场预期）",
+  "ci": "正态近似：读数 ± 1.959964 × √Σp(1−p) ÷ n × 100（p＝各场市场预期概率）",
+  "computed_by": "nutmeg.decision.hole_catch.reading"
+ },
+ "stop_rule": "分组：热门＝市场三面最大的面（出包时记下的市场价优先，没有再用基础盘口的去水价；平局最大的场没有热门，记缺）。洞位读分析包「洞」一栏的第一段：锚方 / 两边 → 洞在热门；弱方 / 无 → 洞不在热门；主队 / 客队按热门在哪边；认不出 → 缺。作废场不计。只认停售前落盘的分析包：包在停售后才落盘（赛后重建过）的期整期不计，写明原因。 主要读数：洞不在热门组：热门开出场数 − 市场预期（各场热门去水概率之和），折成每 100 场多开几场，带 95% 区间（正态近似，方差＝各场 p(1−p) 之和）。 对照：市场预期（多开 0 场）；对照组＝洞在热门组，同一口径并排记。 起算：26188 期起（停售前落盘的分析包＋官方开奖，开奖后 retro tally auto 记账），26187 及以前不计。门槛：洞不在热门组累计满 240 场（不按期数；Jun 2026-12-19「按建议：240 场和 260 场」）。判法：只判一次，在第一次满门槛的那期复盘后判（按期号顺序累计，算到让主组首次满门槛的那一期为止，之后的期不进这次读数）：区间下界 ≥ 0 → 偏差还在；区间上界 < 0 → 方向反了；其余 → 看不出。对照组同样给区间，只作参照。到期仍不满门槛记作到期、不判方向。 内核对应（falsifier）：n_min=240、looks=1（不做中间看）；区间上界 < 0 → falsified（方向反了），区间下界 ≥ 0 → survived，其余 inconclusive；判决读第一份主组累计 ≥ 240 场的 prospective grade；满门槛前 rsi grade 只打印进度、不写 grade；到期（2027-06-19，只收停售日不晚于这天的期）仍不满门槛 → 写一份 grade、判 expired（inconclusive），不判方向。出口全为 none：结账只改这份记录，不动任何开关；要进规则另由 Jun 签。禁止：读数前不改分组口径、热门定义、市场预期算法与门槛；不进任何规则、档位、许可、默认动作、定稿与推荐票的理由；不提前看开出数（账照记，页面、复盘命令与实验结账在满门槛前都只显示进度）。",
+ "quota_slot": false,
+ "buckets": [],
+ "rule_ids": [],
+ "duties": [],
+ "source_doc": ".nutmeg-data/reports/2026-12-19-final-review-backtest.md",
+ "registered_at": "2026-12-19",
+ "authorization": {
+  "by": "Jun",
+  "date": "2026-12-19",
+  "words": "两条都登记；按建议：240 场和 260 场；现在就走正式登记",
+  "choice": "Jun 2026-12-19「两条都登记」；门槛 Jun 2026-12-19「按建议：240 场和 260 场」；正式登记 Jun 2026-12-19「现在就走正式登记」"
+ },
+ "exits": {
+  "on_survived": "none",
+  "on_falsified": "none",
+  "on_expired": "none"
+ },
+ "external_first": "不要外部样本：rsi_prereg.require_external_first 的展示道条款（Jun 2026-11-16「能回溯的因子全部走大样本回溯；LLM 判断类走展示道先上列，前瞻只做监测」）——出口全为 none（展示道）、min_tier=deep_research（要研究才能算，不是 price_only）。先例 F20、F21、F22。",
+ "open_items_for_jun": [
+  "到期日 2027-06-19 是登记时代填的（门槛 Jun 已定，到期日没定）；生产登记前可改，登记后改要走新 epoch"
+ ]
+}

@@ -972,3 +972,59 @@ def grade_jq1_prospective(rows: Sequence[dict], *, window: dict) -> GradeResult:
 
 PROSPECTIVE_ADAPTERS["JQ1"] = grade_jq1_prospective      # 2026-12-15 登记（读纸面结账文件）
 PROOF_GATED = PROOF_GATED | {"F20"}
+
+
+def _hole_catch_grade(exp: str, rows: Sequence[dict], *, window: dict,
+                      deadlines: dict[str, str | None] | None) -> GradeResult:
+    """F23 / F24（2026-12-19 登记）共用：读期计数账（`experiments/issue-tallies.jsonl`）里
+    `hole_catch.tallies` 写的行，读数只调 `hole_catch.reading`（冻结的同一份函数，这里不另算）。
+
+    窗口：`issue_from` 起；有 `date_to` 时只收停售日 ≤ date_to 的期（`deadlines`＝{期: 停售时刻}，
+    由调用方从 `<数据根>/zucai/<期>-issue.json` 读；账里有数的期读不到停售时刻 → 报错，不猜）。
+    cost_axis_pp＝同一批期对照组的读数（只作参照，判决不读）。"""
+    from nutmeg.decision import hole_catch
+
+    date_to = window.get("date_to")
+    deadlines = deadlines or {}
+
+    def keep(issue: str) -> bool:
+        if not date_to:
+            return True
+        closes = deadlines.get(issue)
+        if not closes:
+            raise ValueError(f"{issue} 期读不到停售时刻（zucai/{issue}-issue.json），"
+                             "判不了在不在窗口里")
+        return str(closes)[:10] <= str(date_to)
+
+    r = hole_catch.reading(list(rows), exp, n_min=int(window["n_min"]),
+                           issue_from=int(window.get("issue_from") or hole_catch.FROM), keep=keep)
+    picked = sorted((x for x in rows if x.get("issue") in set(r["issues"])
+                     and x.get("counter") in (hole_catch.MAIN[exp], hole_catch.CONTROL[exp])),
+                    key=lambda x: (int(x["issue"]), x["counter"]))
+    raw = json.dumps([[x["issue"], x["counter"], x["hits"], x["total"], x.get("expected"),
+                       x.get("variance")] for x in picked], ensure_ascii=False).encode("utf-8")
+    control = r["control"]
+    return GradeResult(stratum="zucai", n_cum=r["n"], metric_value_pp=r["metric_pp"],
+                       ci_low_pp=r["ci_low_pp"], ci_high_pp=r["ci_high_pp"],
+                       cost_axis_pp=control["metric_pp"] if control["n"] else None,
+                       as_of_policy="packet_before_sale_end+official_result(issue-tallies)",
+                       inputs_hash=inputs_hash(raw),
+                       computed_by="nutmeg.decision.hole_catch.reading",
+                       selected_keys=tuple(r["issues"]))
+
+
+def grade_f23_prospective(rows: Sequence[dict], *, window: dict,
+                          deadlines: dict[str, str | None] | None = None) -> GradeResult:
+    """F23 洞不在热门（2026-12-19 登记）：`rows` 是期计数账，不是语料行
+    （`rsi grade --exp F23` 专门分支）。"""
+    return _hole_catch_grade("hole_fav", rows, window=window, deadlines=deadlines)
+
+
+def grade_f24_prospective(rows: Sequence[dict], *, window: dict,
+                          deadlines: dict[str, str | None] | None = None) -> GradeResult:
+    """F24 对手抓不住（2026-12-19 登记）：同上，读 `catch_draw.*`。"""
+    return _hole_catch_grade("catch_draw", rows, window=window, deadlines=deadlines)
+
+
+PROSPECTIVE_ADAPTERS.update({"F23": grade_f23_prospective,      # 2026-12-19 登记（读期计数账）
+                             "F24": grade_f24_prospective})

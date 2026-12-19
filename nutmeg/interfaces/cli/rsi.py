@@ -926,9 +926,58 @@ def price_band(
         typer.echo(line)
 
 
+_TALLIES_OPT = typer.Option(None, "--tallies",
+                            help="F23/F24 读的期计数账（默认仓库里的；测试用）")
+
+
+def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
+                      tallies: Path | None):
+    """F23 / F24 结账：原件冻结指纹核对 → 读期计数账 → `rsi_grading.grade_f23/f24_prospective`
+    （→ `hole_catch.reading`）。主组没满 n_min 且没过到期日 → 打印进度、返回 None（不写 grade）；
+    满了或到期了 → 返回 GradeResult，由调用方照常写 grade。"""
+    from datetime import date, timedelta
+
+    from nutmeg.decision import hole_catch, issue_tallies
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS
+    from nutmeg.decision.rsi_prereg import base_exp_id
+    from nutmeg.ontology.actions.rsi_actions import EXPIRY_DAYS
+    from nutmeg.ontology.rsi.models import frozen_hash
+
+    doc_path = registry_dir / f"{base_exp_id(exp)}.json"
+    if not doc_path.exists():
+        _fail(f"{exp} 登记原件不在 {doc_path}")
+    if frozen_hash(json.loads(doc_path.read_text(encoding="utf-8"))) != e.frozen_hash:
+        _fail(f"{exp} 原件与内核冻结指纹不符——改判据请走 rsi amend")
+    if mode != "prospective":
+        _fail(f"{exp} 只有 prospective（停售前落盘的分析包 + 官方开奖）")
+    rows = issue_tallies.load(tallies) if tallies is not None else hole_catch.ledger_rows()
+    if rows is None:
+        _fail("读不了期计数账 experiments/issue-tallies.jsonl")
+    issues = sorted({str(r.get("issue")) for r in rows if str(r.get("issue", "")).isdigit()
+                     and str(r.get("counter", "")).split(".")[0] in hole_catch.PREFIX}, key=int)
+    deadlines = {}
+    for issue in issues:
+        doc = read_json(data_dir / "zucai" / f"{issue}-issue.json", {}) or {}
+        deadlines[issue] = doc.get("sale_deadline")
+    try:
+        g = PROSPECTIVE_ADAPTERS[base_exp_id(exp)](rows, window=e.window, deadlines=deadlines)
+    except ValueError as exc:
+        _fail(f"{exp} {exc}")
+    n_min = int(e.window["n_min"])
+    date_to = e.window.get("date_to") or (date.fromisoformat(str(e.registered_at)[:10])
+                                          + timedelta(days=EXPIRY_DAYS)).isoformat()
+    if g.n_cum < n_min and _now().date().isoformat() <= str(date_to):
+        typer.echo(f"{exp} [prospective] 满门槛前只看进度：主组 {g.n_cum}/{n_min} 场"
+                   f"（{len(g.selected_keys)} 期），不写 grade、不显示开出数；{date_to} 到期")
+        return None
+    return g
+
+
 @rsi_app.command("grade")
 def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
-          samples: Path = _SAMPLES_OPT, registry_dir: Path = _REGISTRY_DIR) -> None:
+          samples: Path = _SAMPLES_OPT, registry_dir: Path = _REGISTRY_DIR,
+          tallies: Path | None = _TALLIES_OPT) -> None:
     """Run an experiment's deterministic grading adapter."""
     from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS
     from nutmeg.decision.rsi_loop import MONITORS
@@ -979,6 +1028,14 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if mode != "prospective":
             _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
         g = grade_jq1(Path(data_dir), window=e.window, falsifier=e.falsifier)
+    elif base in ("F23", "F24"):
+        # 洞不在热门 / 对手抓不住（2026-12-19）：读期计数账（与 retro tally show、
+        # 分析包页面同一份），读数只调 hole_catch.reading；满门槛前（且没到期）只报进度、
+        # 不写 grade——登记原文「不提前看开出数」
+        g = _grade_hole_catch(exp, e, mode=mode, data_dir=Path(data_dir),
+                              registry_dir=Path(registry_dir), tallies=tallies)
+        if g is None:
+            return
     elif base in PROSPECTIVE_ADAPTERS and base not in ("G1", "N0") and mode == "prospective":
         # N0 是 F14b 的噪音地板，沿用 F14b 的入选行，不另立样本账（2026-10-25）
         from nutmeg.decision import rsi_samples

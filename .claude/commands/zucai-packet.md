@@ -88,7 +88,7 @@ description: 足彩分析包——三屏一桥：屏 1 决策表（14 行）/ �
 
 **只记数、只展示，不改任何票面规则、档位、许可与定稿；不写进首页推荐票的理由。** 甲：洞不在热门时热门开得比市场预期多；乙：「对手抓不住」（洞不在热门或翻车面标弱）时热门没赢多半是平。口径（洞位、翻车面标签、热门、市场预期）冻结在 `hole_catch.py`，回测脚本从那里 import。
 
-- **账**：`hole_fav.out|in|gap`、`catch_draw.no|yes|gap`，`retro tally auto` 机械算，**26188 起**，旧期不回填；缺的场记缺，不补默认值。第一次读数主组累计满 240 / 260 场（`hole_catch.READ_AT`，`experiments/hole_catch_threshold.py` 算的建议值），之前只显示进度。
+- **账**：`hole_fav.out|in|gap`、`catch_draw.no|yes|gap`，`retro tally auto` 机械算，**26188 起**，旧期不回填；缺的场记缺，不补默认值。第一次读数主组累计满 240 / 260 场（`hole_catch.READ_AT`，`experiments/hole_catch_threshold.py` 算，Jun 2026-12-19 定），之前只显示进度。只认停售前落盘的包：赛后重建过的期整期不计、写明原因。RSI 内核登记为 F23 / F24，`rsi grade` 读的就是这份账（满门槛前只报进度、不写 grade）。
 - **页面**：底稿末尾「前瞻实验（实验，未进规则）」一节由页面现算，两条并排写已记场数、门槛、还差几场与登记原文；满门槛前不写开出数。正文与旁车不用写。
 
 ### 14 场看法稿（Jun 2026-12-14 定）
