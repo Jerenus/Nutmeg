@@ -40,6 +40,75 @@ def decision_read(
     _cli.typer.echo(run_decision_read_v2(reads_file, output_dir))
 
 
+_ROSTER_TEAM_OPTION = _cli.typer.Option([], "--team", help="team_id（可重复）")
+
+
+@_cli.app.command("decision-profile-roster-refresh")
+def decision_profile_roster_refresh(
+    output_dir: Path = _OUTPUT_DIR_OPTION,
+    team: list[str] = _ROSTER_TEAM_OPTION,
+    issue: str = _cli.typer.Option("", "--issue", help="足彩期号：刷新这一期 28 支队"),
+    zucai_dir: Path = _ZUCAI_DIR_OPTION,
+    season: int = _cli.typer.Option(2026, "--season", help="ESPN 赛季年（2026＝2026-27）"),
+    today: str = _cli.typer.Option("", "--date", help="笔记日期 YYYY-MM-DD（默认北京今天）"),
+    apply: bool = _cli.typer.Option(False, "--apply", help="真写画像库；不给＝只预演"),
+    export_seed: bool = _cli.typer.Option(
+        False, "--export-seed", help="写完把库回灌种子文件（同 entities-sync --write-seed）"),
+) -> None:
+    """按 ESPN 本季联赛名单写带日期的中轴、防线笔记，取代上一条同族笔记（2026-12-19）。
+
+    只写事实（本季首发七成以上的人；上一条点名但首发不到四成、没出场或已不在名单的人），
+    上一条写于 14 天内的不动。落库走 decision-profile --add-note 同一入口；不接定时任务。"""
+    import json as _json
+
+    from nutmeg.decision.entities import (
+        export_entities_to_seed,
+        load_team_alias_table,
+        resolve_team,
+    )
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.roster_refresh import apply_plan, plan_team
+    from nutmeg.decision.store import DecisionStore
+
+    store = DecisionStore(Path(output_dir) / "decision")
+    ids = list(team)
+    if issue:
+        doc = _json.loads((Path(zucai_dir) / f"{issue}-issue.json").read_text("utf-8"))
+        table = load_team_alias_table()
+        for match in doc.get("matches") or []:
+            for side in ("home_team", "away_team"):
+                found = resolve_team(str(match.get(side) or ""), table)
+                if found:
+                    ids.append(found)
+                else:
+                    _cli.typer.echo(f"  ？队名对不上 store：{match.get(side)}")
+    if not ids:
+        _cli.typer.echo("❌ 给 --team 或 --issue", err=True)
+        raise _cli.typer.Exit(code=2)
+    day = date.fromisoformat(today) if today else date.fromisoformat(str(today_bj())[:10])
+    written = 0
+    for team_id in dict.fromkeys(ids):
+        entity = store.get(Team, team_id)
+        if entity is None:
+            _cli.typer.echo(f"  ？{team_id} 不在 store")
+            continue
+        plan = plan_team(entity, today=day, season=season)
+        for note in plan["notes"]:
+            old = "、".join(note.get("supersedes") or []) or "（无上一条）"
+            _cli.typer.echo(f"  {team_id} {note['key']} ← {old}：{note['note'][:120]}…")
+        for reason in plan["skipped"]:
+            _cli.typer.echo(f"  {team_id} 跳过：{reason}")
+        if apply and plan["notes"]:
+            for message in apply_plan(store, plan):
+                _cli.typer.echo(f"    {message}")
+            written += len(plan["notes"])
+    _cli.typer.echo(f"{'已写' if apply else '预演（没写）'} {written if apply else '—'} 条")
+    if export_seed:
+        out = export_entities_to_seed(store, dry_run=not apply)
+        _cli.typer.echo(f"种子回灌{'' if apply else '预演'}：{out['teams']} 球队；冲突 "
+                        f"{out['conflicts']} 项（不覆盖）")
+
+
 @_cli.app.command("decision-entities-sync")
 def decision_entities_sync(
     output_dir: Path = _OUTPUT_DIR_OPTION,
