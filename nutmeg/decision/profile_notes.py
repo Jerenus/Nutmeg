@@ -979,6 +979,77 @@ def _same(a: dict, b: dict) -> bool:
             and str(a.get("at") or "") == str(b.get("at") or ""))
 
 
+# ── 研究回写不盖库里更新的同名笔记（2026-12-19 26187 场 7）─────────────────────────
+# 事故：12:30 的 `research refresh --day` 用 10:37 落盘的研究把 11:48 / 12:11 终审手改的
+# 勒沃库森、法兰克福 state / availability 同 key 覆盖回旧文字（「缺泰里耶」复活）。规则：
+# 同 key、内容不同时，库里那条**没有研究来源**（人工、终审、赛后写的），或它的写入时刻
+# （`updated_at`）**晚于**这份研究的落盘时刻 → 不覆盖，回写结果逐条报「跳过：库里更新」；
+# 研究比库里那条新 → 照旧覆盖。内容相同的照旧静默跳过（重复 refresh 结果不变）。
+SKIP_NEWER = "跳过：库里更新"
+
+
+def _research_source(note: dict) -> bool:
+    """库里这条是不是研究回写的。研究回写盖 `source`＝研究文件名（或 `research`，可带
+    `#premise_corrections`）；人工 `--add-note`、终审、种子不带 `source`；赛后的是 `postmatch…`。
+    """
+    source = str(note.get("source") or "").strip()
+    return bool(source) and not source.startswith("postmatch")
+
+
+def _instant(text: str) -> datetime | None:
+    from nutmeg.decision.bj_time import BJ
+
+    try:
+        value = datetime.fromisoformat(str(text or "").strip())
+    except ValueError:
+        return None
+    return value.replace(tzinfo=BJ) if value.tzinfo is None else value
+
+
+def research_landed_at(research: dict, *, path: Path | None = None) -> datetime | None:
+    """这份研究的落盘时刻：`captured_at`（`research run` 落盘时盖）与文件修改时刻取晚的；
+    两样都没有 → None（无从比较，研究写的旧条照旧可覆盖，人工条仍不盖）。"""
+    from nutmeg.decision.bj_time import BJ
+
+    stamps = [t for t in (_instant(str(research.get("captured_at") or "")),) if t]
+    if path is not None:
+        try:
+            stamps.append(datetime.fromtimestamp(Path(path).stat().st_mtime, BJ))
+        except OSError:
+            pass
+    return max(stamps) if stamps else None
+
+
+def keep_newer(prior: dict | None, note: dict, landed: datetime | None) -> str:
+    """研究要写 `note`、库里同 key 是 `prior`：该跳过就返回原因（`SKIP_NEWER` 开头），否则空串。"""
+    if prior is None or _same(prior, note):
+        return ""
+    if not _research_source(prior):
+        return f"{SKIP_NEWER}（库里那条不是研究写的：人工或终审）"
+    written = _instant(str(prior.get("updated_at") or ""))
+    if written is not None and landed is not None and written > landed:
+        return (f"{SKIP_NEWER}（库里 {written.isoformat(timespec='seconds')} 写入，"
+                f"晚于研究落盘 {landed.isoformat(timespec='seconds')}）")
+    return ""
+
+
+def _guard_newer(store, cls, entity_id: str, notes: list[dict], landed: datetime | None,
+                 report: dict) -> list[dict]:
+    """滤掉会盖掉库里更新笔记的那几条，逐条记进 `report["skipped"]`；返回仍要写的。"""
+    entity = store.get(cls, entity_id)
+    if entity is None or not notes:
+        return notes
+    existing = {str(n.get("key") or ""): n for n in entity.profile_notes if isinstance(n, dict)}
+    keep = []
+    for note in notes:
+        why = keep_newer(existing.get(note["key"]), note, landed)
+        if why:
+            report["skipped"].append(f"{entity_id} {note['key']}: {why}")
+        else:
+            keep.append(note)
+    return keep
+
+
 def write_notes(store, *, team_id: str, notes: list[dict]) -> int:
     """把回写笔记落到一支队上。同 key、同内容的已在（含已退役）→ 跳过，不刷 updated_at、
     不复活退役；内容不同的同 key 笔记照常覆盖。返回实际写入条数。"""
@@ -1232,22 +1303,26 @@ def render_supersede_entry(row: dict) -> str:
 @writes
 def writeback_research(store, research: dict, *, home_id: str | None, away_id: str | None,
                        origin: str = "", fallback_day: str = "", dry_run: bool = False,
-                       log_file: str = "") -> dict:
+                       log_file: str = "", path: Path | None = None) -> dict:
     """一场研究的回写：双方状态快照 + 伤停，外加该研究的 `premise_corrections`。
 
     纠正里的 `supersedes` 先过 `vet_research_supersedes`，只把收下的 key 写进笔记；主帅记录
-    按 `confirms_coach` 盖确认标记。实际写进 store 的，留痕进 `SUPERSEDE_LOG`。"""
+    按 `confirms_coach` 盖确认标记。实际写进 store 的，留痕进 `SUPERSEDE_LOG`。
+    同 key 库里那条更新（人工 / 终审写的，或写入晚于本研究落盘）→ 不盖，逐条报
+    「跳过：库里更新」（`keep_newer`；`path` 给了就把文件修改时刻算进落盘时刻）。"""
     from nutmeg.decision.entities import load_team_alias_table, resolve_team
     from nutmeg.decision.ontology import Team
     from nutmeg.decision.premise_card import collect_corrections, resolve_subject
 
     report = {"written": 0, "planned": [], "skipped": [], "supersede_log": []}
+    landed = research_landed_at(research, path=path)
     for side, team_id in (("home", home_id), ("away", away_id)):
         notes = research_state_notes(research, side, origin=origin, fallback_day=fallback_day)
         if not team_id:
             if notes:
                 report["skipped"].append(f"{side}: store 无此队，{len(notes)} 条未写")
             continue
+        notes = _guard_newer(store, Team, team_id, notes, landed, report)
         report["planned"] += [(team_id, n["key"]) for n in notes]
         if not dry_run:
             report["written"] += write_notes(store, team_id=team_id, notes=notes)
@@ -1293,6 +1368,8 @@ def writeback_research(store, research: dict, *, home_id: str | None, away_id: s
                                         origin=origin) if family == "coach" else None)
             if mark:
                 note[CONFIRMS_COACH] = mark
+            if not _guard_newer(store, Team, team_id, [note], landed, report):
+                continue
             entry = supersede_log_entry(
                 entity_id=team_id, cls="Team", key=correction.field, at=day,
                 origin=log_file or origin, day=research_day(research, fallback_day),
@@ -1398,7 +1475,7 @@ def _writeback_targets(store, targets: list[tuple[Path, str, str]], *,
         home_id, away_id = _team_ids(home, away)
         report = writeback_research(store, research, home_id=home_id, away_id=away_id,
                                     origin=path.name, dry_run=dry_run,
-                                    log_file=research_file_tag(path))
+                                    log_file=research_file_tag(path), path=path)
         total["files"] += 1
         total["supersede_log"] += report["supersede_log"]
         total["written"] += report["written"]
