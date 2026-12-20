@@ -82,7 +82,9 @@ def test_ruled_items_fold_behind_the_unruled_ones():
     head = html[:html.index('<details class="fn-ruled">')]
     assert "<table" not in head and "fn-unruled" not in html
     assert f"Jun 亲裁 2、代裁 {n - 2}、未裁 0" in head
-    assert f"<summary>已裁 {n} 条：Jun 亲裁 2、代裁 {n - 2}（点开看）</summary>" in html
+    # 2026-12-20：代裁里只有两面票面不同的（d:7、d:9、u:4）留在已裁块，其余（机械冲突没写两面）进附录
+    assert "<summary>已裁 5 条：Jun 亲裁 2、代裁 3（点开看）</summary>" in html
+    assert f"<summary>附录：代裁，票面相同 {n - 5} 条" in html
     # 没有代裁：摘要只写条数
     for r in final["rulings"].values():
         r["by"] = "jun"
@@ -117,3 +119,56 @@ def test_retro_scores_jun_and_delegated_rulings_side_by_side(tmp_path):
     assert "Jun 裁决对 2（未裁、代裁的不算 Jun 裁决对）" in text
     assert "其中代裁 2 条：代裁对 1" in text
     assert "| d:7 | 7 | a | a（代裁） |" in text and "| j:jun | 3 | a | a |" in text
+
+
+def test_list_keeps_only_ticket_moving_items_and_folds_the_rest_into_an_appendix():
+    """2026-12-20 Jun「人裁清单只列动票面的」：未裁、亲裁照列；代裁只列两面票面不同或结构题（`shape: true`、
+    机械骨架）；其余收进默认折叠的附录。合计行的数不因折叠而变；有代裁的期，未裁写「待 Jun 裁（暂按倾向出票）」。"""
+    rows = _rows()
+    final = _mixed(rows)
+    final["conflicts"] += [
+        _conflict("d:same", "5", "31", "13"),                                   # 同一面（字符集相同）→ 附录
+        _conflict("d:none", "6", None, None),                                   # 没写两面 → 附录
+        {**_conflict("d:shape", "-", None, None), "shape": True},               # 结构题 → 清单
+        {**_conflict("m:skeleton:-", "-", None, None), "kind": "skeleton"},     # 机械骨架 → 清单
+        _conflict("j:same", "8", "3", "3"),                                     # 亲裁，票面相同也照列
+    ]
+    final["rulings"].update({k: {"pick": "a", "by": "nutmeg-delegated"} for k in ("d:same", "d:none", "d:shape", "m:skeleton:-")})
+    final["rulings"]["j:same"] = {"pick": "a", "by": "jun"}
+    html = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
+    n = len(final["conflicts"])
+    n_del = sum(1 for r in final["rulings"].values() if r.get("by") == "nutmeg-delegated")
+    n_jun = len(final["rulings"]) - n_del
+    assert f"Jun 亲裁 {n_jun}、代裁 {n_del}、未裁 {n - n_jun - n_del}" in html          # 合计行照旧
+    ruled = html.index('<details class="fn-ruled">')
+    appx = html.index('<details class="fn-ruled fn-appx">')
+    n_appx = n_del - 4                                                                  # d:7、d:9、d:shape、骨架留在清单
+    assert ruled < appx and f"<summary>已裁 {n_jun + 4} 条：Jun 亲裁 {n_jun}、代裁 4（点开看）</summary>" in html
+    assert f"<summary>附录：代裁，票面相同 {n_appx} 条（两种读法写出的票一样，只留痕；点开看）</summary>" in html
+    assert 'fn-appx" open' not in html
+    tail = html[appx:]
+    assert tail.count("<tr><td>") == n_appx and "代裁 <b>a</b>" in tail
+    keep = html[ruled:appx]
+    for key_no in ("<tr><td>-</td><td>x<", "<tr><td>8</td>", "<tr><td>7</td>", "<tr><td>9</td>"):
+        assert key_no in keep
+    assert "<tr><td>5</td>" not in keep and "<tr><td>6</td>" not in keep
+    # 留给 Jun 的条目：有代裁的期写「待 Jun 裁（暂按倾向出票）」，展开在最前
+    head = html[:ruled]
+    assert '<span class="fn-unruled">待 Jun 裁</span>（暂按倾向出票）' in head and "未裁</span>" not in html
+    # 没有代裁的旧期：照旧「未裁（按倾向出票）」，没有附录
+    final["rulings"] = {k: {"pick": "a"} for k in ("j:none", "j:jun")}
+    old = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
+    assert '<span class="fn-unruled">未裁</span>（按倾向出票）' in old and "待 Jun 裁" not in old and "fn-appx" not in old
+
+
+def test_shape_flag_is_optional_and_must_be_bool():
+    rows = _rows()
+    final = _mixed(rows)
+    final["conflicts"].append({**_conflict("x:gates", "-", None, None), "shape": True})
+    assert not [x for x in fr.validate(final, {"rows": rows, "final": final}, "26188") if "shape" in x]
+    final["conflicts"][-1]["shape"] = "是"
+    n = len(final["conflicts"])
+    assert [x for x in fr.validate(final, {"rows": rows, "final": final}, "26188") if "shape" in x] == [
+        f"final.conflicts 第 {n} 项 shape 只能是 true/false（结构题标记，可不写）"]
+    assert fr.moves_ticket({"a_face": "310", "b_face": "30"}) and not fr.moves_ticket({"a_face": "31", "b_face": "13"})
+    assert not fr.moves_ticket({"a_face": "3"}) and fr.moves_ticket({"kind": "draft_versions"})

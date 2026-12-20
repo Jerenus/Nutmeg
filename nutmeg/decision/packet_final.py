@@ -186,12 +186,20 @@ def render_rulings(view: dict) -> str:
     mech = {m["key"]: m for m in fr.mechanical_conflicts(final, view["packet"], legs,
                                                          d0_kept=view.get("d0_kept") or {},
                                                          latest_kept=view.get("latest_kept") or None)}
-    trs, ruled_trs = [], []
+    # 有代裁（by=nutmeg-delegated，26187 起）时顶上一行总数；没有代裁的期不出这一行
+    n_del = sum(1 for c in items if c.get("delegated"))
+    n_jun = sum(1 for c in items if c["ruled"] and not c.get("delegated"))
+    # 有代裁的期，没裁的就是留给 Jun 的那几条（其余都代裁了）；旧期照旧写「未裁」
+    unruled = ('<span class="fn-unruled">待 Jun 裁</span>（暂按倾向出票）' if n_del
+               else '<span class="fn-unruled">未裁</span>（按倾向出票）')
+    trs, ruled_trs, appx_trs = [], [], []
     for c in items:
         who = "代裁" if c.get("delegated") else "Jun 裁"
         state = (f'{who} <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")
-                 if c["ruled"] else '<span class="fn-unruled">未裁</span>（按倾向出票）')
-        (ruled_trs if c["ruled"] else trs).append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
+                 if c["ruled"] else unruled)
+        # 清单只列会动票面的（2026-12-20 Jun）：未裁、亲裁照列；代裁的只列两面票面不同或结构题，其余进附录
+        dest = (trs if not c["ruled"] else ruled_trs if not c.get("delegated") or fr.moves_ticket(c) else appx_trs)
+        dest.append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
                    f'<td><b>a</b> {e(str(c.get("a") or ""))}<div class="sub">{e(str(c.get("a_basis") or ""))}</div></td>'
                    f'<td><b>b</b> {e(str(c.get("b") or ""))}<div class="sub">{e(str(c.get("b_basis") or ""))}</div></td>'
                    f'<td>{e(str(c.get("lean") or "缺"))}</td><td>{e(str(c.get("impact") or ""))}</td><td>{state}</td></tr>')
@@ -202,14 +210,15 @@ def render_rulings(view: dict) -> str:
         return ('<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>类</th><th>读法 a</th><th>读法 b</th>'
                 f'<th>倾向</th><th>对票面的影响</th><th>裁决</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
 
-    # 有代裁（by=nutmeg-delegated，26187 起）时顶上一行总数；没有代裁的期不出这一行
-    n_del = sum(1 for c in items if c.get("delegated"))
-    n_jun = sum(1 for c in items if c["ruled"] and not c.get("delegated"))
     # 未裁的展开在前；已裁的（亲裁、代裁）默认收进一个折叠块（2026-12-19：26187 几十条全裁完，整张表把洞卡推得太靠下）
+    n_del_kept = n_del - len(appx_trs)
     table = (_table(trs) if trs else "") + (
         f'<details class="fn-ruled"><summary>已裁 {len(ruled_trs)} 条'
-        f'{f"：Jun 亲裁 {n_jun}、代裁 {n_del}" if n_del else ""}（点开看）</summary>'
-        f'{_table(ruled_trs)}</details>' if ruled_trs else "")
+        f'{f"：Jun 亲裁 {n_jun}、代裁 {n_del_kept}" if n_del else ""}（点开看）</summary>'
+        f'{_table(ruled_trs)}</details>' if ruled_trs else "") + (
+        f'<details class="fn-ruled fn-appx"><summary>附录：代裁，票面相同 {len(appx_trs)} 条'
+        '（两种读法写出的票一样，只留痕；点开看）</summary>'
+        f'{_table(appx_trs)}</details>' if appx_trs else "")
     table = table or '<p class="sub">本期终审没有列出冲突。</p>'
     count = (f'<p class="sub">Jun 亲裁 {n_jun}、代裁 {n_del}、未裁 {len(items) - n_jun - n_del}'
              '（代裁＝Jun 委托 Nutmeg 替他裁，不算 Jun 的裁决）</p>' if n_del else "")
