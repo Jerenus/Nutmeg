@@ -1028,3 +1028,45 @@ def grade_f24_prospective(rows: Sequence[dict], *, window: dict,
 
 PROSPECTIVE_ADAPTERS.update({"F23": grade_f23_prospective,      # 2026-12-19 登记（读期计数账）
                              "F24": grade_f24_prospective})
+
+
+def grade_f25_prospective(rows: Sequence[dict], *, window: dict,
+                          deadlines: dict[str, str | None] | None = None) -> GradeResult:
+    """F25 终审对反方 / 第二读写了不同面的格（2026-12-20 登记）：读期计数账 `dissent.*` 行，读数只调
+    `dissent.reading`（冻结的同一份函数）。窗口与 F23 同：`issue_from` 起，有 `date_to` 时只收停售日
+    ≤ date_to 的期（`deadlines` 由调用方读；账里有数的期读不到停售时刻 → 报错）。
+    cost_axis_pp＝同一批期「反方没被采」那一组的读数（只作参照，判决不读）。"""
+    from nutmeg.decision import dissent
+
+    date_to = window.get("date_to")
+    deadlines = deadlines or {}
+
+    def keep(issue: str) -> bool:
+        if not date_to:
+            return True
+        closes = deadlines.get(issue)
+        if not closes:
+            raise ValueError(f"{issue} 期读不到停售时刻（zucai/{issue}-issue.json），"
+                             "判不了在不在窗口里")
+        return str(closes)[:10] <= str(date_to)
+
+    r = dissent.reading(list(rows), n_min=int(window["n_min"]),
+                        issue_from=int(window.get("issue_from") or dissent.FROM), keep=keep)
+    chosen = set(r["issues"])
+    picked = sorted((x for x in rows if x.get("issue") in chosen
+                     and str(x.get("counter", "")).startswith(dissent.PREFIX)
+                     and x.get("total") is not None),
+                    key=lambda x: (int(x["issue"]), x["counter"]))
+    raw = json.dumps([[x["issue"], x["counter"], x["hits"], x["total"], x.get("expected"),
+                       x.get("variance")] for x in picked], ensure_ascii=False).encode("utf-8")
+    side = r["groups"]["adv.left"]
+    return GradeResult(stratum="zucai", n_cum=r["n"], metric_value_pp=r["metric_pp"],
+                       ci_low_pp=r["ci_low_pp"], ci_high_pp=r["ci_high_pp"],
+                       cost_axis_pp=side["metric_pp"] if side["n"] else None,
+                       as_of_policy="packet_and_final_before_sale_end+official_result(issue-tallies)",
+                       inputs_hash=inputs_hash(raw),
+                       computed_by="nutmeg.decision.dissent.reading",
+                       selected_keys=tuple(r["issues"]))
+
+
+PROSPECTIVE_ADAPTERS["F25"] = grade_f25_prospective      # 2026-12-20 登记（读期计数账）

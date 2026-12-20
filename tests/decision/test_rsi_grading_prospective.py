@@ -60,7 +60,7 @@ def test_adapter_registry_names_match_experiments():
     # 2026-12-19：F23 / F24（洞不在热门 / 对手抓不住；读期计数账，经 rsi grade 的专门分支）
     assert set(PROSPECTIVE_ADAPTERS) == {"F5", "F9", "F10", "F11", "F13", "F14", "F14b", "F15",
                                          "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23",
-                                         "F24", "G1",
+                                         "F24", "F25", "G1",
                                          "JQ1", "K1", "K2",
                                          "N0", "S2"}
 

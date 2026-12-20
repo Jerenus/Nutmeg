@@ -151,7 +151,7 @@ def _ledger_rows():
 def test_the_page_section_shows_progress_side_by_side_without_hits_or_codes():
     assert hc.page_html("26187", _ledger_rows()) == ""
     html = hc.page_html("26188", _ledger_rows())
-    assert "前瞻实验（实验，未进规则）" in html and html.count('class="lab-col"') == 2
+    assert "前瞻实验（实验，未进规则）" in html and html.count('class="lab-col"') == 3     # 第三栏 F25（2026-12-20）
     assert "<b>5</b> / 240 场洞不在热门｜还差 235 场" in html            # 26189 与 26187 都不算
     assert "<b>3</b> / 260 场抓不住组热门没赢｜还差 257 场" in html
     assert "已记 1 期，记到第 26188 期；对照组 8 场；缺数据 1 场" in html

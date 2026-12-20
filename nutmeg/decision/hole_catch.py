@@ -330,15 +330,15 @@ def reading(rows: list[dict], exp: str, *, n_min: int | None = None, issue_from:
 
 
 def page_html(issue: str, rows: list[dict] | None) -> str:
-    """分析包页面底稿末尾一节：两条并排写进度与离门槛还差多少。`FROM` 以前的期 → ""。
+    """分析包页面底稿末尾一节：各条并排写进度与离门槛还差多少（2026-12-20 起第三栏是 `dissent`）。`FROM` 以前的期 → ""。
     `rows` 是计数账（读不到 → None，写明）。只写场数，不写开出数。"""
     from html import escape as e
 
     if not str(issue).isdigit() or int(issue) < FROM:
         return ""
     head = (f'<section id="lab"><style>{CSS}</style><h2>前瞻实验（实验，未进规则）</h2>'
-            f'<p class="lead">两条回测里顺带看到的规律，从第 {FROM} 期起每期开奖后机器记数，攒满门槛只读一次。'
-            "只记数、只展示：不进推荐票、定稿、许可与任何规则；满门槛前不显示开出数。</p>")
+            f'<p class="lead">回测与复盘里看到的几条规律，从第 {FROM} 期起每期开奖后机器记数，攒满门槛只读一次。'
+            "只记数、只展示：不进推荐票、定稿、许可与任何规则，读数前不作任何票面的理由；满门槛前不显示开出数。</p>")
     if rows is None:
         return head + '<p class="notice">计数账读不到，进度这一期写缺。</p></section>'
     got = progress(rows, issue)
@@ -361,6 +361,9 @@ def page_html(issue: str, rows: list[dict] | None) -> str:
             f'<dt>读数前不做</dt><dd>{e(reg["forbidden"])}</dd>'
             f'<dt>回测背景</dt><dd>{e(reg["background"])}</dd>'
             f"</dl></details></div>")
+    from nutmeg.decision import dissent  # 第三栏：终审与异议方（F25，2026-12-20）
+
+    cols.append(dissent.page_column(issue, rows))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 
