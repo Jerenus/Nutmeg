@@ -96,7 +96,7 @@ description: 足彩分析包——三屏一桥：屏 1 决策表（14 行）/ �
 **只记数、只展示；读数前不许被引用成任何票面（定稿、人裁清单的倾向与裁决、推荐票、许可、默认动作）的理由。** 读人裁清单里 `source`＝反方、或 `source`＝模型且 `kind`＝两读不同（第二读）的条目：异议方的面活几格、终审的面活几格，各带市场预期。
 
 - **写清单的约定（计数靠它）**：这两类条目 `a` 写终审的写法、`b` 写异议方的写法；终审采纳异议用 `lean: "b"`，**不对调 a/b**；能落到一场、两种写法的面不同时，`a_face` / `b_face` **都要写**（26187 有 3 条第二读文字里写了不同面却没落这两个字段，记缺）。第二读只写 `kind: "两读不同"`；终审自己列的待裁项用别的 `kind`。
-- **账**：`dissent.all.b|a`（主组，反方与第二读合并、同一场同一对面去重）、`dissent.adv|r2.taken|left.b|a`、`dissent.gap`，`retro tally auto` 机械算，`dissent.FROM`（26188）起；只认停售前落盘的包与终审（`built_at`、`final.at`、`final.revised_at` 都早于停售）；被采按停售前的裁决、没有就看倾向。第一次读数主组满 `dissent.READ_AT` 格（三档 60 / 110 / 240，`experiments/dissent_threshold.py` 算，待 Jun 选），之前只显示进度。RSI 内核登记为 F25，`rsi grade` 读的就是这份账。
+- **账**：`dissent.all.b|a`（主组，反方与第二读合并、同一场同一对面去重）、`dissent.adv|r2.taken|left.b|a`、`dissent.gap`，`retro tally auto` 机械算，`dissent.FROM`（26188）起；只认停售前落盘的包与终审（`built_at`、`final.at`、`final.revised_at` 都早于停售）；被采按停售前的裁决、没有就看倾向。第一次读数主组满 `dissent.READ_AT` 格（110 格，三档 60 / 110 / 240 里 Jun 2026-12-20 选的中间一档，`experiments/dissent_threshold.py` 算；2027-03-20 到期），之前只显示进度。RSI 内核登记为 F25，`rsi grade` 读的就是这份账。
 - **页面**：「前瞻实验」一节第三栏，写已记格数、门槛、反方 / 第二读各几格与登记原文；满门槛前不写开出数。
 
 ### 14 场看法稿（Jun 2026-12-14 定）
