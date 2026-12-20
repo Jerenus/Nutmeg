@@ -32,6 +32,10 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
   条目）——页面标「代裁」，不进 `final.ruling` 与复盘「Jun 裁决对」，另记 `final.ruling_delegated`、复盘并排一行。
 - `pending`（可选，26188 起）：停售前还要看的 {`at`, `rule`, `rows`: [{`no`, `what`, `when`, `before_close`
   （true/false/"部分"）, `veto`, `found`}]}；页首排在人裁清单之后、洞卡之前（`pending_errors` 核结构）。
+- `gates`（可选，2026-12-20 Jun「预审四道门缩成一行」）：两张一起过预审的结果 {`at`, `brake`（刹车帽生效没有，
+  布尔）, `source`（preview-set 的输出文件，相对 `<期>-tools/`）, `rows`: [{`gate`（`GATES` 四个各一行）, `pass`
+  （布尔）, `where`（不过时破在哪一格，一句短话）}]}；照会话当时跑的 preview-set 抄，页面只照它渲染
+  （`gates_errors` 核结构）。
 - `adversary`：独立反方复核 {`by`, `at`, `items`}（另起子 agent，只给分析包与终审，只找冲突与叙事陷阱）。
 - `sfc`：胜负彩定稿 {`faces`（14 场）, `p`, `why`}；`renjiu`：{`skeleton`（D0/字典）, `tickets`:
   [{`label`, `faces`（≥9 场）, `p`}]（1–2 张）, `why`}；金额由代码按面算，帽见 `SFC_CAP_YUAN` 等。
@@ -665,6 +669,7 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
                               f"（不写＝Jun 亲裁），现为 {r.get('by')!r}")
 
     errors += pending_errors(final.get("pending"))
+    errors += gates_errors(final.get("gates"), zucai_dir=zucai_dir, issue=issue)
 
     adv = final.get("adversary")
     if not isinstance(adv, dict) or not adv.get("by") or not adv.get("at") or not isinstance(adv.get("items"), int):
@@ -746,6 +751,45 @@ def pending_errors(pend: object) -> list[str]:
             errors.append(f"final.pending 第 {i} 行缺 {'、'.join(miss)}")
         if r.get("before_close") not in PENDING_KNOWN:
             errors.append(f"final.pending 第 {i} 行 before_close 只能是 true/false/\"部分\"")
+    return errors
+
+
+GATES = ("共享裸单", "同场共排", "张数上限", "承诺")
+"""预审四道门（`final.gates.rows[].gate` 只认这四个名字，各一行，按这个顺序排版）。"""
+
+
+def gates_errors(gates: object, *, zucai_dir: Path | str | None = None, issue: object = None) -> list[str]:
+    """可选的 `final.gates`（预审四道门，2026-12-20）：没写不报；写了核结构——四个门名固定各一行、`pass` 与
+    `brake` 是布尔、不过的门写 `where`；给了 `zucai_dir` 时 `source` 文件要在（相对 `<期>-tools/` 或 zucai 目录）。"""
+    if gates is None:
+        return []
+    if not isinstance(gates, dict) or not isinstance(gates.get("rows"), list):
+        return ["final.gates 要写 {at, brake, source, rows: [{gate, pass, where}]}（没有就别写这个字段）"]
+    errors = []
+    if not isinstance(gates.get("brake"), bool):
+        errors.append("final.gates.brake 只能是 true/false（刹车帽生效没有）")
+    if not str(gates.get("source") or "").strip():
+        errors.append("final.gates.source 要写 preview-set 的输出文件")
+    elif zucai_dir is not None:
+        src = str(gates["source"]).strip()
+        roots = (Path(zucai_dir) / f"{issue}-tools", Path(zucai_dir))
+        if not any((r / src).is_file() for r in roots):
+            errors.append(f"final.gates.source 找不到文件 {src}（相对 {issue}-tools/ 或 zucai 目录）")
+    seen = []
+    for i, r in enumerate(gates["rows"], 1):
+        if not isinstance(r, dict):
+            errors.append(f"final.gates 第 {i} 行要写对象")
+            continue
+        if r.get("gate") not in GATES:
+            errors.append(f"final.gates 第 {i} 行 gate 只能是 {'/'.join(GATES)}")
+        else:
+            seen.append(r["gate"])
+        if not isinstance(r.get("pass"), bool):
+            errors.append(f"final.gates 第 {i} 行 pass 只能是 true/false")
+        elif r["pass"] is False and not str(r.get("where") or "").strip():
+            errors.append(f"final.gates 第 {i} 行不过，要写 where（破在哪一格）")
+    if sorted(seen, key=GATES.index) != list(GATES):
+        errors.append(f"final.gates 要四道门各一行：{'、'.join(GATES)}")
     return errors
 
 

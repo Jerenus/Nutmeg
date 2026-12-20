@@ -68,7 +68,9 @@ def test_ruled_items_fold_behind_the_unruled_ones():
     final = _mixed(rows)
     html = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
     n_unruled = len(final["conflicts"]) - 4
-    assert '<details class="fn-ruled"><summary>已裁 4 条：Jun 亲裁 2、代裁 2（点开看）</summary>' in html
+    # 2026-12-20：代裁按倾向裁的（d:7、d:9）进附录，已裁块只剩亲裁
+    assert '<details class="fn-ruled"><summary>已裁 2 条：Jun 亲裁 2、代裁换面 0（点开看）</summary>' in html
+    assert "<summary>附录：代裁，按倾向裁，没有换面 2 条" in html
     assert "<details class=\"fn-ruled\" open" not in html                       # 默认收起
     fold = html.index('<details class="fn-ruled">')
     assert html.index("未裁 " + str(n_unruled)) < html.index("fn-unruled") < fold   # 合计行 → 未裁表 → 折叠块
@@ -82,7 +84,9 @@ def test_ruled_items_fold_behind_the_unruled_ones():
     head = html[:html.index('<details class="fn-ruled">')]
     assert "<table" not in head and "fn-unruled" not in html
     assert f"Jun 亲裁 2、代裁 {n - 2}、未裁 0" in head
-    assert f"<summary>已裁 {n} 条：Jun 亲裁 2、代裁 {n - 2}（点开看）</summary>" in html
+    # 2026-12-20：代裁全按倾向裁，全部进附录；已裁块只剩亲裁
+    assert "<summary>已裁 2 条：Jun 亲裁 2、代裁换面 0（点开看）</summary>" in html
+    assert f"<summary>附录：代裁，按倾向裁，没有换面 {n - 2} 条" in html
     # 没有代裁：摘要只写条数
     for r in final["rulings"].values():
         r["by"] = "jun"
@@ -117,3 +121,46 @@ def test_retro_scores_jun_and_delegated_rulings_side_by_side(tmp_path):
     assert "Jun 裁决对 2（未裁、代裁的不算 Jun 裁决对）" in text
     assert "其中代裁 2 条：代裁对 1" in text
     assert "| d:7 | 7 | a | a（代裁） |" in text and "| j:jun | 3 | a | a |" in text
+
+
+def test_list_keeps_unruled_jun_and_swapped_delegated_only():
+    """2026-12-20 Jun「再收：26188 留 8 条」：清单只留未裁、亲裁、代裁换了面（pick≠lean，条目没写 lean 的也留）；
+    其余代裁——含写了两种票面但按倾向裁的、结构题——进默认折叠的附录，每条完整。合计行不变；有代裁的期，
+    未裁写「待 Jun 裁（暂按倾向出票）」。"""
+    rows = _rows()
+    final = _mixed(rows)
+    final["conflicts"] += [
+        _conflict("d:swap", "5", "31", "30"),                                   # 代裁换面（pick b ≠ lean a）→ 清单
+        {**_conflict("d:nolean", "6", None, None), "lean": None},               # 代裁、没写 lean → 清单
+        _conflict("d:faces", "8", "3", "31"),                                   # 写了两面、按倾向裁 → 附录
+        {**_conflict("m:skeleton:-", "-", None, None), "kind": "skeleton"},     # 结构题、按倾向裁 → 附录
+        _conflict("j:same", "10", "3", "3", lean="b"),                          # 亲裁，按倾向也照列
+    ]
+    final["rulings"].update({"d:swap": {"pick": "b", "by": "nutmeg-delegated"},
+                             "d:nolean": {"pick": "a", "by": "nutmeg-delegated"},
+                             "d:faces": {"pick": "a", "by": "nutmeg-delegated"},
+                             "m:skeleton:-": {"pick": "a", "by": "nutmeg-delegated"},
+                             "j:same": {"pick": "b", "by": "jun"}})
+    html = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
+    n = len(final["conflicts"])
+    n_del = sum(1 for r in final["rulings"].values() if r.get("by") == "nutmeg-delegated")
+    n_jun = len(final["rulings"]) - n_del
+    assert f"Jun 亲裁 {n_jun}、代裁 {n_del}、未裁 {n - n_jun - n_del}" in html          # 合计行照旧
+    ruled = html.index('<details class="fn-ruled">')
+    appx = html.index('<details class="fn-ruled fn-appx">')
+    n_appx = n_del - 2                                                                  # 只有 d:swap、d:nolean 留下
+    assert ruled < appx and f"<summary>已裁 {n_jun + 2} 条：Jun 亲裁 {n_jun}、代裁换面 2（点开看）</summary>" in html
+    assert f"<summary>附录：代裁，按倾向裁，没有换面 {n_appx} 条（每条照旧完整；点开看）</summary>" in html
+    assert 'fn-appx" open' not in html
+    keep, tail = html[ruled:appx], html[appx:]
+    for no in ("5", "6", "10", "2", "3"):                                               # d:swap、d:nolean、j:same、j:none、j:jun
+        assert f"<tr><td>{no}</td>" in keep
+    assert "<tr><td>8</td>" not in keep and "<tr><td>-</td><td>skeleton" not in keep
+    assert tail.count("<tr><td>") == n_appx and "<tr><td>8</td>" in tail and "<tr><td>-</td><td>skeleton" in tail
+    assert "<b>a</b> a<div class=\"sub\">p</div>" in tail                                 # 附录里每条两种读法照旧完整
+    head = html[:ruled]
+    assert '<span class="fn-unruled">待 Jun 裁</span>（暂按倾向出票）' in head and "未裁</span>" not in html
+    # 没有代裁的旧期：照旧「未裁（按倾向出票）」，没有附录
+    final["rulings"] = {k: {"pick": "a"} for k in ("j:none", "j:jun")}
+    old = packet_final.render_rulings({"packet": {"rows": rows, "final": final}, "legs": {}})
+    assert '<span class="fn-unruled">未裁</span>（按倾向出票）' in old and "待 Jun 裁" not in old and "fn-appx" not in old

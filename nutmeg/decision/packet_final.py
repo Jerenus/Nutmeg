@@ -28,7 +28,8 @@ table.fn{width:100%;border-collapse:collapse;font-size:14px}
 table.fn th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:7px 6px}
 table.fn td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
 .fn-wrap{overflow-x:auto}
-details.fn-ruled{margin:8px 0}
+details.fn-ruled,details.fn-gates{margin:8px 0}
+details.fn-gates>summary{cursor:pointer;color:var(--accent);font-size:13.5px;padding:4px 0}
 details.fn-ruled>summary{cursor:pointer;color:var(--accent);font-size:14.5px;padding:6px 0}
 .fn-catch{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 @media (max-width:640px){.fn-tk .strip9{grid-template-columns:repeat(7,minmax(0,1fr))}}
@@ -146,6 +147,7 @@ def render_front(view: dict) -> str | None:
     parts.append(f'<p class="fn-line">任九选场骨架：<b>{e(str(sk or "缺"))}</b>'
                  f'（{"初稿 D0 九场" if sk == "D0" else "字典九场" if sk == "字典" else "未写"}）；'
                  f'任九合计 ¥{total:,}（帽 ¥{fr.RENJIU_CAP_YUAN}）。{e(str(rj.get("why") or ""))}</p>')
+    parts.append(render_gates(final))
     parts.append(_jqc(final.get("jqc"), view.get("jq1")))
     adv = final.get("adversary") if isinstance(final.get("adversary"), dict) else {}
     head = (f'<p class="sub">终审由写包模型按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '
@@ -153,6 +155,34 @@ def render_front(view: dict) -> str | None:
             f'提出 {e(str(adv.get("items", "缺")))} 条。票面由 Jun 定；没裁的条目按「我的倾向」出票。</p>')
     final_html = f'<section id="final" class="front"><h2>终审定稿</h2>{head}{"".join(parts)}</section>'
     return final_html + render_rulings(view) + render_pending(final)
+
+
+def render_gates(final: dict) -> str:
+    """预审四道门（旁车 `final.gates`，2026-12-20 Jun「缩成一行」）：刹车帽生效时定稿块下只出一行——几道不过、
+    各破在哪一格、照实记，不拦票——明细默认折叠；没生效时明细展开。只照旁车（会话当时跑的 preview-set）排版，
+    不现算、不改票面。没写这个字段的期返回空串，页面不变。"""
+    g = final.get("gates")
+    if not isinstance(g, dict) or not isinstance(g.get("rows"), list):
+        return ""
+    from nutmeg.decision.packet_page import inline_md
+
+    order = {name: i for i, name in enumerate(fr.GATES)}
+    rows = sorted((r for r in g["rows"] if isinstance(r, dict)), key=lambda r: order.get(r.get("gate"), len(order)))
+    failed = [r for r in rows if r.get("pass") is False]
+    where = "；".join(f'{e(str(r.get("gate") or ""))}（{inline_md(r.get("where")) or "缺"}）' for r in failed)
+    line = (f'预审四道门：{len(failed)} 道不过——{where}；照实记，不拦票。' if failed
+            else f'预审四道门：{len(rows)} 道都过，照实记，不拦票。')
+    src = "，".join(e(str(x)) for x in (g.get("at"), g.get("source")) if x)
+    trs = "".join(
+        f'<tr><td>{e(str(r.get("gate") or ""))}</td>'
+        f'<td>{"过" if r.get("pass") is True else "<b>不过</b>" if r.get("pass") is False else "缺"}</td>'
+        f'<td>{inline_md(r.get("where")) or "—"}</td></tr>' for r in rows)
+    table = ('<div class="fn-wrap"><table class="fn"><thead><tr><th>门</th><th>过没过</th><th>破在哪一格</th></tr></thead>'
+             f'<tbody>{trs}</tbody></table></div>')
+    if g.get("brake") is True:
+        return (f'<p class="fn-line" id="gates"><b>{line}</b></p><details class="fn-gates"><summary>四道门明细'
+                f'{f"（{src}）" if src else ""}（点开看）</summary>{table}</details>')
+    return (f'<p class="fn-line" id="gates"><b>{line}</b>{f"（{src}）" if src else ""}</p>{table}')
 
 
 def render_pending(final: dict) -> str:
@@ -186,12 +216,22 @@ def render_rulings(view: dict) -> str:
     mech = {m["key"]: m for m in fr.mechanical_conflicts(final, view["packet"], legs,
                                                          d0_kept=view.get("d0_kept") or {},
                                                          latest_kept=view.get("latest_kept") or None)}
-    trs, ruled_trs = [], []
+    # 有代裁（by=nutmeg-delegated，26187 起）时顶上一行总数；没有代裁的期不出这一行
+    n_del = sum(1 for c in items if c.get("delegated"))
+    n_jun = sum(1 for c in items if c["ruled"] and not c.get("delegated"))
+    # 有代裁的期，没裁的就是留给 Jun 的那几条（其余都代裁了）；旧期照旧写「未裁」
+    unruled = ('<span class="fn-unruled">待 Jun 裁</span>（暂按倾向出票）' if n_del
+               else '<span class="fn-unruled">未裁</span>（按倾向出票）')
+    trs, ruled_trs, appx_trs = [], [], []
     for c in items:
         who = "代裁" if c.get("delegated") else "Jun 裁"
         state = (f'{who} <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")
-                 if c["ruled"] else '<span class="fn-unruled">未裁</span>（按倾向出票）')
-        (ruled_trs if c["ruled"] else trs).append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
+                 if c["ruled"] else unruled)
+        # 清单只留三类（2026-12-20 Jun「再收：26188 留 8 条」）：未裁、亲裁、代裁换了面（pick≠lean；条目没写
+        # lean 的也留）；其余代裁——含写了两种票面但按倾向裁的、结构题——一律进附录
+        swapped = c.get("lean") not in fr.LEANS or c["pick"] != c.get("lean")
+        dest = (trs if not c["ruled"] else ruled_trs if not c.get("delegated") or swapped else appx_trs)
+        dest.append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
                    f'<td><b>a</b> {e(str(c.get("a") or ""))}<div class="sub">{e(str(c.get("a_basis") or ""))}</div></td>'
                    f'<td><b>b</b> {e(str(c.get("b") or ""))}<div class="sub">{e(str(c.get("b_basis") or ""))}</div></td>'
                    f'<td>{e(str(c.get("lean") or "缺"))}</td><td>{e(str(c.get("impact") or ""))}</td><td>{state}</td></tr>')
@@ -202,14 +242,15 @@ def render_rulings(view: dict) -> str:
         return ('<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>类</th><th>读法 a</th><th>读法 b</th>'
                 f'<th>倾向</th><th>对票面的影响</th><th>裁决</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
 
-    # 有代裁（by=nutmeg-delegated，26187 起）时顶上一行总数；没有代裁的期不出这一行
-    n_del = sum(1 for c in items if c.get("delegated"))
-    n_jun = sum(1 for c in items if c["ruled"] and not c.get("delegated"))
     # 未裁的展开在前；已裁的（亲裁、代裁）默认收进一个折叠块（2026-12-19：26187 几十条全裁完，整张表把洞卡推得太靠下）
+    n_del_kept = n_del - len(appx_trs)
     table = (_table(trs) if trs else "") + (
         f'<details class="fn-ruled"><summary>已裁 {len(ruled_trs)} 条'
-        f'{f"：Jun 亲裁 {n_jun}、代裁 {n_del}" if n_del else ""}（点开看）</summary>'
-        f'{_table(ruled_trs)}</details>' if ruled_trs else "")
+        f'{f"：Jun 亲裁 {n_jun}、代裁换面 {n_del_kept}" if n_del else ""}（点开看）</summary>'
+        f'{_table(ruled_trs)}</details>' if ruled_trs else "") + (
+        f'<details class="fn-ruled fn-appx"><summary>附录：代裁，按倾向裁，没有换面 {len(appx_trs)} 条'
+        '（每条照旧完整；点开看）</summary>'
+        f'{_table(appx_trs)}</details>' if appx_trs else "")
     table = table or '<p class="sub">本期终审没有列出冲突。</p>'
     count = (f'<p class="sub">Jun 亲裁 {n_jun}、代裁 {n_del}、未裁 {len(items) - n_jun - n_del}'
              '（代裁＝Jun 委托 Nutmeg 替他裁，不算 Jun 的裁决）</p>' if n_del else "")
