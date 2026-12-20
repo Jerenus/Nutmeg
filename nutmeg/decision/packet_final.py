@@ -28,7 +28,8 @@ table.fn{width:100%;border-collapse:collapse;font-size:14px}
 table.fn th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:7px 6px}
 table.fn td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
 .fn-wrap{overflow-x:auto}
-details.fn-ruled{margin:8px 0}
+details.fn-ruled,details.fn-gates{margin:8px 0}
+details.fn-gates>summary{cursor:pointer;color:var(--accent);font-size:13.5px;padding:4px 0}
 details.fn-ruled>summary{cursor:pointer;color:var(--accent);font-size:14.5px;padding:6px 0}
 .fn-catch{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 @media (max-width:640px){.fn-tk .strip9{grid-template-columns:repeat(7,minmax(0,1fr))}}
@@ -146,6 +147,7 @@ def render_front(view: dict) -> str | None:
     parts.append(f'<p class="fn-line">任九选场骨架：<b>{e(str(sk or "缺"))}</b>'
                  f'（{"初稿 D0 九场" if sk == "D0" else "字典九场" if sk == "字典" else "未写"}）；'
                  f'任九合计 ¥{total:,}（帽 ¥{fr.RENJIU_CAP_YUAN}）。{e(str(rj.get("why") or ""))}</p>')
+    parts.append(render_gates(final))
     parts.append(_jqc(final.get("jqc"), view.get("jq1")))
     adv = final.get("adversary") if isinstance(final.get("adversary"), dict) else {}
     head = (f'<p class="sub">终审由写包模型按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '
@@ -153,6 +155,34 @@ def render_front(view: dict) -> str | None:
             f'提出 {e(str(adv.get("items", "缺")))} 条。票面由 Jun 定；没裁的条目按「我的倾向」出票。</p>')
     final_html = f'<section id="final" class="front"><h2>终审定稿</h2>{head}{"".join(parts)}</section>'
     return final_html + render_rulings(view) + render_pending(final)
+
+
+def render_gates(final: dict) -> str:
+    """预审四道门（旁车 `final.gates`，2026-12-20 Jun「缩成一行」）：刹车帽生效时定稿块下只出一行——几道不过、
+    各破在哪一格、照实记，不拦票——明细默认折叠；没生效时明细展开。只照旁车（会话当时跑的 preview-set）排版，
+    不现算、不改票面。没写这个字段的期返回空串，页面不变。"""
+    g = final.get("gates")
+    if not isinstance(g, dict) or not isinstance(g.get("rows"), list):
+        return ""
+    from nutmeg.decision.packet_page import inline_md
+
+    order = {name: i for i, name in enumerate(fr.GATES)}
+    rows = sorted((r for r in g["rows"] if isinstance(r, dict)), key=lambda r: order.get(r.get("gate"), len(order)))
+    failed = [r for r in rows if r.get("pass") is False]
+    where = "；".join(f'{e(str(r.get("gate") or ""))}（{inline_md(r.get("where")) or "缺"}）' for r in failed)
+    line = (f'预审四道门：{len(failed)} 道不过——{where}；照实记，不拦票。' if failed
+            else f'预审四道门：{len(rows)} 道都过，照实记，不拦票。')
+    src = "，".join(e(str(x)) for x in (g.get("at"), g.get("source")) if x)
+    trs = "".join(
+        f'<tr><td>{e(str(r.get("gate") or ""))}</td>'
+        f'<td>{"过" if r.get("pass") is True else "<b>不过</b>" if r.get("pass") is False else "缺"}</td>'
+        f'<td>{inline_md(r.get("where")) or "—"}</td></tr>' for r in rows)
+    table = ('<div class="fn-wrap"><table class="fn"><thead><tr><th>门</th><th>过没过</th><th>破在哪一格</th></tr></thead>'
+             f'<tbody>{trs}</tbody></table></div>')
+    if g.get("brake") is True:
+        return (f'<p class="fn-line" id="gates"><b>{line}</b></p><details class="fn-gates"><summary>四道门明细'
+                f'{f"（{src}）" if src else ""}（点开看）</summary>{table}</details>')
+    return (f'<p class="fn-line" id="gates"><b>{line}</b>{f"（{src}）" if src else ""}</p>{table}')
 
 
 def render_pending(final: dict) -> str:
