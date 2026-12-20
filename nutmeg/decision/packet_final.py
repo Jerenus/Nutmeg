@@ -227,8 +227,10 @@ def render_rulings(view: dict) -> str:
         who = "代裁" if c.get("delegated") else "Jun 裁"
         state = (f'{who} <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")
                  if c["ruled"] else unruled)
-        # 清单只列会动票面的（2026-12-20 Jun）：未裁、亲裁照列；代裁的只列两面票面不同或结构题，其余进附录
-        dest = (trs if not c["ruled"] else ruled_trs if not c.get("delegated") or fr.moves_ticket(c) else appx_trs)
+        # 清单只留三类（2026-12-20 Jun「再收：26188 留 8 条」）：未裁、亲裁、代裁换了面（pick≠lean；条目没写
+        # lean 的也留）；其余代裁——含写了两种票面但按倾向裁的、结构题——一律进附录
+        swapped = c.get("lean") not in fr.LEANS or c["pick"] != c.get("lean")
+        dest = (trs if not c["ruled"] else ruled_trs if not c.get("delegated") or swapped else appx_trs)
         dest.append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
                    f'<td><b>a</b> {e(str(c.get("a") or ""))}<div class="sub">{e(str(c.get("a_basis") or ""))}</div></td>'
                    f'<td><b>b</b> {e(str(c.get("b") or ""))}<div class="sub">{e(str(c.get("b_basis") or ""))}</div></td>'
@@ -244,10 +246,10 @@ def render_rulings(view: dict) -> str:
     n_del_kept = n_del - len(appx_trs)
     table = (_table(trs) if trs else "") + (
         f'<details class="fn-ruled"><summary>已裁 {len(ruled_trs)} 条'
-        f'{f"：Jun 亲裁 {n_jun}、代裁 {n_del_kept}" if n_del else ""}（点开看）</summary>'
+        f'{f"：Jun 亲裁 {n_jun}、代裁换面 {n_del_kept}" if n_del else ""}（点开看）</summary>'
         f'{_table(ruled_trs)}</details>' if ruled_trs else "") + (
-        f'<details class="fn-ruled fn-appx"><summary>附录：代裁，票面相同 {len(appx_trs)} 条'
-        '（两种读法写出的票一样，只留痕；点开看）</summary>'
+        f'<details class="fn-ruled fn-appx"><summary>附录：代裁，按倾向裁，没有换面 {len(appx_trs)} 条'
+        '（每条照旧完整；点开看）</summary>'
         f'{_table(appx_trs)}</details>' if appx_trs else "")
     table = table or '<p class="sub">本期终审没有列出冲突。</p>'
     count = (f'<p class="sub">Jun 亲裁 {n_jun}、代裁 {n_del}、未裁 {len(items) - n_jun - n_del}'

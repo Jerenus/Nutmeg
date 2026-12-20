@@ -25,8 +25,7 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
 - `t4`（14 行）叙事与一致性：`no`、`crowd`（一边倒/分散/缺）、`sources_n`、`same_dir`、`price`（跟/未跟/
   逆/缺）、`story`（有无崩塌故事）、`verdict`（故事已进价/故事未进价/价格逆着故事走/无故事）。只展示。
 - `conflicts`（人裁清单）：每条 {`key`, `kind`, `no`, `a`, `a_basis`, `b`, `b_basis`, `lean`（a/b）,
-  `impact`, `source`（机械/模型/反方）}；可选 `a_face` / `b_face`（这场按两种读法各写的面，计数用）；
-  可选 `shape: true`＝结构题（没有单格票面、但定票形：两张一起出、任九单放哪、包放哪这类；`moves_ticket`）。
+  `impact`, `source`（机械/模型/反方）}；可选 `a_face` / `b_face`（这场按两种读法各写的面，计数用）。
   机械扫描出的每条（`mechanical_conflicts` 的 `key`）都要在这里有一条。
 - `rulings`：{冲突 key: {`pick`: a/b, `note`, `at`, `by`}}，Jun 的裁决；没裁的按 `lean` 出票、页面标「未裁」。
   `by` 可缺（＝Jun）；`jun`＝Jun 亲裁；`nutmeg-delegated`＝Jun 委托代裁（26187 起：Jun 12-19 15:55 委托替他裁剩下的
@@ -655,8 +654,6 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
             errors.append(f"final.conflicts 第 {i} 项 lean 只能是 a/b")
         if c.get("source") not in SOURCES + (None,):
             errors.append(f"final.conflicts 第 {i} 项 source 只能是 {'/'.join(SOURCES)}")
-        if "shape" in c and not isinstance(c["shape"], bool):
-            errors.append(f"final.conflicts 第 {i} 项 shape 只能是 true/false（结构题标记，可不写）")
     for m in mechanical_conflicts(final, packet, legs, d0_kept=d0_kept, latest_kept=latest_kept):
         if m["key"] not in have:
             errors.append(f"人裁清单漏了机械冲突 {m['key']}（{m['text']}）")
@@ -799,25 +796,6 @@ def gates_errors(gates: object, *, zucai_dir: Path | str | None = None, issue: o
 def delegated(ruling: object) -> bool:
     """这条裁决是代裁（`by` = nutmeg-delegated）；`by` 缺或是 Jun → False。"""
     return isinstance(ruling, dict) and ruling.get("by") == RULING_BY_DELEGATED
-
-
-SHAPE_KINDS = ("skeleton", "draft_versions")
-"""机械扫出的结构题（选场骨架用哪套、初稿用哪一版）：没有单格票面，但定任九九场。"""
-
-
-def _face_set(face: object) -> frozenset | None:
-    s = str(face).strip() if face is not None else ""
-    return frozenset(s) if s else None
-
-
-def moves_ticket(c: dict) -> bool:
-    """这条冲突的两种读法会不会写出不同的票（人裁清单只列这类，2026-12-20 Jun「只列动票面的」）：
-    `a_face` / `b_face` 都写了且不同（面按字符集比，31 与 13 算同一面）；或结构题——`shape: true`，或机械扫的
-    选场骨架 / 初稿版本（`SHAPE_KINDS`）。未裁、亲裁的条目不管这一条都列（`packet_final.render_rulings`）。"""
-    if c.get("shape") is True or c.get("kind") in SHAPE_KINDS:
-        return True
-    a, b = _face_set(c.get("a_face")), _face_set(c.get("b_face"))
-    return a is not None and b is not None and a != b
 
 
 def rulings_applied(final: dict) -> list[dict]:
