@@ -522,6 +522,30 @@ def test_run_prep_treats_a_closed_issue_page_as_no_issue(tmp_path):
     assert sent == []
 
 
+def test_run_prep_treats_a_between_issues_page_as_no_issue(tmp_path):
+    """12-21 误报：26188 已截止、26189 未公布，在售页什么期都不选中。备料应静默记
+    「今日无期」并退出 0，不是「探测失败」。"""
+    from pathlib import Path
+
+    from nutmeg.decision.zucai_prep import run_zucai_prep
+
+    gap = (Path(__file__).parents[1] / "fixtures/zucai/sfc-gap-26188.html").read_text()
+    sent = []
+
+    def _spy(kind, key, fingerprint, text, **_kwargs):
+        sent.append(text)
+
+    result = run_zucai_prep(
+        run_date="2026-12-21", slot="morning",
+        zucai_dir=tmp_path, output_dir=tmp_path, live_fetch=False,
+        dispatch=True, gate_fetcher=lambda _u: gap, notification_service=_spy,
+    )
+    assert result.status == "no_issue" and result.succeeded
+    assert "今日无期" in result.summary and "26188" in result.summary
+    assert "探测失败" not in result.summary
+    assert sent == []
+
+
 def test_live_prep_collects_international_prior_before_building(tmp_path, monkeypatch):
     import json
 

@@ -1,5 +1,8 @@
 # tests/decision/test_zucai_gate.py
 from datetime import date, datetime
+from pathlib import Path
+
+import pytest
 
 from nutmeg.decision.zucai_gate import InsaleIssue, gate, parse_insale
 
@@ -92,3 +95,51 @@ def test_gate_reads_a_closed_page_as_no_issue_not_probe_failure():
     assert insale is not None and insale.closed
     assert "今日无期" in msg and "26135" in msg and "已截止" in msg
     assert "探测失败" not in msg
+
+
+# 两期空档页(2026-12-21 实抓片段):26188 已截止开奖、26189 未公布。期号栏空、curexp 空、
+# 对阵表 nodata、赛果回查最新一项是 26188;既没有「售彩截止时间」也没有「官方售彩已截止」。
+_GAP_PAGE = (Path(__file__).parents[1] / "fixtures/zucai/sfc-gap-26188.html").read_text()
+
+
+def test_gap_page_parses_as_the_last_closed_issue():
+    got = parse_insale(_GAP_PAGE, today=date(2026, 12, 21))
+    assert got == InsaleIssue(issue="26188", deadline=None, source_url=got.source_url,
+                              closed=True)
+    assert not got.is_sale_day(date(2026, 12, 21))
+
+
+def test_gate_reads_a_gap_page_as_no_issue_not_probe_failure():
+    """12-21 误报:两次备料都 exit 1 报「探测失败」,其实只是下一期还没公布。"""
+    insale, msg = gate(today=date(2026, 12, 21), fetcher=lambda _u: _GAP_PAGE)
+    assert insale is not None and insale.closed
+    assert msg == "今日无期。26188 已截止,下一期未公布"
+
+
+@pytest.mark.parametrize("broken", [
+    _GAP_PAGE.replace('<ul class="qih-list qih-list2"></ul>', ""),        # 期号栏不见了
+    _GAP_PAGE.replace('name="curexp" id="curexp" type="hidden" value=""',
+                      'name="curexp" id="curexp" type="hidden" value="26189"'),  # 有当前期
+    _GAP_PAGE.replace('name="curexp"', 'name="cur"'),                        # curexp 不见了
+    _GAP_PAGE.replace("暂无赛事信息", ""),                                    # 对阵表不是 nodata
+    _GAP_PAGE.replace("赛果回查", "往期"),                                    # 回查列表认不出
+    _GAP_PAGE.replace('data-expect="', 'data-x="'),                          # 回查列表没期号
+])
+def test_gap_needs_every_piece_of_evidence(broken):
+    """空档要有正面证据:四条缺一条就仍是探测失败,不能「什么都没找到就当无期」。"""
+    assert parse_insale(broken, today=date(2026, 12, 21)) is None
+    insale, msg = gate(today=date(2026, 12, 21), fetcher=lambda _u: broken)
+    assert insale is None and "探测失败" in msg
+
+
+@pytest.mark.parametrize(("today", "fetcher", "expect"), [
+    (date(2026, 8, 11), lambda _u: _PAGE, "今日有期 26103"),                       # 在售
+    (date(2026, 10, 6), lambda _u: _CLOSED_PAGE, "今日无期。26135 已截止("),      # 已截止
+    (date(2026, 12, 21), lambda _u: _GAP_PAGE, "今日无期。26188 已截止,下一期未公布"),  # 空档
+    (date(2026, 12, 21), lambda _u: "<html>维护中</html>", "探测失败"),            # 结构不认识
+    (date(2026, 12, 21), lambda _u: (_ for _ in ()).throw(OSError("timeout")), "探测失败"),  # 网络
+])
+def test_gate_four_page_states(today, fetcher, expect):
+    insale, msg = gate(today=today, fetcher=fetcher)
+    assert expect in msg
+    assert (insale is None) == ("探测失败" in msg)

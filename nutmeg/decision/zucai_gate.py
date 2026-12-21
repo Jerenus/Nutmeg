@@ -21,6 +21,17 @@
 
 这是合法的「今日无期」(``closed=True``),不是探测失败——2026-10-06 它被当成
 探测失败,早备料 exit 1 并推送,而当天只是 26136 未开售。
+
+另一种空档:上一期已截止且开奖、下一期还没公布时,页面连已截止的那期也不选中
+(2026-12-21 实抓,26188 已截止、26189 未公布)::
+
+    <div class="zcfilter-qih"><ul class="qih-list qih-list2"></ul></div>
+    <p class="nodata-txt">暂无赛事信息</p>
+    <input name="curexp" id="curexp" type="hidden" value="">
+    赛果回查 下拉:<a ... data-expect="26188">第26188期</a> ...
+
+这也是「今日无期」(``closed=True``、``deadline=None``)。判定要**四条正面证据同时在**
+(见 ``_parse_gap``),缺一条仍是探测失败——「什么都没找到」不能当无期。
 """
 from __future__ import annotations
 
@@ -37,6 +48,12 @@ _CHKED_ISSUE_RE = re.compile(r'class="chked"[^>]*data-expect="(\d{5})"')
 _DEADLINE_RE = re.compile(r"售彩截止时间[：:]\s*(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})")
 _CLOSED_RE = re.compile(
     r"(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})(?:\s|&nbsp;)*官方售彩已截止")
+# 两期空档的四条正面证据(2026-12-21 实抓形状)。
+_EMPTY_ISSUE_LIST_RE = re.compile(r'<ul class="qih-list[^"]*">\s*</ul>')
+_CUREXP_TAG_RE = re.compile(r'<input\b[^>]*\bname="curexp"[^>]*>')
+_NODATA_RE = re.compile(r'class="nodata-txt">\s*暂无赛事信息')
+_RESULTS_LIST_RE = re.compile(r'赛果回查</span>.*?<ul>(.*?)</ul>', re.S)
+_RESULTS_ISSUE_RE = re.compile(r'data-expect="(\d{5})"')
 
 
 @dataclass(frozen=True)
@@ -44,13 +61,14 @@ class InsaleIssue:
     """当前在售期。deadline 为北京时间的 naive datetime(与体彩口径一致)。"""
 
     issue: str
-    deadline: datetime
+    deadline: datetime | None   # None 只出现在两期空档(closed=True):页面不再给截止时间
     source_url: str = INSALE_URL
     closed: bool = False        # 已截止、下一期未开售:页面上没有在售期
 
     def is_sale_day(self, today: date) -> bool:
         """今天是不是这一期的销售截止日 = 今天该不该备料。已截止的期永远不是。"""
-        return not self.closed and self.deadline.date() == today
+        return (not self.closed and self.deadline is not None
+                and self.deadline.date() == today)
 
 
 def _resolve_year(month: int, day: int, today: date) -> int:
@@ -73,15 +91,44 @@ def _resolve_year(month: int, day: int, today: date) -> int:
     return best[1].year
 
 
+def _parse_gap(html: str, source_url: str) -> InsaleIssue | None:
+    """两期空档页 → 最近一期已截止的 ``InsaleIssue``(``closed=True``、``deadline=None``)。
+
+    四条证据必须同时在,缺一条返回 None(仍是探测失败):
+      1. 期号选择栏 ``qih-list`` 渲染出来了、但是空的——页面结构认得出,只是没有可选的期;
+      2. 隐藏字段 ``curexp``(当前期号)在、且值为空;
+      3. 对阵表是 ``nodata``「暂无赛事信息」;
+      4. 「赛果回查」下拉列出了期号,取最大的那期作为"已截止的上一期"。
+         回查列表只收已开奖的期,所以不再另查本地账本——门控保持纯函数,
+         只吃页面一个输入。
+    前三条排除"页面半截/维护页/改版"(这些情况下不会恰好同时出现空选择栏、空
+    curexp 和 nodata 表),第四条给消息一个可核对的期号。
+    """
+    if not _EMPTY_ISSUE_LIST_RE.search(html) or not _NODATA_RE.search(html):
+        return None
+    curexp = _CUREXP_TAG_RE.search(html)
+    if not curexp or 'value=""' not in curexp.group(0):
+        return None
+    results = _RESULTS_LIST_RE.search(html)
+    issues = _RESULTS_ISSUE_RE.findall(results.group(1)) if results else []
+    if not issues:
+        return None
+    return InsaleIssue(issue=max(issues), deadline=None, source_url=source_url,
+                       closed=True)
+
+
 def parse_insale(html: str, *, today: date, source_url: str = INSALE_URL) -> InsaleIssue | None:
     """从在售页 HTML 解析当前期号与截止时间。任一缺失返回 None(视为探测失败)。
 
-    页面写「官方售彩已截止」时返回 ``closed=True`` 的已截止期(合法无期)。
+    页面写「官方售彩已截止」时返回 ``closed=True`` 的已截止期(合法无期);
+    两期空档页(下一期未公布)同样返回 ``closed=True``,``deadline=None``。
     """
     # The current-sale label remains on explicitly selected future-issue pages.
     m_issue = _CHKED_ISSUE_RE.search(html) or _CURRENT_ISSUE_RE.search(html)
     m_dead = _DEADLINE_RE.search(html)
     m_closed = None if m_dead else _CLOSED_RE.search(html)
+    if not m_issue and not m_dead and not m_closed:
+        return _parse_gap(html, source_url)
     if not m_issue or not (m_dead or m_closed):
         return None
     month, day, hour, minute = (int(x) for x in (m_dead or m_closed).groups())
@@ -116,16 +163,19 @@ def detect_insale(*, today: date | None = None, fetcher=None,
 def gate(*, today: date | None = None, fetcher=None) -> tuple[InsaleIssue | None, str]:
     """门控主入口。返回 (在售期或 None, 人读的一行状态)。
 
-    四种状态各自有明确文案,**没有一种是沉默**:
+    五种状态各自有明确文案,**没有一种是沉默**:
       - 今天是截止日        → 该备料
       - 今天不是截止日      → 心跳:下一期何时截止
       - 上一期已截止、下一期未开售 → 心跳:今日无期(合法,不是探测失败)
+      - 上一期已截止、下一期未公布(两期空档) → 心跳:今日无期
       - 探测失败            → 心跳:探测失败(不可当作"今日无期")
     """
     today = today or today_bj()
     insale = detect_insale(today=today, fetcher=fetcher)
     if insale is None:
         return None, "⚠️ 在售期探测失败(网络或页面结构变化)——不可当作『今日无期』,请人工确认"
+    if insale.closed and insale.deadline is None:
+        return insale, f"今日无期。{insale.issue} 已截止,下一期未公布"
     if insale.closed:
         return insale, (f"今日无期。{insale.issue} 已截止"
                         f"({insale.deadline:%Y-%m-%d %H:%M}),下一期未开售")
