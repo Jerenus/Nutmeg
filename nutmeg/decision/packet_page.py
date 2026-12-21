@@ -212,6 +212,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "difficulty_ref": difficulty_reference(data_dir),
             "situ": _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10], library),
             "s1_status": _s1_status(data_dir, issue, library),
+            "fi": _first_impression(data_dir, research),
             "tallies": ledger_rows(),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
@@ -232,6 +233,18 @@ def _situ(data_dir: Path | str, research: dict, deadline_day: str, library=None)
     try:
         return packet_situ.load(data_dir, research, deadline_day, library=library)
     except Exception:          # noqa: BLE001  影子格：任何读数出错都不影响分析包其余部分
+        return {}
+
+
+def _first_impression(data_dir: Path | str, research: dict) -> dict:
+    """系统一盲看第一印象（F30，2026-12-22；只展示）：每场研究旁的 `fi-` 侧车一行 + 实验进度（只报场数）。
+    出错只让这一节写缺，不拦整页。"""
+    from nutmeg.decision import first_impression as fi
+
+    try:
+        rows = {no: fi.row_for(r["path"]) for no, r in research.items() if r.get("path") is not None}
+        return {"rows": rows, "progress": fi.progress(Path(data_dir))}
+    except Exception:          # noqa: BLE001  影子格
         return {}
 
 
@@ -637,6 +650,48 @@ def _s1_section(view: dict) -> str:
 最后一列是体彩总进球盘的大 2.5 球概率（只有对到竞彩的场才有），它是市场价本身，没有进前面各类的换算。
 这些数字是市场价的另一种读法，不是独立于价格的判断，不要当成第二个证据。{"本地模型一栏有数，见各场卡。" if model else "本地模型一栏没有数。"}
 只展示，不改默认动作。</p></section>'''
+
+
+def _fi_section(view: dict) -> str:
+    """系统一盲看第一印象（F30，2026-12-22 Jun「在分析包里并排显示，标『未验证』」）：每场一行。
+    只展示：不进档位、票面、胆表、人裁清单。盲显示（照 F27）：只有进度，不出现这条实验的累计开出。"""
+    from nutmeg.decision import first_impression as fi
+
+    got = view.get("fi") or {}
+    rows = got.get("rows") or {}
+    trs = []
+    for r in view["packet"]["rows"]:
+        name = _match(view, r["no"])["name"]
+        head = f'<th scope="row"><a href="#m{r["no"]}">{r["no"]} {e(name)}</a></th>'
+        row = rows.get(r["no"])
+        if r["no"] not in rows:
+            trs.append(f'<tr>{head}<td colspan="3" class="sub">没有研究</td></tr>')
+            continue
+        if row is None:
+            trs.append(f'<tr>{head}<td colspan="3" class="sub">没有第一印象（不在范围：没有 ≥45% 的热门；'
+                       "或研究落盘时已开球）</td></tr>")
+            continue
+        side = {"3": "主", "0": "客"}.get(row.get("fav") or "", "—")
+        shape = fi.SHAPE_ZH.get(row.get("shape") or "", "—")
+        later = row.get("latest")
+        extra = (f'<br><small>研究重写后另记：热门胜 {later["p_fi"] * 100:.0f}% → {e(later["stance"])}'
+                 "（不计数）</small>" if later and later.get("p_fi") is not None else "")
+        trs.append(f'<tr>{head}<td>{e(fi.line_for(row))}{extra}</td><td>{e(side)}</td>'
+                   f'<td class="sub">{e(shape)}</td></tr>')
+    prog = got.get("progress")
+    prog_line = fi.progress_line(prog) if prog else "F30 进度：读不出来"
+    lead = ("每场深研删掉价格之后交给 Haiku，只告诉它哪边是热门，问热门 90 分钟赢的概率；"
+            "和市场并排，差 ≥5 个点算意见不同（看衰 / 看好）。")
+    note = ("读法：两个数都用登记时冻结的再校准（训练段 ≤ 2026-11-30 的 641 场上拟合，证据 §28）："
+            "第一印象＝Haiku 原始概率再校准，市场＝修正去水的热门价再校准。这是前瞻实验 F30 的记录，"
+            "未验证：只展示，不进档位、票面、胆表、人裁清单；每场以第一份研究那次为准，研究重写后另记、"
+            f"不计数。{prog_line}。")
+    return ('<section id="fi"><h2>系统一：第一印象（盲看，未验证）</h2>'
+            f'<p class="lead">{e(lead)}</p>'
+            '<div class="scroll"><table class="s1 fi"><thead><tr><th scope="col">场次</th>'
+            '<th scope="col">第一印象（盲看，未验证）</th><th scope="col">热门</th>'
+            f'<th scope="col">形态（只描述）</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
+            f'<p class="sub">{e(note)}</p></section>')
 
 
 def _deaths(view: dict, shape: dict, s2_body: str) -> list[tuple[str, str, float]]:
@@ -1051,8 +1106,8 @@ def render(view: dict, *, now: str = "") -> str:
                 "点一行跳到那一场的卡。</p>" + _board(view)
                 + (f'<details class="sec"><summary>这张表怎么读</summary>{_prose(legend)}</details>'
                    if legend else "") + _prose(notes) + "</section>" + _s1_section(view)
-                + _draw_section(view))
-            nav += [("s1", "一览"), ("s1x", "系统一"), ("draw", "平局")]
+                + _fi_section(view) + _draw_section(view))
+            nav += [("s1", "一览"), ("s1x", "系统一"), ("fi", "第一印象"), ("draw", "平局")]
         elif sid == "s2":
             # 胆分析表（2026-12-21）放在现有胆表（§2 第一张表）下面；正文里有标记块就占那个位置
             lead, rest = packet_banker.split_after_table(body)
@@ -1084,7 +1139,7 @@ def render(view: dict, *, now: str = "") -> str:
     if not parts["sections"]:
         blocks.insert(0, f'<section id="s0">{_verdict(view)}</section>{_decision_card(view)}'
                       f'<section id="s1"><h2>14 场一览</h2>'
-                      f"{_board(view)}</section>{_s1_section(view)}{_draw_section(view)}"
+                      f"{_board(view)}</section>{_s1_section(view)}{_fi_section(view)}{_draw_section(view)}"
                       f'<section id="s2">{_banker(view)}</section>')
         nav += [("dc", "决策卡"), ("draw", "平局"), ("banker", "胆分析")]
     title, _, tail = parts["title"].partition(" · ")

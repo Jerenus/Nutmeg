@@ -1,0 +1,131 @@
+{
+ "fit_at": "2026-12-22T00:51:09+08:00",
+ "frozen": {
+  "model": "claude-haiku-5-5",
+  "prompt_fp": "7a976c5865735243",
+  "strip_version": "zh1",
+  "d_gap": 0.05,
+  "scope_min": 0.45,
+  "cal": {
+   "haiku": {
+    "a": 0.4629,
+    "b": 1.0028
+   },
+   "market": {
+    "a": 0.1366,
+    "b": 1.0901
+   }
+  },
+  "cal_method": "sigmoid(a + b·logit(p))；全部场拟合，牛顿法逻辑回归，L2＝1、截距不罚（experiments/s1_round1.fit_logistic，§27 同法）"
+ },
+ "samples": "/Users/jz71/Projects/Nutmeg/.nutmeg-data/models/s1-t0-r4-en-2026-12/work/samples-2026-12-01.jsonl",
+ "rows": 641,
+ "haiku_ok": 641,
+ "haiku_failed_lines": 0,
+ "models_reported": [
+  "claude-haiku-5-5"
+ ],
+ "cost_usd": 1.04,
+ "A": {
+  "n": 641,
+  "rate": 0.6489859594383776,
+  "market_c_mean": 0.6109301289421972,
+  "haiku_raw_mean": 0.541185647425897,
+  "haiku_cal_mean": 0.6489825898848961,
+  "spearman_raw_vs_market": 0.6477266555615496,
+  "spread_raw_pts": [
+   42.0,
+   55.0,
+   72.0
+  ],
+  "distinct_raw": 31,
+  "logloss": {
+   "market_c": 0.6201864326207209,
+   "market_recal_oof": 0.6177986413427421,
+   "haiku_recal_oof": 0.6335425994799552,
+   "const_oof": 0.6485670292739968
+  },
+  "haiku_oof_minus_const": [
+   -0.01502442979404166,
+   -0.026715053549549332,
+   -0.004473088031123621
+  ],
+  "disagree_in_sample": {
+   "label": "冻结系数（全部场拟合）、样本内",
+   "n": 350,
+   "n_lower": 180,
+   "n_higher": 170,
+   "directional_pts": [
+    -0.35,
+    -6.07,
+    5.37
+   ],
+   "resid_lower_pts": [
+    0.07,
+    -6.53,
+    6.39
+   ],
+   "resid_higher_pts": [
+    -0.65,
+    -9.1,
+    7.63
+   ]
+  },
+  "disagree_oof": {
+   "label": "§27 同法：按折跨折再校准、折外",
+   "n": 357,
+   "n_lower": 186,
+   "n_higher": 171,
+   "directional_pts": [
+    -1.47,
+    -6.55,
+    4.41
+   ],
+   "resid_lower_pts": [
+    0.74,
+    -5.21,
+    7.0
+   ],
+   "resid_higher_pts": [
+    -2.27,
+    -10.53,
+    5.85
+   ]
+  },
+  "disagree_raw": {
+   "label": "不再校准：Haiku 原始 vs 修正去水原价",
+   "n": 427,
+   "n_lower": 379,
+   "n_higher": 48,
+   "directional_pts": [
+    -3.9,
+    -8.07,
+    0.12
+   ],
+   "resid_lower_pts": [
+    3.65,
+    -0.54,
+    8.06
+   ],
+   "resid_higher_pts": [
+    -5.91,
+    -18.14,
+    6.05
+   ]
+  }
+ },
+ "B": {
+  "n": 225,
+  "rate": 0.5288888888888889,
+  "market_mean": 0.5505646232214236,
+  "haiku_raw_mean": 0.44164444444444445,
+  "spearman_raw_vs_market": 0.17239675516224193
+ },
+ "shapes": {
+  "upset": 95,
+  "cagey": 168,
+  "one_sided": 58,
+  "open": 233,
+  "dull_draw": 87
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "exp_id": "F30",
+ "claim": "系统一盲看第一印象有方向信息：深研写完、开球前，把研究正文删掉价格后交给 Haiku 只回「热门赢的概率」（问题 A）；在热门 ≥45% 的场里，Haiku（冻结再校准）与市场（冻结再校准）差 ≥5 个点的「意见不同」场上，Haiku 偏向的那一侧比市场更接近赛果——sign(Haiku − 市场) ×（实际 − 市场）的均值大于 0。只记数与展示，不做票面规则：读数前不许被引用成任何票面（档位、定稿、胆表规则、人裁清单的倾向与裁决、推荐票、许可、默认动作）的理由。",
+ "mechanism": "来历：§27 两段式盲看试训（英文译本、按折再校准）A 主读数 +0.25 [−4.83, +5.23] 点，没过、也没反向；Jun 2026-12-22「可以，做」：把盲看第一印象接到每份深研之后，登记成前瞻实验、分析包并排显示、标「未验证」。生产工具（证据 §28）直接读中文研究、删价规则 zh1，在 §27 同一批训练段 641 场（开球 ≤2026-11-30）上重跑 Haiku（641/641 成功）并拟合两份冻结再校准；训练段上冻结系数样本内意见不同 350 场 −0.35 [−6.07, +5.37]、§27 同法折外 357 场 −1.47 [−6.55, +4.41]、不再校准 427 场 −3.90 [−8.07, +0.12]——全部只作背景描述、不计入前瞻计数，也不是这条主张的证据。12 月测试月没碰。门槛怎么来的：训练段每场读数的有效标准差约 53–55 点（含日簇），1,500 场时标准误约 1.4 点、95% 区间半宽约 2.7–2.8 点，功效 80% 能看出的真实偏差约 3.8–4.0 点；按约每周 23 场意见不同，约 65 周满，2028-06-30 到期留约三个月余量。一份数据一处算：场、去重、再校准与读数只由 nutmeg/decision/first_impression.py 算（counted_rows / scored / directional / grade_f30），赛果读 experiments/decision-samples-v1.jsonl 的视图（match_prospective.load，与系统一周报同一份）；rsi grade 先核原件 frozen 一节与代码逐项一致，不一致报错、不静默换口径。",
+ "tier": "observation",
+ "layer": "judgment",
+ "population": "both",
+ "min_tier": "deep_research",
+ "window": {
+  "date_from": "2026-12-23",
+  "n_min": 1500,
+  "date_to": "2028-06-30"
+ },
+ "falsifier": {
+  "metric": "fi_directional_bias_pp",
+  "stratum": "pooled",
+  "n_min": 1500,
+  "bound": "ci_upper",
+  "threshold_pp": 0.0,
+  "direction": "lt_means_falsified",
+  "looks": 1,
+  "unit": "点（意见不同的场上 sign(Haiku 再校准 − 市场再校准) ×（热门实际胜 0/1 − 市场再校准）× 100 的均值；正数＝Haiku 偏的方向对）",
+  "ci": "按北京时间比赛日整簇自助 2,000 次（种子 7）、2.5 / 97.5 分位（first_impression.cluster_ci，与 §27 s1_round1.cluster_ci 同法）",
+  "computed_by": "nutmeg.decision.first_impression.grade_f30"
+ },
+ "stop_rule": "计哪些场：每份深研（竞彩当日研究 research-<代码>.json、足彩每期 <期>-research-m<N>.json）写完后、开球前由 `nutmeg research first-impression`（research refresh / research run 写完研究后的 _refresh 末尾自动跑同一段）写的侧车 fi-<代码>.json / <期>-fi-m<N>.json 里的「计数版本」（counted）：同一份研究第一次完整成功的那次；研究重写后再问的记进 later、不替换、不计数；失败记进 missing（「缺」）、不计数，下一次开球前的刷新可以补成计数版本。开球后一律不写。同一场在竞彩与足彩各有研究的，按 match_id 去重、取写得最早的计数版本。范围：比例去水热门 ≥45%（三面最大、高于平局；first_impression.favourite）。市场价：研究卡上的比例去水价（research_supplement.card_fair：price_given → market_snapshot → read_prior）经 s1_situations.corrected 得修正去水价 market_c，再过冻结的市场再校准；Haiku 原始「热门赢」概率过冻结的 Haiku 再校准；两者差的绝对值 ≥5 个点＝意见不同（浮点容差 1e-9）。只认模型、提示词指纹、删价规则版本与冻结项一致的计数版本；赛果读样本表视图 result.face（match_prospective.load）。起算：计数版本写入时刻在 2026-12-23 00:00（北京时间，登记日次日零点）及以后、且开球日在 2026-12-23 至 2028-06-30。主要读数（只有这一个）：意见不同且有赛果的场按开球先后取前 1,500 场，sign(Haiku − 市场) ×（实际 − 市场）的均值（点），比赛日整簇自助 95% 区间。判法（只读一次）：满 1,500 场时写一份 grade；区间下界 > 0 → 成立（Haiku 偏的方向对；内核读法为下界 ≥ 0，自助分位不取整，两者只差恰好等于 0 的情形）；区间上界 < 0 → 方向反了（falsified）；其余 → 看不出。满门槛前 rsi grade 只打印进度（计数场、意见不同且有赛果的场数、待赛果场数），不写 grade、不显示任何开出或累计读数。不设中间看；日后若要加看，须由 Jun 另签，并按保守边界口径（如 F27 第一看 z ≥ 3.471），不得用普通 95% 区间提前判。到期（2028-06-30，只收开球日不晚于这天的场）仍没满 → 用已有的意见不同场写一份 grade、判 expired（inconclusive），不判方向。盲显示（同 F27）：读数前分析包与任何页面、报告、周报只显示逐场第一印象与进度场数，不显示本实验的累计开出或读数；逐场赛后复盘可以看单场的开出，不许聚合。副读数只描述（不进判决、读数时随主读数打印）：问题 B（平局或热门不赢的倾向，范围外的场不问）的同向偏差、五种形态（翻车 / 闷局平 / 互相保守 / 对攻 / 一边倒）各自的计数与开出、两段式合并（Haiku 再校准 + 市场再校准的叠加逻辑回归）相对市场的对数损失差（样本内，只描述）。出口全为 none：结账只改这份记录，不动任何开关；要进规则或票面另由 Jun 签。冻结（本原件 frozen 一节）：模型全名、提示词全文的 sha256、删价规则版本 zh1、范围线 0.45、意见不同线 0.05、两份再校准系数；任何一项要改都算新实验，不在本原件上改。禁止：读数前改范围线、意见不同线、计数版本的认法、去重法、市场价取哪个字段与怎么退、读数算法与区间算法、到期日；读数前这条实验不许被引用成任何票面的理由；也不进档位、票面、胆表规则、人裁清单。",
+ "quota_slot": false,
+ "buckets": [],
+ "rule_ids": [],
+ "duties": [],
+ "source_doc": "docs/superpowers/evidence/2026-11-23-match-types-t0.md",
+ "registered_at": "2026-12-22",
+ "authorization": {
+  "by": "Jun",
+  "date": "2026-12-22",
+  "words": "可以，做",
+  "choice": "Jun 2026-12-22 00:30：「把系统一『盲看第一印象』接到每份深研之后（删价 → Haiku 只回问题 A 的概率，B 与五形只描述），登记成前瞻实验、分析包并排显示、标『未验证』」→「可以，做」；生产登记由 Jun 本人做"
+ },
+ "exits": {
+  "on_survived": "none",
+  "on_falsified": "none",
+  "on_expired": "none"
+ },
+ "frozen": {
+  "model": "claude-haiku-5-5",
+  "prompt_fp": "7a976c5865735243",
+  "prompt_sha256": "7a976c5865735243f7e2109d9c07ac97f5158abf00574349a2047d9a25d8a1d2",
+  "strip_version": "zh1",
+  "scope_min": 0.45,
+  "d_gap": 0.05,
+  "haiku_cal": {
+   "a": 0.4629,
+   "b": 1.0028
+  },
+  "market_cal": {
+   "a": 0.1366,
+   "b": 1.0901
+  }
+ },
+ "external_first": "不要外部样本：rsi_prereg.require_external_first 的展示道条款（Jun 2026-11-16「能回溯的因子全部走大样本回溯；LLM 判断类走展示道先上列，前瞻只做监测」）——出口全为 none（展示道）、min_tier=deep_research（输入是深研正文，回溯会泄漏赛果；训练段重跑只用于拟合冻结系数，见证据 §28）。先例 F20–F27。"
+}

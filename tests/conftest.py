@@ -13,6 +13,8 @@ S5_DEFAULTS = {"NUTMEG_AGENT_PACKET_DRAFTER": "off", "NUTMEG_AGENT_NOMINATE": "f
                "NUTMEG_PACKET_DRAFT_MAX_RUNS": "2"}
 # 深研语言（2026-11-25 第 ② 块）同样钉成默认值：Jun 本机切到 en 之后测试结果也不变。
 S5_DEFAULTS["NUTMEG_RESEARCH_LANG"] = "zh"
+# 系统一盲看第一印象（F30，2026-12-22）生产默认开：测试里钉成关，刷新链路永远不真调模型
+S5_DEFAULTS["NUTMEG_FIRST_IMPRESSION"] = "false"
 os.environ.update(S5_DEFAULTS)
 
 from nutmeg.config.settings import get_settings  # noqa: E402

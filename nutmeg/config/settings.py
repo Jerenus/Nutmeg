@@ -53,6 +53,11 @@ class AppSettings(BaseSettings):
     # 无联网调用（读者档模型）。默认关闭，开启由 Jun 本人改 .env；`research translate --dry-run`
     # 零模型不受此限。研究是中文时本块什么都不做。
     present_translate: bool = False
+    # 系统一盲看第一印象（F30，2026-12-22 Jun「可以，做」）：每份深研写完、开球之前，删价后交
+    # Haiku（claude-haiku-5-5）答热门胜不胜，写侧车 `fi-*`。每场一次无联网调用；跟在每次
+    # `research run` / `research refresh` 的刷新末尾（`_refresh`），已有的不重问。只展示、不进判断。
+    # 默认开（Jun 当次批了）；关掉＝不再新写，已写的照常展示。测试一律钉成关。
+    first_impression: bool = True
     # 深研用哪种语言写（2026-11-25 第 ② 块）：zh｜en，决定现役研究的语言。只由 Jun 本人改 .env。
     # 英文试跑（`research run --lang en --trial`）不看这个开关，产物也不进现役目录。
     research_lang: str = 'zh'

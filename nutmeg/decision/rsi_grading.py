@@ -1177,3 +1177,12 @@ def _card_recal_guard(rows: Sequence[dict], *, window: dict) -> GradeResult:
 
 
 PROSPECTIVE_ADAPTERS["F29"] = _card_recal_guard      # 2026-12-21 写好、待登记
+
+
+def _first_impression_guard(rows: Sequence[dict], *, window: dict) -> GradeResult:
+    """F30（2026-12-22 Jun「可以，做」）不读语料：读第一印象侧车 `fi-*` 与样本表视图的赛果，
+    由 `rsi grade --exp F30` 走 `first_impression.grade_f30`。登在这里只为落位守卫。"""
+    raise ValueError("F30 不读语料：用 `nutmeg rsi grade --exp F30`（读第一印象侧车与样本表视图）")
+
+
+PROSPECTIVE_ADAPTERS["F30"] = _first_impression_guard   # 2026-12-22 写好、待登记

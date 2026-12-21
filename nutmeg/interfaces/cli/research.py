@@ -299,6 +299,78 @@ def _refresh(day: str, data_dir: Path) -> None:
         typer.echo(f"⚠️损耗台账未重写：{summary['team_load_error']}", err=True)
     _read_pending(data_dir)
     _profile_writeback(day, data_dir)
+    _first_impression(day, data_dir)
+
+
+def _first_impression(day: str, data_dir: Path) -> None:
+    """系统一盲看第一印象（F30，2026-12-22）：刷新末尾给当天并集池里还没有第一印象的研究补上
+    （开球前才写，已有的不重问）。旁路：失败只告警、不改刷新的退出码；
+    开关 `NUTMEG_FIRST_IMPRESSION`。"""
+    from nutmeg.config.settings import AppSettings
+    from nutmeg.decision import first_impression as fi
+    from nutmeg.decision.profile_notes import day_research_targets
+
+    if not AppSettings().first_impression:
+        return
+    try:
+        report = fi.run_paths(day_research_targets(day, Path(data_dir)), data_dir=Path(data_dir))
+    except Exception as exc:  # noqa: BLE001 第一印象是旁路，不能拖垮刷新
+        typer.echo(f"⚠️第一印象失败（不影响刷新）：{exc}", err=True)
+        return
+    if report["todo"] or report["errors"]:
+        typer.echo(_fi_summary(report), err=bool(report["missing"] or report["errors"]))
+
+
+def _fi_summary(report: dict) -> str:
+    fails = "、".join(f"{k} {v}" for k, v in report["failures"].items())
+    line = (f"第一印象（F30，盲看）：问 {report['todo']} 份，计数 {report['counted']}、"
+            f"研究重写另记 {report['later']}、缺 {report['missing']}"
+            + (f"（{fails}；开球前下一次刷新补）" if fails else ""))
+    if report["errors"]:
+        line += f"；出错 {len(report['errors'])} 份：{report['errors'][0]}"
+    return line
+
+
+@research_app.command("first-impression")
+def first_impression_cmd(
+        day: str | None = typer.Option(None, "--day",
+                                       help="当天并集池（竞彩板 + 当天截止的足彩期）"),
+        issue: str | None = typer.Option(None, "--issue"),
+        code: str | None = typer.Option(None, "--code", help="只做这一场（文件名里的场次）"),
+        workers: int = typer.Option(6, "--workers", min=1),
+        dry_run: bool = typer.Option(False, "--dry-run", help="只数要问几份、为什么跳过，不调模型"),
+        data_dir: Path = _DATA_DIR) -> None:
+    """系统一盲看第一印象（F30，影子）：每份深研删价后交 Haiku（claude-haiku-5-5），答热门 90 分钟
+    赢的概率（B 题与五类形态只作描述），写侧车 `fi-<场次>.json` / `<期>-fi-m<N>.json`。开球后不写；
+    每场以第一份完整研究那次为计数版本，研究重写另记、不改计数版本；失败记「缺」，下一次再补。
+    研究原件只读；不进 belief、档位、票面、胆表、人裁清单。`research run` / `research refresh` 的
+    刷新末尾已自动跑这一步，这条命令给手动补与 `--dry-run` 看。"""
+    from nutmeg.config.settings import AppSettings
+    from nutmeg.decision import first_impression as fi
+    from nutmeg.decision.profile_notes import day_research_targets, issue_research_targets
+
+    if bool(day) == bool(issue):
+        typer.echo("--day 与 --issue 给且只给一个")
+        raise typer.Exit(2)
+    targets = (day_research_targets(day, Path(data_dir)) if day
+               else issue_research_targets(str(issue), Path(data_dir)))
+    if code is not None:
+        targets = [t for t in targets if code in Path(t[0]).name]
+    if not dry_run and not AppSettings().first_impression:
+        typer.echo("第一印象的开关关着（NUTMEG_FIRST_IMPRESSION）；先看要问几份加 --dry-run")
+        raise typer.Exit(2)
+    report = fi.run_paths(targets, data_dir=Path(data_dir), workers=workers, dry_run=dry_run)
+    for row in report["rows"]:
+        typer.echo(f"  {row['file']} {row['status']}"
+                   + (f"｜{fi.line_for(row['row'])}" if row.get("row") else ""))
+    skipped = "；".join(f"{k} {v}" for k, v in report["skipped"].items())
+    if dry_run:
+        typer.echo(f"要问 {report['todo']} 份（每份一次无联网调用）"
+                   + (f"；跳过：{skipped}" if skipped else ""))
+        return
+    typer.echo(_fi_summary(report) + (f"；跳过：{skipped}" if skipped else ""))
+    if report["errors"]:
+        raise typer.Exit(code=1)
 
 
 def _profile_writeback(day: str, data_dir: Path) -> None:

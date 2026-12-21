@@ -1062,6 +1062,38 @@ def _grade_card_recal(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
     return g
 
 
+def _grade_first_impression(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
+                            samples: Path | None):
+    """F30 结账：原件冻结指纹核对 → 冻结项（模型全名、提示词指纹、删价规则、两份系数）与原件逐项核对
+    → 侧车 + 样本表视图 → `first_impression.grade_f30`。没满门槛且没到期 → 打印进度、返回 None。"""
+    from nutmeg.decision import first_impression as fi
+    from nutmeg.decision import match_prospective as mp
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.rsi_prereg import base_exp_id
+    from nutmeg.ontology.rsi.models import frozen_hash
+
+    doc_path = registry_dir / f"{base_exp_id(exp)}.json"
+    if not doc_path.exists():
+        _fail(f"{exp} 登记原件不在 {doc_path}")
+    doc = json.loads(doc_path.read_text(encoding="utf-8"))
+    if frozen_hash(doc) != e.frozen_hash:
+        _fail(f"{exp} 原件与内核冻结指纹不符——改判据请走 rsi amend")
+    try:
+        fi.check_frozen(doc.get("frozen") or {})
+    except ValueError as exc:
+        _fail(f"{exp} {exc}")
+    if mode != "prospective":
+        _fail(f"{exp} 只有 prospective（开球前写下的第一印象 + 赛果）")
+    try:
+        g, note = fi.grade_f30(fi.load_sidecars(data_dir), mp.load(samples), window=e.window,
+                               falsifier=e.falsifier,
+                               today=_now().astimezone(BJ).date().isoformat())
+    except ValueError as exc:
+        _fail(f"{exp} {exc}")
+    typer.echo(note)
+    return g
+
+
 @rsi_app.command("grade")
 def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
           samples: Path = _SAMPLES_OPT, registry_dir: Path = _REGISTRY_DIR,
@@ -1087,6 +1119,12 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         deployment = uow.rsi.latest_deployment(exp) if e is not None else None
         settled = [v for v in (uow.rsi.verdicts(exp) if e is not None else [])
                    if v.criterion_snapshot.get("protocol") == VERDICT_PROTOCOL]
+    if e is None and base == "F30":
+        # 盲看第一印象（2026-12-22 写好、待 Jun 生产登记）：登记前只报进度，不让每日闭环记失败
+        from nutmeg.decision import first_impression as fi
+
+        typer.echo(f"{exp} 写好、待登记：{fi.progress_line(fi.progress(Path(data_dir)))}")
+        return
     if e is None:
         _fail(f"{exp} 未登记")
     if deployment is not None and deployment.decision == "retire":
@@ -1131,6 +1169,13 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         g = _grade_card_recal(exp, e, mode=mode, data_dir=Path(data_dir),
                               registry_dir=Path(registry_dir), samples=samples_table,
                               fetch=not no_fetch)
+        if g is None:
+            return
+    elif base == "F30":
+        # 系统一盲看第一印象（2026-12-22 Jun「可以，做」）：读侧车 fi-* 与样本表视图的赛果；
+        # 读数只调 first_impression.grade_f30，满门槛（意见不同 1,500 场）前只报进度
+        g = _grade_first_impression(exp, e, mode=mode, data_dir=Path(data_dir),
+                                    registry_dir=Path(registry_dir), samples=samples_table)
         if g is None:
             return
     elif base in ("F23", "F24", "F25", "F25b", "F26"):
