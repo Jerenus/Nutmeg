@@ -487,6 +487,14 @@ def record_match(data_dir: Path, slot: Slot, face: str | None, *, deadline_day: 
     return row
 
 
+def f27_blind_row(r: dict) -> bool:
+    """这一场是 F27 计数场（登记后开球的 ≥57% 热门、核心警示 ≥3）：展示层不显示它的开出（Jun 2026-12-21）。"""
+    from nutmeg.decision import s1_hot
+
+    h = r.get("hot57") or {}
+    return bool(h.get("hot")) and s1_hot.f27_blind(h.get("core"), (r.get("kickoff") or "")[:10] or None)
+
+
 def readings(rows: list[dict]) -> dict:
     """r1：一期的几项读数（逐场的和与 n；汇总时再除）。"""
     out = {"n": len(rows), "pre_kickoff": sum(1 for r in rows if r.get("card")),
@@ -512,8 +520,12 @@ def readings(rows: list[dict]) -> dict:
             d += _ll(f[r["outcome"]]) - _ll(r["market"][r["outcome"]])
             n += 1
         out["knn"][kind] = {"n": int(n), "sum_logloss_diff": round(d, 6)}
+    out["signals_skip_f27"] = 0          # 逐信号小计不含 F27 计数场（单期一两场就能看出它的胜负）
     for r in rows:
         if r.get("outcome") is None or not r.get("card"):
+            continue
+        if f27_blind_row(r):
+            out["signals_skip_f27"] += 1
             continue
         for s in r["card"]["signals"]:
             g = out["signals"].setdefault(s, {"n": 0, "fav_won": 0, "market_fav": 0.0})
@@ -556,7 +568,8 @@ def hot_readings(rows: list[dict]) -> dict:
     from nutmeg.decision import s1_hot
 
     hot = [r for r in rows if (r.get("hot57") or {}).get("hot")]
-    items = [(r["hot57"]["core"], r["market"]["fav"], None if r.get("outcome") is None else r["outcome"] == "fav")
+    items = [(r["hot57"]["core"], r["market"]["fav"], None if r.get("outcome") is None else r["outcome"] == "fav",
+              (r.get("kickoff") or "")[:10] or None)      # 开球日：F27 计数场只记场数（`s1_hot.f27_blind`）
              for r in hot]
     return {"version": s1_hot.TABLE_VERSION, "n_hot": len(hot), "tally": s1_hot.tally(items)}
 
@@ -565,13 +578,19 @@ def render_issue_record(rec: dict) -> str:
     from nutmeg.decision.s1_situations import NAMES
 
     rd = rec["readings"]
+    blind = [f27_blind_row(r) for r in rec["matches"]]
+    draw = rec["draw"]
+    if any(blind) and isinstance(draw, str):
+        toks = draw.split()
+        draw = " ".join("·" if i < len(blind) and blind[i] else t for i, t in enumerate(toks))
     lines = [f"# 系统一 · {rec['issue']} 期对照记录（读数口径 {rec['readings_version']}，影子）", "",
-             f"开球前有局面卡 {rd['pre_kickoff']}/{rd['n']}；官方彩果 `{rec['draw']}`；记于 {rec['written_at'][:16]}。",
+             f"开球前有局面卡 {rd['pre_kickoff']}/{rd['n']}；官方彩果 `{draw}`"
+             + ("（「·」＝F27 计数场，看点前不显示开出）" if any(blind) else "") + f"；记于 {rec['written_at'][:16]}。",
              "每行是开球前留在盘上的最后一版局面卡给了什么，对照实际赛果。只展示，不进 belief、不拦票。", "",
              "| 场 | 对阵 | 开 | 热门 P | 卡（版本·门·模型） | 亮的信号 | 系统一 热门胜 | 最像的 k 场 热/平/冷（市场） |",
              "|---|---|---|---|---|---|---|---|"]
     out_zh = {"fav": "热门胜", "draw": "平", "dog": "冷", None: "—"}
-    for r in rec["matches"]:
+    for r, hide in zip(rec["matches"], blind, strict=True):
         c = r.get("card")
         if not c:
             lines.append(f"| {r['no']} | {r['name']} | {r.get('face') or '—'} | — | 缺：{r.get('why_missing')} | — | — | — |")
@@ -583,7 +602,8 @@ def render_issue_record(rec: dict) -> str:
                                     f"（{near['expected']['fav']:.1f}/{near['expected']['draw']:.1f}/{near['expected']['dog']:.1f}）"
                                     + ("" if near["src"] == "开球前留存" else " 赛后重算"))
         sig = "、".join(NAMES.get(s, s) for s in c["signals"]) or "—"
-        lines.append(f"| {r['no']} | {r['name']} | {r.get('face')}·{out_zh[r.get('outcome')]} | {r['market']['fav'] * 100:.1f}% | "
+        got = "F27 计数场·不显示" if hide else f"{r.get('face')}·{out_zh[r.get('outcome')]}"
+        lines.append(f"| {r['no']} | {r['name']} | {got} | {r['market']['fav'] * 100:.1f}% | "
                      f"{c['view_version']}·{c['gate']}·{c['model'] or '无'} | {sig} | {s1} | {nk} |")
     lines += ["", "## 本期读数（r1）", ""]
     for tid, g in rd["s1_vs_market"].items():
@@ -594,6 +614,8 @@ def render_issue_record(rec: dict) -> str:
         lines.append(f"- 最像的 k 场当预测（{kind}）对市场的对数损失差：n={g['n']}，均值 " + ("—" if mean is None else f"{mean:+.4f}") + "（负＝比市场准）")
     for s, g in rd["signals"].items():
         lines.append(f"- 信号「{NAMES.get(s, s)}」：{g['n']} 场，热门打出 {g['fav_won']}，市场预期 {g['market_fav']:.2f}")
+    if rd.get("signals_skip_f27"):
+        lines.append(f"- 上面逐信号小计不含 F27 计数场 {rd['signals_skip_f27']} 场（看点前不显示开出）")
     if rec.get("hot57"):
         from nutmeg.decision import s1_hot
 
@@ -643,6 +665,7 @@ def rolling(data_dir: Path | str) -> dict:
             t["n"] += g["n"]
             t["fav_won"] += g["fav_won"]
             t["market_fav"] = round(t["market_fav"] + g["market_fav"], 4)
+    out["signals_skip_f27"] = sum(int(r["readings"].get("signals_skip_f27", 0)) for r in recs)
     out["hot57"] = hot_rolling(Path(data_dir), recs)
     return out
 
@@ -681,6 +704,8 @@ def render_rolling(roll: dict) -> str:
     lines += ["", "| 信号 | 亮的场 | 热门打出 | 市场预期 |", "|---|---|---|---|"]
     for s, g in sorted(roll["signals"].items(), key=lambda x: -x[1]["n"]):
         lines.append(f"| {NAMES.get(s, s)} | {g['n']} | {g['fav_won']} | {g['market_fav']:.2f} |")
+    if roll.get("signals_skip_f27"):
+        lines += ["", f"逐信号小计不含 F27 计数场 {roll['signals_skip_f27']} 场（看点前不显示开出）。"]
     h = roll.get("hot57")
     if h:
         from nutmeg.decision import s1_hot

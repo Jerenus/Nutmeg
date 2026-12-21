@@ -144,6 +144,18 @@ def f27_reading(rows: Sequence[dict], *, n_min: int = F27["n_min"],
     return out
 
 
+def f27_progress(views: Sequence) -> str | None:
+    """展示层用的 F27 进度一句（只数 ≥3 组场数，不碰开出）；标签版本对不上就 None。"""
+    try:
+        rows = f27_rows(views, date_to=str(F27["date_to"]))
+    except ValueError:
+        return None
+    r = f27_reading(rows)
+    nxt = next((p for p in r["points"] if p > r["n_total"]), None)
+    head = f"≥3 组 {r['n_total']}/{nxt or r['points'][-1]} 场"
+    return head if r["look"] == 0 else f"{head}，已过第 {r['look']} 看（读数只看 rsi grade）"
+
+
 def _grade(exp: str, r: dict, keys: list[str], rows: Sequence[dict], stratum: str):
     from nutmeg.decision.rsi_grading import GradeResult
 

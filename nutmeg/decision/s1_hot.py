@@ -9,6 +9,10 @@
   （修正去水，与工作版基线同口径）、实际热门胜率、差。信号缺（None）不当 0 条：已亮 ≥3 条时结论不变照记
   「≥3」，否则单列「缺」；翻车两步是 None 也单列「缺」。每期对照记录从 `TABLE_FROM` 起带这张表
   （`s1_check`），周报带上一周的场（`s1_weekly`）。
+- **F27 盲读**（2026-12-21 Jun「藏起来，只显示进度」）：F27（核心警示 ≥3，12-22 起开球）计数范围里的 ≥3 组场
+  不进这张表的任何一行（翻车两步三行也不含，免得用合计减 0/1/2 组反推），只记场数（`f27` 键）；表下写一句
+  F27 进度。到看点后读数只由 `nutmeg rsi grade --exp F27` 出，这里照旧不显示（不在展示层解封）。登记前开球的
+  ≥3 组场照旧留在「≥3」行，标「登记前，背景，不计数」。周报与回放的「本周 实际 − 市场」同样不含这些场。
 - **B ≥57% 影子版**（`fit_hot` / `walk_forward`）：只用 ≥57% 热门的训练行拟合「热门胜」，方法与工作版
   完全相同（`s1_calib.fit_arrays`：岭回归、按比赛日 5 折、配对一倍标准误选 λ、`GATE` 门）；特征＝工作版同一张
   标签表加一列「核心警示条数」（`COUNT`，12-17 定：不加这一列时 351 行上 λ 选到只拟合常数，局面全部收缩为 0；
@@ -64,6 +68,32 @@ TABLE_NOTE = ("范围：热门按比例去水价 ≥57%（档位线 b 及以上�
               "市场＝修正去水的热门价（工作版基线同口径）；差＝实际 − 市场（百分点）。")
 
 
+def f27_from() -> str:
+    """F27 计数起点（开球日，北京时间）；与原件同一处常量。"""
+    from nutmeg.decision.match_prospective import F27
+
+    return str(F27["date_from"])
+
+
+def f27_blind(s: dict | None, day: str | None) -> bool:
+    """F27 计数范围里的 ≥3 组场（登记后开球）：展示层不显示它的开出。"""
+    return bool(day) and str(day)[:10] >= f27_from() and buckets(s)[0] == "core3"
+
+
+F27_ROW = "核心警示 ≥3 条（登记前的场，背景，不计数）"
+
+
+def f27_note(n_here: int, progress: str | None = None) -> str:
+    """表下那一句：F27 计数场不进表、只显示进度（与 `rsi grade` 同一说法）。"""
+    from nutmeg.decision.match_prospective import F27, look_points
+
+    pts = look_points(int(F27["n_min"]), int(F27["looks"]))
+    prog = f"F27 进度 {progress}" if progress else "F27 累计进度"
+    return (f"F27 计数场（{f27_from()} 起开球的 ≥3 组）：本表 {n_here} 场，不进上面任何一行（翻车两步三行也不含），"
+            f"看点前不显示开出。{prog}（看点 {'/'.join(map(str, pts))}）以 "
+            "`nutmeg rsi grade --exp F27 --mode prospective` 为准；到看点后读数也只由 rsi grade 出，这里照旧不显示。")
+
+
 def is_hot(fair: dict | None, fav: str | None) -> bool:
     """热门比例去水价落在 b 线及以上（与分析包档位同一处实现）。"""
     return bool(fair) and fav in (fair or {}) and tier_of(float(fair[fav])) in HOT_TIERS
@@ -82,10 +112,15 @@ def buckets(s: dict | None, *, strict: bool = True) -> tuple[str, str]:
 
 
 def tally(items, *, strict: bool = True) -> dict:
-    """[(局面, 市场热门胜率, 热门赢了)] → {组: {n, market, won}}（和，汇总时再除）。赛果缺的不进。"""
+    """[(局面, 市场热门胜率, 热门赢了[, 开球日])] → {组: {n, market, won}, f27: {n}}（和，汇总时再除）。
+    赛果缺的不进；给了开球日的 F27 计数场（`f27_blind`）只记进 `f27` 的场数。"""
     out = {g: {"n": 0, "market": 0.0, "won": 0} for g, _ in GROUPS}
-    for s, market, won in items:
+    out["f27"] = {"n": 0}
+    for s, market, won, *day in items:
         if won is None or market is None:
+            continue
+        if day and f27_blind(s, day[0]):
+            out["f27"]["n"] += 1
             continue
         for g in buckets(s, strict=strict):
             out[g]["n"] += 1
@@ -102,6 +137,7 @@ def merge(tallies: list[dict]) -> dict:
             out[g]["n"] += int(x.get("n", 0))
             out[g]["market"] = round(out[g]["market"] + float(x.get("market", 0.0)), 6)
             out[g]["won"] += int(x.get("won", 0))
+    out["f27"] = {"n": sum(int(((t or {}).get("f27") or {}).get("n", 0)) for t in tallies)}
     return out
 
 
@@ -113,8 +149,10 @@ def _cell(x: dict | None) -> str:
 
 
 def render_table(t: dict, *, baseline: dict | None = None, ci: dict | None = None,
-                 title: str = "") -> list[str]:
-    """A 表的 markdown 行。`baseline`＝训练样本内基准（同口径），`ci`＝{组: (lo, hi)}（差的区间，比例）。"""
+                 title: str = "", progress: str | None = None) -> list[str]:
+    """A 表的 markdown 行。`baseline`＝训练样本内基准（同口径），`ci`＝{组: (lo, hi)}（差的区间，比例）。
+    带 `f27` 键的表（F27 盲读后算的）：≥3 行改名「登记前…」，表下加 F27 进度一句（`progress` 给了就用它）。"""
+    blind = "f27" in t
     head = "| 组 | 场数 | 市场热门胜率 | 实际热门胜率 | 差（点） |"
     sep = "|---|---|---|---|---|"
     if ci is not None:
@@ -125,13 +163,15 @@ def render_table(t: dict, *, baseline: dict | None = None, ci: dict | None = Non
         sep += "---|"
     lines = ([title, ""] if title else []) + [head, sep]
     for g, name in GROUPS:
-        row = f"| {name} | {_cell(t.get(g))} |"
+        row = f"| {F27_ROW if blind and g == 'core3' else name} | {_cell(t.get(g))} |"
         if ci is not None:
             c = ci.get(g)
             row += (" — |" if not c else f" [{c[0] * 100:+.1f}, {c[1] * 100:+.1f}] |")
         if baseline is not None:
             row += f" {_cell(baseline.get(g)).replace(' | ', ' · ')} |"
         lines.append(row)
+    if blind:
+        lines += ["", f27_note(int(t["f27"]["n"]), progress)]
     return lines
 
 
@@ -145,7 +185,7 @@ def view_items(views: list[MatchView], *, start: str | None = None,
             continue
         if not is_hot(v.fair, v.fav):
             continue
-        out.append((situations_cached(v), t.base(v), bool(t.y(v))))
+        out.append((situations_cached(v), t.base(v), bool(t.y(v)), v.day))
     return out
 
 
@@ -232,8 +272,10 @@ def fit_hot(views: list[MatchView], *, cutoff: str, boot: int = 300) -> dict:
                "oof_vs_market_raw": rel_delta((rh - ph) ** 2 - rh ** 2, rh ** 2, dh)}
     paired = {"full_minus_current_raw": rel_delta((rh - p_full[idx]) ** 2 - (rh - ph) ** 2, rh ** 2, dh),
               "situ_minus_current_raw": rel_delta((rh - ps[idx]) ** 2 - (rh - ph) ** 2, rh ** 2, dh)}
-    items = [(situations_cached(v), FAV.base(v), bool(FAV.y(v))) for v in V]
+    items = [(situations_cached(v), FAV.base(v), bool(FAV.y(v)), v.day) for v in V]
+    blind = np.array([f27_blind(situations_cached(v), v.day) for v in V], dtype=bool)
     return {"version": MODEL_VERSION, "view_version": VIEW_VERSION, "cutoff": cutoff, "shadow": True,
+            "open_resid": _open_resid(r, blind),
             "scope": "≥57% 热门（比例去水，档位线 b 及以上）", "target": "fav_win",
             "features": list(FEATURES_HOT), "n_train": len(V), "fit": res, "situ_only": situ,
             "without_count": without, "current_on_hot": current, "paired": paired,
@@ -305,8 +347,16 @@ def walk_week(views: list[MatchView], week: str, end: str) -> dict:
     cur_raw = cur["b0_fit"] + design_hot(Vte, count=False) @ np.array([cur["beta_fit"][f] for f in FEATURES])
     pred["current"] = (cur_raw if cur["mode"] != "market" else np.zeros_like(rt), cur_raw)
     modes["current"], lams["current"] = cur["mode"], cur["lam"]
+    blind = np.array([f27_blind(situations_cached(v), v.day) for v in Vte], dtype=bool)
     return {"n": len(test), "n_train": len(train), "n_train_all": len(allr),
-            "days": [v.day for v in Vte], "r": rt, "modes": modes, "lam": lams, "pred": pred}
+            "days": [v.day for v in Vte], "r": rt, "modes": modes, "lam": lams, "pred": pred,
+            "blind": blind, **_open_resid(rt, blind)}
+
+
+def _open_resid(r: np.ndarray, blind: np.ndarray) -> dict:
+    """「本周 实际 − 市场」只算 F27 计数场以外的（不然用它减 0/1/2 组能反推 ≥3 组）。"""
+    keep = r[~blind]
+    return {"mean_resid": float(keep.mean()) if keep.size else None, "n_blind": int(blind.sum())}
 
 
 def _pct(r: np.ndarray, p: np.ndarray) -> float | None:
@@ -325,7 +375,7 @@ def walk_forward(views: list[MatchView], weeks: list[str]) -> dict:
             per_week.append({"week": w, **got})
             continue
         item = {"week": w, "n": got["n"], "n_train": got["n_train"], "modes": got["modes"],
-                "lam": got["lam"], "mean_resid": float(got["r"].mean())}
+                "lam": got["lam"], "mean_resid": got["mean_resid"], "n_blind": got["n_blind"]}
         for k, _ in VARIANTS:
             live, raw = got["pred"][k]
             item[k] = {"live_pct": _pct(got["r"], live), "raw_pct": _pct(got["r"], raw)}
@@ -382,7 +432,7 @@ def render_fit(model: dict) -> list[str]:
     w = model.get("without_count") or {}
     b = f["beta_fit"].get(COUNT)
     lines = [f"≥57% 热门训练行 {model['n_train']}（截止 {model['cutoff']} 前开球、研究前瞻、有赛果）；λ={f['lam']:g}；"
-             f"整体常数（拟合值）{f['b0_fit'] * 100:+.2f} 点、训练行平均残差 {f['mean_resid'] * 100:+.2f} 点"
+             f"整体常数（拟合值）{f['b0_fit'] * 100:+.2f} 点、训练行平均残差 {_resid(model.get('open_resid') or f)} 点"
              + ("" if b is None else f"；核心警示每多亮 1 条（拟合值）{b * 100:+.2f} 点") + "。", "",
              "折外（按比赛日 5 折）均方误差相对市场（%，负＝比市场准；区间按比赛日整簇自助；门＝95% 区间上界 < 0）：", "",
              "| 版本 | 折外对市场 | 门 | 模式 |", "|---|---|---|---|",
@@ -401,6 +451,13 @@ def render_fit(model: dict) -> list[str]:
 _PAIRED = {"full": "带常数", "situ": "只留局面", "full_nc": "不加条数·带常数", "situ_nc": "不加条数·只留局面"}
 
 
+def _resid(d: dict) -> str:
+    """「实际 − 市场」一格：不含 F27 计数场（有的话注明几场）。"""
+    m = d.get("mean_resid")
+    cell = "—" if m is None else f"{m * 100:+.1f}"
+    return cell + (f"（不含 F27 计数场 {d['n_blind']}）" if d.get("n_blind") else "")
+
+
 def render_walk(wf: dict, weeks: list[str]) -> list[str]:
     lines = [f"按周界往前回放：{len(weeks)} 个周界（{weeks[0] if weeks else '—'} 到 {weeks[-1] if weeks else '—'}，与学习曲线同一组），"
              "每个周界只用之前开球的行拟合、给之后一周的 ≥57% 热门打分；差＝均方误差相对市场（%）。"
@@ -415,7 +472,7 @@ def render_walk(wf: dict, weeks: list[str]) -> list[str]:
         def cell(k, wk=wk):
             v = wk[k]["raw_pct"]
             return f"{MODE[wk['modes'][k]]} · " + ("—" if v is None else f"{v:+.2f}")
-        lines.append(f"| {wk['week']} | {wk['n_train']} | {wk['n']} | {wk['mean_resid'] * 100:+.1f} | "
+        lines.append(f"| {wk['week']} | {wk['n_train']} | {wk['n']} | {_resid(wk)} | "
                      f"{cell('full')} | {cell('situ')} | {cell('current')} |")
     lines += ["", "| 版本 | n | 现役规则 合计 | 拟合值 合计 | 各模式周数 |", "|---|---|---|---|---|"]
     for k, name in VARIANTS:
@@ -437,7 +494,10 @@ def render_walk(wf: dict, weeks: list[str]) -> list[str]:
 def week_section(views: list[MatchView], week: str, end: str) -> dict:
     """周报一节：这一周 ≥57% 热门的判单场景表（样本表视图，研究前瞻、有赛果），与 ≥57% 版的样本外读数
     （用 `week` 之前的行拟合，给这一周打分；各版本对市场与对现行全体版的成对差）。"""
-    sec = {"table_version": TABLE_VERSION, "table": tally(view_items(views, start=week, end=end))}
+    from nutmeg.decision.match_prospective import f27_progress
+
+    sec = {"table_version": TABLE_VERSION, "table": tally(view_items(views, start=week, end=end)),
+           "f27_progress": f27_progress(views)}
     got = walk_week(views, week, end)
     if "skipped" in got:
         sec["oos"] = {"skipped": got["skipped"], "n": got["n"], "n_train": got["n_train"]}
@@ -446,7 +506,7 @@ def week_section(views: list[MatchView], week: str, end: str) -> dict:
     base = r ** 2
     cur_raw = got["pred"]["current"][1]
     oos = {"n": got["n"], "n_train": got["n_train"], "modes": got["modes"], "lam": got["lam"],
-           "mean_resid": float(r.mean()), "variants": {}}
+           "mean_resid": got["mean_resid"], "n_blind": got["n_blind"], "variants": {}}
     for k, _ in VARIANTS:
         live, raw = got["pred"][k]
         item = {"vs_market": rel_delta((r - live) ** 2 - base, base, days),
@@ -460,13 +520,13 @@ def week_section(views: list[MatchView], week: str, end: str) -> dict:
 
 def render_week_section(sec: dict) -> list[str]:
     lines = ["## 判单场景读数（这一周 ≥57% 热门，样本表口径）", "", TABLE_NOTE, ""]
-    lines += render_table(sec["table"])
+    lines += render_table(sec["table"], progress=sec.get("f27_progress"))
     o = sec["oos"]
     lines += ["", "## ≥57% 热门影子版（样本外，影子，页面不显示）", ""]
     if "skipped" in o:
         return lines + [f"{o['skipped']}（本周热门 {o['n']}，之前热门训练行 {o['n_train']}）。"]
     lines += [f"用这一周之前的 {o['n_train']} 场 ≥57% 热门拟合，给这一周 {o['n']} 场 ≥57% 热门打分；"
-              f"本周 实际 − 市场 {o['mean_resid'] * 100:+.1f} 点。差＝均方误差相对市场（%，负＝更准），区间按比赛日整簇自助。", "",
+              f"本周 实际 − 市场 {_resid(o)} 点。差＝均方误差相对市场（%，负＝更准），区间按比赛日整簇自助。", "",
               "| 版本 | 模式 | 现役规则对市场 | 拟合值对市场 | 拟合值 − 现行全体版 |", "|---|---|---|---|---|"]
     for k, name in VARIANTS:
         v = o["variants"][k]
