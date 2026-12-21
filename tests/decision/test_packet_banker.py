@@ -163,3 +163,20 @@ def test_packet_check_warns_on_missing_three_cells_without_changing_the_exit_cod
     monkeypatch.setattr(judgment._cli.typer, "echo", lambda text="": out.append(text))
     judgment._fav_combos_warning(tmp_path, "26189", None)
     assert calls == ["26189"] and out == ["⚠ final.fav_combos 缺场 1（x）（只报不拦）"]
+
+
+def test_the_collapse_cell_reads_collapse_teams_first_and_falls_back_to_t3():
+    legs = {"1": _leg(0.70, 0.18, 0.12, "home_clear"), "3": _leg(0.20, 0.25, 0.55)}
+    final = {"t3": [{"no": "3", "collapse": False}],
+             "t4": [{"no": "1", "verdict": "故事已进价",
+                     "collapse_teams": [{"team": "乙", "side": "客", "verdict": "故事已进价"}]},
+                    {"no": "3", "verdict": "无故事", "collapse_teams": []}]}
+    one, three = pb.rows_of(_packet(final), legs, ISSUE_DOC, {})
+    assert one["cells"]["系统一·崩塌故事"].endswith("被说崩塌：乙（客）·故事已进价")
+    assert pb.T3_MISSING not in one["missing"]
+    assert three["cells"]["系统一·崩塌故事"].endswith("无被说崩塌的队（t4）")
+    old = {"t3": [{"no": "3", "collapse": True, "collapse_buy": "1"}],
+           "t4": [{"no": "1", "verdict": "故事已进价"}, {"no": "3", "verdict": "故事未进价"}]}
+    one, three = pb.rows_of(_packet(old), legs, ISSUE_DOC, {})
+    assert one["cells"]["系统一·崩塌故事"].endswith("t3 缺；t4 故事已进价")
+    assert three["cells"]["系统一·崩塌故事"].endswith("t3 有崩塌故事（买入候选 1）；t4 故事未进价")

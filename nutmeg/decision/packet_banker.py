@@ -14,8 +14,8 @@
 - 能不能单：旁车 `k`/`n`、`load_packet` 挂的 `licence`（否决项）、预警数（`packet_doc.licence_warnings`，legs-base）。
 - 翻平还是翻负：正平 / 正反 / 平反的强度先读终审 `final.fav_combos`（26189 起热门 ≥45% 的场各档都写，Jun 2026-12-21），
   没有再读 `final.t3[].combos`（C/D 档）；＋ `flip_form.cover` 两法。`combos_check_lines` 给 packet-check 报缺（只报不拦）。
-- 系统一：类型卡 `probs.upset`（热门 ≥57%）或 `mild_miss`（45%–57%）、`dog_win`；崩塌故事：`final.t3[].collapse`
-  与 `collapse_buy`、`final.t4[].verdict`。
+- 系统一：类型卡 `probs.upset`（热门 ≥57%）或 `mild_miss`（45%–57%）、`dog_win`；崩塌故事：先读 `final.t4[].collapse_teams`
+  （F26，各档都写，26189 起：队、主客、判读），没有再读 `final.t3[].collapse` 与 `collapse_buy`、`final.t4[].verdict`。
 - 停售前拿不到：旁车 `unknowable`、`lineup_at`、`lineup_before_close`；`unknowable` 里讲首发几点、停售前后的分句
   由 `lineup_at` 那一条顶替，`unknowable` 已写了同一个钟点就不再加，同一个首发时间只写一次。
 
@@ -100,6 +100,15 @@ def _s1_text(card: dict | None, miss: list[str]) -> str:
 
 
 def _story_text(t3: dict | None, t4: dict | None, miss: list[str]) -> str:
+    """崩塌故事一格：先读终审 t4 的 `collapse_teams`（F26，各档都写，26189 起；`collapse_team.parse` 同一读法），
+    写出被说崩塌的队、主客与判读；没写（或一条合格的都没有却写了不合格的）再退回 t3.collapse ＋ t4.verdict。"""
+    from nutmeg.decision.collapse_team import parse
+
+    teams, bad = parse(t4) if isinstance(t4, dict) else (None, [])
+    if teams is not None and (teams or not bad):
+        if not teams:
+            return "无被说崩塌的队（t4）"
+        return "；".join(f"被说崩塌：{x['team']}（{x['side']}）·{x['verdict']}" for x in teams)
     bits = []
     if t3 is None:
         bits.append("t3 缺")
