@@ -118,8 +118,24 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo(f"- {error}")
     if draft is None:
         _s1_warning(data_dir, issue)
+    _adv_face_warning(data_dir, issue, draft)
     if not out["ready"]:
         raise _cli.typer.Exit(code=1)
+
+
+def _adv_face_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26189 起反方条目要带 `adv_face`（反方原件结论行；前瞻实验 F25b 计数用，Jun 2026-12-21）：
+    缺的、写得不合格式的各报一行。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import dissent_b
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        lines = dissent_b.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 反方结论（adv_face）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
 
 
 @judgment_app.command("final-scan")

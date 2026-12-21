@@ -25,7 +25,9 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
 - `t4`（14 行）叙事与一致性：`no`、`crowd`（一边倒/分散/缺）、`sources_n`、`same_dir`、`price`（跟/未跟/
   逆/缺）、`story`（有无崩塌故事）、`verdict`（故事已进价/故事未进价/价格逆着故事走/无故事）。只展示。
 - `conflicts`（人裁清单）：每条 {`key`, `kind`, `no`, `a`, `a_basis`, `b`, `b_basis`, `lean`（a/b）,
-  `impact`, `source`（机械/模型/反方）}；可选 `a_face` / `b_face`（这场按两种读法各写的面，计数用）。
+  `impact`, `source`（机械/模型/反方）}；可选 `a_face` / `b_face`（这场按两种读法各写的面，计数用）；
+  26189 起反方条目另写 `adv_face`（反方原件结论行：一组面 / 同意 / 不表态；前瞻实验 F25b 计数用，
+  `dissent_b.check_lines` 缺了只报不拦）。
   机械扫描出的每条（`mechanical_conflicts` 的 `key`）都要在这里有一条。
 - `rulings`：{冲突 key: {`pick`: a/b, `note`, `at`, `by`}}，Jun 的裁决；没裁的按 `lean` 出票、页面标「未裁」。
   `by` 可缺（＝Jun）；`jun`＝Jun 亲裁；`nutmeg-delegated`＝Jun 委托代裁（26187 起：Jun 12-19 15:55 委托替他裁剩下的

@@ -330,7 +330,7 @@ def reading(rows: list[dict], exp: str, *, n_min: int | None = None, issue_from:
 
 
 def page_html(issue: str, rows: list[dict] | None) -> str:
-    """分析包页面底稿末尾一节：各条并排写进度与离门槛还差多少（2026-12-20 起第三栏是 `dissent`）。`FROM` 以前的期 → ""。
+    """分析包页面底稿末尾一节：各条并排写进度与离门槛还差多少（2026-12-20 起第三栏是 `dissent`，26189 起换成 `dissent_b`）。`FROM` 以前的期 → ""。
     `rows` 是计数账（读不到 → None，写明）。只写场数，不写开出数。"""
     from html import escape as e
 
@@ -361,9 +361,12 @@ def page_html(issue: str, rows: list[dict] | None) -> str:
             f'<dt>读数前不做</dt><dd>{e(reg["forbidden"])}</dd>'
             f'<dt>回测背景</dt><dd>{e(reg["background"])}</dd>'
             f"</dl></details></div>")
-    from nutmeg.decision import dissent  # 第三栏：终审与异议方（F25，2026-12-20）
+    from nutmeg.decision import (  # 第三栏：终审与异议方（F25 到 26188；26189 起 F25b）
+        dissent,
+        dissent_b,
+    )
 
-    cols.append(dissent.page_column(issue, rows))
+    cols.append((dissent_b if dissent_b.shows(issue) else dissent).page_column(issue, rows))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 

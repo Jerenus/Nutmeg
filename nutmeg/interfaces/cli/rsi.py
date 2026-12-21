@@ -932,13 +932,14 @@ _TALLIES_OPT = typer.Option(None, "--tallies",
 
 def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
                       tallies: Path | None):
-    """F23 / F24 / F25 结账：原件冻结指纹核对 → 读期计数账 →
-    `rsi_grading.grade_f2x_prospective`（→ `hole_catch.reading` / F25 `dissent.reading`）。
+    """F23 / F24 / F25 / F25b 结账：原件冻结指纹核对 → 读期计数账 →
+    `rsi_grading.grade_f2x_prospective`（→ `hole_catch.reading` / F25 `dissent.reading` /
+    F25b `dissent_b.reading`）。
     主组没满 n_min 且没过到期日 → 打印进度、返回 None（不写 grade）；
     满了或到期了 → 返回 GradeResult，由调用方照常写 grade。"""
     from datetime import date, timedelta
 
-    from nutmeg.decision import dissent, hole_catch, issue_tallies
+    from nutmeg.decision import dissent, dissent_b, hole_catch, issue_tallies
     from nutmeg.decision.files import read_json
     from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS
     from nutmeg.decision.rsi_prereg import base_exp_id
@@ -955,7 +956,8 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
     rows = issue_tallies.load(tallies) if tallies is not None else hole_catch.ledger_rows()
     if rows is None:
         _fail("读不了期计数账 experiments/issue-tallies.jsonl")
-    prefixes = ((dissent.PREFIX,) if base_exp_id(exp) == dissent.EXP_ID
+    by_cell = {dissent.EXP_ID: dissent.PREFIX, dissent_b.EXP_ID: dissent_b.PREFIX}
+    prefixes = ((by_cell[base_exp_id(exp)],) if base_exp_id(exp) in by_cell
                 else tuple(hole_catch.PREFIX.values()))
     issues = sorted({str(r.get("issue")) for r in rows if str(r.get("issue", "")).isdigit()
                      and str(r.get("counter", "")).startswith(prefixes)}, key=int)
@@ -971,7 +973,7 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
     date_to = e.window.get("date_to") or (date.fromisoformat(str(e.registered_at)[:10])
                                           + timedelta(days=EXPIRY_DAYS)).isoformat()
     if g.n_cum < n_min and _now().date().isoformat() <= str(date_to):
-        unit = "格" if base_exp_id(exp) == dissent.EXP_ID else "场"
+        unit = "格" if base_exp_id(exp) in by_cell else "场"
         typer.echo(f"{exp} [prospective] 满门槛前只看进度：主组 {g.n_cum}/{n_min} {unit}"
                    f"（{len(g.selected_keys)} 期），不写 grade、不显示开出数；{date_to} 到期")
         return None
@@ -1032,7 +1034,7 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if mode != "prospective":
             _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
         g = grade_jq1(Path(data_dir), window=e.window, falsifier=e.falsifier)
-    elif base in ("F23", "F24", "F25"):
+    elif base in ("F23", "F24", "F25", "F25b"):
         # 洞不在热门 / 对手抓不住（2026-12-19）、终审对异议格（F25，2026-12-20）：读期计数账
         # （与 retro tally show、分析包页面同一份），读数只调 hole_catch.reading / dissent.reading；
         # 满门槛前（且没到期）只报进度、不写 grade——登记原文「不提前看开出数」

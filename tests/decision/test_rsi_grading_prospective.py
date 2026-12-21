@@ -58,9 +58,10 @@ def test_adapter_registry_names_match_experiments():
     # 2026-10-25：N0（噪音地板，挂主指标 F14b；不进样本账）登记并接入
     # 2026-12-15：JQ1（进球彩纸面跟踪；读 jqc/paper/settled，经 rsi grade 的专门分支）
     # 2026-12-19：F23 / F24（洞不在热门 / 对手抓不住；读期计数账，经 rsi grade 的专门分支）
+    # 2026-12-21：F25b（F25 的后续版本，反方按原文主张；同上读期计数账）
     assert set(PROSPECTIVE_ADAPTERS) == {"F5", "F9", "F10", "F11", "F13", "F14", "F14b", "F15",
                                          "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23",
-                                         "F24", "F25", "G1",
+                                         "F24", "F25", "F25b", "G1",
                                          "JQ1", "K1", "K2",
                                          "N0", "S2"}
 

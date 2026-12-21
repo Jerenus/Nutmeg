@@ -82,6 +82,11 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 / 格，带市场预期，按来源 × 被采分组，另有 `dissent.gap`），口径见 `dissent.py`；
 `dissent.FROM` 起记，
 满门槛（`dissent.READ_AT` 个主组格）前只显示进度。只记数，不进任何票面的理由。
+
+2026-12-21（Jun「26189 起，反方条目的异议面……改，另登一版，原 F25 停在 26188」）：
+`dissent.*` 只记到 `dissent_b.F25_LAST`（26188）；`dissent_b.FROM`（26189）起改记 `dissentb.*`
+（前瞻实验 F25b：反方条目的异议面取反方原文主张的面 `adv_face`，同意 / 不表态另记
+`dissentb.adv.agree|silent`），口径见 `dissent_b.py`。
 """
 from __future__ import annotations
 
@@ -89,7 +94,7 @@ import json
 import re
 from pathlib import Path
 
-from nutmeg.decision import dissent, flip_form, hole_catch, undiscussed, upset_shape
+from nutmeg.decision import dissent, dissent_b, flip_form, hole_catch, undiscussed, upset_shape
 from nutmeg.decision.files import locked, read_json, write_text_atomic
 from nutmeg.decision.packet_doc import (  # noqa: F401 - parse_marks 给复盘脚本从这里取
     LICENCE_CONDITIONS,
@@ -180,6 +185,7 @@ COUNTERS = {
     "catch_draw.yes": "前瞻实验对照：另一组热门没赢的场：开平 / 场（带市场条件预期；26188 起）",
     "catch_draw.gap": "前瞻实验：热门没赢、洞位与翻车面标签都缺的场：缺 / 场（26188 起）",
     **{c: dissent.COUNTER_NOTES[c] for c in dissent.COUNTERS},
+    **{c: dissent_b.COUNTER_NOTES[c] for c in dissent_b.COUNTERS},
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
     "shape.final_rj": "终审任九定稿（1–2 张）：中的张 / 张（26187 起）",
     **{f"undiscussed.{fam}.{kind}":
@@ -273,7 +279,8 @@ def upsert(path: Path, *records: dict) -> None:
 
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
                        "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.",
-                       "hole_fav.", "catch_draw.", "undiscussed.", dissent.PREFIX)
+                       "hole_fav.", "catch_draw.", "undiscussed.", dissent.PREFIX,
+                       dissent_b.PREFIX)
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
              "upset_shape.real")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
@@ -281,20 +288,21 @@ AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape
 AUTO_SOURCE = "auto："
 READ_AT_N = {"upset_shape.": 40, "flip_form.": flip_form.READ_AT_CELLS,
              **{hole_catch.PREFIX[k]: n for k, n in hole_catch.READ_AT.items()},
-             dissent.PREFIX: dissent.READ_AT}
+             dissent.PREFIX: dissent.READ_AT, dissent_b.PREFIX: dissent_b.READ_AT}
 """按累计场数而不是期数读的计数项（键前缀 → 场数门槛，照各自原文）：翻车形状「n=40 前只记不用」；
 按翻车形式盖「攒满 100 个两法不同格」（Jun 2026-12-18）；两条前瞻实验按主组场数
 （`hole_catch.READ_AT`）。"""
 READ_GATE_BY = {"flip_form.": "flip_form.cover",
                 **{hole_catch.PREFIX[k]: v for k, v in hole_catch.MAIN.items()},
-                dissent.PREFIX: dissent.MAIN}
+                dissent.PREFIX: dissent.MAIN, dissent_b.PREFIX: dissent_b.MAIN}
 """门槛按哪一项的累计格数算（键前缀 → 计数项）：flip_form 三项都看两法不同格；前瞻实验看主组。
 没列的按自己。"""
 GATE_UNIT = {"flip_form.": "个两法不同格",
              **{hole_catch.PREFIX[k]: reg["unit"] for k, reg in hole_catch.REGISTRATION.items()},
-             dissent.PREFIX: dissent.REGISTRATION["unit"]}
+             dissent.PREFIX: dissent.REGISTRATION["unit"],
+             dissent_b.PREFIX: dissent_b.REGISTRATION["unit"]}
 """进度行里门槛的单位（键前缀 → 文字）。"""
-BLIND_PREFIXES = ("flip_form.", *hole_catch.PREFIX.values(), dissent.PREFIX)
+BLIND_PREFIXES = ("flip_form.", *hole_catch.PREFIX.values(), dissent.PREFIX, dissent_b.PREFIX)
 """到门槛前只显示进度、不出胜负的计数项（`render` 与 `retro loop`；账里照记）。"""
 
 
@@ -437,11 +445,17 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         issue, packet, legs, results,
         source=f"{AUTO_SOURCE}{issue}-packet.json hole＋flip＋market＋legs-base fair＋官方开奖",
         sale_deadline=(read_json(zdir / f"{issue}-issue.json", {}) or {}).get("sale_deadline"))]
-    out += [record(issue, **rec) for rec in dissent.tallies(
+    # F25 停在 26188（Jun 2026-12-21），26189 起记 F25b；两条都只认停售前落盘的包与终审
+    sale_deadline = (read_json(zdir / f"{issue}-issue.json", {}) or {}).get("sale_deadline")
+    dissent_src = (f"{AUTO_SOURCE}{issue}-packet.json final.conflicts＋rulings＋market"
+                   "＋legs-base fair＋官方开奖")
+    if str(issue).isdigit() and int(issue) <= dissent_b.F25_LAST:
+        out += [record(issue, **rec) for rec in dissent.tallies(
+            issue, packet, legs, results, source=dissent_src, sale_deadline=sale_deadline)]
+    out += [record(issue, **rec) for rec in dissent_b.tallies(
         issue, packet, legs, results,
-        source=f"{AUTO_SOURCE}{issue}-packet.json final.conflicts＋rulings＋market"
-               "＋legs-base fair＋官方开奖",
-        sale_deadline=(read_json(zdir / f"{issue}-issue.json", {}) or {}).get("sale_deadline"))]
+        source=dissent_src.replace("final.conflicts", "final.conflicts（adv_face）"),
+        sale_deadline=sale_deadline)]
     from nutmeg.decision import final_review
 
     out += [record(issue, **rec) for rec in final_review.tallies(
