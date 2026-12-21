@@ -1168,3 +1168,12 @@ def _match_prospective_guard(exp: str):
 # 2026-12-21 写好、待登记（读样本表视图）
 PROSPECTIVE_ADAPTERS["F27"] = _match_prospective_guard("F27")
 PROSPECTIVE_ADAPTERS["F28"] = _match_prospective_guard("F28")
+
+
+def _card_recal_guard(rows: Sequence[dict], *, window: dict) -> GradeResult:
+    """F29（2026-12-21 Jun「登记，照例走内核正式登记」）不读语料：读 football-data 当季表与
+    样本表视图，由 `rsi grade --exp F29` 走 `card_recal.grade_f29`。登在这里只为落位守卫。"""
+    raise ValueError("F29 不读语料：用 `nutmeg rsi grade --exp F29`（读外部当季表与样本表视图）")
+
+
+PROSPECTIVE_ADAPTERS["F29"] = _card_recal_guard      # 2026-12-21 写好、待登记

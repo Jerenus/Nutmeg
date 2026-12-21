@@ -984,7 +984,7 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
 
 _SAMPLES_TABLE_OPT = typer.Option(
     None, "--samples-table",
-    help="F27/F28 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
+    help="F27/F28/F29 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
 
 
 def _grade_match_prospective(exp: str, e, *, mode: str, registry_dir: Path,
@@ -1014,11 +1014,60 @@ def _grade_match_prospective(exp: str, e, *, mode: str, registry_dir: Path,
     return g
 
 
+_NO_FETCH_OPT = typer.Option(
+    False, "--no-fetch", help="F29：不拉 football-data 当季表，只用本地 football-data-live 已有的")
+
+
+def _grade_card_recal(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
+                      samples: Path | None, fetch: bool):
+    """F29 结账：原件冻结指纹核对 → 拉 football-data 当季表（22 个级别，6 小时内拉过的
+    跳过）→ 外部新场 + 样本表视图深研场 → `card_recal.grade_f29`。没满门槛且没到期 →
+    打印进度、返回 None。"""
+    from nutmeg.decision import card_recal as cr
+    from nutmeg.decision import match_prospective as mp
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.postmatch import refresh_live
+    from nutmeg.decision.prescreen import FD_DIVS
+    from nutmeg.decision.rsi_prereg import base_exp_id
+    from nutmeg.ontology.rsi.models import frozen_hash
+
+    doc_path = registry_dir / f"{base_exp_id(exp)}.json"
+    if not doc_path.exists():
+        _fail(f"{exp} 登记原件不在 {doc_path}")
+    if frozen_hash(json.loads(doc_path.read_text(encoding="utf-8"))) != e.frozen_hash:
+        _fail(f"{exp} 原件与内核冻结指纹不符——改判据请走 rsi amend")
+    if mode != "prospective":
+        _fail(f"{exp} 只有 prospective（登记后的外部新场与研究前瞻的深研场）")
+    w = e.window
+    today = _now().astimezone(BJ).date().isoformat()
+    if fetch:
+        for season in cr.seasons_between(str(w["date_from"]), min(today, str(w["date_to"]))):
+            got = refresh_live(data_dir, season, divs=FD_DIVS)
+            if got["failed"]:
+                typer.echo(f"football-data {season} 拉取失败 {'、'.join(got['failed'])}"
+                           "（用本地已有的）")
+    ext = cr.fd_rows(data_dir, date_from=str(w["date_from"]), date_to=str(w["date_to"]))
+    own = cr.own_rows(mp.load(samples), date_from=str(w["date_from"]), date_to=str(w["date_to"]))
+    cache_path = data_dir / "rsi" / "f29-implied-cache.json"
+    cache = cr.load_cache(cache_path)
+    size = len(cache)
+    try:
+        g, note = cr.grade_f29(ext, own, window=w, falsifier=e.falsifier, today=today,
+                               cache=cache)
+    except ValueError as exc:
+        _fail(f"{exp} {exc}")
+    if len(cache) != size:
+        cr.save_cache(cache_path, cache)
+    typer.echo(note)
+    return g
+
+
 @rsi_app.command("grade")
 def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
           samples: Path = _SAMPLES_OPT, registry_dir: Path = _REGISTRY_DIR,
           tallies: Path | None = _TALLIES_OPT,
-          samples_table: Path | None = _SAMPLES_TABLE_OPT) -> None:
+          samples_table: Path | None = _SAMPLES_TABLE_OPT,
+          no_fetch: bool = _NO_FETCH_OPT) -> None:
     """Run an experiment's deterministic grading adapter."""
     from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS
     from nutmeg.decision.rsi_loop import MONITORS
@@ -1074,6 +1123,14 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         # （与系统一周报同一份），读数只调 match_prospective；看点 / 窗口读数前只报进度
         g = _grade_match_prospective(exp, e, mode=mode, registry_dir=Path(registry_dir),
                                      samples=samples_table)
+        if g is None:
+            return
+    elif base == "F29":
+        # 类型卡五类外部逐类再校准（2026-12-21 Jun「登记，照例走内核正式登记」）：外部新场读
+        # football-data-live（22 个级别），深研场读样本表视图；读数只调 card_recal，满门槛前只报进度
+        g = _grade_card_recal(exp, e, mode=mode, data_dir=Path(data_dir),
+                              registry_dir=Path(registry_dir), samples=samples_table,
+                              fetch=not no_fetch)
         if g is None:
             return
     elif base in ("F23", "F24", "F25", "F25b", "F26"):
