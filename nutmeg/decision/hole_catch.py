@@ -367,6 +367,10 @@ def page_html(issue: str, rows: list[dict] | None) -> str:
     )
 
     cols.append((dissent_b if dissent_b.shows(issue) else dissent).page_column(issue, rows))
+    from nutmeg.decision import collapse_team  # 第四栏：被说崩塌的队（F26，26189 起）
+
+    if collapse_team.shows(issue):
+        cols.append(collapse_team.page_column(issue, rows))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 

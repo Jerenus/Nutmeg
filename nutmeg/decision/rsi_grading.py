@@ -1112,3 +1112,46 @@ def grade_f25b_prospective(rows: Sequence[dict], *, window: dict,
 
 
 PROSPECTIVE_ADAPTERS["F25b"] = grade_f25b_prospective    # 2026-12-21 写好、待登记（读期计数账）
+
+
+def grade_f26_prospective(rows: Sequence[dict], *, window: dict,
+                          deadlines: dict[str, str | None] | None = None) -> GradeResult:
+    """F26（被说崩塌的那支队，输得比价格少吗；Jun 2026-12-21「不做票面规则，只登记成前瞻观察」
+    「300 场（约 67 期）」）：读期计数账 `collapse.*` 行，读数只调 `collapse_team.reading`。
+    窗口与停售时刻同 F25b；cost_axis_pp 取「防它胜平」对「价格最大两面」
+    扣市场差后的配对差（只作参照）。"""
+    from nutmeg.decision import collapse_team
+
+    date_to = window.get("date_to")
+    deadlines = deadlines or {}
+
+    def keep(issue: str) -> bool:
+        if not date_to:
+            return True
+        closes = deadlines.get(issue)
+        if not closes:
+            raise ValueError(f"{issue} 期读不到停售时刻（zucai/{issue}-issue.json），"
+                             "判不了在不在窗口里")
+        return str(closes)[:10] <= str(date_to)
+
+    r = collapse_team.reading(list(rows), n_min=int(window["n_min"]),
+                              issue_from=int(window.get("issue_from") or collapse_team.FROM),
+                              keep=keep)
+    chosen = set(r["issues"])
+    picked = sorted((x for x in rows if x.get("issue") in chosen
+                     and str(x.get("counter", "")).startswith(collapse_team.PREFIX)
+                     and x.get("total") is not None),
+                    key=lambda x: (int(x["issue"]), x["counter"]))
+    raw = json.dumps([[x["issue"], x["counter"], x["hits"], x["total"], x.get("expected"),
+                       x.get("variance")] for x in picked], ensure_ascii=False).encode("utf-8")
+    pair = r["pair"]
+    return GradeResult(stratum="zucai", n_cum=r["n"], metric_value_pp=r["metric_pp"],
+                       ci_low_pp=r["ci_low_pp"], ci_high_pp=r["ci_high_pp"],
+                       cost_axis_pp=pair["metric_pp"] if pair["n"] else None,
+                       as_of_policy="packet_and_final_before_sale_end+official_result(issue-tallies)",
+                       inputs_hash=inputs_hash(raw),
+                       computed_by="nutmeg.decision.collapse_team.reading",
+                       selected_keys=tuple(r["issues"]))
+
+
+PROSPECTIVE_ADAPTERS["F26"] = grade_f26_prospective      # 2026-12-21 写好、待登记（读期计数账）
