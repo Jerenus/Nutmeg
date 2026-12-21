@@ -333,6 +333,10 @@ def model_combos(card: dict | None, near: dict | None, row: dict | None = None) 
     model = {"正平": None if mf is None or md is None else mf + md,
              "正反": None if md is None else 1 - md, "平反": None if mf is None else 1 - mf}
     market = {"正平": kf + kd, "正反": 1 - kd, "平反": 1 - kf}
+    if isinstance(near, dict):
+        from nutmeg.decision.s1_library import blind
+
+        near = blind(near)           # F27 计数场的开出不进「最像 x/k」（k 只数没遮的）
     outcomes = (near or {}).get("outcomes") if isinstance(near, dict) else None
     k = sum(int(v) for v in (outcomes or {}).values()) if isinstance(outcomes, dict) else 0
     counts = _open_counts((row or {}).get("d1"))

@@ -24,6 +24,12 @@ Jun 2026-12-15：「相比统计结果，我更希望得到的是预测阶段的
 去掉档位与赛事类型几条）的 Jaccard 重合度 ＋ 0.25 ×（赛事类型相同）。同分按热门概率差小、开球日近、
 key 排。取前 `K` 场，给开出分布（热门胜 / 平 / 冷，对照这 k 场市场概率的合计）与决定成败标的计数，
 并报同档候选场数（样本数）。
+
+**F27 计数场遮住开出**（2026-12-21 Jun「局面卡『最像的 k 场』里，F27 计数的场要不要也遮住赛果？」→
+「遮住」）：样本库给每场记 `f27`（≥57% 热门、`s1_hot.f27_blind`：登记后开球、核心警示 ≥3），`nearest` 的
+清单行带上它；**展示前过一遍 `blind`**：这些行仍占邻居位、不换人，开出、决定成败标写「开出遮住（F27 计数场）」，
+开出分布、市场合计与标的计数只算没遮的行（另报遮了几场），免得从合计反推。`nearest` 本身的数（开球前留存、
+`s1_check` 的读数）不变。
 """
 # ruff: noqa: E501  （说明与输出文字一行一句）
 from __future__ import annotations
@@ -38,6 +44,7 @@ from pathlib import Path
 from nutmeg.decision import tier_edge
 from nutmeg.decision.betslip import ZUCAI_CHANNELS
 from nutmeg.decision.files import read_json
+from nutmeg.decision.s1_hot import f27_blind, is_hot
 from nutmeg.decision.s1_situations import (
     FACES,
     NAMES,
@@ -80,6 +87,7 @@ class Case:
     tags: list[str] = field(default_factory=list)
     slips: list[str] = field(default_factory=list)
     zucai: str | None = None
+    f27: bool = False           # F27 计数范围的场：展示时遮住开出（`blind`）
 
     @property
     def signals(self) -> frozenset:
@@ -201,6 +209,7 @@ def build(samples: Path, scores: Path | None = None, *, data_dir: Path | None = 
                     competition=v.competition, kind=competition_kind(v.competition),
                     band=band_of(v), fav=v.fav, p_fav=round(v.fair_c[v.fav], 4),
                     fair_c={f: round(x, 4) for f, x in v.fair_c.items()}, on=on, face=v.face)
+        case.f27 = v.fav != "1" and is_hot(v.fair, v.fav) and f27_blind(s, v.day)
         z = row.get("zucai") or {}
         if z.get("issue"):
             case.zucai = f"{z['issue']}-{z.get('no')}"
@@ -258,8 +267,31 @@ def nearest(q: Case, library: list[Case], k: int = K) -> dict:
             "tags": {t: tags.get(t, 0) for t in TAGS},
             "rows": [{"key": c.key, "day": c.day, "name": c.name, "competition": c.competition,
                       "zucai": c.zucai, "p_fav": c.p_fav, "face": c.face, "outcome": c.outcome,
+                      "p_draw": c.fair_c["1"] if c.fav != "1" else 0.0, "f27": c.f27,
                       "score": similarity(q, c), "shared": sorted(q.signals & c.signals),
                       "tags": list(c.tags), "slips": list(c.slips)} for c in top]}
+
+
+BLIND = "开出遮住（F27 计数场）"
+
+
+def blind(near: dict | None) -> dict | None:
+    """展示用的副本：F27 计数场（行上 `f27`）仍占邻居位，开出、决定成败标遮住；开出分布、市场合计、标的
+    计数只算没遮的行，`masked` 记遮了几场。没有要遮的行就原样返回。"""
+    if not near or not any(r.get("f27") for r in near.get("rows") or []):
+        return near
+    rows = [dict(r, face=None, outcome=None, tags=[], slips=[], blind=True) if r.get("f27") else r
+            for r in near["rows"]]
+    shown = [r for r in rows if not r.get("blind")]
+    dist = Counter(r["outcome"] for r in shown)
+    fav = sum(r["p_fav"] for r in shown)
+    draw = sum(r.get("p_draw") or 0.0 for r in shown)
+    tags = Counter(t for r in shown for t in r["tags"])
+    return {**near, "rows": rows, "k_shown": len(shown), "masked": len(rows) - len(shown),
+            "outcomes": {o: dist.get(o, 0) for o in ("fav", "draw", "dog")},
+            "expected": {"fav": round(fav, 2), "draw": round(draw, 2),
+                         "dog": round(len(shown) - fav - draw, 2)},
+            "tags": {t: tags.get(t, 0) for t in TAGS}}
 
 
 def _neg_day(day: str) -> int:
@@ -283,8 +315,11 @@ def describe(near: dict) -> str:
     """一行读法：k 场开出分布对照市场合计、决定成败标的计数、样本数。"""
     o, x = near["outcomes"], near["expected"]
     tags = "、".join(f"{TAGS[t]} {n}" for t, n in near["tags"].items() if n) or "无"
-    return (f"同档 {near['band']} 候选 {near['pool']} 场（重合度 ≥0.5 的 {near['close']} 场），取最像的 {near['k']} 场："
-            f"热门胜 {o['fav']} / 平 {o['draw']} / 冷 {o['dog']}（这 {near['k']} 场市场合计 "
+    m = near.get("masked") or 0
+    shown = (f"；其中 {m} 场是 F27 计数场，开出遮住，下面的分布只算其余 {near['k_shown']} 场" if m else "")
+    n = near["k_shown"] if m else near["k"]
+    return (f"同档 {near['band']} 候选 {near['pool']} 场（重合度 ≥0.5 的 {near['close']} 场），取最像的 {near['k']} 场{shown}："
+            f"热门胜 {o['fav']} / 平 {o['draw']} / 冷 {o['dog']}（这 {n} 场市场合计 "
             f"{x['fav']:.1f} / {x['draw']:.1f} / {x['dog']:.1f}）；决定成败标：{tags}")
 
 

@@ -116,7 +116,7 @@ def _v2_row(**research):
 
 
 def test_v1_labels_unchanged_and_version_bumped():
-    assert ss.VIEW_VERSION == "v3"   # 12-15 晚翻车两步改严
+    assert ss.VIEW_VERSION == "v4"   # 12-21 赛事类型认法修正（v3：12-15 晚翻车两步改严）
     assert ss.FEATURES_V1 == (
         "band_A", "band_B", "band_b", "band_C", "fav_away", "close_match", "cup", "continental",
         "national", "fav_short_rest", "fav_less_rest", "fav_next_soon", "long_break",

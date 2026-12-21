@@ -201,8 +201,12 @@ def prev_text(research: dict | None, side: str) -> str | None:
 
 
 def prev_kind(prev: str) -> str | None:
-    """上一场的赛事类型（`competition_kind`），否定说明先剥掉。"""
-    return competition_kind(_NEGATED.sub("", prev))
+    """上一场的赛事类型（`competition_kind`），否定说明先剥掉。认法钉 v3（2026-12-21）：翻车两步是 F27 的
+    核心警示之一，F27 钉 v3，标签 v4 改赛事类型认法时这里不跟（改要另走 F27 的 amend）。"""
+    return competition_kind(_NEGATED.sub("", prev), rules=PREV_KIND_RULES)
+
+
+PREV_KIND_RULES = "v3"
 
 
 def _prev_kind_of(research: dict | None, side: str) -> tuple[bool, str | None]:

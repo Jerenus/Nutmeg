@@ -104,7 +104,7 @@ def test_f28_window_national_and_read_once_after_results():
 
 
 def test_label_version_pinned(monkeypatch):
-    monkeypatch.setattr(s1_situations, "VIEW_VERSION", "v4")
+    monkeypatch.setattr(s1_situations, "VIEW_VERSION", "v5")
     with pytest.raises(ValueError, match="rsi amend"):
         mp.f27_rows([])
 

@@ -19,7 +19,9 @@
 区间：正态近似，读数 ± 1.959964 × √Σp(1−p) ÷ n × 100（p＝各场市场给的热门胜率）。
 
 标签读法钉在 `VIEW_VERSION`（v3）与 `s1_hot.TABLE_VERSION`（h1）：这两处升版本而本文件没跟着改时，
-结账直接报错，不静默换认法。
+结账直接报错，不静默换认法。v4（2026-12-21）只改赛事类型认法：F27 读的热门判定与四条核心警示不读它
+（翻车两步认上一场类型钉 v3，`fatigue_upset.PREV_KIND_RULES`），F28 的国家队按 v3 认法现算，所以 v4
+放行（`COMPAT_VIEWS`；`tests/decision/test_competition_kind_v4.py` 逐场核过）。
 """
 from __future__ import annotations
 
@@ -29,6 +31,7 @@ import math
 from collections.abc import Sequence
 
 PIN_VIEW = "v3"
+COMPAT_VIEWS = ("v3", "v4")      # 与 v3 在 F27 / F28 读的东西上逐场相同的视图版本
 PIN_TABLE = "h1"
 Z95 = 1.959964
 
@@ -49,7 +52,7 @@ def _pin() -> None:
     from nutmeg.decision.s1_hot import TABLE_VERSION
     from nutmeg.decision.s1_situations import VIEW_VERSION
 
-    if VIEW_VERSION != PIN_VIEW or TABLE_VERSION != PIN_TABLE:
+    if VIEW_VERSION not in COMPAT_VIEWS or TABLE_VERSION != PIN_TABLE:
         raise ValueError(f"标签口径变了（视图 {VIEW_VERSION} / 判单表 {TABLE_VERSION}，登记时 "
                          f"{PIN_VIEW} / {PIN_TABLE}）：F27 / F28 认法冻结，改认法走 rsi amend")
 
@@ -89,14 +92,14 @@ def f28_rows(views: Sequence, *, date_from: str = F28["date_from"],
              window_to: str = F28["window_to"], pending: list | None = None) -> list[dict]:
     """F28 的场（窗口里国家队比赛、比例去水热门 ≥45%），按开球先后排。`pending` 给了就把
     窗口里同口径、研究前瞻但还没有赛果的场的键放进去（赛果没齐不读）。"""
-    from nutmeg.decision.s1_situations import situations
+    from nutmeg.decision.s1_situations import competition_kind
 
     _pin()
     out = []
     for v in views:
         if not v.day or not (date_from <= v.day <= window_to) or v.fav == "1":
             continue
-        if v.fair[v.fav] < 0.45 or situations(v).get("national") is not True:
+        if v.fair[v.fav] < 0.45 or competition_kind(v.competition, rules=PIN_VIEW) != "national":
             continue
         b = _base(v)
         if b is None:

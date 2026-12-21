@@ -190,7 +190,7 @@ def render_item(entry: dict | None) -> str:
     from nutmeg.decision.s1_calib import TARGET_BY_ID
     from nutmeg.decision.s1_situations import NAMES
 
-    card, near, reads = entry["card"], entry["near"], entry["reads"]
+    card, near, reads = entry["card"], sl.blind(entry["near"]), entry["reads"]
     on = _lit(card)
     warn = _warn_on(card)
     model = card.get("model") or {}
@@ -225,8 +225,9 @@ def render_item(entry: dict | None) -> str:
     if near:
         rows = "".join(
             f"<tr><td>{e(r['day'][5:])}</td><td>{e(r['zucai'] or '')} {e(r['name'])}</td><td>{_pct(r['p_fav'])}</td>"
-            f"<td>{e(_OUT.get(r['outcome'], '—'))}（{e(str(r['face']))}）</td><td>{r['score']:.2f}</td>"
-            f"<td>{e(_shared(r['shared']))}</td><td>{e('、'.join(sl.TAGS[t] for t in r['tags']) or '—')}</td></tr>"
+            + (f"<td>{e(sl.BLIND)}</td>" if r.get("blind") else f"<td>{e(_OUT.get(r['outcome'], '—'))}（{e(str(r['face']))}）</td>")
+            + f"<td>{r['score']:.2f}</td><td>{e(_shared(r['shared']))}</td>"
+            + ("<td>遮住</td></tr>" if r.get("blind") else f"<td>{e('、'.join(sl.TAGS[t] for t in r['tags']) or '—')}</td></tr>")
             for r in near["rows"])
         near_html = (f"<p>{e(sl.describe(near))}</p>"
                      "<div class='scroll'><table class='situ'><thead><tr><th scope='col'>日</th><th scope='col'>场</th>"
@@ -241,7 +242,8 @@ def render_item(entry: dict | None) -> str:
     summary = (f"局面 {len(on)} 条（信号 {len(warn)}）"
                + (f"｜局面修正：{'、'.join(TARGET_BY_ID[t].name for t in adjusted(entry))}" if adjusted(entry) else "｜局面修正：无")
                + (f"｜整体校准：{calib}" if calib else "")
-               + (f"｜最像 {near['k']} 场 热/平/冷 {near['outcomes']['fav']}/{near['outcomes']['draw']}/{near['outcomes']['dog']}" if near else ""))
+               + (f"｜最像 {near['k']} 场 热/平/冷 {near['outcomes']['fav']}/{near['outcomes']['draw']}/{near['outcomes']['dog']}"
+                  + (f"（{near['masked']} 场 F27 遮住）" if near.get("masked") else "") if near else ""))
     return (f"<details class='sec situ'><summary>{e(summary)}</summary>"
             f"<p class='sub'>{head}</p><p>亮着的局面（粗体＝信号）：{lit}</p>{table}"
             + (f"<p class='sub'>{GATE_NOTE}</p>" if trs else "")

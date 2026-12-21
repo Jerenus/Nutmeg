@@ -33,7 +33,8 @@ from nutmeg.decision.files import read_json, write_text_atomic
 
 VIEW_HISTORY = (("v1", "2026-12-01T00:00:00+08:00"),       # 工作版首版
                 ("v2", "2026-12-15T11:15:54+08:00"),       # e3506814：+8 条（含两条往后攒的）
-                ("v3", "2026-12-15T12:21:02+08:00"))       # 0ef2f6f9：疲劳两条改三态（缺记缺）
+                ("v3", "2026-12-15T12:21:02+08:00"),       # 0ef2f6f9：疲劳两条改三态（缺记缺）
+                ("v4", "2026-12-21T17:30:00+08:00"))       # 赛事类型认法修正（合入 main 的时刻）
 GATE_HISTORY = (("se1", "2026-12-01T00:00:00+08:00"),      # 均值 < −一倍标准误
                 ("ci95", "2026-12-15T11:30:57+08:00"))     # 69a91c42：95% 区间上界 < 0（Jun「收紧门槛」）
 FORWARD_FROM = "v2"          # 两条往后攒的信号从这个标签版本起才有
@@ -484,6 +485,12 @@ def record_match(data_dir: Path, slot: Slot, face: str | None, *, deadline_day: 
     if near is not None:
         row["near"] = {"src": src, "k": near["k"], "pool": near["pool"], "outcomes": near["outcomes"],
                        "expected": near["expected"], "keys": [r["key"] for r in near.get("rows") or []]}
+        from nutmeg.decision import s1_library as sl
+
+        shown = sl.blind(near)     # 有 F27 计数场：另记展示用的分布（读数仍用上面的全量）
+        if shown is not near:
+            row["near"]["shown"] = {"masked": shown["masked"], "outcomes": shown["outcomes"],
+                                    "expected": shown["expected"]}
     return row
 
 
@@ -598,8 +605,10 @@ def render_issue_record(rec: dict) -> str:
         fw = (c["predictions"].get("fav_win") or {})
         s1 = ("—" if fw.get("p") is None else f"{fw['p'] * 100:.1f}%（{fw.get('mode')}）")
         near = r.get("near")
-        nk = "—" if not near else (f"{near['outcomes']['fav']}/{near['outcomes']['draw']}/{near['outcomes']['dog']}"
-                                    f"（{near['expected']['fav']:.1f}/{near['expected']['draw']:.1f}/{near['expected']['dog']:.1f}）"
+        nv = (near or {}).get("shown") or near     # F27 计数场的开出不进展示的分布
+        nk = "—" if not near else (f"{nv['outcomes']['fav']}/{nv['outcomes']['draw']}/{nv['outcomes']['dog']}"
+                                    f"（{nv['expected']['fav']:.1f}/{nv['expected']['draw']:.1f}/{nv['expected']['dog']:.1f}）"
+                                    + (f"，{nv['masked']} 场 F27 遮住" if nv is not near else "")
                                     + ("" if near["src"] == "开球前留存" else " 赛后重算"))
         sig = "、".join(NAMES.get(s, s) for s in c["signals"]) or "—"
         got = "F27 计数场·不显示" if hide else f"{r.get('face')}·{out_zh[r.get('outcome')]}"

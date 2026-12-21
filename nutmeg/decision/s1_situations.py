@@ -17,6 +17,16 @@ v3（2026-12-15 晚，Jun「缺上一场信息的要记成『缺』，把这个�
 「热门疲劳高」「翻车两步成立」两条的读法——`fatigue_upset` 的每条信号改成三态（有 / 没有 / 缺），缺的
 输入补上可能改结论时记缺（None），不再当「没有」。这两条在历史样本上的取值因此变了
 （多数是 False → None，少数 True → None），所以升版本。
+
+v4（2026-12-21，Jun「修（交 worker）」）：标签表不变，改赛事类型的认法（`competition_kind`，
+影响「国内杯赛」「洲际俱乐部赛」「国家队」三条与样本库的 kind）。旧关键词的漏判 / 错判：
+欧预赛、世预赛、欧锦赛、欧锦预当联赛；金杯赛、联合会杯、东亚杯、麒麟杯、中国杯与女足 / 青年
+国家队赛事当杯赛或联赛；球会友谊（俱乐部）当国家队；竞彩全称的欧洲冠军联赛 / 欧洲协会联赛 /
+亚洲冠军…联赛当联赛；世俱杯、欧超杯、美冠杯当国内杯赛；英足总、英社区盾、美公开赛、澳足总、
+英锦赛、加拿冠当联赛。体彩（足彩历史、竞彩简称 / 全称、样本表）与 titan007 两套赛事名逐个核过，
+清单与变化场数见 `docs/superpowers/evidence/2026-12-21-competition-kind-v4.md`。
+v3 规则原样保留（`KIND_RULES["v3"]`）：`fatigue_upset` 认「上一场是不是欧战 / 杯赛」仍按 v3
+（翻车两步属 F27 的核心警示，F27 钉 v3，读数口径不能变）。
 """
 from __future__ import annotations
 
@@ -27,7 +37,7 @@ from nutmeg.decision import tier_edge
 from nutmeg.decision.bj_time import bj_iso
 from nutmeg.decision.research_view import research_block
 
-VIEW_VERSION = "v3"
+VIEW_VERSION = "v4"
 FACES = ("3", "1", "0")
 _NAME = {"3": "home", "1": "draw", "0": "away"}
 _SIDE = {"3": ("home", "away"), "0": ("away", "home")}
@@ -37,7 +47,7 @@ LESS_REST = -2        # 热门比弱方少休 ≥2 天
 NEXT_SOON = 3         # 热门下一场在 3 天内
 
 # 赛事名分类：国家队 → 洲际 → 杯赛 → 联赛（先命中先算；「亚冠杯」是洲际不是杯赛）
-_KINDS = (
+_KINDS_V3 = (
     ("national", ("世界杯", "欧国联", "国际赛", "友谊", "预选", "亚运", "亚洲杯", "欧洲杯",
                   "美洲杯",
                   "非洲杯", "World Cup", "Nations League", "Friendl", "Qualif", "International",
@@ -47,13 +57,32 @@ _KINDS = (
                      "Sudamericana", "CONCACAF")),
     ("cup", ("杯", "锦标赛", "Cup", "Pokal", "Coppa", "Copa", "Taça", "Coupe", "Trophy", "Beker")),
 )
+# v4：先认例外（俱乐部友谊、俱乐部洲际赛里带「杯」「联赛」的名字），再按 v3 的顺序，
+# 各类补上漏掉的简称。
+_CLUB_INTL_V4 = ("世俱", "欧洲冠军联赛", "欧洲协会联赛", "亚洲冠军", "欧超杯", "欧洲超级杯",
+                 "南美超杯", "美冠杯", "解放杯")
+_NATIONAL_V4 = ("预赛", "欧锦", "金杯", "联合会杯", "洲际杯", "东亚杯", "麒麟杯", "中国杯",
+                "东南锦", "阿夏赛", "FIFA系列赛", "国联", "国家联赛", "女足", "世杯女", "女亚杯",
+                "女欧国杯", "世青", "欧青", "奥运", "U23", "U21", "U20")
+_KINDS_V4 = (
+    ("league", ("球会",)),                       # 球会友谊＝俱乐部友谊赛，不是国家队
+    ("continental", _CLUB_INTL_V4),
+    ("national", _KINDS_V3[0][1] + _NATIONAL_V4),
+    ("continental", _KINDS_V3[1][1]),
+    ("cup", _KINDS_V3[2][1] + ("英锦赛", "社区盾", "社盾", "足总", "公开赛", "加拿冠")),
+)
+KIND_RULES = {"v1": _KINDS_V3, "v2": _KINDS_V3, "v3": _KINDS_V3, "v4": _KINDS_V4}
 
 
-def competition_kind(name: str | None) -> str | None:
-    """赛事名 → league / cup / continental / national；没有赛事名是 None。"""
+def competition_kind(name: str | None, *, rules: str = VIEW_VERSION) -> str | None:
+    """赛事名 → league / cup / continental / national；没有赛事名是 None。`rules` 选哪一版
+    认法（默认现行；v1–v3 同一套，v4 见模块说明）。v4 起先去掉名字里的全角空格（体彩旧名有
+    「欧　冠」）。"""
     if not name:
         return None
-    for kind, words in _KINDS:
+    if rules not in ("v1", "v2", "v3"):
+        name = name.replace("\u3000", "").strip()
+    for kind, words in KIND_RULES[rules]:
         if any(w in name for w in words):
             return kind
     return "league"

@@ -76,3 +76,57 @@ def test_similarity_is_jaccard_plus_kind():
     b = sl.Case(key="b", day="d", name="", competition="y", kind="league", band="B", fav="3",
                 p_fav=0.7, fair_c=B, on=frozenset({"anchor_fail", "band_B", "cup"}))
     assert sl.similarity(a, b) == round(1 / 2 + sl.KIND_WEIGHT, 4)
+
+
+def test_f27_counted_neighbours_keep_their_slot_but_hide_the_result(tmp_path, monkeypatch):
+    """2026-12-21 Jun「遮住」：F27 计数场（登记后开球、≥57% 热门、核心警示 ≥3）在最像的 k 场里
+    仍占位、不换人；开出、决定成败标遮住，分布与市场合计只算其余场，免得从合计反推。"""
+    from nutmeg.decision import final_review, packet_situ
+    from nutmeg.decision.s1_hot import CORE
+
+    real = sl.situations
+
+    def fake(v):
+        s = real(v)
+        if v.research.get("_core3"):
+            s.update({f: True for f in CORE[:3]})
+        return s
+    monkeypatch.setattr(sl, "situations", fake)
+    c3 = {"_core3": True, "anchor_integrity": "fail"}
+    lo = {"3": 0.52, "1": 0.26, "0": 0.22}                 # 不到 57%：不在 F27 计数范围
+    rows = [_row("pre", "2026-12-21", fair=B, face="0", research=c3),    # 登记日当天：背景
+            _row("in1", "2026-12-23", fair=B, face="1", research=c3),
+            _row("in2", "2026-12-24", fair=B, face="0", research=c3),
+            _row("cold", "2026-12-24", fair=lo, face="0", research=c3),
+            _row("two", "2026-12-25", fair=B, face="3", research={"anchor_integrity": "fail"})]
+    lib = sl.build(_write(tmp_path, rows))
+    assert {c.key for c in lib if c.f27} == {"in1", "in2"}
+
+    q = sl.Case(key="q", day="2026-12-30", name="", competition="Serie A", kind="league",
+                band="B", fav="3", p_fav=0.70, fair_c=B, on=frozenset({"anchor_fail", "band_B"}))
+    near = sl.nearest(q, lib, k=4)
+    keys = [r["key"] for r in near["rows"]]
+    assert set(keys) == {"pre", "in1", "in2", "two"}
+    assert sum(near["outcomes"].values()) == 4                       # 留存的数不变
+
+    shown = sl.blind(near)
+    assert [r["key"] for r in shown["rows"]] == keys                 # 仍占位、不换人、顺序不变
+    hidden = [r for r in shown["rows"] if r.get("blind")]
+    assert {r["key"] for r in hidden} == {"in1", "in2"}
+    assert all(r["face"] is None and r["outcome"] is None and r["tags"] == [] for r in hidden)
+    assert shown["masked"] == 2 and shown["k_shown"] == 2
+    assert shown["outcomes"] == {"fav": 1, "draw": 0, "dog": 1}   # 只算 pre（冷）与 two（热门胜）
+    kept = [r for r in near["rows"] if not r["f27"]]
+    assert shown["expected"]["fav"] == round(sum(r["p_fav"] for r in kept), 2)
+    assert sum(shown["tags"].values()) == sum(len(r["tags"]) for r in shown["rows"])
+    assert "2 场是 F27 计数场，开出遮住" in sl.describe(shown)
+    plain = sl.nearest(q, [c for c in lib if not c.f27], k=4)
+    assert sl.blind(plain) is plain                                  # 没有要遮的：原样
+
+    html = packet_situ.render_item({"card": {"_source": "侧车", "situations": {}}, "near": near,
+                                    "reads": {}})
+    assert html.count(sl.BLIND) == 2
+    assert "（2 场 F27 遮住）" in html
+    combos = final_review.model_combos({"fav": "3", "fair_c": B, "predictions": {}}, near)
+    assert combos is not None
+    assert all(c["near"]["k"] == 2 for c in combos["combos"].values())
