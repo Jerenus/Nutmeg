@@ -1,0 +1,115 @@
+# ruff: noqa: E501
+"""胆分析表（2026-12-21）：热门价 ≥45% 的场每场一行，格都从现有字段取，缺的写「缺」并点名字段。"""
+import json
+
+from typer.testing import CliRunner
+
+from nutmeg.decision import packet_banker as pb
+from nutmeg.decision import packet_page as pp
+from nutmeg.interfaces.cli import app
+
+from .test_packet_page import ISSUE, _issue
+
+ISSUE_DOC = {"matches": [
+    {"match_no": 1, "home_team": "甲", "away_team": "乙"},
+    {"match_no": 2, "home_team": "丙", "away_team": "丁"},
+    {"match_no": 3, "home_team": "戊", "away_team": "己"}]}
+
+
+def _leg(home, draw, away, verdict=None, **extra):
+    leg = {"fair": {"home": home, "draw": draw, "away": away},
+           "anchor_integrity": "pass", "license_questions": {"q5_no_rotation_window": True}}
+    if verdict:
+        leg["strength_balance"] = {"verdict": verdict}
+    return leg | extra
+
+
+def _packet(final=None):
+    rows = [
+        {"no": "1", "tier": "B", "k": 2, "n": 5, "default": "3", "flip": "乙·弱 → 1(20)",
+         "unknowable": "甲门将", "lineup_at": "12-20 23:30", "lineup_before_close": False,
+         "licence": {"licensed": True, "label": "可单"}},
+        {"no": "2", "tier": "D", "k": None, "n": None, "default": "丢", "flip": "丁 → 0(30)",
+         "licence": {"licensed": False, "label": "不许可（条件缺）", "note": "D 档不许可单"}},
+        {"no": "3", "tier": "C", "k": 1, "n": 5, "default": "10", "flip": "戊·真实 → 1(25)",
+         "unknowable": "己前锋", "lineup_at": "21:00", "lineup_before_close": True,
+         "licence": {"licensed": False, "label": "不许可（1/5）", "note": "C 档不许可单"}},
+    ]
+    return {"rows": rows, "final": final}
+
+
+def test_strength_against_price_reads_one_fixed_rule():
+    assert pb.strength_read("home_clear", "3", 70) == "一致"
+    assert pb.strength_read("home_edge", "3", 52) == "一致"
+    assert pb.strength_read("home_edge", "3", 70) == "价强实弱"
+    assert pb.strength_read("home_clear", "3", 52) == "价弱实强"
+    assert pb.strength_read("even", "0", 61.6) == "价强实弱"
+    assert pb.strength_read("home_edge", "0", 50) == "价强实弱"
+    assert pb.strength_read(None, "3", 70) is None
+
+
+def test_only_favourites_at_45_or_more_get_a_row_and_gaps_are_named():
+    legs = {"1": _leg(0.70, 0.18, 0.12, "home_clear"), "2": _leg(0.40, 0.30, 0.30),
+            "3": _leg(0.20, 0.25, 0.55)}
+    final = {"t3": [{"no": "3", "collapse": False, "combos": {
+        "正平": {"strength": "强"}, "正反": {"strength": "弱"}, "平反": {"strength": "中"}}}],
+        "t4": [{"no": "1", "verdict": "故事已进价"}, {"no": "3", "verdict": "价格逆着故事走"}]}
+    s1 = {"1": {"probs": {"upset": 0.30, "dog_win": 0.12}, "flagged": ["upset"]}}
+    rows = pb.rows_of(_packet(final), legs, ISSUE_DOC, s1)
+    assert [r["no"] for r in rows] == ["1", "3"]
+    one, three = rows
+    assert one["cells"]["热门与价·档"] == "主胜 甲 70.0% · B"
+    assert one["cells"]["研究强弱 vs 价"] == "一致（研究：主队明显强）"
+    assert one["cells"]["能不能单"] == "2/5 · 可单 · 预警 0"
+    assert "翻车 30%（过门槛）" in one["cells"]["系统一·崩塌故事"]
+    assert "弱方取胜 12%" in one["cells"]["系统一·崩塌故事"]
+    assert "t4 故事已进价" in one["cells"]["系统一·崩塌故事"]
+    assert one["cells"]["停售前拿不到"] == "甲门将；首发 12-20 23:30 停售后才出"
+    assert pb.T3_MISSING in one["missing"] and "正平 / 正反 / 平反 缺" in one["cells"]["翻平还是翻负"]
+    assert three["cells"]["研究强弱 vs 价"] == "缺"
+    assert "legs-base strength_balance.verdict" in three["missing"]
+    assert three["cells"]["能不能单"].startswith("1/5 · C 档不许可单")
+    assert three["cells"]["翻平还是翻负"].startswith("正平 强 · 正反 弱 · 平反 中；")
+    assert "翻车形式 双 01" not in three["cells"]["翻平还是翻负"]
+    assert "系统一类型卡" in three["missing"]
+
+
+def test_the_md_block_goes_under_the_first_s2_table_and_rerun_replaces_it():
+    md = "# t\n\n## §2 胆与票\n\n| 场 | 许可 |\n|---|---|\n| 1 | 可单 |\n\n**规则 a**：x\n\n## §3 桥\n"
+    rows = pb.rows_of(_packet(), {"1": _leg(0.70, 0.18, 0.12, "home_clear")}, ISSUE_DOC, {})
+    once = pb.md_with_block(md, rows)
+    assert once.index("| 1 | 可单 |") < once.index(pb.MD_BEGIN) < once.index("**规则 a**")
+    assert pb.md_with_block(once, rows) == once
+    assert once.count(pb.MD_BEGIN) == 1 and "## §3 桥" in once
+    lead, rest = pb.split_after_table(once.split("## §2 胆与票")[1].split("## §3")[0])
+    assert "| 1 | 可单 |" in lead and "**规则 a**" in rest and pb.MD_BEGIN not in lead + rest
+
+
+def test_the_page_renders_the_table_once_after_the_existing_banker_table(tmp_path):
+    root = _issue(tmp_path)
+    (root / "zucai" / f"{ISSUE}-legs-base.json").write_text(json.dumps(
+        {"legs": {"1": _leg(0.70, 0.18, 0.12, "home_clear"), "2": _leg(0.36, 0.28, 0.36)}}),
+        encoding="utf-8")
+    page = pp.render(pp.load(root, ISSUE))
+    assert page.count('id="banker"') == 1
+    s2 = page[page.index('<section id="s2">'):]
+    assert s2.index("<table") < s2.index('id="banker"')
+    assert "主胜 甲 70.0% · B" in page and 'href="#banker"' in page
+
+
+def test_cli_prints_md_and_write_fills_sidecar_and_packet_md(tmp_path):
+    root = _issue(tmp_path)
+    z = root / "zucai"
+    (z / f"{ISSUE}-legs-base.json").write_text(json.dumps(
+        {"legs": {"1": _leg(0.70, 0.18, 0.12, "home_clear")}}), encoding="utf-8")
+    run = CliRunner().invoke(app, ["judgment", "banker", "--issue", ISSUE, "--data-dir", str(root),
+                                   "--write"])
+    assert run.exit_code == 0, run.output
+    assert "| 1 甲-乙 |" in run.output
+    side = json.loads((z / f"{ISSUE}-packet.json").read_text(encoding="utf-8"))
+    assert [r["no"] for r in side["banker"]["rows"]] == ["1"]
+    assert side["rows"][0]["no"] == "1" and "licence" not in side["rows"][0]
+    md = (z / f"{ISSUE}-packet.md").read_text(encoding="utf-8")
+    assert md.count(pb.MD_BEGIN) == 1
+    page = pp.render(pp.load(root, ISSUE))
+    assert page.count('id="banker"') == 1 and "banker-table" not in page

@@ -387,6 +387,46 @@ def packet_page_cmd(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo(f"- {error}")
 
 
+@judgment_app.command("banker")
+def banker_cmd(issue: str = _cli.typer.Option(..., "--issue"),
+               as_json: bool = _cli.typer.Option(False, "--json", help="打印结构化行，不打印 md"),
+               write: bool = _cli.typer.Option(
+                   False, "--write", help="同写旁车 banker 字段与 packet.md 标记块"),
+               data_dir: Path = _DATA_DIR) -> None:
+    """胆分析表（2026-12-21，热门价 ≥45% 的场每场一行）：只展示，不改判断、许可、
+    默认动作与票面。页面现算同一份；`--write` 让旁车与 packet.md 也有一份（重跑原位替换）。"""
+    import json
+    from datetime import datetime
+
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.files import read_json, write_text_atomic
+    from nutmeg.decision.packet_banker import load, md_with_block, render_md
+
+    rows = load(data_dir, issue)
+    if as_json:
+        _cli.typer.echo(json.dumps(rows, ensure_ascii=False, indent=1))
+    else:
+        _cli.typer.echo(render_md(rows))
+    if not write:
+        return
+    zdir = Path(data_dir) / "zucai"
+    side, md_path = zdir / f"{issue}-packet.json", zdir / f"{issue}-packet.md"
+    doc = read_json(side, None)
+    if not isinstance(doc, dict):
+        _cli.typer.echo(f"{issue}：没有旁车，不写")
+        raise _cli.typer.Exit(code=1)
+    doc["banker"] = {"at": datetime.now(BJ).isoformat(timespec="seconds"), "rows": rows}
+    write_text_atomic(side, json.dumps(doc, ensure_ascii=False, indent=2) + "\n")
+    written = [side.name]
+    if md_path.exists():
+        md = md_path.read_text(encoding="utf-8")
+        got = md_with_block(md, rows)
+        if got != md:
+            write_text_atomic(md_path, got)
+            written.append(md_path.name)
+    _cli.typer.echo(f"已写：{'、'.join(written)}（{len(rows)} 行）")
+
+
 @judgment_app.command("draw-read")
 def draw_read_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                   data_dir: Path = _DATA_DIR) -> None:

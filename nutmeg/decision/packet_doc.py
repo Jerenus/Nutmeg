@@ -36,6 +36,9 @@
   `deviations` [{`no`, `face`, `reason`, `prediction`}]}——首页「Nutmeg 当日推荐票」（2026-12-14；
   26185 起必填）：出包的 agent 在洞卡骨架上出一张（单写价格最大面、双排价格最小面），偏离骨架的格
   逐条带理由与可核预测；不许可的单最多一条，研究预警 ≥2 条的场不当单。核对在 `packet_pick.audit`。
+- `banker` {`at`, `rows`}（可选，26189 起）——胆分析表（热门价 ≥45% 的场每场一行）的机器副本，由
+  `judgment banker --issue <期> --write` 写，出包的 agent 不手写；页面不读它，照
+  `packet_banker.rows_of` 现算。
 
 每行（`rows[i]`）：
 
