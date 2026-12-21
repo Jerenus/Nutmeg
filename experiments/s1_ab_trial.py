@@ -230,13 +230,32 @@ def collapsed(preds: dict) -> bool:
     return False
 
 
+def _one(task: str) -> dict:
+    """只含一道题的题目表（打分时 A、B 各自单独问，与训练时一题一例对应）。"""
+    keys = [k for k, (t, _) in SCHEMA_AB["type_of"].items() if t == task]
+    return {"task_labels": {task: SCHEMA_AB["task_labels"][task]},
+            "type_of": {k: SCHEMA_AB["type_of"][k] for k in keys},
+            "activation": SCHEMA_AB["activation"]}
+
+
 def _scorer(extractor, device: str):
-    return s1m.scorer_for_schema(extractor, SCHEMA_AB, device=device)
+    """A、B 分两次问，每次题目表里只有一道题。
+    2026-12-21 第一次打底发现：同一例里同时出两道题时，B 只在热门没赢的场上出现，「题目里有没有 B」
+    就泄露了 A 的答案——模型学成「有 B 就答 no」，打分时两题都在，A 对每一场都是 0.00002。"""
+    sa = s1m.scorer_for_schema(extractor, _one("favourite_wins"), device=device)
+    sb = s1m.scorer_for_schema(extractor, _one("if_favourite_fails"), device=device)
+
+    def score(batch: list[str]) -> list[dict]:
+        return [{**a, **b} for a, b in zip(sa(batch), sb(batch), strict=True)]
+
+    return score
 
 
 # ---------- 训练 ----------
 
 def examples(rows: list[dict], variant: str, sig: dict) -> list:
+    """一题一例：A 在范围内的每一段都出；B 只在热门没赢的场上另出一例（与 A 不同例，免得
+    「有没有 B 这道题」泄露 A 的答案）。"""
     from gliner2.training import Classification, InputExample
 
     out = []
@@ -244,14 +263,14 @@ def examples(rows: list[dict], variant: str, sig: dict) -> list:
         a, b = targets(row)
         if a is None:
             continue
-        tasks = [Classification(task="favourite_wins", labels=["yes", "no"],
-                                true_label="yes" if a else "no")]
+        bodies = texts(row, variant, sig)
+        task_a = Classification(task="favourite_wins", labels=["yes", "no"],
+                                true_label="yes" if a else "no")
+        out.extend(InputExample(text=body, classifications=[task_a]) for body in bodies)
         if b is not None:
-            tasks.append(Classification(task="if_favourite_fails",
-                                        labels=["draw", "underdog_wins"],
-                                        true_label="draw" if b else "underdog_wins"))
-        out.extend(InputExample(text=body, classifications=tasks)
-                   for body in texts(row, variant, sig))
+            task_b = Classification(task="if_favourite_fails", labels=["draw", "underdog_wins"],
+                                    true_label="draw" if b else "underdog_wins")
+            out.extend(InputExample(text=body, classifications=[task_b]) for body in bodies)
     random.Random(SEED).shuffle(out)
     return out
 
