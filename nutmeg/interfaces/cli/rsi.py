@@ -982,10 +982,43 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
     return g
 
 
+_SAMPLES_TABLE_OPT = typer.Option(
+    None, "--samples-table",
+    help="F27/F28 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
+
+
+def _grade_match_prospective(exp: str, e, *, mode: str, registry_dir: Path,
+                             samples: Path | None):
+    """F27 / F28 结账：原件冻结指纹核对 → 样本表视图 → `match_prospective.grade_f27 / f28`。
+    没到看点（F27）/ 窗口没结束或赛果没齐（F28）且没到期 → 打印进度、返回 None（不写 grade）。"""
+    from nutmeg.decision import match_prospective as mp
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.rsi_prereg import base_exp_id
+    from nutmeg.ontology.rsi.models import frozen_hash
+
+    base = base_exp_id(exp)
+    doc_path = registry_dir / f"{base}.json"
+    if not doc_path.exists():
+        _fail(f"{exp} 登记原件不在 {doc_path}")
+    if frozen_hash(json.loads(doc_path.read_text(encoding="utf-8"))) != e.frozen_hash:
+        _fail(f"{exp} 原件与内核冻结指纹不符——改判据请走 rsi amend")
+    if mode != "prospective":
+        _fail(f"{exp} 只有 prospective（研究早于开球 + 赛果，样本表口径）")
+    fn = mp.grade_f27 if base == "F27" else mp.grade_f28
+    try:
+        g, note = fn(mp.load(samples), window=e.window, falsifier=e.falsifier,
+                     today=_now().astimezone(BJ).date().isoformat())
+    except ValueError as exc:
+        _fail(f"{exp} {exc}")
+    typer.echo(note)
+    return g
+
+
 @rsi_app.command("grade")
 def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
           samples: Path = _SAMPLES_OPT, registry_dir: Path = _REGISTRY_DIR,
-          tallies: Path | None = _TALLIES_OPT) -> None:
+          tallies: Path | None = _TALLIES_OPT,
+          samples_table: Path | None = _SAMPLES_TABLE_OPT) -> None:
     """Run an experiment's deterministic grading adapter."""
     from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS
     from nutmeg.decision.rsi_loop import MONITORS
@@ -1036,6 +1069,13 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if mode != "prospective":
             _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
         g = grade_jq1(Path(data_dir), window=e.window, falsifier=e.falsifier)
+    elif base in ("F27", "F28"):
+        # 核心警示 ≥3 / 国家队热门被低估（2026-12-21 Jun「登记」）：按场计，读样本表视图
+        # （与系统一周报同一份），读数只调 match_prospective；看点 / 窗口读数前只报进度
+        g = _grade_match_prospective(exp, e, mode=mode, registry_dir=Path(registry_dir),
+                                     samples=samples_table)
+        if g is None:
+            return
     elif base in ("F23", "F24", "F25", "F25b", "F26"):
         # 洞不在热门 / 对手抓不住（2026-12-19）、终审对异议格（F25，2026-12-20）：读期计数账
         # （与 retro tally show、分析包页面同一份），读数只调 hole_catch.reading / dissent.reading；
