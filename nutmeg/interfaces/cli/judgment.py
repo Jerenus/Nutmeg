@@ -120,6 +120,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
         _s1_warning(data_dir, issue)
     _adv_face_warning(data_dir, issue, draft)
     _collapse_teams_warning(data_dir, issue, draft)
+    _fav_combos_warning(data_dir, issue, draft)
     if not out["ready"]:
         raise _cli.typer.Exit(code=1)
 
@@ -150,6 +151,25 @@ def _collapse_teams_warning(data_dir: Path, issue: str, draft: Path | None) -> N
         lines = collapse_team.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 被说崩塌的队（collapse_teams）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _fav_combos_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26189 起热门 ≥45% 的场都要有正平 / 正反 / 平反三格强弱（终审 `fav_combos`，C/D 档写在
+    t3.combos 也算；Jun 2026-12-21「所有 ≥45% 的场都写」）：缺的、写得不合格式的各报一行。
+    只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.packet_banker import combos_check_lines
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        base = read_json(Path(data_dir) / "zucai" / f"{issue}-legs-base.json", {}) or {}
+        packet = load_packet(Path(data_dir), issue, overlay=draft)
+        lines = combos_check_lines(packet, base.get("legs") or {}, issue)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 三格强弱（fav_combos）没查出来：{exc!r}"[:300])
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")

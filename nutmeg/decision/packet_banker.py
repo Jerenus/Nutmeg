@@ -8,13 +8,16 @@
   平局最大不算热门。线取 `tier_edge.TIER_LINE["C"]`（45%），不手抄数字。
 - 档：旁车行的 `tier`（边线降档带「↓」）。
 - 研究强弱：legs-base `strength_balance.verdict`（研究原件同名字段，五档）。和价格比的读法固定成一条（2026-12-21）：
-  研究站热门一边「明显强」对应价 ≥ B 线（65%），「略强」对应 45%–65%；研究写均势或站另一边＝「价强实弱」；
-  热门一边「略强」而价 ≥65%＝「价强实弱」；「明显强」而价 <65%＝「价弱实强」；其余「一致」。
+  研究站热门一边「明显强」对应价 ≥ 热门线 b（57%），「略强」对应 45%–57%（Jun 2026-12-21「用热门线 57%」）；
+  研究写均势或站另一边＝「价强实弱」；热门一边「略强」而价 ≥57%＝「价强实弱」；「明显强」而价 <57%＝「价弱实强」；
+  其余「一致」。
 - 能不能单：旁车 `k`/`n`、`load_packet` 挂的 `licence`（否决项）、预警数（`packet_doc.licence_warnings`，legs-base）。
-- 翻平还是翻负：终审 `final.t3[].combos`（正平 / 正反 / 平反的强度；t3 只写 C/D 档）＋ `flip_form.cover` 两法。
+- 翻平还是翻负：正平 / 正反 / 平反的强度先读终审 `final.fav_combos`（26189 起热门 ≥45% 的场各档都写，Jun 2026-12-21），
+  没有再读 `final.t3[].combos`（C/D 档）；＋ `flip_form.cover` 两法。`combos_check_lines` 给 packet-check 报缺（只报不拦）。
 - 系统一：类型卡 `probs.upset`（热门 ≥57%）或 `mild_miss`（45%–57%）、`dog_win`；崩塌故事：`final.t3[].collapse`
   与 `collapse_buy`、`final.t4[].verdict`。
-- 停售前拿不到：旁车 `unknowable`、`lineup_at`、`lineup_before_close`。
+- 停售前拿不到：旁车 `unknowable`、`lineup_at`、`lineup_before_close`；`unknowable` 里讲首发几点、停售前后的分句
+  由 `lineup_at` 那一条顶替，`unknowable` 已写了同一个钟点就不再加，同一个首发时间只写一次。
 
 三处同源：`rows_of` 出结构化行；页面（`packet_page`）、`judgment banker --issue <期>` 的 md 与 `--write` 写进旁车
 `banker` 字段与 packet.md 标记块的，都是这一份。页面只照现算的行排，不读旁车里那份副本。
@@ -31,11 +34,16 @@ from nutmeg.decision.packet_doc import licence_warnings
 from nutmeg.decision.tier_edge import TIER_LINE
 
 FAV_MIN = TIER_LINE["C"]          # 热门价 ≥45%（Jun 2026-12-21「热门 ≥45% 的场」）
-CLEAR_MIN = TIER_LINE["B"]        # 研究「明显强」对应的价（B 线 65%）
+HOT_MIN = TIER_LINE["b"]          # 研究「明显强」对应的价（热门线 b 57%，Jun 2026-12-21）
+COMBOS_FROM = 26189               # 这一期起热门 ≥45% 的场都要有三格强弱（`final.fav_combos`；C/D 档写在 t3 也算）
+STRENGTHS = ("强", "中", "弱", "缺")
 COMBOS = ("正平", "正反", "平反")
 T3_MISSING = "final.t3（终审只给 C/D 档写）"
 MD_BEGIN = "<!-- banker-table:begin -->"
 MD_END = "<!-- banker-table:end -->"
+NOTE = ("热门与价取 legs-base 比例去水（与档位同一份）。研究强弱读 strength_balance.verdict，以热门线 57% 为界："
+        "价 ≥57% 要研究站热门一边「明显强」、价 45%–57% 要研究站热门一边（略强或明显强）才记「一致」；研究弱于价记「价强实弱」，"
+        "研究写明显强而价 <57% 记「价弱实强」。只展示，不改许可、默认动作与票面。")
 TITLE = "胆分析（热门价 ≥45% 的场，只展示）"
 COLUMNS = ("场", "热门与价·档", "研究强弱 vs 价", "能不能单", "翻平还是翻负", "系统一·崩塌故事", "停售前拿不到")
 _SIDE = {"3": "home", "0": "away"}
@@ -54,9 +62,9 @@ def strength_read(verdict, fav: str, p: float) -> str | None:
     side, _, level = str(verdict).partition("_")
     if verdict == "even" or side != _SIDE[fav]:
         return "价强实弱"
-    if level == "edge" and p >= CLEAR_MIN * 100:
+    if level == "edge" and p >= HOT_MIN * 100 - 1e-9:
         return "价强实弱"
-    if level == "clear" and p < CLEAR_MIN * 100:
+    if level == "clear" and p < HOT_MIN * 100 - 1e-9:
         return "价弱实强"
     return "一致"
 
@@ -113,18 +121,61 @@ def _story_text(t3: dict | None, t4: dict | None, miss: list[str]) -> str:
     return "；".join(bits)
 
 
-def _combos_text(t3: dict | None, miss: list[str]) -> str:
-    combos = (t3 or {}).get("combos") if isinstance((t3 or {}).get("combos"), dict) else None
+def combos_of(final: dict | None, no: str) -> tuple[dict | None, str]:
+    """一场的三格强弱 → (combos, 出处)：先 `final.fav_combos`（各档），再 `final.t3[].combos`（C/D 档）；都没有 → (None, "")。"""
+    final = final if isinstance(final, dict) else {}
+    row = _by_no(final.get("fav_combos")).get(str(no))
+    if row is not None:
+        return {k: row.get(k) for k in COMBOS}, "final.fav_combos"
+    t3 = _by_no(final.get("t3")).get(str(no))
+    if isinstance((t3 or {}).get("combos"), dict):
+        return t3["combos"], "final.t3.combos"
+    return None, ""
+
+
+def _combos_text(final: dict, no: str, miss: list[str]) -> str:
+    combos, where = combos_of(final, no)
     if combos is None:
-        miss.append(T3_MISSING if t3 is None else "final.t3.combos")
+        miss.append("final.fav_combos")
         return "正平 / 正反 / 平反 缺"
     out = []
     for key in COMBOS:
         s = (combos.get(key) or {}).get("strength") if isinstance(combos.get(key), dict) else None
         out.append(f"{key} {s or '缺'}")
         if not s:
-            miss.append(f"final.t3.combos.{key}")
+            miss.append(f"{where}.{key}")
     return " · ".join(out)
+
+
+def fav_nos(packet: dict, legs: dict) -> list[str]:
+    """热门价 ≥45% 的场号（与表的入选同一读法：legs-base 比例去水，平局最大不算热门）。"""
+    out = []
+    for r in packet.get("rows") or []:
+        no = str(r.get("no"))
+        c = flip_form.cover(r, legs.get(no) if isinstance(legs, dict) else None)
+        if c["fav"] is not None and c["p"] is not None and c["p"][c["fav"]] >= FAV_MIN * 100 - 1e-9:
+            out.append(no)
+    return out
+
+
+def combos_check_lines(packet: dict, legs: dict, issue) -> list[str]:
+    """`packet-check` 的提示（只报不拦）：`COMBOS_FROM` 起，热门 ≥45% 的场缺三格强弱（`fav_combos` 与 C/D 档的
+    `t3.combos` 都没有）或写得不合格式的，各一行。"""
+    if not str(issue).isdigit() or int(issue) < COMBOS_FROM or not isinstance(packet.get("final"), dict):
+        return []
+    out = []
+    for no in fav_nos(packet, legs):
+        combos, where = combos_of(packet["final"], no)
+        if combos is None:
+            out.append(f"final.fav_combos 缺场 {no}（热门 ≥45%，正平 / 正反 / 平反三格强弱）")
+            continue
+        for key in COMBOS:
+            c = combos.get(key) if isinstance(combos.get(key), dict) else {}
+            if c.get("strength") not in STRENGTHS:
+                out.append(f"{where} 场 {no} {key}.strength 只能是 {'/'.join(STRENGTHS)}")
+            elif c.get("strength") != "缺" and not c.get("sources"):
+                out.append(f"{where} 场 {no} {key} 要写依据来源 sources")
+    return out
 
 
 def _flip_text(c: dict) -> str:
@@ -144,11 +195,15 @@ def _flip_text(c: dict) -> str:
 def _later_text(r: dict, miss: list[str]) -> str:
     bits = []
     if r.get("unknowable"):
-        bits.append(str(r["unknowable"]))
+        bits += [x for x in str(r["unknowable"]).split("；")
+                 if x.strip() and not (x.strip().startswith("首发") and "停售" in x)]
     else:
         miss.append("旁车 unknowable")
         bits.append("缺")
-    if r.get("lineup_at"):
+    clock = str(r.get("lineup_at") or "")[-5:]
+    if clock and any(clock in x for x in bits):
+        pass                      # unknowable 已写了这个首发钟点：不再写第二遍
+    elif r.get("lineup_at"):
         seen = r.get("lineup_before_close")
         word = "停售前可见" if seen is True else "停售后才出" if seen is False else "停售前后 缺"
         if seen is None:
@@ -195,7 +250,7 @@ def rows_of(packet: dict, legs: dict, issue_doc: dict, s1: dict) -> list[dict]:
         if not lic:
             miss.append("licence（load_packet）")
         t3 = t3s.get(no)
-        flip = f"{_combos_text(t3, miss)}；{_flip_text(c)}"
+        flip = f"{_combos_text(final, no, miss)}；{_flip_text(c)}"
         s1_story = f"{_s1_text(s1.get(no), miss)}；{_story_text(t3, t4s.get(no), miss)}"
         cells = dict(zip(COLUMNS, (f"{no} {vs}".strip(), head, strength, can, flip, s1_story,
                                    _later_text(r, miss)), strict=True))
@@ -217,8 +272,7 @@ def render_md(rows: list[dict]) -> str:
     lines += ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]
     lines += ["| " + " | ".join(_cell_md(r["cells"][col]) for col in COLUMNS) + " |" for r in rows]
     gaps = [f"场 {r['no']}：{'、'.join(r['missing'])}" for r in rows if r["missing"]]
-    lines += ["", "热门与价取 legs-base 比例去水（与档位同一份）；研究强弱读 `strength_balance.verdict`：站热门一边「明显强」"
-              "对应价 ≥65%、「略强」对应 45%–65%，均势或站另一边记「价强实弱」。只展示，不改许可、默认动作与票面。"]
+    lines += ["", NOTE.replace("strength_balance.verdict", "`strength_balance.verdict`")]
     if gaps:
         lines += ["", "缺的字段：" + "；".join(gaps) + "。"]
     return "\n".join(lines) + "\n"
@@ -236,8 +290,7 @@ def render_html(rows: list[dict]) -> str:
                                          else e(r["cells"][col])) + "</td>" for col in COLUMNS) + "</tr>"
         for r in rows)
     gaps = [f"场 {r['no']}：{'、'.join(r['missing'])}" for r in rows if r["missing"]]
-    note = ('<p class="sub">热门与价取 legs-base 比例去水（与档位同一份）；研究强弱读 <code>strength_balance.verdict</code>：'
-            "站热门一边「明显强」对应价 ≥65%、「略强」对应 45%–65%，均势或站另一边记「价强实弱」。只展示，不改许可、默认动作与票面。</p>")
+    note = f'<p class="sub">{e(NOTE)}</p>'
     if gaps:
         note += f'<p class="sub">缺的字段：{e("；".join(gaps))}。</p>'
     return (f'<div class="banker">{head}<div class="scroll"><table class="hc bk"><thead><tr>{th}</tr></thead>'

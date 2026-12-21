@@ -46,6 +46,12 @@ def test_strength_against_price_reads_one_fixed_rule():
     assert pb.strength_read("even", "0", 61.6) == "价强实弱"
     assert pb.strength_read("home_edge", "0", 50) == "价强实弱"
     assert pb.strength_read(None, "3", 70) is None
+    # 热门线 57%（Jun 2026-12-21）：26188 场 14 阿贾克斯 61.6%、研究「客队略强」→ 价强实弱
+    assert pb.strength_read("away_edge", "0", 61.6) == "价强实弱"
+    assert pb.strength_read("home_clear", "3", 60) == "一致"
+    assert pb.strength_read("home_clear", "3", 56.9) == "价弱实强"
+    assert pb.strength_read("home_edge", "3", 57.0) == "价强实弱"
+    assert pb.strength_read("even", "3", 50) == "价强实弱"
 
 
 def test_only_favourites_at_45_or_more_get_a_row_and_gaps_are_named():
@@ -113,3 +119,47 @@ def test_cli_prints_md_and_write_fills_sidecar_and_packet_md(tmp_path):
     assert md.count(pb.MD_BEGIN) == 1
     page = pp.render(pp.load(root, ISSUE))
     assert page.count('id="banker"') == 1 and "banker-table" not in page
+
+
+def test_fav_combos_cover_every_tier_and_win_over_t3():
+    legs = {"1": _leg(0.70, 0.18, 0.12, "home_clear"), "3": _leg(0.20, 0.25, 0.55)}
+    final = {"fav_combos": [{"no": "1", "正平": {"strength": "强", "sources": ["x"]},
+                             "正反": {"strength": "弱", "sources": ["y"]}, "平反": {"strength": "缺"}}],
+             "t3": [{"no": "3", "collapse": False, "combos": {
+                 "正平": {"strength": "中", "sources": ["z"]}, "正反": {"strength": "弱", "sources": ["z"]},
+                 "平反": {"strength": "弱", "sources": ["z"]}}}]}
+    one, three = pb.rows_of(_packet(final), legs, ISSUE_DOC, {})
+    assert one["cells"]["翻平还是翻负"].startswith("正平 强 · 正反 弱 · 平反 缺；")
+    assert "final.fav_combos" not in one["missing"]
+    assert three["cells"]["翻平还是翻负"].startswith("正平 中 · 正反 弱 · 平反 弱；")
+    assert pb.combos_check_lines({**_packet(final)}, legs, "26189") == []
+    assert pb.combos_check_lines({**_packet(final)}, legs, "26188") == []
+    lines = pb.combos_check_lines(_packet({"t3": []}), legs, "26189")
+    assert lines == ["final.fav_combos 缺场 1（热门 ≥45%，正平 / 正反 / 平反三格强弱）",
+                     "final.fav_combos 缺场 3（热门 ≥45%，正平 / 正反 / 平反三格强弱）"]
+    bad = {"fav_combos": [{"no": "1", "正平": {"strength": "很强"}, "正反": {"strength": "中"},
+                           "平反": {"strength": "缺"}}]}
+    got = pb.combos_check_lines(_packet(bad), {"1": legs["1"]}, "26189")
+    assert got == ["final.fav_combos 场 1 正平.strength 只能是 强/中/弱/缺",
+                   "final.fav_combos 场 1 正反 要写依据来源 sources"]
+
+
+def test_the_lineup_time_is_written_once():
+    legs = {"1": _leg(0.70, 0.18, 0.12, "home_clear"), "3": _leg(0.20, 0.25, 0.55)}
+    packet = _packet()
+    packet["rows"][0]["unknowable"] = "曼联中卫组合；首发 23:30 在停售后"
+    packet["rows"][2]["unknowable"] = "无（首发约 21:00，停售前可见）"
+    one, three = pb.rows_of(packet, legs, ISSUE_DOC, {})
+    assert one["cells"]["停售前拿不到"] == "曼联中卫组合；首发 12-20 23:30 停售后才出"
+    assert three["cells"]["停售前拿不到"] == "无（首发约 21:00，停售前可见）"
+
+
+def test_packet_check_warns_on_missing_three_cells_without_changing_the_exit_code(tmp_path, monkeypatch):
+    from nutmeg.interfaces.cli import judgment
+
+    calls = []
+    monkeypatch.setattr(pb, "combos_check_lines", lambda packet, legs, issue: calls.append(issue) or ["final.fav_combos 缺场 1（x）"])
+    out = []
+    monkeypatch.setattr(judgment._cli.typer, "echo", lambda text="": out.append(text))
+    judgment._fav_combos_warning(tmp_path, "26189", None)
+    assert calls == ["26189"] and out == ["⚠ final.fav_combos 缺场 1（x）（只报不拦）"]
