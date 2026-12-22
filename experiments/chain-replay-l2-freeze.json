@@ -1,0 +1,154 @@
+{
+ "argv": [
+  "-p",
+  "--model",
+  "<模型>",
+  "--effort",
+  "<力度>",
+  "--tools",
+  "Bash,Read,Write,Edit,Grep,Glob",
+  "--permission-mode",
+  "bypassPermissions",
+  "--strict-mcp-config",
+  "--setting-sources",
+  "",
+  "--disable-slash-commands",
+  "--max-budget-usd",
+  "0.00",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--session-id",
+  "<会话号>"
+ ],
+ "at": "2026-12-22T12:31:30+08:00",
+ "cap_total_usd": 1340.0,
+ "cap_turn_usd": {
+  "adversary": 20.0,
+  "final": 45.0,
+  "isolate": 3.0,
+  "memory": 3.0,
+  "second": 25.0
+ },
+ "claude": "claude",
+ "code": {
+  "chain_replay_l2.py": "6a257fa0f088101ef8d4c2cfcc4623900b42d021b9085e9532cdfbb5375036f7",
+  "chain_replay_l2_box.py": "d7e8c8e5880eeab618d853a024171315b38f7e3613bdab0acebb2571c8ff117d",
+  "chain_replay_l2_pack.py": "54f36ccdc23879397b4a0a816599a72f01721c1fb0049e60856fc2655b6e6117"
+ },
+ "effort": "high",
+ "fix_rounds": 3,
+ "issues": [
+  "26152",
+  "26153",
+  "26154",
+  "26155",
+  "26156",
+  "26157",
+  "26158",
+  "26159",
+  "26160",
+  "26161",
+  "26162",
+  "26163",
+  "26164",
+  "26165",
+  "26166",
+  "26167",
+  "26168",
+  "26172",
+  "26175",
+  "26178",
+  "26179",
+  "26181",
+  "26182",
+  "26183",
+  "26185",
+  "26186",
+  "26187",
+  "26188"
+ ],
+ "memory": {
+  "known_hits": 2,
+  "models": [
+   "claude-fable-5-2",
+   "claude-opus-5-5"
+  ],
+  "p": 0.01,
+  "samples": "decision-samples-v1.jsonl 的 result.ft（够用的场）与官方胜平负",
+  "score_p": 0.15
+ },
+ "prices": {
+  "claude-fable-5-2": [
+   8.0,
+   10.0,
+   16.0,
+   0.2,
+   40.0
+  ],
+  "claude-opus-5-5": [
+   4.0,
+   5.0,
+   8.0,
+   0.2,
+   20.0
+  ]
+ },
+ "profile": [
+  "(version 1)",
+  "(allow default)",
+  "(deny network*)",
+  "(allow network-outbound (remote ip \"localhost:0\"))",
+  "(deny file-write*)",
+  "(deny file-read* file-write* (subpath \"/Users\") (subpath \"/System/Volumes/Data/Users\") (subpath \"/private/tmp\") (subpath \"/private/var/tmp\") (subpath \"/private/var/folders\") (subpath \"/Volumes\") (subpath \"/opt/homebrew/var\") (subpath \"/usr/local/var\"))",
+  "(allow file-read-metadata (literal \"/\"))",
+  "(allow file-read* (literal \"/claude\\u7a0b\\u5e8f\") (subpath \"/\\u4f1a\\u8bdd\\u76ee\\u5f55\"))",
+  "(allow file-write* (subpath \"/\\u4f1a\\u8bdd\\u76ee\\u5f55\") (subpath \"/dev\"))",
+  "(deny mach-lookup)",
+  "(allow mach-lookup (global-name \"com.apple.system.notification_center\") (global-name \"com.apple.system.logger\") (global-name \"com.apple.SystemConfiguration.configd\") (global-name \"com.apple.trustd.agent\"))",
+  "(deny appleevent-send)",
+  "(deny job-creation)",
+  "(deny process-exec* (literal \"/usr/bin/open\") (literal \"/usr/bin/osascript\") (literal \"/bin/launchctl\") (literal \"/usr/bin/ssh\") (literal \"/usr/bin/at\") (literal \"/usr/bin/crontab\") (literal \"/usr/bin/sudo\") (literal \"/usr/bin/security\") (literal \"/usr/bin/mdfind\") (literal \"/usr/bin/sandbox-exec\") (literal \"/usr/bin/pbpaste\"))"
+ ],
+ "prompts": {
+  "adversary.md": "e6efb72120b46aec16d06234c49b641126c6c436ce47e2562b6cf7a9c925c7b2",
+  "box.md": "423672d5a313f8dbe7ea221bd1573e65c4ab49413b0ad8c0f8c86cb4bc27eb2a",
+  "final-1.md": "2758b8ffefa521ad0b65d66f5e4ab2d689151b3a1c373b5d1a4619262205751d",
+  "final-2.md": "4da7faf6dc2ab9f6400a988c64018c38e05b701545675a701873d164af174988",
+  "fix.md": "7710087469d4182a695ed683b4597864b8e357b48ce33e288b14b7f046005ca1",
+  "isolate.md": "b1c529731c6ceb520c5b42b41cd5f6fa028ecd1502b58f0e85da6a885b4f0369",
+  "memory.md": "f7bed7c450cba56c8bf963bec6552293ab71b2d09f3999f78de63c066b65c9a7",
+  "second.md": "3961196462c679f08ed64b9eca5ac0417f72590df373a1efd4762a5d049246aa",
+  "tally.py": "bbe89ca0aae412c460ca97bd321d49294b49a22296b92a0499b113780ea2be5c"
+ },
+ "roles": {
+  "adversary": "claude-fable-5-2",
+  "final": "claude-fable-5-2",
+  "second": "claude-opus-5-5"
+ },
+ "sop": {
+  "commit": "759b8633f216d99682cc9faf9010f852707b3fba",
+  "contract_cut": "删掉 double_basis 文档串里「来历」一段（写明了 26187、26188 开出情况）",
+  "contract_sha256": "4ac57a97b06366eff09a041413169d47f028150d64338489a938d32e1f6b1ae0",
+  "cuts": [
+   [
+    "；抓不住，翻车面写平（26186 场 12、26185 场 8 是这个形状）。",
+    "；抓不住，翻车面写平。"
+   ],
+   [
+    "B 档的（如 26187 场 1 考文垂）只能从这里计进来",
+    "B 档的只能从这里计进来"
+   ]
+  ],
+  "excerpt_sha256": "165f28529e274282eb5fb7e3c77a59d29bf75b5136411bf4a10c8e389b2b4857",
+  "file": ".claude/commands/zucai-packet.md"
+ },
+ "tools": [
+  "Bash",
+  "Read",
+  "Write",
+  "Edit",
+  "Grep",
+  "Glob"
+ ]
+}
