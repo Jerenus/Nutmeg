@@ -331,6 +331,6 @@ def test_formal_read_runs_once_and_checks_the_frozen_tickets(m, data, tmp_path):
         m.score.formal_read(path, "不是这个指纹", data, record)
     out = m.score.formal_read(path, m.load.sha256(path), data, record)
     assert "不够读" in out["main"]["read"] and out["in_sample"] is True
-    assert out["reading"] == "v3" and out["price_adjusted"]["n"] == 1
+    assert out["reading"] == "v4" and out["price_adjusted"]["n"] == 1
     with pytest.raises(m.score.LockedError):
         m.score.formal_read(path, m.load.sha256(path), data, record)

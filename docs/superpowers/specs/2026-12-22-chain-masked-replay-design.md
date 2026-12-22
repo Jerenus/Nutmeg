@@ -1,7 +1,7 @@
 # 整条判断链的遮挡回放：设计与写死的读法（2026-12-22）
 
 状态：第一段（家底、设计、读法、不花钱的部分、保真检查）已做；第二层在做（§5）。Jun 2026-12-22 定「先做整条链的遮挡回放，再用它测平局和做减法」。
-读法现行版本＝v3（`2026-12-22-chain-masked-replay-reading-v3.md`：第二层以终审自己写的票为准；它在 v2 上只加这一条，v2 在 v1 上只多一列描述）；§6 是 v1 原文。
+读法现行版本＝v4（`2026-12-22-chain-masked-replay-reading-v4.md`：任九写两张时次读数取第一张；它在 v3 上只加这一条，v3 在 v2 上只加「第二层以终审自己写的票为准」，v2 在 v1 上只多一列描述）；§6 是 v1 原文。
 **§6 的读法在看任何新计分之前写死并单独提交；提交之后不改，要改另立版本。**
 
 ## 1. 要回答什么
@@ -197,4 +197,7 @@ uv run python experiments/chain_replay.py fidelity --work <工作目录> --data-
 uv run python experiments/chain_replay.py score    --work <工作目录> --data-dir <生产>   # 默认拒绝其余期
 uv run python experiments/chain_replay_l2.py isolate|memory|run|ledger …              # 第二层，参数见脚本文首
 uv run python experiments/chain_replay_l2_compare.py --work <工作目录>                   # 第二层保真逐格比，不接赛果
+uv run python experiments/chain_replay_l2_batch.py …                                   # 放行后的连跑：每期前查停线，每期后查模型与命令
+uv run python experiments/chain_replay_l2_tickets.py --work <工作目录>                   # 第二层票面文件，全部期跑完才肯写
+uv run python experiments/chain_replay.py score --layer 2 --formal --freeze <指纹> …      # 第二层正式读数，协调者放行后跑一次
 ```

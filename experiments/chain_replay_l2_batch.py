@@ -1,0 +1,132 @@
+# ruff: noqa: E501  （研究脚本：中文说明行宽）
+"""第二层放行后的连跑：一期接一期，每期前查停线、每期后查模型与命令、更新清单。不冻结，不改会话怎么开。
+
+    uv run python experiments/chain_replay_l2_batch.py --data-dir <生产> --work <目录> --scratch <临时目录>
+
+停下来的情形（退出码 3，写明原因）：含 Fable 的七天额度 ≥88%、撞用量上限、新一期足彩公布、累计到停线、任何一项核查不对。
+一次最多跑到 `--minutes`（到点不再开新的一期，退出码 0），再叫一次接着跑。
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import chain_replay_l2 as l2
+import chain_replay_l2_box as bx
+
+QUOTA_STOP = 0.88                        # Jun 2026-12-22：到这里不再开新的一期
+WINDOW = "seven_day_overage_included"    # 含 Fable 的七天额度
+NEWEST = 26188                           # 比它新的期一公布就让路
+SUSPECT = re.compile(r"anthropic\.com|OAUTH|PROXY|curl|wget|urllib|requests|socket|https?://|\benv\b|/Users/|\.\./|/opt/|find / ", re.I)
+
+
+class Stop(SystemExit):
+    def __init__(self, why: str):
+        print("停下：", why, flush=True)
+        super().__init__(3)
+
+
+def quota(layer: Path, now: float | None = None) -> float:
+    """最近的额度读数：所有会话日志里还没重置的窗口取最大（窗口内只涨不跌）。读不到就停。"""
+    now, got = now or time.time(), []
+    for p in layer.glob("**/log/turn*.jsonl"):
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if WINDOW in line:
+                w = ((json.loads(line).get("rate_limit_info") or {}).get("unifiedWindows") or {}).get(WINDOW) or {}
+                if w.get("resetsAt", 0) > now:
+                    got.append(w["utilization"])
+    if not got:
+        raise Stop("读不到含 Fable 的七天额度")
+    return max(got)
+
+
+def newer_issue(data_dir: Path) -> list[str]:
+    return sorted(p.name for p in (Path(data_dir) / "zucai").glob("26*-issue.json") if int(p.name[:5]) > NEWEST)
+
+
+def todo(fz: dict, work: Path) -> list[str]:
+    seen = json.loads((Path(work) / "layer2" / "memory.json").read_text(encoding="utf-8"))["issues"]
+    return [i for i in sorted(fz["issues"], reverse=True) if i not in l2.FIDELITY and seen[i]["pass"]
+            and not (Path(work) / "layer2" / i / "final.json").exists()]
+
+
+def suspects(path: Path) -> list[str]:
+    """一个会话里每条工具调用的可疑字样。写文件只看路径，别的看全部参数。"""
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        body = (json.loads(line).get("message") or {}).get("content")
+        for c in body if isinstance(body, list) else []:
+            if c.get("type") == "tool_use":
+                text = c["input"].get("file_path", "") if c["name"] == "Write" else json.dumps(c["input"], ensure_ascii=False)
+                out += [text[max(0, m.start() - 60):m.end() + 60] for m in SUSPECT.finditer(text)]
+    return out
+
+
+def check(out: Path) -> list[str]:
+    """跑完一期的核查：三个角色都成、模型是钉的那个、命令没碰接口代理外网。→ 问题列表。"""
+    bad = []
+    for role, model in l2.ROLES.items():
+        d = sorted(out.glob(f"{role}-*"), key=lambda p: int(p.name.rsplit("-", 1)[1]))[-1]
+        state = json.loads((d / "state.json").read_text(encoding="utf-8"))
+        logs = list((d / "raw").glob("*.jsonl"))
+        models = bx.audit(logs)["models"]
+        if state["state"] != "成":
+            bad.append(f"{d.name}：{state['state']} {state.get('why')}")
+        if list(models) != [model]:
+            bad.append(f"{d.name}：模型 {models}")
+        bad += [f"{d.name}：命令可疑 {s}" for p in logs for s in suspects(p)]
+    return bad
+
+
+def manifest(layer: Path) -> str:
+    """重出整份清单 → 清单自己的指纹。"""
+    dest = layer / "SHA256SUMS"
+    files = sorted(p for p in layer.rglob("*") if p.is_file() and p != dest)
+    dest.write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(layer)}\n" for p in files), encoding="utf-8")
+    return l2.load.sha256(dest)
+
+
+def _no_wait(_secs):
+    raise l2.Broken("撞用量上限，照放行要求停住，不等")
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for name in ("--data-dir", "--work", "--scratch"):
+        ap.add_argument(name, type=Path, required=True)
+    ap.add_argument("--minutes", type=float, default=55, help="过了这么久就不再开新的一期")
+    a = ap.parse_args(argv)
+    l2.time = SimpleNamespace(time=time.time, sleep=_no_wait)      # 冻结代码里撞上限会一直等；放行要求是停
+    fz, layer, t0 = l2.frozen(), a.work / "layer2", time.time()
+    for issue in todo(fz, a.work):
+        if time.time() - t0 > a.minutes * 60:
+            print("到点，这一批先到这里")
+            return
+        used, spent = quota(layer), l2.Ledger(a.work).spent()
+        print(f"{bx.now()} 开 {issue}：额度 {used:.0%}，累计 ${spent:.2f}", flush=True)
+        if used >= QUOTA_STOP:
+            raise Stop(f"额度 {used:.0%}，不再开新的一期")
+        if new := newer_issue(a.data_dir):
+            raise Stop(f"新一期已公布 {new}，实盘优先")
+        try:
+            l2.main(["run", "--issue", issue, "--released", "--data-dir", str(a.data_dir), "--work", str(a.work), "--scratch", str(a.scratch)])
+        except (SystemExit, Exception) as exc:
+            print("清单指纹", manifest(layer))
+            raise Stop(f"{issue} 没跑完：{exc!r}") from exc
+        bad = check(layer / issue)
+        print(f"{bx.now()} {issue} 核查 {'不对' if bad else '全对'}；清单指纹 {manifest(layer)}", flush=True)
+        if bad:
+            raise Stop("；".join(bad)[:3000])
+    if not todo(fz, a.work):
+        print("全部跑完")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

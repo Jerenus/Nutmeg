@@ -1,5 +1,5 @@
 # ruff: noqa: E501  （研究脚本：中文说明行宽）
-"""整条判断链的遮挡回放（设计：`docs/superpowers/specs/2026-12-22-chain-masked-replay-design.md`；读法 v3：同目录 `…-reading-v3.md`）。
+"""整条判断链的遮挡回放（设计：`docs/superpowers/specs/2026-12-22-chain-masked-replay-design.md`；读法 v4：同目录 `…-reading-v4.md`）。
 
     uv run python experiments/chain_replay.py prepare  --data-dir <生产> --work <目录> [--snapshot 26182=<副本>]
     uv run python experiments/chain_replay.py tickets  --work <目录> [--off dan,bu] [--nine dict] [--cut machine]
@@ -24,7 +24,7 @@ import chain_replay_tickets as tk
 import holdout
 
 MANIFEST = Path(__file__).with_name("chain-replay-manifest.json")
-RECORD = Path(__file__).with_name("chain-replay-read-layer1.json")
+RECORDS = {1: Path(__file__).with_name("chain-replay-read-layer1.json"), 2: Path(__file__).with_name("chain-replay-read-layer2.json")}
 
 
 def _bundle(job):
@@ -126,12 +126,13 @@ def cmd_fidelity(a) -> None:
 def cmd_score(a) -> None:
     import chain_replay_score as sc
 
-    doc = json.loads(_path(a).read_text(encoding="utf-8"))["issues"]
+    path = _path(a) if a.layer == 1 else Path(a.work) / "tickets-layer2.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))["issues"]
     sc.check_allowed(doc, formal=a.formal)
     if not a.freeze:
         raise SystemExit("正式读数要给 --freeze <票面指纹>")
-    out = sc.formal_read(_path(a), a.freeze, a.data_dir, a.record)
-    print(json.dumps({k: out[k] for k in ("main", "price_adjusted", "secondary", "stages")}, ensure_ascii=False, indent=1))
+    out = sc.formal_read(path, a.freeze, a.data_dir, a.record or RECORDS[a.layer])
+    print(json.dumps({k: out[k] for k in ("main", "price_adjusted", "secondary", "stages", "describe") if k in out}, ensure_ascii=False, indent=1))
     print("还没记账：读数出结论后用 experiments/attempts.py 的 log_attempt 记一笔。")
 
 
@@ -158,7 +159,8 @@ def main(argv=None) -> None:
         if name == "score":
             p.add_argument("--formal", action="store_true", help="正式读数：26187、26188 以外的期，只读一次")
             p.add_argument("--freeze", default="")
-            p.add_argument("--record", type=Path, default=RECORD)
+            p.add_argument("--record", type=Path)
+            p.add_argument("--layer", type=int, choices=(1, 2), default=1)
     a = ap.parse_args(argv)
     a.fn(a)
 

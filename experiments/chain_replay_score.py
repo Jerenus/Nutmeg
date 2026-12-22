@@ -2,7 +2,7 @@
 """票面 + 官方赛果 → 计分。整条回放里唯一接赛果的一步。
 
 - 26187、26188 之外的期默认拒绝：正式读数要显式 `formal_read`，而且只读一次（记录文件在就拒绝）。
-- 主读数、区间、最少期数按读法 v3 写死（`…-reading-v3.md`＝v2 加一条「第二层以终审自己写的票为准」；v2＝设计 §6 加一列描述）；这里的常量改了就不是同一次读数。
+- 主读数、区间、最少期数按读法 v4 写死（`…-reading-v4.md`＝v3 加一条「任九两张时取第一张」；v3＝v2 加一条「第二层以终审自己写的票为准」；v2＝设计 §6 加一列描述）；这里的常量改了就不是同一次读数。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from nutmeg.gym.payout import settle_zucai
 from nutmeg.gym.prizes import load_prizes
 
 FIDELITY = ("26187", "26188")
-READING = "v3"
+READING = "v4"
 MIN_ISSUES = 20
 BOOTS, SEED = 10_000, 20261222
 FLAT_CELLS = 0.5            # 平均每期动不到半格＝基本不动票面
@@ -113,12 +113,13 @@ def double_faces(faces: dict[str, str], fair: dict[str, dict], results: list[str
 
 
 def formal_read(tickets_path: Path, freeze_sha: str, data_dir: Path, record: Path) -> dict:
-    """第一层的正式读数，只读一次。26187、26188 不进合计；缩减链单列、不进主读数。"""
+    """一层的正式读数，只读一次（两层同一个入口，各有各的票面文件与记录文件）。26187、26188 不进合计；缩减链单列、不进主读数。"""
     if Path(record).exists():
         raise LockedError(f"已经读过一次（{Path(record).name}）；再读要另立版本")
     if sha256(tickets_path) != freeze_sha:
         raise LockedError("票面文件和冻结时的指纹对不上，拒绝计分")
-    doc = json.loads(Path(tickets_path).read_text(encoding="utf-8"))["issues"]
+    top = json.loads(Path(tickets_path).read_text(encoding="utf-8"))
+    doc = top["issues"]
     for issue in doc:
         check_holdout(data_dir, issue)                    # 接赛果之前先查不碰段
     prizes = load_prizes(Path(data_dir) / "zucai")
@@ -132,14 +133,20 @@ def formal_read(tickets_path: Path, freeze_sha: str, data_dir: Path, record: Pat
             if t["chain"][key]:
                 row[key] = {"chain": score(t["chain"][key], ch, issue, p),
                             "base": score(t["base"][key], ch, issue, p)}
+        if t["chain"].get("rj2"):                 # 读法 v4：第二张任九只并排列出
+            row["rj2"] = score(t["chain"]["rj2"], "renjiu", issue, p)
+        if t.get("function"):                     # 读法 v3：接回第一层函数收出来的票只作对照
+            row["function"] = {k: score(f, ch, issue, p) for ch, k in (("shengfucai", "sfc"), ("renjiu", "rj"))
+                               if (f := t["function"][k])}
         row["doubles"] = double_faces(t["chain"]["sfc"], t["fair"], res)
         rows[issue] = row
         if t["level"] == FULL:
+            on = t.get("function") or t["chain"]  # 环节开关是第一层函数算的，开着的那一版也要取函数的票
             for name, m in t["stages"].items():
                 if m is None:                     # 这期没有该环节的材料，不当 0 格
                     continue
-                ok, bad = _right_wrong(t["chain"]["sfc"], m["off_sfc"], m["sfc"], res)
-                ok2, bad2 = _right_wrong(t["chain"]["rj"], m["off_rj"], m["rj"], res)
+                ok, bad = _right_wrong(on["sfc"], m["off_sfc"], m["sfc"], res)
+                ok2, bad2 = _right_wrong(on["rj"], m["off_rj"], m["rj"], res)
                 stages.setdefault(name, []).append(
                     {"moved": len(m["sfc"]) + len(m["rj"]), "good": ok + ok2, "bad": bad + bad2})
     full = [r for r in rows.values() if r["level"] == FULL]
@@ -167,5 +174,17 @@ def formal_read(tickets_path: Path, freeze_sha: str, data_dir: Path, record: Pat
                    for n, xs in stages.items()},
         "issues": rows,
     }
+    if top.get("layer") == 2:
+        out |= {"layer": 2, "left_out": top["left_out"], "describe": layer2_columns(full)}
     write_json(record, out)
     return out
+
+
+def layer2_columns(full: list[dict]) -> dict:
+    """第二层并排的几列，只作描述：函数收出来的票对基线的差；第二张任九；两张里至少一张九场全活的期数。"""
+    fn = [r for r in full if r.get("function")]
+    two = [r for r in full if r.get("rj2")]
+    return {"function_sfc_diff": [r["function"]["sfc"]["alive"] - r["sfc"]["base"]["alive"] for r in fn],
+            "function_rj_diff": [r["function"]["rj"]["alive"] - r["rj"]["base"]["alive"] for r in fn if "rj" in r["function"]],
+            "two_renjiu_issues": len(two), "second_rj_alive": [r["rj2"]["alive"] for r in two],
+            "either_renjiu_full": sum(not r["rj"]["chain"]["dead"] or not (r.get("rj2") or {"dead": ["-"]})["dead"] for r in full)}
