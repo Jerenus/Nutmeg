@@ -214,7 +214,8 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "history": packet_merged.load_history(history if history is not None
                                                   else history_path(data_dir, issue)),
             "difficulty_ref": difficulty_reference(data_dir),
-            "situ": _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10], library),
+            "situ": _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10], library,
+                          _teams(issue_doc)),
             "s1_status": _s1_status(data_dir, issue, library),
             "fi": _first_impression(data_dir, research),
             "tallies": ledger_rows(),
@@ -240,10 +241,17 @@ def _s1_library(data_dir: Path | str):
         return None
 
 
-def _situ(data_dir: Path | str, research: dict, deadline_day: str, library=None) -> dict:
+def _teams(issue_doc: dict) -> dict[str, tuple]:
+    """{场号: (主队, 客队)}，局面标记写队名用。"""
+    return {str(m.get("match_no")): (m.get("home_team"), m.get("away_team"))
+            for m in issue_doc.get("matches") or [] if isinstance(m, dict)}
+
+
+def _situ(data_dir: Path | str, research: dict, deadline_day: str, library=None,
+          teams: dict | None = None) -> dict:
     """系统一工作版的局面卡与最像的 k 场（`packet_situ`，影子）；出错只让这一格写缺，不拦整页。"""
     try:
-        return packet_situ.load(data_dir, research, deadline_day, library=library)
+        return packet_situ.load(data_dir, research, deadline_day, library=library, teams=teams)
     except Exception:          # noqa: BLE001  影子格：任何读数出错都不影响分析包其余部分
         return {}
 

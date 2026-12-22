@@ -10,6 +10,9 @@ P-8b642a9f 的「展示」一半 Jun 2026-12-15 已同意（原话「四块都�
 卡的来源：研究旁的局面卡侧车 `situ-*.json`（开赛前写的，`research situations`）且口径与现行标签表同版时
 照用；没有侧车或侧车是旧口径时现算一张（不写盘；用截止日当天及以前的最新模型；往后攒的两条信号此时记缺，
 因为画像只能读到今天的状态）。最像的 k 场只用售卖截止日之前开球、有赛果的样本。
+
+分队的标记带队名与一句依据（`situ_basis`，2026-12-22）：侧车里有 `tag_basis` 就用；旧侧车没有时按同一份研究
+现读（不写盘），取不到写「缺」。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素）
 from __future__ import annotations
@@ -52,9 +55,38 @@ def _card_for(research_path: Path, data_dir: Path, deadline_day: str) -> dict | 
     return {**doc, "_source": f"现算（{why}；往后攒的两条信号记缺）"}
 
 
+def _tag_basis(card: dict, research_path: Path, data_dir: Path) -> dict:
+    """卡上分队标记的队与依据。侧车没记（2026-12-22 以前写的）→ 按同一版研究现读，只读不写；
+    研究在写卡之后改过版、或读不出来 → 空（页面写「缺」）。"""
+    got = card.get("tag_basis")
+    if isinstance(got, dict):
+        return got
+    import dataclasses
+
+    from nutmeg.decision import s1_monthly as sm
+    from nutmeg.decision.s1_situations import view_from_live
+    from nutmeg.decision.situ_basis import basis_of
+
+    try:
+        research = read_json(research_path, {}) or {}
+        if research.get("captured_at") != card.get("research_captured_at"):
+            return {}
+        ctx = sm.live_context(research_path, data_dir)
+        v = view_from_live(key=str(card.get("key")), kickoff=card.get("kickoff"), fair=card.get("fair"),
+                           price_src=str(card.get("price_src")), competition=card.get("competition"),
+                           research_raw=research, load_row=ctx["load_row"])
+        if v is None:
+            return {}
+        return basis_of(dataclasses.replace(v, extra=card.get("forward")), research, card.get("situations"))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}      # 形状不合的旧研究：标记照旧显示，队与依据写「缺」
+
+
 def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
-         samples: Path = SAMPLES, scores: Path = SCORES, library=...) -> dict[str, dict]:
+         samples: Path = SAMPLES, scores: Path = SCORES, library=...,
+         teams: dict[str, tuple] | None = None) -> dict[str, dict]:
     """{场号: {card, near, model_reads}}；某一场算不出就没有这一键（页上写缺）。
+    `teams`：{场号: (主队, 客队)}，分队标记写队名用；不给就写「主队 / 客队」。
     `library`：已建好的样本库（自检一次建好传进来）；不给就按 `samples` / `scores` 现建。
     侧车里有开球前留存的「最像的 k 场」（2026-12-15 起 `score_research` 记）就用那一份。"""
     from nutmeg.decision import s1_library as sl
@@ -88,7 +120,8 @@ def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
             if q is not None:
                 before = min(q.day, deadline_day) if deadline_day else q.day
                 near = sl.nearest(q, [c for c in library if c.day < before])
-        out[no] = {"card": card, "near": near, "reads": reads}
+        out[no] = {"card": {**card, "tag_basis": _tag_basis(card, Path(path), data_dir)}, "near": near,
+                   "reads": reads, "teams": (teams or {}).get(no)}
     return out
 
 
@@ -171,15 +204,38 @@ def board_tag(entry: dict | None) -> str:
     """14 场一览的小标签：亮了几条信号；有非照市场的修正就加「修正」。"""
     if not entry:
         return ""
-    from nutmeg.decision.s1_situations import NAMES
+    from nutmeg.decision.situ_basis import label
 
     warn = _warn_on(entry["card"])
     adj = adjusted(entry)
     if not warn and not adj:
         return ""
-    title = "系统一局面（影子）：" + ("、".join(NAMES.get(k, k) for k in warn) or "无信号")
+    title = "系统一局面（影子）：" + ("、".join(label(k, entry["card"].get("tag_basis"), entry.get("teams")) for k in warn) or "无信号")
     text = f"局面 {len(warn)}" + (" · 局面修正" if adj else "")
     return f'<span class="tag" title="{e(title)}">{e(text)}</span>'
+
+
+def _lit_html(on: list[str], warn: list[str], basis: dict, teams: tuple | None) -> str:
+    """亮着的局面：整场的一行；分队的逐条写队与依据（队、依据都相同的几条并成一行）。"""
+    from nutmeg.decision.s1_situations import NAMES
+    from nutmeg.decision.situ_basis import WHOLE, clip, team
+
+    def name(k: str) -> str:
+        return f"<b>{e(NAMES.get(k, k))}</b>" if k in warn else e(NAMES.get(k, k))
+
+    rows: dict[tuple, list[str]] = {}
+    for k in on:
+        if k not in WHOLE:
+            got = basis.get(k) or {}
+            key = (got.get("side"), got.get("basis"), got.get("src"))
+            rows.setdefault(key if key[1] else (key[0], None, k), []).append(k)
+    items = "".join(
+        f"<li>{'、'.join(name(k) for k in ks)}｜{e(team(side, teams))}｜依据"
+        + (f"（{e(str(src))}）：{e(clip(text))}" if text else "：缺") + "</li>"
+        for (side, text, src), ks in rows.items())
+    whole = "、".join(name(k) for k in on if k in WHOLE) or "—"
+    return (f"<p>亮着的局面（粗体＝信号）。整场的：{whole}</p>"
+            + (f"<p>分队的：</p><ul class='situ'>{items}</ul>" if items else ""))
 
 
 def render_item(entry: dict | None) -> str:
@@ -196,7 +252,7 @@ def render_item(entry: dict | None) -> str:
     model = card.get("model") or {}
     head = (f"影子 · 只展示，不当第二个证据｜{e(str(card.get('_source', '')))}｜模型 "
             + (f"{e(str(model.get('dir')))}（截止 {e(str(model.get('cutoff')))}）" if model else "无（只记局面）"))
-    lit = "、".join(("<b>" + e(NAMES.get(k, k)) + "</b>") if k in warn else e(NAMES.get(k, k)) for k in on) or "—"
+    lit = _lit_html(on, warn, card.get("tag_basis") or {}, entry.get("teams"))
     preds = card.get("predictions") or {}
     trs = []
     for tid in (*_PROB, *_SHAPES):
@@ -245,7 +301,7 @@ def render_item(entry: dict | None) -> str:
                + (f"｜最像 {near['k']} 场 热/平/冷 {near['outcomes']['fav']}/{near['outcomes']['draw']}/{near['outcomes']['dog']}"
                   + (f"（{near['masked']} 场 F27 遮住）" if near.get("masked") else "") if near else ""))
     return (f"<details class='sec situ'><summary>{e(summary)}</summary>"
-            f"<p class='sub'>{head}</p><p>亮着的局面（粗体＝信号）：{lit}</p>{table}"
+            f"<p class='sub'>{head}</p>{lit}{table}"
             + (f"<p class='sub'>{GATE_NOTE}</p>" if trs else "")
             + ("<p class='sub'>四类比分形态：照市场。</p>" if shapes_market else "")
             + (f"<p>预期盘口走向（到终盘）：{'；'.join(clv)}</p>" if clv else "")
@@ -255,5 +311,6 @@ def render_item(entry: dict | None) -> str:
 CSS = """
 table.situ{border-collapse:collapse;font-size:13px;margin:6px 0;min-width:520px}
 table.situ th,table.situ td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}
+ul.situ{font-size:14px;margin:4px 0;padding-left:18px}
 details.situ>summary{color:var(--ink);font-size:14px}
 """

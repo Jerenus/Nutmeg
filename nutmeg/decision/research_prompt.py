@@ -28,6 +28,8 @@ RESEARCH_JSON_CONTRACT = """
      "b_precedent_carrier_gone": bool, "c_anchor_pass": bool, "proof_count": "n/3",
      "verdict": "alive|dead", "detail": str}},
  "directional_flags": [[flag, "3|1|0"]], "nondirectional_flags": [str],
+ "flag_sides": {"two_way_instability"|"dressing_room_turmoil":
+                {"side": "home|away|both", "basis": str}},
  "crash_markers": [str], "precedents": [["3|1|0", str, "alive|dead|none"]],
  "schedule": {"home_prev": {"date": "YYYY-MM-DD|not_found", "competition": str,
                             "kind": "league|cup|continental|national|not_found",
@@ -67,6 +69,9 @@ RESEARCH_JSON_CONTRACT = """
 stance.confidence 必须等于顶层 confidence。
 宣告 dead 必须三证 3/3；查无先例记 none，不得当 dead。
 旗、crash_markers、先例状态只写封闭词典里的短名；叙述写进 summary，不写进标签位。
+flag_sides（2026-12-22，只加记录，不影响挂不挂旗）：nondirectional_flags 里有 two_way_instability 或
+dressing_room_turmoil 时，写这面旗说的是哪一队（两队都有写 both）和一句依据（≤60 字，摘你已写进
+events / home_state / away_state / summary 的事实）；没有这两面旗写 {}。
 license_questions.q5_no_rotation_window（2026-10-24，26148 斯图加特欧冠后 3 天六换）：
 锚方上一场是**欧战或杯赛**且距本场 ≤4 天、而本场名单在足彩停售前看不到 → false（轮换窗开着）；
 锚方近 4 天无欧战/杯赛，或名单已官宣且主力齐 → true；拿不准写 null。只答事实，不推概率。

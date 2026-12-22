@@ -22,9 +22,11 @@ from nutmeg.decision.rubric_items import items_markdown, question_table
 # 2026-12-19（分支提案，待 Jun 定）：premise_corrections 的可纠正项加「本季实际中轴与防线」，并写明
 # 用同族带日期新 key 加 supersedes、不改写成会过期的名单 key（季前种子中轴条四个月没换掉）；
 # rubric、问题表、brief、重试提示没动。
-SYSTEM_PROMPT_SHA = "4d10037b5550c36e25fb1eed27c7df278d4e5682cd27ad95c7b1aee5de6eee5f"
+# 2026-12-22：契约加 `flag_sides`（更衣室动荡 / 两头不稳两面旗说的是哪一队、一句依据；只加记录，
+# 不改挂旗标准）；rubric、问题表、brief、重试提示没动。
+SYSTEM_PROMPT_SHA = "c52ebf1f6cb56a7b55dc1fe9056d112f9cd0f0e1ceae71bb18d77fb8689db593"
 RUBRIC_CONTRACT_SHA = "8e43863efdaed81853ed034f5f82bc9efee7fbfdccff3ebc28bdbbd62b91eab3"
-CONTRACT_SHA = "3599b31ade1781011433a54c0498ae26998f0eef1496ee9fb31fd02f6ddf95a0"
+CONTRACT_SHA = "707baf63b351356b9c62227fea35b109aa018c55955918c03ec65dbc0325fb3e"
 QUESTION_TABLE_SHA = "41d91d14f2cac1a6a9f776d9c243bc09ca8acb19324c6ac05a693e857ab5dc47"
 ITEMS_MARKDOWN_SHA = "a88a53cda30381a2d57f7ab0ff1898538a5c8eb9cf18dc8f42b2734ba125d4cd"
 RETRY_NOTE_GOLDEN = (

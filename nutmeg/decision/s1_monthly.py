@@ -264,6 +264,9 @@ def build_card(research_path: Path, *, data_dir: Path, model_dir: Path | None, n
         from nutmeg.decision.s1_situations import situations
         s = situations(v)
         doc.update(situations=s, on=[k for k, on in s.items() if on])
+    # 亮着的分队标记说的是哪一队、依据哪一句（2026-12-22，只展示，不进打分与训练）
+    from nutmeg.decision.situ_basis import basis_of
+    doc["tag_basis"] = basis_of(v, research, doc["situations"])
     if ext_model_dir is not None:
         from nutmeg.decision import s1_calib_ext as sx
 

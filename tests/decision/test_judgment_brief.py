@@ -94,7 +94,7 @@ def test_zucai_brief_renders_directional_flag_pairs(tmp_path: Path) -> None:
         "directional_flags": [["anchor_shield_out", "1"]],
         "nondirectional_flags": ["two_way_instability"]}}}), encoding="utf-8")
     [row] = zucai_brief(data, "26134")["rows"]
-    assert row["flags"] == "anchor_shield_out→1、two_way_instability"
+    assert row["flags"] == "anchor_shield_out→1、two_way_instability〔哪队缺〕"
 
 
 def test_jczq_brief_renders_directional_flag_pairs(tmp_path: Path) -> None:

@@ -146,11 +146,23 @@ def _flags_text(leg: dict) -> str:
     """方向性旗是 [旗名, 面] 二元组（research_intake 归一后），无方向旗是裸名。
 
     竞彩与足彩同一形状（足彩 26134、竞彩 10-06 周二004 各崩过一次 TypeError）。
+    分队的两面旗（更衣室动荡、两头不稳）后面写哪一队与依据，取不到写「哪队缺」（2026-12-22）。
     """
     return "、".join(
         [f"{f[0]}→{f[1]}" if isinstance(f, list | tuple) else str(f)
          for f in leg.get("directional_flags") or []]
-        + [str(f) for f in leg.get("nondirectional_flags") or []])
+        + [str(f) + _flag_side(leg, str(f)) for f in leg.get("nondirectional_flags") or []])
+
+
+def _flag_side(leg: dict, flag: str) -> str:
+    from nutmeg.decision.situ_basis import SIDED_FLAGS, clip, flag_mark, team
+
+    if flag not in SIDED_FLAGS:
+        return ""
+    got = flag_mark(flag, flag_sides=leg.get("flag_sides"),
+                    strength_balance=leg.get("strength_balance"), hole=leg.get("_hole"))
+    basis = clip(got["basis"], 30).replace("|", "｜")      # 这一格在 markdown 表里
+    return f"〔{team(got['side'])}{'：' + basis if basis else ''}〕"
 
 
 def zucai_brief(data_dir: Path, issue: str) -> dict:

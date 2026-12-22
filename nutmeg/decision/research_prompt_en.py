@@ -67,6 +67,8 @@ research JSON, plus "lang" and "names_en":
      "b_precedent_carrier_gone": bool, "c_anchor_pass": bool, "proof_count": "n/3",
      "verdict": "alive|dead", "detail": str}},
  "directional_flags": [[flag, "3|1|0"]], "nondirectional_flags": [str],
+ "flag_sides": {"two_way_instability"|"dressing_room_turmoil":
+                {"side": "home|away|both", "basis": str}},
  "crash_markers": [str], "precedents": [["3|1|0", str, "alive|dead|none"]],
  "schedule": {"home_prev": {"date": "YYYY-MM-DD|not_found", "competition": str,
                             "kind": "league|cup|continental|national|not_found",
@@ -135,6 +137,10 @@ Declaring a face dead requires all three proofs, 3/3; when no precedent is found
 must not be treated as dead.
 Flags, crash_markers and precedent statuses take only the short names in the closed lexicon;
 narrative goes in summary, not in the tag slots.
+flag_sides (2026-12-22; a record only, it does not affect whether a flag is raised): when
+nondirectional_flags contains two_way_instability or dressing_room_turmoil, write which side that
+flag is about (both if it is both sides) and a one-sentence basis (≤30 words, taken from a fact you
+already wrote in events / home_state / away_state / summary); with neither flag write {}.
 license_questions.q5_no_rotation_window (2026-10-24; issue 26148, Stuttgart made six changes 3 days
 after a Champions League match):
 the anchor side's previous match was a **European or cup match** no more than 4 days before this

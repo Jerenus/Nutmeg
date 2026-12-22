@@ -761,6 +761,8 @@ def intake(research: dict, leg: dict, *, match_no: int | None = None) -> IntakeR
         "confidence": confidence,
         "directional_flags": dflags,
         "nondirectional_flags": ndflags,
+        # 两面分队的无方向旗说的是哪一队、依据哪一句（2026-12-22，只记录；旧研究是 None）
+        "flag_sides": research.get("flag_sides"),
         "crash_markers": crash,
         "tracking_tags": tracking,
         "team_tags": team_tags,

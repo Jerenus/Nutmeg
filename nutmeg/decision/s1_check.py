@@ -461,7 +461,8 @@ def record_match(data_dir: Path, slot: Slot, face: str | None, *, deadline_day: 
         "written_at": side.get("written_at"), "view_version": side.get("view_version"),
         "model": (side.get("model") or {}).get("dir"),
         "gate": (side.get("model") or {}).get("gate") or ("se1" if side.get("model") else None),
-        "lit": lit, "signals": [k for k in WARN if k in lit], "forward": side.get("forward"),
+        "lit": lit, "signals": [k for k in WARN if k in lit],
+        "tag_basis": side.get("tag_basis"), "forward": side.get("forward"),
         "predictions": {t: {k: (preds.get(t) or {}).get(k) for k in ("mode", "base", "p", "adj", "situ", "calib")}
                         for t in ("fav_win", "draw", "clv_fav", "clv_draw") if preds.get(t)},
         "adjusted": packet_situ.adjusted({"card": side}),
@@ -583,6 +584,7 @@ def hot_readings(rows: list[dict]) -> dict:
 
 def render_issue_record(rec: dict) -> str:
     from nutmeg.decision.s1_situations import NAMES
+    from nutmeg.decision.situ_basis import label
 
     rd = rec["readings"]
     blind = [f27_blind_row(r) for r in rec["matches"]]
@@ -610,7 +612,9 @@ def render_issue_record(rec: dict) -> str:
                                     f"（{nv['expected']['fav']:.1f}/{nv['expected']['draw']:.1f}/{nv['expected']['dog']:.1f}）"
                                     + (f"，{nv['masked']} 场 F27 遮住" if nv is not near else "")
                                     + ("" if near["src"] == "开球前留存" else " 赛后重算"))
-        sig = "、".join(NAMES.get(s, s) for s in c["signals"]) or "—"
+        # 12-22 以前的卡没记队，照旧只写名字；记了的带上哪一队
+        sig = "、".join(label(s, c["tag_basis"]) if isinstance(c.get("tag_basis"), dict)
+                        else NAMES.get(s, s) for s in c["signals"]) or "—"
         got = "F27 计数场·不显示" if hide else f"{r.get('face')}·{out_zh[r.get('outcome')]}"
         lines.append(f"| {r['no']} | {r['name']} | {got} | {r['market']['fav'] * 100:.1f}% | "
                      f"{c['view_version']}·{c['gate']}·{c['model'] or '无'} | {sig} | {s1} | {nk} |")
