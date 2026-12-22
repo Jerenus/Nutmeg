@@ -134,6 +134,8 @@
 
 ## 4. 比赛形状象限
 
+> 当晚更新：Jun 定「四象限就作为参考吧」，取代本节的「当判断输入之一」。下面的笔记原文、研究提示和 `final.shape_basis` 的说法是下午那版；现行口径见 `docs/sop/OWNERSHIP.md`「比赛形状象限只作参考」与 `match_shape.py`。
+
 ### 4.1 笔记
 
 `uv run nutmeg decision-profile-match-shape --team | --issue | --all [--date] [--refresh] [--apply] [-v]`（代码 `match_shape.py`）

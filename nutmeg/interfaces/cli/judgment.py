@@ -195,8 +195,9 @@ def _double_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> Non
 
 
 def _shape_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
-    """26189 起终审拿「比赛形状」象限当依据的格要登记（`final.shape_basis`，一格没用写 []）、
-    写明「象限」并另有一条依据（Jun 2026-12-22）。只报不拦，不改 packet-check 的退出码。"""
+    """26189 起终审仍把「比赛形状」象限写成依据的格（`final.shape_basis`）：象限只作参考，
+    应当是 []，登记了的、提到却没登记的都报（Jun 2026-12-22 晚「四象限就作为参考吧」）。
+    只报不拦，不改 packet-check 的退出码。"""
     from nutmeg.decision import match_shape
     from nutmeg.decision.packet_doc import load_packet
 
@@ -283,9 +284,10 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo("        能不能抓·逐条：" + " · ".join(
             f"{c['name']} {c['read']}" for c in x["catch_criteria"]))
         if shapes:
-            _cli.typer.echo(f"        象限：{match_shape.line(x['shape'])}")
+            _cli.typer.echo(f"        象限：{match_shape.line(x['shape'])}"
+                            f"（{match_shape.REFERENCE}）")
     for i, pair in enumerate(shapes.get("jqc") or [], 1):
-        _cli.typer.echo(f"  进球彩第 {i} 场 象限（只列）：{match_shape.line(pair)}")
+        _cli.typer.echo(f"  进球彩第 {i} 场 象限（只列，只作参考）：{match_shape.line(pair)}")
     _cli.typer.echo(f"机械冲突 {len(conflicts)} 条"
                     "（每条要在 final.conflicts 里写两种读法与倾向）：")
     for c in conflicts:

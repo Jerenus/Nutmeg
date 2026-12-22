@@ -112,7 +112,7 @@ def _jqc(jqc, jq1: dict | None, shapes: list[dict] | None = None) -> str:
                     bits.append(f"{cn}队 {vs}（{why}）")
                 leans = "<br>" + "<br>".join(e(b) for b in bits)
             if shapes is not None:
-                leans += "<br>" + e("象限（只列）：" + match_shape.line(shapes[i] if i < len(shapes) else None))
+                leans += "<br>" + e("象限（只列，只作参考）：" + match_shape.line(shapes[i] if i < len(shapes) else None))
             trs.append(f'<tr><td>{e(str(m.get("no") or i + 1))} {e(str(m.get("home") or ""))}–{e(str(m.get("away") or ""))}</td>'
                        f'<td>{e(str(m.get("read") or "缺"))}{leans}</td><td>主 {e(_dist(home))}<br>客 {e(_dist(away))}</td></tr>')
         body = (f'<p class="sub">第 {e(str(jqc.get("issue") or "缺"))} 期 · 只出分析，不出票（Jun 2026-12-19）</p>'

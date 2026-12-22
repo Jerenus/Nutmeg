@@ -1,5 +1,8 @@
 # ruff: noqa: E501  （说明与提示一行一句，不折行）
-"""比赛形状四象限：画像笔记、终审与页面的显示、「象限被当依据」的计数（Jun 2026-12-22「也喂给研究和终审，当判断输入之一」）。
+"""比赛形状四象限：画像笔记、终审与页面的显示、「象限被当依据」的计数。
+
+**口径：只作参考**（Jun 2026-12-22 晚「四象限就作为参考吧」，取代当天下午「也喂给研究和终审，当判断输入之一」）：研究与终审看得到，
+可以用它描述这场比赛怎么踢；不当选面、改面的依据。
 
 **笔记**（时效族 `match_shape`，45 天，进研究提示；命令 `decision-profile-match-shape`）：
 
@@ -9,16 +12,18 @@
   ＋图上 150 队」合并池里取百分位、再平均（对读图纵轴秩相关 0.833，stage0 留档）；象限写「只有纵轴：上 / 下」。
 - `refresh=True`：两类都按最新比赛重算纵轴（图上的队池子就是那 150 队）；横轴没有新数，保留读图值并写明「横轴仍是 12-22 读图」。
 - 每条都带 `NOT_STRENGTH` 与 `NOT_ALONE` 两句。前提卡不截这一族，免得只剩数字、丢了限定。
+- 这两句的措辞改了以后重跑命令：现行那条原地换成新措辞（`reworded`），key、日期、坐标、象限、有效期不变。
 
-**终审**（`FROM`＝26189 起）：逐场卡、`final-scan`、进球彩节并排显示主、客两队的象限与「两队组合」。终审拿象限当某一面的依据时，
-在旁车 `final.shape_basis` 写一行；一格都没用写 `[]`：
+**终审**（`FROM`＝26189 起）：逐场卡、`final-scan`、进球彩节并排显示主、客两队的象限与「两队组合」；逐场卡另有坐标图
+（`match_shape_chart.py`）。旁车 `final.shape_basis` 记「终审仍把象限写成了依据的格」：按口径应当是 `[]`，真写了才登记一行：
 
     {"no": "9", "where": "t3",       # 依据写在哪一块（`WHERE`）
-     "face": "1",                    # 拿它支持的面（310 顺序，一面或两面）
+     "face": "1",                    # 它被写来支持的面（310 顺序，一面或两面）
      "basis": "象限 左下 × 左下，两队的比赛机会都少",   # 必须写明「象限」二字
-     "other": "客队近 6 场场均进 0.7"}                  # 另一条不靠象限的依据；象限不能是唯一依据
+     "other": "客队近 6 场场均进 0.7"}                  # 去掉象限后还剩的那条依据
 
-`packet-check` 只报不拦（`check_lines`）；`retro tally auto` 记 `quad.basis`（活 / 格）与 `quad.gap`。机械计数，不是 RSI 实验。
+描述比赛怎么踢的话写在底稿或正文里，不写进 `WHERE` 这几块（写进去就按依据算）。
+`packet-check` 只报不拦（`check_lines`，登记了的格也报）；`retro tally auto` 记 `quad.basis`（活 / 格）与 `quad.gap`。机械计数，不是 RSI 实验。
 """
 from __future__ import annotations
 
@@ -42,17 +47,19 @@ NAMES = {"左上": "少丢球权·机会多（强队虐菜局）", "右上": "�
          "只有纵轴：上": "机会多", "只有纵轴：下": "机会少"}
 NOT_STRENGTH = "量的是这支队的比赛（两队合计），不是球队强弱。"
 NOT_ALONE = ("截至 2026-12-22，我们自己的比赛数据里看不出它在收盘价之外能多预测平局、大小球或冷门方向"
-             "（留档 2026-12-22-team-profile-refresh-stage0），只作比赛形状的输入之一，不单独当改面的依据。")
+             "（留档 2026-12-22-team-profile-refresh-stage0），只作参考：可以用来描述这场比赛怎么踢，不当选面、改面的依据。")
 
 FIELD = "shape_basis"
 WORD = "象限"
 WHERE = ("t1", "t2", "t3", "t4", "fav_combos", "doubles", "conflicts")
 COUNTERS = ("quad.basis", "quad.gap")
 COUNTER_NOTES = {
-    "quad.basis": "终审拿象限当依据的格（final.shape_basis）：那一面开出 / 格（带市场预期；同一场同一面只算一格；26189 起；机械计数）",
+    "quad.basis": "终审仍把象限写成依据的格（final.shape_basis；象限只作参考，应当是 0 格）：那一面开出 / 格（带市场预期；同一场同一面只算一格；26189 起；机械计数）",
     "quad.gap": "终审象限依据写得不全（字段不合格式，或某块依据提到「象限」却没登记）：缺 / 应有（26189 起）",
 }
+REFERENCE = "只作参考，不当选面、改面的依据"
 _READ = re.compile(r"象限＝(左上|左下|右上|右下|只有纵轴：上|只有纵轴：下)")
+_X, _Y = (re.compile(rf"{axis}约 (\d+(?:\.\d+)?)") for axis in ("横轴", "纵轴"))
 
 e = html.escape
 
@@ -147,8 +154,18 @@ def note_of(read: dict | None, live: dict | None, *, today: date, refresh: bool)
     return note
 
 
+def reworded(note: dict) -> dict | None:
+    """限定句还是旧措辞的笔记 → 换成现行措辞的 `add_profile_note` 参数（其余一字不动）；已是现行措辞 → None。"""
+    text = str(note.get("note") or "")
+    head, found, _ = text.partition(NOT_STRENGTH)
+    new = head + NOT_STRENGTH + NOT_ALONE
+    if not found or new == text:
+        return None
+    return {**{k: note[k] for k in ("key", "at", "evidence", "valid_until") if note.get(k)}, "note": new}
+
+
 def plan(teams: list, data_dir: Path, *, today: date, refresh: bool = False) -> list[dict]:
-    """逐队计划（不写库）：[{"team_id", "kind": 图上 / 只有纵轴, "note", "skipped"}]。"""
+    """逐队计划（不写库）：[{"team_id", "kind": 图上 / 只有纵轴, "note", "skipped", "reword": 只改措辞}]。"""
     from nutmeg.decision.profile_notes import assess_notes
 
     read = chart()
@@ -157,10 +174,13 @@ def plan(teams: list, data_dir: Path, *, today: date, refresh: bool = False) -> 
     out = []
     for team in teams:
         chart_row, approx = by_id.get(team.id, (None, None))
-        item = {"team_id": team.id, "kind": "图上" if chart_row else "只有纵轴", "note": None, "skipped": ""}
+        item = {"team_id": team.id, "kind": "图上" if chart_row else "只有纵轴", "note": None, "skipped": "", "reword": False}
         current = [r for r in assess_notes(team.profile_notes, today) if r.current and r.family == FAMILY]
         note = note_of(chart_row, approx, today=today, refresh=refresh)
-        if note is None:
+        old = reworded(current[0].note) if current else None
+        if old and not (refresh and note):
+            item.update(note=old, reword=True, kind="只有纵轴" if "横轴缺" in old["note"] else "图上")
+        elif note is None:
             item["skipped"] = "图上没有，football-data 也没有这支队的本季联赛"
         elif current and (not refresh or current[0].note.get("note") == note["note"]):
             item["skipped"] = "现行那条没过期" + ("，纵轴没有变" if refresh else "")
@@ -186,7 +206,7 @@ def required(issue) -> bool:
 
 
 def read_note(notes: list[dict] | None, day: date) -> dict | None:
-    """那一天有效的最新一条 → {"q", "near"}；旧期重渲染时不读后来写的。人退役的不读，清理退役的照读。"""
+    """那一天有效的最新一条 → {"q", "near", "x", "y", "live"}（横轴缺 → x None；live＝纵轴是本季比赛近似，不是读图）；旧期重渲染时不读后来写的。人退役的不读，清理退役的照读。"""
     from nutmeg.decision.profile_notes import is_retired, note_date, note_family, ttl_days
 
     best = None
@@ -199,23 +219,27 @@ def read_note(notes: list[dict] | None, day: date) -> dict | None:
         until = str(n.get("valid_until") or at + timedelta(days=ttl_days()[FAMILY]))
         found = _READ.search(str(n.get("note") or ""))
         if found and until >= str(day) and (best is None or at > best[0]):
-            best = (at, {"q": found.group(1), "near": "、贴线。" in n["note"]})
+            x, y = (m and float(m.group(1)) for m in (_X.search(n["note"]), _Y.search(n["note"])))
+            best = (at, {"q": found.group(1), "near": "、贴线。" in n["note"], "x": x, "y": y,
+                         "live": "本季比赛近似" in n["note"]})
     return best[1] if best else None
 
 
 def lookup(data_dir: Path | str, day: date):
-    """→ 队名 → {"q", "near"} 或 None。"""
+    """→（队名 → `read_note` 的结果加队 id，或 None；{队 id: (横轴, 纵轴)}＝那天有坐标的全部球队，给坐标图画灰点）。"""
     from nutmeg.decision.entities import load_team_alias_table, resolve_team
     from nutmeg.decision.ontology import Team
     from nutmeg.decision.store import DecisionStore
 
     teams = {t.id: t.profile_notes for t in DecisionStore(Path(data_dir) / "jczq" / "decision").load(Team)}
     table = load_team_alias_table()
-    return lambda name: read_note(teams.get(resolve_team(str(name or ""), table) or ""), day)
+    have = {k: {**got, "id": k} for k, notes in teams.items() if (got := read_note(notes, day))}
+    return (lambda name: have.get(resolve_team(str(name or ""), table) or ""),
+            {k: (g["x"], g["y"]) for k, g in have.items() if g["x"] is not None and g["y"] is not None})
 
 
 def for_issue(data_dir: Path | str, issue, issue_doc: dict, final: dict | None) -> dict:
-    """{"rows": {场: {"home", "away"}}, "jqc": [{"home", "away"}]}。`FROM` 以前 → {}（页面不变）。"""
+    """{"rows": {场: {"home", "away"}}, "jqc": [{"home", "away"}], "field": 灰点}。`FROM` 以前 → {}（页面不变）。"""
     if not required(issue):
         return {}
     try:
@@ -224,13 +248,13 @@ def for_issue(data_dir: Path | str, issue, issue_doc: dict, final: dict | None) 
         from nutmeg.decision.bj_time import today_bj
 
         day = date.fromisoformat(str(today_bj())[:10])
-    find = lookup(data_dir, day)
+    find, field = lookup(data_dir, day)
     jqc = (final or {}).get("jqc") if isinstance(final, dict) else None
     games = (jqc.get("matches") if isinstance(jqc, dict) else None) or []
     return {"rows": {str(m.get("match_no") or i): {"home": find(m.get("home_team")), "away": find(m.get("away_team"))}
                      for i, m in enumerate(issue_doc.get("matches") or [], 1)},
             "jqc": [{side: find(m.get(side)) for side in ("home", "away")} if isinstance(m, dict) else {}
-                    for m in games]}
+                    for m in games], "field": field}
 
 
 def _side(got: dict | None) -> str:
@@ -250,7 +274,7 @@ def card_html(view: dict, no) -> str:
     if not shapes:
         return ""
     return ("<b>象限</b> " + e(line((shapes.get("rows") or {}).get(str(no))))
-            + "（两队合计的比赛形状，不是强弱；不单独当依据）")
+            + f"（两队合计的比赛形状，不是强弱；{REFERENCE}）")
 
 
 # —— 终审：象限被当依据 ————————————————————————————————————————————————————
@@ -264,14 +288,14 @@ def row_errors(r: dict) -> list[str]:
     out = []
     face = db._canon(r.get("face"))
     if face is None or len(face) > 2:
-        out.append("face 要写象限支持的一面或两面（310 顺序）")
+        out.append("face 要写象限被写来支持的一面或两面（310 顺序）")
     if r.get("where") not in WHERE:
         out.append(f"where 只能是 {'/'.join(WHERE)}")
     if WORD not in str(r.get("basis") or ""):
         out.append(f"basis 要写明「{WORD}」字样")
     other = str(r.get("other") or "").strip()
     if not other or WORD in other or other == "缺":
-        out.append(f"other 要写另一条不靠{WORD}的依据（{WORD}不能是唯一依据）")
+        out.append(f"other 要写去掉{WORD}后还剩的依据（{WORD}只作参考，不当依据）")
     return out
 
 
@@ -306,9 +330,11 @@ def check_lines(packet: dict, issue) -> list[str]:
     if not required(issue) or not isinstance(final, dict):
         return []
     if not isinstance(final.get(FIELD), list):
-        return [f"缺 final.{FIELD}（终审拿象限当依据的格；一格都没用写 []）"]
-    out = [f"final.{FIELD} 场 {r.get('no')} {x}" for r in _rows(final) for x in row_errors(r)]
-    return out + [f"final.{where} 场 {no} 的依据提到「{WORD}」，final.{FIELD} 没登记这一格"
+        return [f"缺 final.{FIELD}（终审仍把象限写成依据的格；象限只作参考，应当写 []）"]
+    rows = _rows(final)
+    out = [f"final.{FIELD} 场 {r.get('no')} 把{WORD}写成了依据：{WORD}只作参考，不当选面、改面的依据，应当是 0 格" for r in rows]
+    out += [f"final.{FIELD} 场 {r.get('no')} {x}" for r in rows for x in row_errors(r)]
+    return out + [f"final.{where} 场 {no} 的依据提到「{WORD}」，final.{FIELD} 没登记这一格（{WORD}只作参考：描述比赛怎么踢写在正文，不写进依据）"
                   for where, no in _undeclared(final)]
 
 
@@ -344,7 +370,7 @@ def tallies(issue, packet: dict, legs: dict | None, results: list[str], *, sourc
     known = [x[3] for x in cells if x[3] is not None]
     return [{"counter": "quad.basis", "hits": sum(o in face for _, face, o, _ in cells), "total": len(cells),
              "expected": sum(known) if cells and len(known) == len(cells) else None,
-             "note": _cells_text(cells) or "本期没有拿象限当依据的格", "source": source},
+             "note": _cells_text(cells) or "本期没有把象限写成依据的格（应当如此）", "source": source},
             {"counter": "quad.gap", "hits": got["gap"][0], "total": got["gap"][1], "expected": None,
              "note": f"应有 {got['gap'][1]} 格，缺或不合格式 {got['gap'][0]} 格", "source": source}]
 
@@ -354,7 +380,7 @@ def retro_lines(packet: dict, legs: dict | None, results: list[str], issue) -> l
     final = packet.get("final")
     if not required(issue) or not isinstance(final, dict):
         return []
-    head = "**象限被当依据的格**（26189 起；口径见 `nutmeg/decision/match_shape.py`）："
+    head = "**象限仍被写成依据的格**（只作参考，应当是 0 格；26189 起；口径见 `nutmeg/decision/match_shape.py`）："
     if not isinstance(final.get(FIELD), list):
         return [head + f"本期旁车没有 `final.{FIELD}`，缺。", ""]
     got = readings(packet, legs, results)

@@ -224,6 +224,20 @@ details.card>summary .vs{font-size:18px}
 .marks{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .marks li{display:grid;grid-template-columns:1.6em 1fr;gap:4px}
 .marks .y{color:var(--ok);font-weight:700}.marks .n{color:var(--drop)}.marks .q{color:var(--warn);font-weight:700}
+/* 两队坐标图（2026-12-22）：颜色只用页面变量，亮暗两色自动跟 */
+.ms-fig{margin:4px 0 14px;max-width:620px}
+.ms-fig figcaption{font-size:13px;line-height:1.5;margin-top:4px}
+.ms-fig figcaption small{display:block}
+.ms-chart{display:block;width:100%;height:auto;font-family:var(--body)}
+.ms-grid{stroke:var(--line);stroke-width:1}
+.ms-ref{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 4}
+.ms-ax{fill:var(--muted);font-size:11px}
+.ms-q{fill:var(--muted);font-size:11px;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.ms-ctx{fill:none;stroke:var(--drop);stroke-width:6;stroke-linecap:round;opacity:.32}
+.ms-link{stroke:var(--ink);stroke-width:1.3;opacity:.55}
+.ms-home{fill:var(--accent);stroke:var(--bg);stroke-width:1.5}
+.ms-away{fill:var(--hit);stroke:var(--bg);stroke-width:1.5}
+.ms-lab{fill:var(--ink);font-size:13px;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 footer{margin-top:48px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:13px}
 
 @media (max-width:820px){

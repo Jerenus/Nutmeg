@@ -198,7 +198,8 @@ def decision_profile_match_shape(
     """比赛形状四象限：每队一条 `match_shape_<日>` 笔记（2026-12-22，45 天有效，进研究提示）。
 
     图上 150 队用 12-22 读图；图上没有、football-data 有当季数据的队只写纵轴近似。
-    只用本地已有的当季 CSV，不拉网络；现行那条没过期就跳过，`--refresh` 才更新纵轴。
+    只用本地已有的当季 CSV，不拉网络；现行那条没过期就跳过，`--refresh` 才更新纵轴；
+    限定句的措辞改过的，把现行那条原地换成新措辞（坐标、象限、有效期不变）。
     落库走 decision-profile --add-note 同一入口；不接定时任务。"""
     from collections import Counter
 
@@ -214,7 +215,7 @@ def decision_profile_match_shape(
     entities = {t.id: t for t in store.load(Team)}
     ids = (list(entities) if all_teams else _issue_team_ids(Path(data_dir) / "zucai", issue)
            if issue else list(team))
-    kinds, skipped = Counter(), Counter()
+    kinds, skipped, reworded = Counter(), Counter(), 0
     skipped["不在 store"] = sum(i not in entities for i in dict.fromkeys(ids))
     for item in plan([entities[i] for i in dict.fromkeys(ids) if i in entities], Path(data_dir),
                      today=day, refresh=refresh):
@@ -224,15 +225,19 @@ def decision_profile_match_shape(
                 _cli.typer.echo(f"  {item['team_id']} 跳过：{item['skipped']}")
             continue
         kinds[item["kind"]] += 1
+        reworded += item["reword"]
         note = item["note"]
         _cli.typer.echo(f"  {item['team_id']} {note['key']}｜{item['kind']}"
+                        + ("｜只改措辞" if item["reword"] else "")
                         + (f"\n      {note['note']}\n      证据 {note['evidence']}"
                            if verbose else ""))
         if apply:
             _cli.typer.echo(f"    {apply_plan(store, item)}")
     total = sum(kinds.values())
     _cli.typer.echo(f"{f'已写 {total}' if apply else f'预演（没写）：会写 {total}'} 条"
-                    f"（图上 {kinds['图上']}、只有纵轴 {kinds['只有纵轴']}）")
+                    f"（图上 {kinds['图上']}、只有纵轴 {kinds['只有纵轴']}）"
+                    + (f"，其中 {reworded} 条只改措辞（坐标、象限、有效期不变）"
+                       if reworded else ""))
     for reason, count in skipped.most_common():
         if count:
             _cli.typer.echo(f"  跳过 {count} 队：{reason}")

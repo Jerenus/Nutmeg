@@ -7,6 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from nutmeg.decision import match_shape as ms
+from nutmeg.decision import match_shape_chart as chart
 from nutmeg.decision.ontology import Team
 from nutmeg.decision.premise_card import _lines_from_notes
 from nutmeg.decision.profile_notes import assess_notes, render_profile
@@ -76,6 +77,23 @@ def test_chart_reading_expires_after_45_days_and_refresh_keeps_the_old_x_axis(tm
     assert "valid_until" not in note
 
 
+def test_old_wording_is_replaced_in_place(tmp_path):
+    store = _world(tmp_path)
+    _run(tmp_path, "--all", "--apply")
+    fresh = {t: store.get(Team, t).profile_notes for t in ("ger-bayer-leverkusen", "ger-schalke-04")}
+    for team_id, notes in fresh.items():
+        team = store.get(Team, team_id).to_dict()
+        team["profile_notes"] = [{**notes[0], "note": notes[0]["note"].replace(ms.NOT_ALONE, "只作比赛形状的输入之一。")}]
+        store.upsert(Team.from_dict(team))
+    late = ("--all", "--date", "2026-12-30")                      # 隔几天跑也不改日期、有效期
+    assert "会写 2 条（图上 1、只有纵轴 1），其中 2 条只改措辞" in _run(tmp_path, *late).output
+    assert "输入之一" in store.get(Team, "ger-schalke-04").profile_notes[0]["note"]           # 预演不写
+    assert "已写 2 条" in _run(tmp_path, *late, "--apply").output and "已写 0 条" in _run(tmp_path, *late, "--apply").output
+    for team_id, notes in fresh.items():
+        got = store.get(Team, team_id).profile_notes
+        assert [{k: v for k, v in n.items() if k != "updated_at"} for n in got] == [{k: v for k, v in n.items() if k != "updated_at"} for n in notes]
+
+
 def test_premise_card_keeps_the_two_caveats_whole(tmp_path):
     store = _world(tmp_path)
     _run(tmp_path, "--all", "--apply")
@@ -88,6 +106,9 @@ def test_research_brief_mentions_the_rule_only_when_the_note_is_there():
     for lang in ("zh", "en"):
         assert "象限" not in render_brief(code="1", leg=leg, profile_notes={"home": "体系"}, lang=lang)
         assert "象限" in render_brief(code="1", leg=leg, profile_notes={"home": "", "away": "比赛形状（读图）"}, lang=lang)
+    brief = {lang: render_brief(code="1", leg=leg, profile_notes={"home": "比赛形状", "away": ""}, lang=lang) for lang in ("zh", "en")}
+    assert "只作参考" in brief["zh"] and "不当选面、改面的依据" in brief["zh"] and "输入之一" not in brief["zh"]
+    assert "for reference only" in brief["en"] and "one input among others" not in brief["en"]
 
 
 def test_read_note_picks_what_was_valid_on_the_day():
@@ -122,19 +143,20 @@ def _packet(rows, **final):
 
 
 @pytest.mark.parametrize(("change", "word"), [
-    ({"face": "310"}, "face"), ({"basis": "机会都少"}, "象限"), ({"other": ""}, "唯一依据"),
-    ({"other": "象限也这么说"}, "唯一依据"), ({"where": "别处"}, "where")])
+    ({"face": "310"}, "face"), ({"basis": "机会都少"}, "象限"), ({"other": ""}, "other 要写去掉象限后"),
+    ({"other": "象限也这么说"}, "other 要写去掉象限后"), ({"where": "别处"}, "where")])
 def test_packet_check_reports_bad_rows(change, word):
-    assert ms.check_lines(_packet([_row()]), ISSUE) == []
+    good = ms.check_lines(_packet([_row()]), ISSUE)                     # 格式对的也报：象限不当依据，应当是 0 格
+    assert len(good) == 1 and "应当是 0 格" in good[0] and ms.check_lines(_packet([]), ISSUE) == []
     assert any(word in x for x in ms.check_lines(_packet([_row(**change)]), ISSUE))
 
 
 def test_packet_check_reports_missing_field_and_undeclared_mentions():
     assert ms.check_lines({"final": {}}, "26188") == []
-    assert "写 []" in ms.check_lines({"final": {}}, ISSUE)[0]
+    assert "应当写 []" in ms.check_lines({"final": {}}, ISSUE)[0]
     t3 = [{"no": "9", "combos": {"正平": {"sources": ["象限 左下 × 左下"]}}}]
     assert "场 9" in ms.check_lines(_packet([], t3=t3), ISSUE)[0]
-    assert ms.check_lines(_packet([_row(no="9")], t3=t3), ISSUE) == []
+    assert not any("没登记" in x for x in ms.check_lines(_packet([_row(no="9")], t3=t3), ISSUE))
 
 
 def test_tallies_count_live_cells_once_per_match_and_face():
@@ -160,3 +182,46 @@ def test_final_scan_json_carries_the_shape_only_from_26189(tmp_path):
         got = CliRunner().invoke(app, ["judgment", "final-scan", "--issue", issue, "--data-dir", str(tmp_path)])
         assert got.exit_code == 0, got.output
         assert ("象限：主" in got.output) is (issue == ISSUE)
+
+
+def _view(home, away, field=None):
+    return {"shapes": {"rows": {"1": {"home": home, "away": away}}, "jqc": [], "field": field or {}}}
+
+
+def _got(team_id, x, y):
+    return {"q": ms.quadrant(x, y), "near": ms.near(x, y), "x": x, "y": y, "live": x is None, "id": team_id}
+
+
+def test_chart_marks_both_teams_with_words_and_the_difference():
+    import xml.etree.ElementTree as ET
+
+    field = {"a": (236.1, 48.3), "b": (258.8, 84.3), "c": (300.0, 10.0)}
+    page = chart.figure(_view(_got("a", 236.1, 48.3), _got("b", 258.8, 84.3), field), 1, "甲<队", "乙队")
+    drawn = ET.fromstring(page[page.index("<svg"):page.index("</svg>") + 6])           # 队名转义过，是合法的 XML
+    text = "".join(drawn.itertext())
+    assert "甲<队（主）" in text and "乙队（客）" in text and all(q in text for q in ("左上", "右上", "左下", "右下"))
+    assert page.count('class="ms-home"') == page.count('class="ms-away"') == page.count('class="ms-link"') == 1
+    assert page.count('class="ms-ref"') == 2 and "横轴 −22.7、纵轴 −36.0" in page
+    assert page.count("h0") == 1 and "另外 1 队" in page                                  # 灰点不含这两队自己
+    assert "读图的约数" in page and "不是球队强弱" in page and ms.REFERENCE in page and "<script" not in page
+
+
+def test_chart_without_x_axis_or_without_any_reading():
+    page = chart.figure(_view(_got("a", None, 78.4), _got("b", 244.0, 61.7)), 1, "甲", "乙")
+    assert "甲（主）横轴缺" in page and '<path class="ms-home"' in page and "ms-link" not in page
+    assert "横轴 缺、纵轴 +16.7" in page and "甲 的纵轴不是读图" in page
+    page = chart.figure(_view(None, _got("b", 244.0, 61.7)), 1, "甲", "乙")
+    assert "ms-home" not in page and "主 甲 缺" in page and "纵轴 缺" in page
+    page = chart.figure(_view(None, None), 1, "甲", "乙")
+    assert "<svg" not in page and "缺" in page
+    assert chart.figure({"shapes": {}}, 1, "甲", "乙") == ""
+
+
+def test_issue_view_carries_the_coordinates_from_the_notes(tmp_path):
+    _world(tmp_path)
+    _run(tmp_path, "--all", "--apply")
+    doc = {"sale_deadline": "2026-12-26 20:00", "matches": [{"match_no": 1, "home_team": "勒沃库森", "away_team": "沙尔克04"}]}
+    got = ms.for_issue(tmp_path, ISSUE, doc, None)
+    row, read = got["rows"]["1"], ms.chart()[("D1", "Leverkusen")]
+    assert (row["home"]["x"], row["home"]["y"], row["home"]["live"]) == (read["x"], read["y"], False)
+    assert row["away"]["x"] is None and row["away"]["live"] and got["field"] == {"ger-bayer-leverkusen": (read["x"], read["y"])}

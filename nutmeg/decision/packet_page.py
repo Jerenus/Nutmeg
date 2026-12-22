@@ -47,6 +47,7 @@ from nutmeg.decision import (
     final_review,
     flip_form,
     match_shape,
+    match_shape_chart,
     packet_banker,
     packet_decisions,
     packet_final,
@@ -1032,7 +1033,7 @@ def _card(view: dict, r: dict) -> str:
   <div class="c-faces">{_faces(m["p"], r.get("default"))}</div>
   <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}{_reading(r)}</div>
   <div class="c-act">{_action(r.get("default"))}{_flip_form(view, r)}{packet_final.card_line(view, r)}</div>
-</summary>{_merged_block(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
+</summary>{match_shape_chart.figure(view, no, home, away)}{_merged_block(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
 
 
 def _result_strip(view: dict) -> str:

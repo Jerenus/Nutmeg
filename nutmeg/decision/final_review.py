@@ -51,8 +51,8 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
 - `doubles` / `cut_order`（26189 起，Jun 2026-12-22）：票面上每条双选排掉的面与依据类别（有 / 没有具体依据）、
   第二面活不活，与预算放不下时的收单顺序（第二面最不活的先收）；契约、核对（只报不拦）、机器对照序与计数都在
   `double_basis.py`。
-- `shape_basis`（26189 起，Jun 2026-12-22）：拿「比赛形状」象限当依据的格 [{`no`, `where`, `face`, `basis`, `other`}]，
-  一格没用写 `[]`；契约、核对（只报不拦）与计数在 `match_shape.py`。
+- `shape_basis`（26189 起，Jun 2026-12-22）：终审仍把「比赛形状」象限写成依据的格 [{`no`, `where`, `face`, `basis`, `other`}]，
+  象限只作参考，应当是 `[]`；契约、核对（只报不拦）与计数在 `match_shape.py`。
 - `adversary`：独立反方复核 {`by`, `at`, `items`}（另起子 agent，只给分析包与终审，只找冲突与叙事陷阱）。
 - `sfc`：胜负彩定稿 {`faces`（14 场）, `p`, `why`}；`renjiu`：{`skeleton`（D0/字典）, `tickets`:
   [{`label`, `faces`（≥9 场）, `p`}]（1–2 张）, `why`}；金额由代码按面算，帽见 `SFC_CAP_YUAN` 等。

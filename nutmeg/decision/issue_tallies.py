@@ -98,7 +98,7 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 `cutorder.cut|judge_only|machine_only`（帽逼成的单、判断序与机器序收的格不同时各对几格），
 `double_basis.FROM`（26189）起记；**机械计数，不是 RSI 实验**，口径见 `double_basis.py`。
 
-2026-12-22（Jun「也喂给研究和终审，当判断输入之一」）：`quad.basis|gap`（终审拿象限当依据的格：
+2026-12-22（Jun 当晚「四象限就作为参考吧」）：`quad.basis|gap`（终审仍把象限写成依据的格，应当是 0：
 活 / 格；写得不全的），`match_shape.FROM`（26189）起记；**机械计数**，口径见 `match_shape.py`。
 """
 from __future__ import annotations
