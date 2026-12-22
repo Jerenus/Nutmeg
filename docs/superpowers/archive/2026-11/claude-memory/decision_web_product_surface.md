@@ -11,7 +11,7 @@ metadata:
 decision-web（launchd `com.nutmeg.decision.web`，`<IP>:8787`）是 Jun 日常操作的应用端；计划与逐阶段「已做」记录在
 `docs/superpowers/plans/2026-10-27-product-surface-decision-web.md`，结构表在 ARCHITECTURE「decision-web」行。
 
-- 内网域名**已暂停（2026-11-02 Jun：先保证本机可访问）**，`.env` 回到 `lan:8787`、`decision.lanip` 未装载；Cloudflare 那条记录当时仍是代理（橙云/隧道主机名）没生效。原设计（不上公网、不开隧道）：`http://nutmeg.einshx.com:8787/day`，Cloudflare DNS A 记录 `nutmeg` → Mac 校园网 IP（仅 DNS），`.env` `NUTMEG_DECISION_WEB_URL=lan:8787@nutmeg.einshx.com`；launchd `decision.lanip` 每 10 分钟比对、IP 变了推 Telegram。海外服务器 <IP> 是 psteam 生产机（cloudflared 隧道 + 3 容器），体彩接口从那里 567，**不要把 Nutmeg 部署过去**。
+- 内网域名**已暂停（2026-11-02 Jun：先保证本机可访问）**，`.env` 回到 `lan:8787`、`decision.lanip` 未装载；Cloudflare 那条记录当时仍是代理（橙云/隧道主机名）没生效。原设计（不上公网、不开隧道）：`http://nutmeg.example.com:8787/day`，Cloudflare DNS A 记录 `nutmeg` → Mac 校园网 IP（仅 DNS），`.env` `NUTMEG_DECISION_WEB_URL=lan:8787@nutmeg.example.com`；launchd `decision.lanip` 每 10 分钟比对、IP 变了推 Telegram。海外服务器 <IP> 是 psteam 生产机（cloudflared 隧道 + 3 容器），体彩接口从那里 567，**不要把 Nutmeg 部署过去**。
 - 加固 0182042a：转发头请求一律过密码门、全局登录闸、安全头、问答 40/日、截图 30/日、.env 600。
 - 访问：Mac 本机 `http://<IP>:8787/day`；手机连学校 VPN 进校园网 → `http://<Mac 当下 IP>:8787/day`（2026-10-30→11-02 一直是 <IP>，动态地址池可能变），非本机先过密码页（`.env` 的 `NUTMEG_DECISION_WEB_PASSWORD`，绝不在聊天里复述）。Tailscale 方案因 iOS 单 VPN 暂停（2026-10-30 Jun）。
 - 第 10 阶段（10-30→11-02）：实质余量一处算（`bankroll.with_pending`）/ 纠正账 `/corrections` / 待签收件箱 `/inbox` / 应答员（各页「问」，`claude -p` 仓根只读、.env 拒读实测，sonnet 一问约 $0.40）/ 截图登记（期页传 500 截图，读格+底部对账才放行，一张约 $0.21）/ 手机底栏 + 今天页「等你处理」。

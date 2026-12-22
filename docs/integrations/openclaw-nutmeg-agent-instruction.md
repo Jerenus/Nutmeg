@@ -8,7 +8,7 @@ OpenClaw wiring:
 - Agent id: `nutmegbot`
 - Binding: `telegram:nutmeg`
 - Workspace: `~/Projects/Nutmeg`
-- Model: `nyu-openai-chat/gpt-5.5`; fallback `nyu-openai/gpt-5.4`
+- Model: `<chat-provider>/gpt-5.5`; fallback `<fallback-provider>/gpt-5.4`
 - Preferred Codex CLI: `~/.nvm/versions/node/v22.22.1/bin/codex`
 - `coding-agent` skill: enabled for background worker delegation when useful
 

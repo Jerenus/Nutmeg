@@ -103,8 +103,8 @@ def test_redact_and_telegram_text():
     assert asks.redact("密码是 hunter2hunter2", ["hunter2hunter2"]) == "密码是 ＊＊＊"
     q = {"obj": "issue:26153/m7", "text": "④ 对吗"}
     text = asks.telegram_text(q, {"text": "不对", "corrections": ["c1"], "proposals": []},
-                              base_url="http://10.0.0.2:8787")
-    assert "纠正草稿 1 条待你确认" in text and text.endswith("打开 http://10.0.0.2:8787/issue/26153")
+                              base_url="http://192.0.2.2:8787")
+    assert "纠正草稿 1 条待你确认" in text and text.endswith("打开 http://192.0.2.2:8787/issue/26153")
     assert "打开" not in asks.telegram_text(q, {"text": "x"}, base_url="")
     assert asks.page_path("jczq:2026-11-01/周日003") == "/jczq/2026-11-01"
     assert asks.page_path("rule:六条件④") == ""

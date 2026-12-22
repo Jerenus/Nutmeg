@@ -20,7 +20,7 @@ def _client(data, **kwargs):
     web = create_decision_app(output_dir=data / "jczq", data_dir=data, launchctl=lambda: "",
                               **kwargs)
     web.state.now = lambda: NOW
-    return TestClient(web) if not kwargs else TestClient(web, client=("10.209.1.2", 50000))
+    return TestClient(web) if not kwargs else TestClient(web, client=("192.0.2.2", 50000))
 
 
 def _tree(root):

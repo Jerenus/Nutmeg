@@ -1527,7 +1527,7 @@ def bridge_ledger(data_dir: Path, issue: str) -> dict:
 
 #### Task 9.4：改走校园网 + 密码门（2026-10-30 Jun 定，Task 9.3 的 Tailscale 发布暂停）
 
-**为什么换**：iOS 同一时间只能开一个 VPN，Tailscale 与 Jun 日常用的学校 VPN 不能共存；手机连学校 VPN 本来就进校园网，能直接到 Mac（`10.209.80.225`，`dynapool.shanghai.nyu.edu` 动态地址池）。代价：校园网上任何人都能连到这台 Mac（防火墙关），所以必须有密码；校园网内段是明文 http。
+**为什么换**：iOS 同一时间只能开一个 VPN，Tailscale 与 Jun 日常用的学校 VPN 不能共存；手机连学校 VPN 本来就进校园网，能直接到 Mac（`192.0.2.25`，`dynapool.campus.example` 动态地址池）。代价：校园网上任何人都能连到这台 Mac（防火墙关），所以必须有密码；校园网内段是明文 http。
 
 - `decision_web_auth.register_password_gate`：非本机（127.0.0.1 / ::1 之外）访问先过 `/login`，成功发 180 天 cookie（值＝密码的 HMAC，改密码即全部失效）；页面跳登录、接口 401；manifest 与图标不设门；同 IP 连错 5 次锁 15 分钟；`next` 只许站内路径。
 - CLI：绑非本机地址而 `NUTMEG_DECISION_WEB_PASSWORD` 未设 → 拒绝启动（exit 2），fail-closed。

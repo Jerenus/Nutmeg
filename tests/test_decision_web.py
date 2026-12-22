@@ -57,7 +57,7 @@ def test_non_loopback_host_needs_password(tmp_path):
     assert dweb._warn_if_exposed("127.0.0.1") is False
 
 
-def _gated(tmp_path, client_host="10.209.1.2"):
+def _gated(tmp_path, client_host="192.0.2.2"):
     app = create_decision_app(output_dir=tmp_path, kernel_state=_kernel_state,
                               web_password="s3cret")
     return TestClient(app, client=(client_host, 50000))
@@ -135,10 +135,10 @@ def test_push_link_base_follows_lan_ip(monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *a): return False
         def connect(self, addr): pass
-        def getsockname(self): return ("10.209.80.225", 5555)
+        def getsockname(self): return ("192.0.2.25", 5555)
 
     monkeypatch.setattr(socket, "socket", FakeSock)
-    assert decision_web_base_url("lan:8787") == "http://10.209.80.225:8787"
+    assert decision_web_base_url("lan:8787") == "http://192.0.2.25:8787"
     assert decision_web_base_url("https://x.example/") == "https://x.example"
     assert decision_web_base_url("") == ""
 
@@ -167,11 +167,11 @@ def test_cross_site_writes_are_refused(tmp_path):
     bad = client.post("/action/note", json=body, headers={"Origin": "https://evil.example"})
     assert bad.status_code == 403
     same = client.post("/action/note", json=body,
-                       headers={"Origin": "https://mac.tail1.ts.net", "Host": "mac.tail1.ts.net"})
+                       headers={"Origin": "https://mac.tail.example", "Host": "mac.tail.example"})
     assert same.status_code == 200
     proxied = client.post("/action/note", json=body,
-                          headers={"Origin": "https://mac.tail1.ts.net", "Host": "127.0.0.1:8787",
-                                   "X-Forwarded-Host": "mac.tail1.ts.net"})
+                          headers={"Origin": "https://mac.tail.example", "Host": "127.0.0.1:8787",
+                                   "X-Forwarded-Host": "mac.tail.example"})
     assert proxied.status_code == 200
     assert client.post("/action/note", json=body).status_code == 200
 
@@ -180,15 +180,15 @@ def test_push_link_uses_domain_only_when_it_points_here(monkeypatch):
     """`lan:<端口>@<域名>`（2026-11-02 内网域名）：域名解析到本机 IP 才用域名，否则退回 IP。"""
     from nutmeg.config import settings
 
-    monkeypatch.setattr(settings, "lan_ip", lambda: "10.209.80.225")
-    monkeypatch.setattr(settings, "resolve", lambda d: "10.209.80.225")
-    assert settings.decision_web_base_url("lan:8787@nutmeg.einshx.com") == \
-        "http://nutmeg.einshx.com:8787"
-    monkeypatch.setattr(settings, "resolve", lambda d: "10.209.1.1")
-    assert settings.decision_web_base_url("lan:8787@nutmeg.einshx.com") == \
-        "http://10.209.80.225:8787"
+    monkeypatch.setattr(settings, "lan_ip", lambda: "192.0.2.25")
+    monkeypatch.setattr(settings, "resolve", lambda d: "192.0.2.25")
+    assert settings.decision_web_base_url("lan:8787@nutmeg.example.com") == \
+        "http://nutmeg.example.com:8787"
+    monkeypatch.setattr(settings, "resolve", lambda d: "192.0.2.1")
+    assert settings.decision_web_base_url("lan:8787@nutmeg.example.com") == \
+        "http://192.0.2.25:8787"
     monkeypatch.setattr(settings, "lan_ip", lambda: "")
-    assert settings.decision_web_base_url("lan:8787@nutmeg.einshx.com") == ""
+    assert settings.decision_web_base_url("lan:8787@nutmeg.example.com") == ""
 
 
 def test_ip_check_alerts_once_per_new_ip(monkeypatch):
@@ -200,16 +200,16 @@ def test_ip_check_alerts_once_per_new_ip(monkeypatch):
 
     sent = []
     monkeypatch.setattr(settings, "decision_web_lan",
-                        lambda value=None: ("8787", "nutmeg.einshx.com", "10.209.9.9"))
-    monkeypatch.setattr(settings, "resolve", lambda d: "10.209.80.225")
+                        lambda value=None: ("8787", "nutmeg.example.com", "192.0.2.9"))
+    monkeypatch.setattr(settings, "resolve", lambda d: "192.0.2.25")
     monkeypatch.setattr(nmod, "notify", lambda kind, key, fp, text, **kw: sent.append(
         (kind, key, fp, text)) or nmod.NotifyResult("sent"))
     out = CliRunner().invoke(app, ["decision-web-ip-check"])
     assert out.exit_code == 0 and "sent" in out.output
     (kind, key, fp, text) = sent[0]
-    assert (kind, key, fp) == ("lan_ip", "nutmeg.einshx.com", "10.209.9.9")
-    assert "A 记录 nutmeg 改成 10.209.9.9" in text
-    monkeypatch.setattr(settings, "resolve", lambda d: "10.209.9.9")
+    assert (kind, key, fp) == ("lan_ip", "nutmeg.example.com", "192.0.2.9")
+    assert "A 记录 nutmeg 改成 192.0.2.9" in text
+    monkeypatch.setattr(settings, "resolve", lambda d: "192.0.2.9")
     assert "一致" in CliRunner().invoke(app, ["decision-web-ip-check"]).output and len(sent) == 1
 
 

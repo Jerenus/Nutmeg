@@ -628,8 +628,9 @@ def decision_web_ip_check(
     if seen == ip:
         _cli.typer.echo(f"{domain} → {ip} 一致")
         return
+    record, _, zone = domain.partition(".")
     text = (f"Mac 的校园网地址变了：{domain} 还指向 {seen or '（解析不到）'}，本机现在是 {ip}。\n"
-            f"去 Cloudflare → einshx.com → DNS，把 A 记录 {domain.split('.')[0]} 改成 {ip}"
+            f"去 Cloudflare → {zone} → DNS，把 A 记录 {record} 改成 {ip}"
             "（仅 DNS，灰色云朵）。\n"
             f"改好之前推送链接自动用 http://{ip}:{port}；主屏幕图标改好后恢复。")
     result = notify("lan_ip", domain, ip, text, dry_run=dry_run)
