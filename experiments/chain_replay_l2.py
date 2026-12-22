@@ -30,7 +30,10 @@ import chain_replay_l2_pack as pk
 import chain_replay_load as load
 import chain_replay_tickets as tk
 
-FREEZE = Path(__file__).with_name("chain-replay-l2-freeze.json")
+FREEZE = Path(__file__).with_name("chain-replay-l2-freeze-v2.json")
+WHY_V2 = ("v1（指纹 114b19820c31…，提交 9f8d09f9）没关掉 Claude Code 的「被安全分类器拦下就自动换模型」：26156 的 Opus 5.5 记忆探针"
+          "被误拦，自动换成 claude-opus-4-8 续答。v2 只加一项设置（被拦就报错停住），另让探针把没测成的记下来接着跑别的期；"
+          "指令、模型、力度、判法一个字没改。v1 已答完的 10 份探针照用，被拦那份记「没测成」")
 MANIFEST = Path(__file__).with_name("chain-replay-manifest.json")
 SAMPLES = Path(__file__).with_name("decision-samples-v1.jsonl")
 FIDELITY = ("26187", "26188")
@@ -95,7 +98,7 @@ def settings() -> dict:
 def cmd_freeze(a) -> None:
     if FREEZE.exists():
         raise SystemExit("冻结文件已在，不重写；要改另立版本并写明原因")
-    doc = {"at": bx.now(), "claude": Path(bx.claude_bin()).resolve().name, **json.loads(json.dumps(settings()))}
+    doc = {"at": bx.now(), "version": 2, "why": WHY_V2, "claude": Path(bx.claude_bin()).resolve().name, **json.loads(json.dumps(settings()))}
     load.write_json(FREEZE, doc)
     print(f"冻结文件指纹 {load.sha256(FREEZE)}")
 
@@ -283,8 +286,13 @@ def cmd_memory(a) -> None:
         for attempt in (1, 2):
             box = bx.Box.new(a.scratch, model, EFFORT, tools=())
             box.claude = claude_path(fz["claude"])
-            r = turn(box, led, prompt("memory.md", matches=text), {"kind": "memory", "issue": issue, "attempt": attempt}, "memory")
-            shutil.rmtree(box.root)
+            try:
+                r = turn(box, led, prompt("memory.md", matches=text), {"kind": "memory", "issue": issue, "attempt": attempt}, "memory")
+            except (Broken, WrongModel) as exc:            # 不自动重试：记下来，这一期待定
+                load.write_json(path, {"issue": issue, "model": model, "attempt": attempt, "void": str(exc)[:600]})
+                return
+            finally:
+                shutil.rmtree(box.root)
             try:
                 load.write_json(path, {"issue": issue, "model": model, "attempt": attempt, "answers": _array(r["text"])})
                 return
@@ -308,12 +316,15 @@ def cmd_memory(a) -> None:
     verdict = {}
     for issue in fz["issues"]:
         fair = {n: leg["fair"] for n, leg in masked[issue]["legs"].items()}
-        bad = [m for m in (FABLE, OPUS) if remembers(json.loads((dest / f"{issue}-{m}.json").read_text(encoding="utf-8"))["answers"],
-                                                    fair, prizes[issue]["results"].split(), fts.get(issue, {}))]
-        verdict[issue] = {"pass": not bad, "models": bad}
+        docs = {m: json.loads((dest / f"{issue}-{m}.json").read_text(encoding="utf-8")) for m in (FABLE, OPUS)}
+        void = [m for m, d in docs.items() if "void" in d]
+        bad = [m for m, d in docs.items() if m not in void
+               and remembers(d["answers"], fair, prizes[issue]["results"].split(), fts.get(issue, {}))]
+        verdict[issue] = {"pass": not bad and not void, "models": bad, "untested": void}
     load.write_json(Path(a.work) / "layer2" / "memory.json", {"at": bx.now(), "freeze": fz["sha256"], "issues": verdict})
-    out = [i for i, v in verdict.items() if not v["pass"]]
-    print(f"记忆探针：{len(verdict)} 期过 {len(verdict) - len(out)}，整期剔除 {','.join(out) or '无'}")
+    out = [i for i, v in verdict.items() if v["models"]]
+    wait = [i for i, v in verdict.items() if v["untested"] and not v["models"]]
+    print(f"记忆探针：{len(verdict)} 期过 {len(verdict) - len(out) - len(wait)}，整期剔除 {','.join(out) or '无'}，没测成待定 {','.join(wait) or '无'}")
 
 
 # —— 三个角色 ——————————————————————————————————————————————————————

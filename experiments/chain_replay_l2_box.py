@@ -28,6 +28,8 @@ from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.claude_models import claude_bin, claude_env
 
 TOOLS = ("Bash", "Read", "Write", "Edit", "Grep", "Glob")
+# 被安全分类器拦下时报错停住，不自动换成别的模型（Claude Code 默认会换）
+SETTINGS = '{"switchModelsOnFlag": false}'
 API_HOST = "api.anthropic.com"
 # 每百万 token 美元：输入、写缓存 5 分钟、写缓存 1 小时、读缓存、输出
 PRICES = {"claude-fable-5-2": (8.0, 10.0, 16.0, 0.20, 40.0), "claude-opus-5-5": (4.0, 5.0, 8.0, 0.20, 20.0)}
@@ -152,6 +154,7 @@ class Box:
         return [str(claude), "-p", "--model", self.model, "--effort", self.effort,
                 "--tools", ",".join(self.tools), "--permission-mode", "bypassPermissions",
                 "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands",
+                "--settings", SETTINGS,
                 "--max-budget-usd", f"{usd:.2f}", "--output-format", "stream-json", "--verbose", *sid]
 
     def env(self, port: int) -> dict[str, str]:

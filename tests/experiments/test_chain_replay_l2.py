@@ -26,6 +26,7 @@ def test_session_gets_no_search_no_mcp_and_a_clean_environment(tmp_path, monkeyp
     argv = box.argv(Path("claude"), 1)
     assert argv[argv.index("--tools") + 1] == "Bash,Read,Write,Edit,Grep,Glob"
     assert "--strict-mcp-config" in argv and argv[argv.index("--setting-sources") + 1] == ""
+    assert json.loads(argv[argv.index("--settings") + 1]) == {"switchModelsOnFlag": False}
     env = box.env(1)
     assert "SECRET" not in env and env["HOME"].startswith(str(box.root))
     box.turns = 1
