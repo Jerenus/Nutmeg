@@ -2635,3 +2635,5 @@
 2026-12-22T10:46 | rsi weights propose rubric_S_underdog_path | strict n=949 n_min=60 n_perm=1000 | obs=-2.507103pp p=0.337662 verdict=indistinguishable | propose_zero → 0.0pp (not written)
 2026-12-22T10:46 | rsi weights propose rubric_S_draw_mode | strict n=1116 n_min=60 n_perm=1000 | obs=12.898113pp p=0.208791 verdict=indistinguishable | propose_zero → 0.0pp (not written)
 2026-12-22T10:46 | rsi weights propose rubric_S_crash_candidate | strict n=947 n_min=60 n_perm=1000 | obs=1.220986pp p=0.83017 verdict=indistinguishable | propose_zero → 0.0pp (not written)
+2026-12-22T16:49 | pace-quadrant-contrast 整季快照 | 8联赛 2627 截至12-21 n=1162；3张表（平局率/大2.5/热门没赢时平占比），16格+并组，共36格；收盘价倒数归一 | 并组仅大2.5「两队都在右上」差+11.4pp [+3.3,+19.4] n=138，其余跨0；逐格另有3格不跨0 | 循环、样本内、未校正；只当线索，不登记
+2026-12-22T16:49 | pace-quadrant-contrast 前后半程 | 前半程xG+射正百分位定高低，看后半程 n=592；同3张表；纵轴近似对读图 rho=0.833 | 全部跨0；大2.5 两队都高 +1.6pp [-5.6,+8.7] n=164 | 整季版的大球差没有留下来

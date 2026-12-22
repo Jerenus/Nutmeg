@@ -24,7 +24,8 @@ from nutmeg.data.prices import devig  # noqa: E402
 from nutmeg.decision.bj_time import BJ  # noqa: E402
 
 AS_OF = date(2026, 12, 22)
-PRESEASON_BEFORE = date(2026, 9, 1)
+PRESEASON_BEFORE = date(2026, 9, 15)
+"""开季画像的分界：多数写于 8 月，法甲 18 队写于 09-07，都算「季前 / 季初」。"""
 X_LINE, Y_LINE, NEAR = 258.2, 50.0, 3.0
 QUADRANT_FILE = Path(__file__).with_name("pace-quadrant-2026-12-22.txt")
 CHART_DIVS = ("E0", "SP1", "I1", "D1", "F1", "N1", "P1", "B1")
@@ -273,9 +274,9 @@ def run_inventory(data_dir: Path, out: Path) -> None:
         by[r["league"]].append(r)
     for name, group in [("全部", rows), *sorted(by.items(), key=lambda kv: -len(kv[1]))]:
         print(name, len(group), "没笔记", sum(not r["notes"] for r in group), "近30天没新笔记", sum(not r["new_30d"] for r in group),
-              "有季前笔记", sum(bool(r["preseason"]) for r in group), "季前中轴", sum(r["preseason_spine"] for r in group),
+              "有季前/季初笔记", sum(bool(r["preseason"]) for r in group), "季前中轴", sum(r["preseason_spine"] for r in group),
               "有观察项", sum(bool(r["open_watch"]) for r in group), "现行条数", sum(r["current"] for r in group),
-              "季前条数", sum(len(r["preseason"]) for r in group), "标只当线索", sum(r["marked_stale"] for r in group), "观察项", sum(r["open_watch"] for r in group))
+              "季前/季初条数", sum(len(r["preseason"]) for r in group), "标只当线索", sum(r["marked_stale"] for r in group), "观察项", sum(r["open_watch"] for r in group))
 
 
 def run_cards(data_dir: Path, out: Path) -> None:
