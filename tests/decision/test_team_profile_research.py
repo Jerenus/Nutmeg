@@ -222,6 +222,8 @@ def test_home_away_needs_numbers_only_without_form_facts():
     product = _product(_doc(notes={"home_away_traits": [_item("客场改打五后卫，主场四后卫")]}))
     assert [r["slot"] for r in tpr.vet_product(product)["rejected"]] == ["home_away_traits"]
     assert not tpr.vet_product({**product, "form_facts": True})["rejected"]
+    product["doc"]["notes"]["home_away_traits"].append(_item("主场 10 场 4 胜，客场 10 场 2 胜"))
+    assert not tpr.vet_product(product)["rejected"]
 
 
 # ── 整批 ──────────────────────────────────────────────────────────────────────

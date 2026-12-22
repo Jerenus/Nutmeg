@@ -317,7 +317,11 @@ def vet_product(product: dict) -> dict:
                  "outdated": [o for o in doc.get("outdated") or [] if isinstance(o, dict)]}
     raw = doc.get("notes") if isinstance(doc.get("notes"), dict) else {}
     # 战绩数字已在近况数字里的队，主客场栏只写打法差别，不强求带数字
-    needs = NEEDS_NUMBER - ({"home_away_traits"} if product.get("form_facts") else set())
+    # 没有的队，只要有一条带了数字，其余打法差别也收
+    traits = [str(i.get("text") or "") for i in raw.get("home_away_traits") or []
+              if isinstance(i, dict)]
+    needs = NEEDS_NUMBER - ({"home_away_traits"} if product.get("form_facts")
+                            or any(re.search(r"\d+\s*(?:场|战|轮)", x) for x in traits) else set())
     for slot, (_, _, _, _, limit) in SLOTS.items():
         kept = []
         for item in raw.get(slot) or []:
