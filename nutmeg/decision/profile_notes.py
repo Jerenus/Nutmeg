@@ -264,7 +264,8 @@ TOPICS: dict[str, str] = {"coach_system": "head_coach", "coach": "head_coach"}
 新赛季的 `coach_system` 也取代上季的 `coach_<日>`。帅位悬空（`coach_status_<日>`）是时效族，
 不在这个主题里，不会把现任主帅的定论挤掉。"""
 
-COACH_SENSITIVE = frozenset({"cohesion", "attack_profile", "defence_profile", "squad_spine"})
+COACH_SENSITIVE = frozenset({"cohesion", "attack_profile", "defence_profile", "squad_spine",
+                             "system_profile", "style_profile"})
 """体系类季前画像：写在最新主帅记录之前的，**不隐藏**，进提示时标「写于主帅记录之前」——
 里面的名单、上季数据仍是事实，只有顺带提到的主帅与体系要以新记录为准。记录类的季前笔记
 （strength_baseline、home_away_profile、summer_window）是上季与转会窗的事实，换帅不改它们，
@@ -279,7 +280,9 @@ COACH_CAVEAT_ZH = "写于 {d}，早于主帅记录 {k}（{c}）；涉及主帅�
 COACH_CAVEAT_EN = ("written {d}, before the head-coach record {k} ({c}); "
                    "anything about the coach or system defers to that record")
 
-REVIEW_FAMILIES = frozenset({"squad_spine", "defence_profile", "attack_profile", "cohesion"})
+REVIEW_FAMILIES = frozenset({"squad_spine", "defence_profile", "attack_profile", "cohesion",
+                             "system_profile", "style_profile", "strengths", "weaknesses",
+                             "squad_changes"})
 """点了人名的常设画像（中轴、防线、进攻、名单连续性）：人员会变，写了很久没有更新或确认的，进提示
 时标写入日期和「只当线索」（2026-12-19，季前种子按上季出场写的中轴条四个月没换掉，26187 场 7）。
 记录类常设笔记（上季战绩、主客场、夏窗）是写定的历史事实，不标。"""

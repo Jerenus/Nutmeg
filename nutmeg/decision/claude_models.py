@@ -231,17 +231,19 @@ def run_claude(system_prompt: str, stdin: str, *, model: str | None, allowed_too
 def run_claude_json(system_prompt: str, stdin: str, *, model: str | None,
                     allowed_tools: str = "", max_turns: str = "1",
                     timeout: int = 300, cwd: str | None = None,
-                    extra_argv: tuple[str, ...] = ()) -> tuple[int, str, dict]:
+                    extra_argv: tuple[str, ...] = (),
+                    scrub_session: bool = False) -> tuple[int, str, dict]:
     """同 `run_claude`，但以 `--output-format json` 跑 → (退出码, 结果文本, 遥测)。
 
     遥测（2026-10-26 Tier 1 #4：研究层此前零遥测）：`model / duration_s / input_tokens /
     cache_read_input_tokens / cache_creation_input_tokens / output_tokens / cost_usd`。
     外层 JSON 解析不出来 → 结果文本退回原 stdout、遥测 {}，不影响调用方照旧处理。
     `cwd` 缺省＝固定空目录（不读仓里 CLAUDE.md）；应答员要读仓，传仓根并用 `extra_argv`
-    带 `--disallowedTools` / `--add-dir`。"""
+    带 `--disallowedTools` / `--add-dir`。`scrub_session`：不继承交互会话的变量（单队研究用）。"""
     proc = _run_claude_proc(system_prompt, stdin, model=model, allowed_tools=allowed_tools,
                             max_turns=max_turns, timeout=timeout, output_format="json",
-                            cwd=cwd, extra_argv=extra_argv)
+                            cwd=cwd, extra_argv=extra_argv,
+                            env=claude_env(scrub_session=True) if scrub_session else None)
     text, meta = parse_claude_json_output(proc.stdout)
     if proc.returncode != 0 and (proc.stderr or "").strip():
         text = f"{text}\n[stderr] {proc.stderr.strip()[-STDERR_TAIL:]}"
@@ -273,6 +275,9 @@ def parse_claude_json_output(stdout: str) -> tuple[str, dict]:
         # WebSearch 次数（2026-11-16）：只有 modelUsage.<模型>.webSearchRequests 可靠——
         # usage.server_tool_use 实测搜过也是 0；不含 WebFetch。旧输出没有这个键 → None
         "web_searches": _web_searches(model_usage),
+        # 逐模型花费（2026-12-22）：打开网页时 CLI 用小模型读页，主模型一个名字看不出来
+        "model_costs": {name: usage_.get("costUSD") for name, usage_ in model_usage.items()
+                        if isinstance(usage_, dict)},
     }
     # 2026-11 S4：失败形状与结构化输出（--json-schema）；只在出现时加键，旧输出的 meta 不变
     for key in ("is_error", "subtype", "structured_output"):
