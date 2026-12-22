@@ -87,7 +87,8 @@ MAX_TIMELY_AGE = 45
 赛程负担和冬窗不受这条限制：10 月就出局的杯赛到现在仍是出局。"""
 AGE_LIMITED = frozenset({"availability", "rotation"})
 NEEDS_NUMBER = frozenset({"strengths", "weaknesses", "home_away_traits"})
-_FORBIDDEN = re.compile(r"赔率|盘口|投注|下注|让球|大小球|胜率预测|预计(?:取胜|会赢|能赢)"
+_FORBIDDEN = re.compile(r"赔率|盘口|投注|下注|让球(?![队员更权])|大小球|胜率预测"
+                        r"|预计(?:取胜|会赢|能赢)"
                         r"|有望(?:取胜|赢下|全取)|值得(?:一搏|看好)|看好.{0,6}(?:赢|胜|不败)")
 _EMPTY = re.compile(r"状态(?:很|非常|极)?(?:好|差|佳|火热|低迷|不佳|出色)|士气(?:高涨|低落)")
 

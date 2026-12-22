@@ -226,6 +226,11 @@ def test_home_away_needs_numbers_only_without_form_facts():
     assert not tpr.vet_product(product)["rejected"]
 
 
+def test_letting_the_team_play_is_not_a_handicap():
+    assert not tpr._FORBIDDEN.search("主帅让球队收缩防守，客场让球更多")
+    assert tpr._FORBIDDEN.search("让球 -1")
+
+
 # ── 整批 ──────────────────────────────────────────────────────────────────────
 
 WEEK = {"Current week (all models)": 14, "Current week (Fable)": 21}
