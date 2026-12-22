@@ -13,7 +13,9 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -93,6 +95,24 @@ def manifest(layer: Path) -> str:
     return l2.load.sha256(dest)
 
 
+def reuse(run):
+    """包住冻结代码的 `role_session`：这一版冻结下已经跑成的角色不再开会话，原样交出落盘的输出。
+
+    只在整期中断后重跑时用得上（如机器重启时终审还没跑完，第二读、反方已经成了）。"""
+    def session(a, fz, led, pack, role, body):
+        base = Path(a.work) / "layer2" / pack["issue"]
+        for d in base.glob(f"{role}-*"):
+            state = json.loads((d / "state.json").read_text(encoding="utf-8")) if (d / "state.json").exists() else {}
+            if role != "final" and state.get("state") == "成" and state.get("freeze") == fz["sha256"]:
+                print(f"{pack['issue']} {role} 沿用 {d.name}", flush=True)
+                with tempfile.TemporaryDirectory(dir=a.scratch) as tmp:
+                    work = Path(tmp) / "work"
+                    shutil.copytree(d / "raw" / "work", work)
+                    return body(SimpleNamespace(work=work), lambda _text: None)
+        return run(a, fz, led, pack, role, body)
+    return session
+
+
 def _no_wait(_secs):
     raise l2.Broken("撞用量上限，照放行要求停住，不等")
 
@@ -102,7 +122,10 @@ def main(argv=None) -> None:
     for name in ("--data-dir", "--work", "--scratch"):
         ap.add_argument(name, type=Path, required=True)
     ap.add_argument("--minutes", type=float, default=55, help="过了这么久就不再开新的一期")
+    ap.add_argument("--retry", default="", help="期=原因：这一期上次中断，重跑没跑成的角色")
     a = ap.parse_args(argv)
+    again, _, reason = a.retry.partition("=")
+    l2.role_session = reuse(l2.role_session)
     l2.time = SimpleNamespace(time=time.time, sleep=_no_wait)      # 冻结代码里撞上限会一直等；放行要求是停
     fz, layer, t0 = l2.frozen(), a.work / "layer2", time.time()
     for issue in todo(fz, a.work):
@@ -116,7 +139,8 @@ def main(argv=None) -> None:
         if new := newer_issue(a.data_dir):
             raise Stop(f"新一期已公布 {new}，实盘优先")
         try:
-            l2.main(["run", "--issue", issue, "--released", "--data-dir", str(a.data_dir), "--work", str(a.work), "--scratch", str(a.scratch)])
+            l2.main(["run", "--issue", issue, "--released", "--data-dir", str(a.data_dir), "--work", str(a.work), "--scratch", str(a.scratch),
+                     *(["--retry", reason] if issue == again else [])])
         except (SystemExit, Exception) as exc:
             print("清单指纹", manifest(layer))
             raise Stop(f"{issue} 没跑完：{exc!r}") from exc

@@ -56,3 +56,23 @@ def test_check_catches_wrong_model_and_network_commands(tmp_path):
 def test_usage_limit_stops_instead_of_waiting():
     with pytest.raises(l2.Broken):
         batch._no_wait(600)
+
+
+def test_rerun_reuses_finished_roles_but_never_the_final(tmp_path):
+    from types import SimpleNamespace
+    a = SimpleNamespace(work=tmp_path / "w", scratch=tmp_path)
+    for role in ("second", "final"):
+        d = a.work / "layer2" / "26186" / f"{role}-1"
+        (d / "raw" / "work" / "输出").mkdir(parents=True)
+        (d / "raw" / "work" / "输出" / "second.md").write_text("二", encoding="utf-8")
+        (d / "state.json").write_text('{"state": "成", "freeze": "f"}', encoding="utf-8")
+    ran = []
+    session = batch.reuse(lambda *x: ran.append(x[4]))
+
+    def body(box, ask):
+        ask("不会真问")
+        return (box.work / "输出" / "second.md").read_text(encoding="utf-8")
+    assert session(a, {"sha256": "f"}, None, {"issue": "26186"}, "second", body) == "二" and ran == []
+    session(a, {"sha256": "别的版本"}, None, {"issue": "26186"}, "second", body)
+    session(a, {"sha256": "f"}, None, {"issue": "26186"}, "final", body)
+    assert ran == ["second", "final"]
