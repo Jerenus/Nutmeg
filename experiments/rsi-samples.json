@@ -47011,6 +47011,46 @@
    "identity": "t:3004000",
    "key": "26188-3",
    "kind": "admitted"
+  },
+  {
+   "at": "2026-12-22T10:45:14+08:00",
+   "detail": null,
+   "exp": "F10",
+   "identity": "t:3023561",
+   "key": "2026-12-21-周一005",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-12-22T10:45:15+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3023563",
+   "key": "2026-12-21-周一002",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-12-22T10:45:15+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3023561",
+   "key": "2026-12-21-周一005",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-12-22T10:45:18+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3023563",
+   "key": "2026-12-21-周一002",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-12-22T10:45:18+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3023561",
+   "key": "2026-12-21-周一005",
+   "kind": "admitted"
   }
  ],
  "experiments": {
@@ -49190,6 +49230,16 @@
      ],
      "key": "2026-12-14-周一006",
      "row": "15bd28d22b82165b",
+     "source": "grade"
+    },
+    "t:3023561": {
+     "admitted_at": "2026-12-22T10:45:14+08:00",
+     "aliases": [
+      "k:2026-12-21-周一005",
+      "t:3023561"
+     ],
+     "key": "2026-12-21-周一005",
+     "row": "98753ead4883155c",
      "source": "grade"
     },
     "t:3041391": {
@@ -58631,6 +58681,26 @@
      "row": "9304f12e01731aae",
      "source": "grade"
     },
+    "t:3023561": {
+     "admitted_at": "2026-12-22T10:45:15+08:00",
+     "aliases": [
+      "k:2026-12-21-周一005",
+      "t:3023561"
+     ],
+     "key": "2026-12-21-周一005",
+     "row": "98753ead4883155c",
+     "source": "grade"
+    },
+    "t:3023563": {
+     "admitted_at": "2026-12-22T10:45:15+08:00",
+     "aliases": [
+      "k:2026-12-21-周一002",
+      "t:3023563"
+     ],
+     "key": "2026-12-21-周一002",
+     "row": "35f6df2cae828b11",
+     "source": "grade"
+    },
     "t:3041391": {
      "admitted_at": "2026-11-07T10:45:28+08:00",
      "aliases": [
@@ -61228,6 +61298,26 @@
      ],
      "key": "26177-13",
      "row": "9304f12e01731aae",
+     "source": "grade"
+    },
+    "t:3023561": {
+     "admitted_at": "2026-12-22T10:45:18+08:00",
+     "aliases": [
+      "k:2026-12-21-周一005",
+      "t:3023561"
+     ],
+     "key": "2026-12-21-周一005",
+     "row": "98753ead4883155c",
+     "source": "grade"
+    },
+    "t:3023563": {
+     "admitted_at": "2026-12-22T10:45:18+08:00",
+     "aliases": [
+      "k:2026-12-21-周一002",
+      "t:3023563"
+     ],
+     "key": "2026-12-21-周一002",
+     "row": "35f6df2cae828b11",
      "source": "grade"
     },
     "t:3041405": {
@@ -164653,6 +164743,302 @@
     "rest_diff": 3
    },
    "titan007_id": "3013809"
+  },
+  "35f6df2cae828b11": {
+   "actual": "0",
+   "belief": {
+    "away": 0.8396151826775909,
+    "draw": 0.10422000261510955,
+    "home": 0.05616481470729947
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 348,
+    "all_fair": {
+     "away": 0.859776,
+     "draw": 0.094808,
+     "home": 0.045416
+    },
+    "book_count": 350,
+    "fetched_at": "2026-12-22T02:45:04+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.850963,
+     "draw": 0.099172,
+     "home": 0.049865
+    },
+    "sharp_odds": {
+     "away": 1.094,
+     "draw": 9.3873,
+     "home": 18.6693
+    },
+    "sharp_opening_odds": {
+     "away": 1.1293,
+     "draw": 7.9747,
+     "home": 15.3207
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-12-21T18:45:00",
+    "updated_at_min": "2026-12-15T11:27:00"
+   },
+   "conf": 4,
+   "date": "2026-12-21",
+   "fair": {
+    "away": 0.839615,
+    "draw": 0.10422,
+    "home": 0.056165
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    2,
+    5
+   ],
+   "ht": [
+    1,
+    2
+   ],
+   "issue": null,
+   "jczq_no": "周一002",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-12-21-周一002",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "away",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": false,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": false
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "1",
+      "none"
+     ],
+     [
+      "3",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "no",
+      "p": 0.1,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "F_suspension": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "aggregator"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.75,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.65,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "S_anchor_side": {
+      "answer": "away",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.12,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.75,
+      "source_tier": "aggregator"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.25,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.82,
+     "1": 0.12,
+     "3": 0.06
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "0",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "home",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周一002",
+   "name": null,
+   "note": "[周一002|里奥阿维-本菲卡|deep_research] 前提纠正：画像里「第9轮后排第16、失球联赛最多」已过时。里奥阿维现排第15，14轮积12分、进13失27，近三轮联赛1胜2平不败。本菲卡现任主帅是Marco Silva。客观实力差距很大：本菲卡联赛7连胜，14轮41:12，上轮xG 4.32:0.45胜布拉加，中轴（Trubin、Lenglet、Palhinha、Pavlidis）预计齐整。最可能的走势是本菲卡控球，从两翼1v1（Prestianni、Schjelderup）打穿主队低位，主队靠Tamblé Monteiro反击加定位球找机会。状态面上，本菲卡12-17刚踢完杯赛，休4天，有轮换可能但不改实力序；Marco Silva公开说「proibidos de perder pontos」，并否认分心8天后的德比。最大不确定性是本菲卡停售前看不到首发，赛日有雨有风，Marco Silva本人也提防场地。",
+   "opening_odds": {
+    "away": 1.1293,
+    "draw": 7.9747,
+    "home": 15.3207
+   },
+   "polymarket": {
+    "event_id": "1556135",
+    "faces": {
+     "away": {
+      "ask": 0.89,
+      "bid": 0.88,
+      "condition_id": "0x0215fc3f9b7d8a4fc4349a421bad702019000300000000000000000000000200",
+      "last_trade": 0.88,
+      "mid": 0.885,
+      "token": "943470440457959584427378995116572416494301855002975276267791937323023729152",
+      "volume": 5091.247723,
+      "volume24hr": 4886.56344
+     },
+     "draw": {
+      "ask": 0.09,
+      "bid": 0.08,
+      "condition_id": "0x0215fc3f9b7d8a4fc4349a421bad702019000300000000000000000000000100",
+      "last_trade": 0.09,
+      "mid": 0.08499999999999999,
+      "token": "943470440457959584427378995116572416494301855002975276267791937323023728896",
+      "volume": 333.736228,
+      "volume24hr": 208.242228
+     },
+     "home": {
+      "ask": 0.039,
+      "bid": 0.037,
+      "condition_id": "0x0215fc3f9b7d8a4fc4349a421bad702019000300000000000000000000000000",
+      "last_trade": 0.04,
+      "mid": 0.038,
+      "token": "943470440457959584427378995116572416494301855002975276267791937323023728640",
+      "volume": 6068.77997,
+      "volume24hr": 6021.77997
+     }
+    },
+    "fetched_at": "2026-12-21T17:15:15+08:00",
+    "kickoff": "2026-12-22T02:45:00+08:00",
+    "liquidity": 275424.404852206,
+    "lopsided": false,
+    "probs": {
+     "away": 0.8779761904761905,
+     "draw": 0.08432539682539682,
+     "home": 0.037698412698412696
+    },
+    "rank": 3,
+    "title": "Rio Ave FC vs. Sport Lisboa e Benfica",
+    "volume": 11493.763921,
+    "volume24hr": 11116.585638,
+    "vs_market_pp": {
+     "away": 3.8,
+     "draw": -2.0,
+     "home": -1.8
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-12-21-周一002-had-1000",
+   "read_made_at": "2026-12-21T10:00:07+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [],
+     "home": [
+      "缺阵"
+     ]
+    },
+    "away": "本菲卡",
+    "away_key": "por-benfica",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 3,
+     "next_days": null,
+     "rest_days": 5
+    },
+    "captured_at": "2026-12-21T18:45:04+08:00",
+    "flags": [
+     "负荷差≥2:away"
+    ],
+    "home": "里奥阿维",
+    "home_key": "por-rio-ave",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 10
+    },
+    "key": "2026-12-21-周一002",
+    "kickoff": "2026-12-22T02:45:00+08:00",
+    "load_diff_14": -2,
+    "match_id": "match-facded18f6fe41fbaf81ed4b7ece2df8",
+    "rest_diff": 5
+   },
+   "titan007_id": "3023563"
   },
   "36017cbe4e06eca7": {
    "actual": "1",
@@ -326425,6 +326811,291 @@
     "rest_diff": 50
    },
    "titan007_id": "3068894"
+  },
+  "98753ead4883155c": {
+   "actual": "0",
+   "belief": {
+    "away": 0.6641401987968787,
+    "draw": 0.20839184060367114,
+    "home": 0.12746796059945026
+   },
+   "belief_moved": false,
+   "books": 15,
+   "closing": {
+    "all_books": 350,
+    "all_fair": {
+     "away": 0.698765,
+     "draw": 0.188903,
+     "home": 0.112332
+    },
+    "book_count": 353,
+    "fetched_at": "2026-12-22T02:45:07+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.693758,
+     "draw": 0.192635,
+     "home": 0.113607
+    },
+    "sharp_odds": {
+     "away": 1.338,
+     "draw": 4.8187,
+     "home": 8.1707
+    },
+    "sharp_opening_odds": {
+     "away": 1.4973,
+     "draw": 4.1107,
+     "home": 5.934
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-12-21T20:45:00",
+    "updated_at_min": "2026-12-14T19:19:00"
+   },
+   "conf": 3,
+   "date": "2026-12-21",
+   "fair": {
+    "away": 0.66414,
+    "draw": 0.208392,
+    "home": 0.127468
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    3,
+    4
+   ],
+   "ht": [
+    1,
+    3
+   ],
+   "issue": null,
+   "jczq_no": "周一005",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-12-21-周一005",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "away",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "home": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": true,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": false
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "3",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "yes",
+      "p": 0.95,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 0.6,
+      "source_tier": "unknown"
+     },
+     "S_anchor_side": {
+      "answer": "away",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.2,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.85,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.35,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.67,
+     "1": 0.2,
+     "3": 0.13
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "0",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "home",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周一005",
+   "name": null,
+   "note": "[周一005|法马利康-波尔图|deep_research] 前提纠正：法马利康本季不是画像里的『低分取胜型第5名』，14轮17分排第10，进20失21，已不靠防守取胜；波尔图14轮40分领跑3分，进34失9，失球全联赛最少，客场7场拿19分。客观实力差距明显：波尔图只缺吉门内斯（主帅已确认不出场）和瓦斯科·索萨，萨穆刚在杯赛梅开二度，主力中轴完整；法马利康缺中卫范布雷门和莱尼·梅耶，还有两名伤员，主力中卫对是临时拼凑的。最可能的走势是波尔图控球，靠萨穆、佩佩、萨恩斯边路冲击取胜，法马利康靠前锋库茨亚斯（联赛8球）、定位球或反击偷一球。12月17日杯赛波尔图下半场才换上主力，体能问题只是次要修正。最大的不确定是波尔图这一个月比赛密集，加上主场作战的法马利康在里卡多·席尔瓦手下两个主场全胜。",
+   "opening_odds": {
+    "away": 1.4973,
+    "draw": 4.1107,
+    "home": 5.934
+   },
+   "polymarket": {
+    "event_id": "1556843",
+    "faces": {
+     "away": {
+      "ask": 0.71,
+      "bid": 0.7,
+      "condition_id": "0x02875fa600c32c725bc5f98e5a5b6eb54e000300000000000000000000000200",
+      "last_trade": 0.71,
+      "mid": 0.705,
+      "token": "1143810192245996282089635452577970851314360228977415809947405967888805265920",
+      "volume": 8216.119232,
+      "volume24hr": 7368.132517
+     },
+     "draw": {
+      "ask": 0.21,
+      "bid": 0.2,
+      "condition_id": "0x02875fa600c32c725bc5f98e5a5b6eb54e000300000000000000000000000100",
+      "last_trade": 0.21,
+      "mid": 0.20500000000000002,
+      "token": "1143810192245996282089635452577970851314360228977415809947405967888805265664",
+      "volume": 49.309524,
+      "volume24hr": 39.309524
+     },
+     "home": {
+      "ask": 0.1,
+      "bid": 0.09,
+      "condition_id": "0x02875fa600c32c725bc5f98e5a5b6eb54e000300000000000000000000000000",
+      "last_trade": 0.1,
+      "mid": 0.095,
+      "token": "1143810192245996282089635452577970851314360228977415809947405967888805265408",
+      "volume": 994.293838,
+      "volume24hr": 770.463288
+     }
+    },
+    "fetched_at": "2026-12-21T17:15:15+08:00",
+    "kickoff": "2026-12-22T04:45:00+08:00",
+    "liquidity": 236272.20701193,
+    "lopsided": false,
+    "probs": {
+     "away": 0.7014925373134329,
+     "draw": 0.2039800995024876,
+     "home": 0.0945273631840796
+    },
+    "rank": 4,
+    "title": "FC Famalicão vs. FC Porto",
+    "volume": 9259.722594,
+    "volume24hr": 8177.905329,
+    "vs_market_pp": {
+     "away": 3.7,
+     "draw": -0.4,
+     "home": -3.3
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-12-21-周一005-had-1000",
+   "read_made_at": "2026-12-21T10:00:07+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "缺阵"
+     ],
+     "home": [
+      "缺阵"
+     ]
+    },
+    "away": "波尔图",
+    "away_key": "por-porto",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 3,
+     "next_days": null,
+     "rest_days": 5
+    },
+    "captured_at": "2026-12-21T18:45:04+08:00",
+    "flags": [
+     "负荷差≥2:away"
+    ],
+    "home": "法马利康",
+    "home_key": "por-famalicao",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 9
+    },
+    "key": "2026-12-21-周一005",
+    "kickoff": "2026-12-22T04:45:00+08:00",
+    "load_diff_14": -2,
+    "match_id": "match-3a5a8b59199a4de8b603b753fe2f6b01",
+    "rest_diff": 4
+   },
+   "titan007_id": "3023561"
   },
   "9893cc35897077ca": {
    "actual": "3",
