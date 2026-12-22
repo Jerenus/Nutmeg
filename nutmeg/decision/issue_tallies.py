@@ -92,6 +92,11 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 `collapse.*`（前瞻实验 F26：终审 t4 结构化字段 `collapse_teams` 写的被说崩塌的队，
 输了 / 队·场为主组，带市场预期），`collapse_team.FROM` 起记，
 满门槛（`collapse_team.READ_AT` 个队·场）前只显示进度；口径见 `collapse_team.py`。
+
+2026-12-22（Jun「给出我理由和洞面后人裁」「按终审判断收（第二面最不活的先收）」）：
+`dropbasis.concrete|none|gap`（终审票面上的双，排掉的面有 / 没有具体依据：排掉的面开出 / 格）与
+`cutorder.cut|judge_only|machine_only`（帽逼成的单、判断序与机器序收的格不同时各对几格），
+`double_basis.FROM`（26189）起记；**机械计数，不是 RSI 实验**，口径见 `double_basis.py`。
 """
 from __future__ import annotations
 
@@ -103,6 +108,7 @@ from nutmeg.decision import (
     collapse_team,
     dissent,
     dissent_b,
+    double_basis,
     flip_form,
     hole_catch,
     undiscussed,
@@ -200,6 +206,7 @@ COUNTERS = {
     **{c: dissent.COUNTER_NOTES[c] for c in dissent.COUNTERS},
     **{c: dissent_b.COUNTER_NOTES[c] for c in dissent_b.COUNTERS},
     **{c: collapse_team.COUNTER_NOTES[c] for c in collapse_team.COUNTERS},
+    **{c: double_basis.COUNTER_NOTES[c] for c in double_basis.COUNTERS},
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
     "shape.final_rj": "终审任九定稿（1–2 张）：中的张 / 张（26187 起）",
     **{f"undiscussed.{fam}.{kind}":
@@ -486,6 +493,11 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         issue, packet, legs, results,
         source=f"{AUTO_SOURCE}{issue}-packet.json final＋rows＋legs-base＋situ＋官方开奖",
         zucai_dir=zdir)]
+    # 双选排掉的面与收单顺序（Jun 2026-12-22，26189 起；机械计数，不是 RSI 实验）
+    out += [record(issue, **rec) for rec in double_basis.tallies(
+        issue, packet, legs, results,
+        source=(f"{AUTO_SOURCE}{issue}-packet.json final.doubles＋cut_order"
+                "＋legs-base fair＋官方开奖"))]
     cells: dict[str, list[tuple[str, bool]]] = {}
     c_draw_p: list[float] = []
     for row in packet.get("rows") or []:

@@ -40,6 +40,7 @@ import re
 from pathlib import Path
 
 from nutmeg.decision import (
+    double_basis,
     draft_d0,
     draw_read,
     fatigue_upset,
@@ -1066,6 +1067,11 @@ def _banker(view: dict) -> str:
         view["packet"], view.get("legs") or {}, view.get("issue_doc") or {}, view.get("s1") or {}))
 
 
+def _cut_order(view: dict) -> str:
+    """收单顺序小表（`double_basis`，Jun 2026-12-22；26189 起）：判断序与机器序并排，帽逼单标出来。"""
+    return double_basis.render_html(view)
+
+
 def _draw_section(view: dict) -> str:
     return draw_read.render(view, {r["no"]: _match(view, r["no"]) for r in view["packet"]["rows"]})
 
@@ -1112,7 +1118,7 @@ def render(view: dict, *, now: str = "") -> str:
             # 胆分析表（2026-12-21）放在现有胆表（§2 第一张表）下面；正文里有标记块就占那个位置
             lead, rest = packet_banker.split_after_table(body)
             blocks.append(f'<section id="s2"><h2>{e(head)}</h2>{_ticket(view, body)}{_prose(lead)}'
-                          f'{_banker(view)}{_prose(rest)}</section>')
+                          f'{_banker(view)}{_cut_order(view)}{_prose(rest)}</section>')
             nav += [("s2", "票"), ("banker", "胆分析")]
         else:
             blocks.append(f'<section id="{sid}"><h2>{e(head)}</h2>{_prose(body) or "<p class=sub>（空）</p>"}</section>')
@@ -1140,7 +1146,7 @@ def render(view: dict, *, now: str = "") -> str:
         blocks.insert(0, f'<section id="s0">{_verdict(view)}</section>{_decision_card(view)}'
                       f'<section id="s1"><h2>14 场一览</h2>'
                       f"{_board(view)}</section>{_s1_section(view)}{_fi_section(view)}{_draw_section(view)}"
-                      f'<section id="s2">{_banker(view)}</section>')
+                      f'<section id="s2">{_banker(view)}{_cut_order(view)}</section>')
         nav += [("dc", "决策卡"), ("draw", "平局"), ("banker", "胆分析")]
     title, _, tail = parts["title"].partition(" · ")
     deadline = str(view["issue_doc"].get("sale_deadline") or "")
@@ -1170,7 +1176,7 @@ def render(view: dict, *, now: str = "") -> str:
 <title>足彩 {e(issue)} 分析包</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}</style></head><body>
+<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}{double_basis.CSS}</style></head><body>
 <header class="top"><div>{f'<div class="eyebrow">{e(tail)}</div>' if tail else ""}
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>

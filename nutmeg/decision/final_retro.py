@@ -16,6 +16,9 @@
 - T6/T7：定稿票（胜负彩 14 场、任九 1–2 张）对比初稿 D0（任九九场、胜负彩初稿）与字典主形：各对几场、中没中。
   初稿 D0 取只写一次的 `<期>-draft-d0.json`（研究齐后第一次落盘，2026-12-19；没有退回 draft.json）；
   滚动的 draft.json 任九初稿与它不同时另列一行「初稿最新版·任九」。胜负彩初稿照旧取 draft.json。
+- 双选排掉的面与收单顺序（2026-12-22，26189 起；口径见 `double_basis.py`）：票面上的双按排掉的面「有具体依据 /
+  没有具体依据」分开，各几格、排掉的面开出几格；帽逼成的单对几格，判断序与机器序收的格不同时各对几格。
+  复盘「各环节记分」照抄这一段末尾两行。
 - 末行（2026-12-19，26186 起）：未讨论的改动——实购票对初稿、对登记时标的讨论版，改错 / 改对 / 无影响的
   本期数与累计（口径见 `undiscussed.py`；累计读 `experiments/issue-tallies.jsonl`）。只记数。
 """
@@ -23,7 +26,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from nutmeg.decision import draft_d0
+from nutmeg.decision import double_basis, draft_d0
 from nutmeg.decision import final_review as fr
 from nutmeg.decision.files import read_json
 from nutmeg.decision.zucai_official import VOID
@@ -94,6 +97,7 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
         out += _t3(rows, t3, leg, opened, d["zdir"], issue)
         out += _t4(rows, t4, leg, opened, d["closing"])
         out += _t5(final, opened)
+    out += double_basis.retro_lines(packet, legs, res, issue)
     out += _t67(final, d["draft"], packet, res, d0=d["draft_d0"], versions=d["versions"])
     out += [_undiscussed_line(d["zdir"], issue, res), ""]
     return out

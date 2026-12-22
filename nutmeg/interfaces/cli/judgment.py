@@ -121,6 +121,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _adv_face_warning(data_dir, issue, draft)
     _collapse_teams_warning(data_dir, issue, draft)
     _fav_combos_warning(data_dir, issue, draft)
+    _double_basis_warning(data_dir, issue, draft)
     if not out["ready"]:
         raise _cli.typer.Exit(code=1)
 
@@ -170,6 +171,23 @@ def _fav_combos_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
         lines = combos_check_lines(packet, base.get("legs") or {}, issue)
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 三格强弱（fav_combos）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _double_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26189 起终审对票面每条双选写排掉的面依据与第二面活不活
+    （`final.doubles` / `final.cut_order`），「没有具体依据」的格进人裁清单、不许代裁
+    （Jun 2026-12-22）：缺的、写得不合格式的各报一行。
+    只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import double_basis
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        lines = double_basis.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 双选排面依据（final.doubles）没查出来：{exc!r}"[:300])
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")

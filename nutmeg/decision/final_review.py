@@ -36,6 +36,8 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
   `impact`, `source`（机械/模型/反方）}；可选 `a_face` / `b_face`（这场按两种读法各写的面，计数用）；
   26189 起反方条目另写 `adv_face`（反方原件结论行：一组面 / 同意 / 不表态；前瞻实验 F25b 计数用，
   `dissent_b.check_lines` 缺了只报不拦）。
+  26189 起 `source`＝「排面无据」的条目（双选排掉的面没有具体依据，Jun 2026-12-22「给出我理由和洞面后人裁」）
+  另写 `reason`（理由）与 `hole`（洞面），`key`＝`nb:<票>:<场>`，不许代裁（`double_basis.check_lines` 只报不拦）。
   机械扫描出的每条（`mechanical_conflicts` 的 `key`）都要在这里有一条。
 - `rulings`：{冲突 key: {`pick`: a/b, `note`, `at`, `by`}}，Jun 的裁决；没裁的按 `lean` 出票、页面标「未裁」。
   `by` 可缺（＝Jun）；`jun`＝Jun 亲裁；`nutmeg-delegated`＝Jun 委托代裁（26187 起：Jun 12-19 15:55 委托替他裁剩下的
@@ -46,6 +48,9 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
   布尔）, `source`（preview-set 的输出文件，相对 `<期>-tools/`）, `rows`: [{`gate`（`GATES` 四个各一行）, `pass`
   （布尔）, `where`（不过时破在哪一格，一句短话）}]}；照会话当时跑的 preview-set 抄，页面只照它渲染
   （`gates_errors` 核结构）。
+- `doubles` / `cut_order`（26189 起，Jun 2026-12-22）：票面上每条双选排掉的面与依据类别（有 / 没有具体依据）、
+  第二面活不活，与预算放不下时的收单顺序（第二面最不活的先收）；契约、核对（只报不拦）、机器对照序与计数都在
+  `double_basis.py`。
 - `adversary`：独立反方复核 {`by`, `at`, `items`}（另起子 agent，只给分析包与终审，只找冲突与叙事陷阱）。
 - `sfc`：胜负彩定稿 {`faces`（14 场）, `p`, `why`}；`renjiu`：{`skeleton`（D0/字典）, `tickets`:
   [{`label`, `faces`（≥9 场）, `p`}]（1–2 张）, `why`}；金额由代码按面算，帽见 `SFC_CAP_YUAN` 等。
@@ -88,7 +93,7 @@ LEANS = ("a", "b")
 RULING_BY_JUN = ("jun",)                 # `by` 缺省也算 Jun 亲裁
 RULING_BY_DELEGATED = "nutmeg-delegated"  # Jun 委托代裁（26187 起）
 RULING_BY = RULING_BY_JUN + (RULING_BY_DELEGATED,)
-SOURCES = ("机械", "模型", "反方")
+SOURCES = ("机械", "模型", "反方", "排面无据")   # 排面无据：双选排掉的面没有具体依据（2026-12-22，`double_basis`）
 T2_TIERS = ("A", "a", "B", "b")
 FACES = "310"
 FACE_CN = {"3": "主", "1": "平", "0": "客"}

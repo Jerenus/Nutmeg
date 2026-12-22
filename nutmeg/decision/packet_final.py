@@ -31,6 +31,7 @@ table.fn td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:t
 details.fn-ruled,details.fn-gates{margin:8px 0}
 details.fn-gates>summary{cursor:pointer;color:var(--accent);font-size:13.5px;padding:4px 0}
 details.fn-ruled>summary{cursor:pointer;color:var(--accent);font-size:14.5px;padding:6px 0}
+tr.fn-nb td{border-top:0;padding-top:0;font-size:13.5px;line-height:1.55}
 .fn-catch{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 @media (max-width:640px){.fn-tk .strip9{grid-template-columns:repeat(7,minmax(0,1fr))}}
 """
@@ -234,7 +235,8 @@ def render_rulings(view: dict) -> str:
         dest.append(f'<tr><td>{e(str(c.get("no") or "-"))}</td><td>{e(str(c.get("kind") or ""))}<div class="sub">{e(str(c.get("source") or ""))}</div></td>'
                    f'<td><b>a</b> {e(str(c.get("a") or ""))}<div class="sub">{e(str(c.get("a_basis") or ""))}</div></td>'
                    f'<td><b>b</b> {e(str(c.get("b") or ""))}<div class="sub">{e(str(c.get("b_basis") or ""))}</div></td>'
-                   f'<td>{e(str(c.get("lean") or "缺"))}</td><td>{e(str(c.get("impact") or ""))}</td><td>{state}</td></tr>')
+                   f'<td>{e(str(c.get("lean") or "缺"))}</td><td>{e(str(c.get("impact") or ""))}</td><td>{state}</td></tr>'
+                   + _nobasis_row(c, final))
     missing = [m for k, m in mech.items() if k not in {str(c.get("key")) for c in items}]
     miss = "".join(f'<li class="bad">漏进清单的机械冲突：{e(m["text"])}（{e(m["key"])}）</li>' for m in missing)
 
@@ -259,6 +261,19 @@ def render_rulings(view: dict) -> str:
             '<p class="sub">机械扫的项：默认动作对研究表态（分家）、对手能抓（终审对机械读法）、Jun 胆表读法对机器许可、终审对默认动作、'
             '终审任九留丢对初稿 D0、平局判读对排平、规则翻车面对排除面、§1d 偏差 ≥10pp、「会放弃」依据不足、选场骨架；'
             '再加模型扫与独立反方复核。裁决写回旁车 final.rulings。</p></section>')
+
+
+def _nobasis_row(c: dict, final: dict) -> str:
+    """「排面无据」一类（双选排掉的面没有具体依据，Jun 2026-12-22「给出我理由和洞面后人裁」）：条目下多一行
+    「理由」「洞面」。别的条目 → 空串。"""
+    from nutmeg.decision import double_basis
+
+    got = double_basis.conflict_extra(c, final)
+    if got is None:
+        return ""
+    reason, hole = got
+    return (f'<tr class="fn-nb"><td></td><td colspan="6"><b>理由</b> {e(reason)}<br>'
+            f'<b>洞面</b> {e(hole)}</td></tr>')
 
 
 MISSING_NOTE = (f"缺：旁车没有 final（终审）。{fr.FINAL_FROM} 起分析包在 A 三屏之后、B 桥之前走终审"
