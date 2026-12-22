@@ -329,7 +329,8 @@ def _fmt_fair(fair: dict | None) -> str:
     return "/".join(f"{float(fair.get(k, 0)) * 100:.0f}" for k in FACES)
 
 
-def render_brief_md(brief: dict) -> str:
+def render_brief_md(brief: dict, shape_lines: list[str] | tuple = ()) -> str:
+    """`shape_lines`＝比赛形状的文字版：只写进 brief.md，不进 brief.json（撰稿读的是后者）。"""
     lines = [f"# 当日报告 · {brief['date']}", "",
              f"生成 {brief['generated_at']} · 事实层与判断层为机器编译；"
              "本报告只解释已产生的判断，不产生新判断。", ""]
@@ -361,6 +362,7 @@ def render_brief_md(brief: dict) -> str:
                    if isinstance(m.get("logic"), dict) and m["logic"].get("status") == "ok"]
     if logic_lines:
         lines += ["", "### 为什么落在这一格（claude -p 撰稿，只解释不判断）", ""] + logic_lines
+    lines += shape_lines
     lines += _slip_lines("已登记竞彩票", brief["jczq"].get("slips") or [])
     z = brief["zucai"]
     lines += ["", f"## 传统足彩 {z['issue'] or '（无在售期）'}", ""]
@@ -437,5 +439,8 @@ def write_brief(data_dir: Path | str, date: str, brief: dict) -> Path:
     out = day_dir(data_dir, date)
     out.mkdir(parents=True, exist_ok=True)
     (out / BRIEF).write_text(json.dumps(brief, ensure_ascii=False, indent=1), encoding="utf-8")
-    (out / BRIEF_MD).write_text(render_brief_md(brief), encoding="utf-8")
+    from nutmeg.decision.match_shape_chart import day_lines
+
+    (out / BRIEF_MD).write_text(render_brief_md(brief, day_lines(data_dir, date)),
+                                encoding="utf-8")
     return out / BRIEF

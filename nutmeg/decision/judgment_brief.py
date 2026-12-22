@@ -118,7 +118,8 @@ def jczq_brief(data_dir: Path, day: str, *, rows: list[dict] | None = None) -> d
             "singles_open": sum(1 for r in rows if r["single"])}
 
 
-def render_jczq(brief: dict) -> str:
+def render_jczq(brief: dict, shape_lines: list[str] | tuple = ()) -> str:
+    """`shape_lines`＝比赛形状的文字版（`match_shape_chart.day_lines`）；只展示，不进 `brief`。"""
     lines = [f"# 初判与解读 · 竞彩 {brief['day']}",
              f"板面 {brief['n']} 场｜研究/改判 {brief['researched']}｜≥0.70 大热 {brief['favs']}"
              f"｜开单关 {brief['singles_open']}",
@@ -133,6 +134,7 @@ def render_jczq(brief: dict) -> str:
                      f"| {r['stance']} | {r.get('rubric', '—')} | {r['kind']} | {r['fav']} "
                      f"| {single} | {r['flags']} | {r.get('load', '—')} "
                      f"| {r.get('attention', '')} | {r['note']} |")
+    lines += shape_lines
     lines += ["",
               "> 读法：判断=跟市场 ＝ 研究没给出可用拨动（F9：belief≈市场）；"
               "表态面是研究的结构判断（F14b 在量化）；"

@@ -225,3 +225,61 @@ def test_issue_view_carries_the_coordinates_from_the_notes(tmp_path):
     row, read = got["rows"]["1"], ms.chart()[("D1", "Leverkusen")]
     assert (row["home"]["x"], row["home"]["y"], row["home"]["live"]) == (read["x"], read["y"], False)
     assert row["away"]["x"] is None and row["away"]["live"] and got["field"] == {"ger-bayer-leverkusen": (read["x"], read["y"])}
+
+
+def _jczq_day(tmp_path, legs):
+    day = tmp_path / "jczq" / "daily" / "2026-12-22"
+    day.mkdir(parents=True, exist_ok=True)
+    fair = {"home": 0.5, "draw": 0.3, "away": 0.2}
+    (day / "jczq-legs-base.json").write_text(json.dumps({"legs": {
+        code: {"match_id": code, "name": "-".join(teams), "kickoff_bj": "2026-12-23T02:45:00+08:00", "fair": fair,
+               **({"home_team": teams[0], "away_team": teams[1]} if full else {})}
+        for code, teams, full in legs}}, ensure_ascii=False), encoding="utf-8")
+
+
+def _daily_pages(tmp_path):
+    """（判决页, 初判包, 当日报告 md, 当日报告 json）。"""
+    from datetime import datetime
+
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.day_brief import compile_brief, write_brief
+    from nutmeg.decision.verdict_page import write_verdict
+
+    now = datetime(2026, 12, 22, 18, 45, tzinfo=BJ)
+    page = write_verdict(day="2026-12-22", data_dir=tmp_path, now=now).read_text(encoding="utf-8")
+    pack = CliRunner().invoke(app, ["judgment", "brief", "--day", "2026-12-22", "--data-dir", str(tmp_path)])
+    assert pack.exit_code == 0, pack.output
+    doc = write_brief(tmp_path, "2026-12-22", compile_brief(data_dir=tmp_path, date="2026-12-22", root=tmp_path, now=now))
+    return page, pack.output, doc.with_suffix(".md").read_text(encoding="utf-8"), doc.read_text(encoding="utf-8")
+
+
+def test_jczq_daily_pages_show_the_shape_and_say_missing(tmp_path):
+    _world(tmp_path)
+    _run(tmp_path, "--all", "--apply")
+    _jczq_day(tmp_path, [("周二001", ("勒沃库森", "沙尔克04"), True), ("周二002", ("勒沃库森", "查无<此队"), False),
+                         ("周二003", ("某国", "另一国"), True)])
+    page, pack, report, raw = _daily_pages(tmp_path)
+    assert page.count('<svg class="ms-chart"') == 2 and page.count("两队都没有读数") == 1
+    assert "沙尔克04（客）横轴缺" in page and "查无&lt;此队" in page and "查无<此队" not in page
+    assert ms.REFERENCE in page and ".ms-chart{" in page
+    for text in (pack, report):
+        assert "- 周二001 主 勒沃库森" in text and "横轴 缺" in text and ms.REFERENCE in text
+        assert "- 缺（两队都没有读数）：周二003 某国-另一国" in text
+    assert "象限" not in raw and "比赛形状" not in raw                    # 不进 brief.json
+
+
+def test_jczq_daily_pages_survive_a_broken_or_empty_reading(tmp_path, monkeypatch):
+    _world(tmp_path)
+    _jczq_day(tmp_path, [("周二001", ("某国", "另一国"), True)])
+
+    def boom(*_):
+        raise OSError("读不出")
+
+    monkeypatch.setattr(ms, "lookup", boom)
+    page, pack, report, _ = _daily_pages(tmp_path)
+    assert "比赛形状坐标图：缺" in page and "<svg class" not in page
+    assert "缺（读数没取出来）" in pack and "缺（读数没取出来）" in report
+    monkeypatch.undo()
+    _jczq_day(tmp_path, [])
+    page, pack, report, _ = _daily_pages(tmp_path)
+    assert "今天还没有竞彩场次入板" in page and "比赛形状" not in pack + report

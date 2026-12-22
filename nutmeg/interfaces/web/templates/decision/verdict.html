@@ -69,6 +69,9 @@ table.list th,table.list td{padding:8px 12px;border-bottom:1px solid var(--line)
 table.list th{font-weight:600;color:var(--sub);font-size:13px;background:var(--sink)}
 .empty{padding:14px 18px;background:var(--card);border:1px dashed var(--line-2);border-radius:10px;color:var(--sub)}
 .foot{margin-top:40px;color:var(--faint);font-size:12px}
+{{ SHAPE_CSS|safe }}.ms-fig{--bg:var(--card);--muted:var(--sub);--drop:var(--faint);--accent:#0e5a8a;--hit:#c2410c;margin-top:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ms-fig{--accent:#62b2e2;--hit:#f58f62}}
+.ms-fig small,.ms-none{color:var(--sub);font-size:12px}
 @media (max-width:640px){.vd-head h1{font-size:30px}.vd-p th,.vd-p td{padding-right:8px}}
 </style></head><body>
 <main class="vd">
@@ -158,6 +161,7 @@ table.list th{font-weight:600;color:var(--sub);font-size:13px;background:var(--s
       </ul>
       {% if r.research.summary %}<details><summary>研究摘要</summary><p>{{ r.research.summary }}…</p></details>{% endif %}
       {% endif %}
+      {{ (shapes or {}).get(r.key, '<p class="ms-none">比赛形状坐标图：缺</p>')|safe }}
     </article>
     {% else %}
     <div class="empty">今天还没有竞彩场次入板。</div>

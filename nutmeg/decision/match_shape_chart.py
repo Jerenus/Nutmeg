@@ -1,9 +1,10 @@
 # ruff: noqa: E501  （SVG 一个元素一行，不折行）
-"""逐场卡里的两队坐标图（Jun 2026-12-22：把四象限图还原成坐标系，标出两队，看这场比赛会怎么踢；只作参考）。
+"""逐场卡与竞彩判决页里的两队坐标图（Jun 2026-12-22：把四象限图还原成坐标系，标出两队，看这场比赛会怎么踢；只作参考）。
 
 静态内嵌 SVG：不引外部库、不用脚本，颜色走页面的变量（`packet_page_style` 的 `.ms-*`），亮暗两色跟着页面走。
-数据全部来自 `match_shape.for_issue`（画像库里那天有效的 `match_shape` 笔记），这里不取数：
+数据全部来自 `match_shape.for_issue` / `for_day`（画像库里那天有效的 `match_shape` 笔记）：
 两队都有坐标 → 两个点连一条细线；横轴缺的队 → 只在左侧纵轴上画三角并写「横轴缺」；两队都没有 → 不画图，只写一行「缺」。
+Markdown 的初判包与当日报告放不了图，用 `day_lines` 的文字版。
 """
 from __future__ import annotations
 
@@ -114,6 +115,18 @@ def _diff(pair: dict, axis: str) -> str:
     return "缺" if a is None or b is None else f"{a - b:+.1f}".replace("-", "−")
 
 
+def _reading(pair: dict, names: dict[str, str]) -> str:
+    sides = " ｜ ".join(f"{cn} {names[side]} {ms._side(pair.get(side))}" for side, cn in SIDES)
+    return f"{sides} ｜ 差（主减客）横轴 {_diff(pair, 'x')}、纵轴 {_diff(pair, 'y')}"
+
+
+def _caveats(live: list[str]) -> str:
+    notes = [f"读数是 {ms.CHART_DAY} 读图的约数"]
+    if live:
+        notes.append(f"{'、'.join(live)} 的纵轴不是读图，是本季比赛近似")
+    return "；".join([*notes, "量的是这支队的比赛（两队合计），不是球队强弱", ms.REFERENCE])
+
+
 def figure(view: dict, no, home: str, away: str) -> str:
     """逐场卡里的一块：图、一行读数、一行小字。26189 以前的期没有 `shapes` → 空串；两队都缺 → 一行「缺」。"""
     shapes = view.get("shapes")
@@ -124,13 +137,36 @@ def figure(view: dict, no, home: str, away: str) -> str:
     chart = svg(pair, names, field)
     if not chart:
         return '<p class="sub ms-none">比赛形状坐标图：缺（两队都没有读数）</p>'
-    sides = " ｜ ".join(f"{cn} {names[side]} {ms._side(pair.get(side))}" for side, cn in SIDES)
     near = [pair[side] for side, _ in SIDES if pair.get(side)]
-    notes = [f"读数是 {ms.CHART_DAY} 读图的约数"]
     live = [names[side] for side, _ in SIDES if (pair.get(side) or {}).get("live")]
-    if live:
-        notes.append(f"{'、'.join(live)} 的纵轴不是读图，是本季比赛近似")
     others = len(set(field) - {g.get("id") for g in near})
-    notes += ["量的是这支队的比赛（两队合计），不是球队强弱", ms.REFERENCE]
-    return (f'<figure class="ms-fig">{chart}<figcaption>{e(sides)} ｜ 差（主减客）横轴 {_diff(pair, "x")}、纵轴 {_diff(pair, "y")}'
-            f'<small>{e("；".join(notes))}。{f'灰点是画像库里另外 {others} 队。' if others else ''}</small></figcaption></figure>')
+    return (f'<figure class="ms-fig">{chart}<figcaption>{e(_reading(pair, names))}'
+            f'<small>{e(_caveats(live))}。{f'灰点是画像库里另外 {others} 队。' if others else ''}</small></figcaption></figure>')
+
+
+def day_figures(data_dir, day: str) -> dict[str, str]:
+    """竞彩判决页：{编号: 一块 HTML}。读数出错 → 空字典（页面写「缺」，不拦整页）。"""
+    try:
+        shapes = ms.for_day(data_dir, day)
+        return {code: figure({"shapes": shapes}, code, *shapes["names"][code]) for code in shapes["rows"]}
+    except Exception:          # noqa: BLE001  只展示
+        return {}
+
+
+def day_lines(data_dir, day: str) -> list[str]:
+    """竞彩初判包、当日报告的文字版（Markdown 行）；两队都没有读数的场并成一行。空板面 → []。"""
+    try:
+        shapes = ms.for_day(data_dir, day)
+    except Exception:          # noqa: BLE001  只展示
+        return ["", "### 比赛形状（象限，只作参考）", "", "- 缺（读数没取出来）"]
+    lines, none, live = [], [], []
+    for code, pair in shapes["rows"].items():
+        names = dict(zip(("home", "away"), shapes["names"][code], strict=True))
+        if not any(pair.values()):
+            none.append(f"{code} {names['home']}-{names['away']}")
+            continue
+        lines.append(f"- {code} {_reading(pair, names)}")
+        live += [names[side] for side, _ in SIDES if (pair[side] or {}).get("live")]
+    if none:
+        lines.append(f"- 缺（两队都没有读数）：{'、'.join(none)}")
+    return ["", "### 比赛形状（象限，只作参考）", "", *lines, "", f"> {_caveats(live)}。坐标图在判决页。"] if lines else []

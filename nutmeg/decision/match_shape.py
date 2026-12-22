@@ -257,6 +257,22 @@ def for_issue(data_dir: Path | str, issue, issue_doc: dict, final: dict | None) 
                     for m in games], "field": field}
 
 
+def for_day(data_dir: Path | str, day: str) -> dict:
+    """竞彩一个板面日：与 `for_issue` 同形的 {"rows": {编号: {"home", "away"}}, "field": 灰点}，另有 {"names": {编号: (主, 客)}}。
+
+    同一处来源（画像库里那天有效的笔记）；没有起用期限制。只给页面显示，不进研究、Read 与任何判断输入。"""
+    from nutmeg.decision.board_rows import jczq_rows
+
+    find, field = lookup(data_dir, date.fromisoformat(day))
+    rows, names = {}, {}
+    for r in jczq_rows(data_dir, day):
+        leg = r["leg"]
+        home, _, away = str(leg.get("name") or "").partition("-")
+        names[r["code"]] = home, away = leg.get("home_team") or home, leg.get("away_team") or away
+        rows[r["code"]] = {"home": find(home), "away": find(away)}
+    return {"rows": rows, "names": names, "field": field}
+
+
 def _side(got: dict | None) -> str:
     return "缺" if not got else f"{got['q']} {NAMES[got['q']]}{'·贴线' if got['near'] else ''}"
 

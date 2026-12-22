@@ -119,6 +119,7 @@ def build_verdict(*, day: str, data_dir: Path, now: datetime,
                   with_experiments: bool = False) -> dict:
     from nutmeg.decision.day_brief import _slips
     from nutmeg.decision.jczq_combos import enumerate_combos, judgment_legs
+    from nutmeg.decision.match_shape_chart import day_figures
     from nutmeg.decision.review import VETO_RATIO
 
     data_dir = Path(data_dir)
@@ -161,12 +162,15 @@ def build_verdict(*, day: str, data_dir: Path, now: datetime,
             for leg in legs),
         "ledger": _ledger_totals(data_dir),
         "goals": _goals_panel(data_dir, day),
+        "shapes": day_figures(data_dir, day),      # 两队坐标图：只展示，不进上面任何一项
         "experiments": _experiments(data_dir, now) if with_experiments else [],
     }
 
 
 def render_verdict(data: dict) -> str:
     from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+    from nutmeg.decision.packet_page_style import SHAPE_CSS
 
     env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)),
                       autoescape=select_autoescape(["html"]))
@@ -176,7 +180,8 @@ def render_verdict(data: dict) -> str:
 
     env.filters["pct"] = pct
     return env.get_template("verdict.html").render(
-        **data, VERDICT=labels_zh.STRENGTH_VERDICT, PATH=labels_zh.UNDERDOG_PATH_PAGE)
+        **data, VERDICT=labels_zh.STRENGTH_VERDICT, PATH=labels_zh.UNDERDOG_PATH_PAGE,
+        SHAPE_CSS=SHAPE_CSS)
 
 
 def write_verdict(*, day: str, data_dir: Path, now: datetime | None = None,

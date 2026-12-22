@@ -65,7 +65,9 @@ def judgment_brief(
         _cli.typer.echo("judgment error: --day 与 --issue 二选一")
         raise _cli.typer.Exit(code=2)
     if day:
-        text = render_jczq(jczq_brief(data_dir, day))
+        from nutmeg.decision.match_shape_chart import day_lines
+
+        text = render_jczq(jczq_brief(data_dir, day), day_lines(data_dir, day))
         target = Path(data_dir) / "jczq" / "daily" / day / "judgment-brief.md"
     else:
         text = render_zucai(zucai_brief(data_dir, str(issue))) + "\n" + _draft_text(
