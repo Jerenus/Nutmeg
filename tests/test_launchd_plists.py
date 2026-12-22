@@ -1,4 +1,6 @@
+import os
 import plistlib
+import subprocess
 from pathlib import Path
 
 PLISTS = Path("ops/launchd")
@@ -71,7 +73,7 @@ def test_agent_router_is_resident_throttled_and_never_a_dry_run():
     assert "StartCalendarInterval" not in doc and "StartInterval" not in doc
     program = " ".join(doc["ProgramArguments"])
     root = doc["WorkingDirectory"]
-    assert root.startswith("/") and root.endswith("/Projects/Nutmeg")
+    assert root == "__REPO_ROOT__"                          # 模板：安装脚本填成主工作区
     assert (f"exec {UV} run nutmeg agent run --data-dir {root}/.nutmeg-data"
             in program)                                   # exec：launchd 的 SIGTERM 直达路由
     assert "--dry-run" not in program and "--once" not in program
@@ -111,3 +113,64 @@ def test_migrated_settle_runs_yesterday_for_real_and_pm_never_retries():
     pm = " ".join(plistlib.loads(
         (PLISTS / "com.nutmeg.decision.pm.plist").read_bytes())["ProgramArguments"])
     assert "ops-run" not in pm and "sleep" not in pm
+
+
+def _install(home: Path, *args: str) -> subprocess.CompletedProcess:
+    """跑安装脚本：假主目录 + 假 launchctl（装载状态记在文件里），绝不碰本机的 LaunchAgents。"""
+    fake = home / "bin"
+    fake.mkdir(parents=True, exist_ok=True)
+    (fake / "launchctl").write_text(
+        '#!/bin/sh\n'
+        'echo "$@" >> "$HOME/calls"\n'
+        'touch "$HOME/loaded"\n'
+        'case "$1" in\n'
+        '  list) grep -qx "$2" "$HOME/loaded" ;;\n'
+        '  load) basename "$2" .plist >> "$HOME/loaded" ;;\n'
+        '  unload) grep -vx "$(basename "$2" .plist)" "$HOME/loaded" > "$HOME/l2"; '
+        'mv "$HOME/l2" "$HOME/loaded" ;;\n'
+        'esac\n', "utf-8")
+    (fake / "launchctl").chmod(0o755)
+    env = {**os.environ, "HOME": str(home), "PATH": f"{fake}:{os.environ['PATH']}"}
+    return subprocess.run(["bash", "scripts/install_launchd.sh", *args], env=env,
+                          capture_output=True, text=True)
+
+
+def test_templates_carry_no_machine_paths():
+    """公开仓库（2026-12-22）：plist 是模板，不写死主目录与仓库位置。"""
+    for path in PLISTS.glob("*.plist"):
+        text = path.read_text("utf-8")
+        assert "/Users/" not in text and "/home/" not in text, path
+        assert plistlib.loads(path.read_bytes())["StandardOutPath"].startswith("__REPO_ROOT__/")
+
+
+def test_install_script_previews_by_default_and_fills_every_placeholder(tmp_path):
+    home, out = tmp_path / "home", tmp_path / "out"
+    home.mkdir()
+    result = _install(home, "--out", str(out))
+    assert result.returncode == 1 and "未安装" in result.stdout, result.stderr
+    assert {p.name for p in out.iterdir()} == {p.name for p in PLISTS.glob("*.plist")}
+    for path in out.iterdir():
+        doc = plistlib.loads(path.read_bytes())
+        assert "__" not in path.read_text("utf-8")
+        assert Path(doc["StandardOutPath"]).is_absolute()
+    brief = plistlib.loads((out / "com.nutmeg.day.brief.plist").read_bytes())
+    assert brief["EnvironmentVariables"]["PATH"].startswith(f"{home}/.local/bin:")
+    assert not (home / "Library").exists() and not (home / "calls").exists()   # 预览什么都不碰
+    assert _install(home, "--install").returncode == 2                         # 要点名或 --all
+
+
+def test_install_script_writes_and_reloads_only_what_changed(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    agents = home / "Library" / "LaunchAgents"
+    assert _install(home, "--install", "rsi.loop").returncode == 0
+    assert [p.name for p in agents.iterdir()] == ["com.nutmeg.rsi.loop.plist"]
+    assert _install(home, "rsi.loop").returncode == 0                          # 装完即一致
+    (home / "calls").unlink()
+    assert _install(home, "--install", "rsi.loop").returncode == 0
+    assert "load" not in (home / "calls").read_text("utf-8")                   # 一致且已装载：不动
+    target = agents / "com.nutmeg.rsi.loop.plist"
+    target.write_text(target.read_text("utf-8").replace("45", "46"), "utf-8")
+    assert _install(home, "--install", "rsi.loop").returncode == 0
+    calls = (home / "calls").read_text("utf-8")
+    assert calls.index("unload ") < calls.index("\nload ") and "46" not in target.read_text("utf-8")

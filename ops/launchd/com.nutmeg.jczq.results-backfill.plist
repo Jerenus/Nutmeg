@@ -8,7 +8,7 @@
 	<array>
 		<string>/bin/zsh</string>
 		<string>-lc</string>
-		<string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run jczq.results-backfill '/opt/homebrew/bin/uv run python scripts/jczq_result_backfill.py'</string>
+		<string>cd __REPO_ROOT__ &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run jczq.results-backfill '/opt/homebrew/bin/uv run python scripts/jczq_result_backfill.py'</string>
 	</array>
 	<key>StartCalendarInterval</key>
 	<array>
@@ -26,10 +26,10 @@
 		</dict>
 	</array>
 	<key>StandardOutPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/jczq.results-backfill.out.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/jczq.results-backfill.out.log</string>
 	<key>StandardErrorPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/jczq.results-backfill.err.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/jczq.results-backfill.err.log</string>
 	<key>WorkingDirectory</key>
-	<string>/Users/jz71/Projects/Nutmeg</string>
+	<string>__REPO_ROOT__</string>
 </dict>
 </plist>

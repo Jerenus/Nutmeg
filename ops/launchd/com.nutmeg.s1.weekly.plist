@@ -5,7 +5,7 @@
 	<key>EnvironmentVariables</key>
 	<dict>
 		<key>PATH</key>
-		<string>/Users/jz71/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
 	</dict>
 	<key>Label</key>
 	<string>com.nutmeg.s1.weekly</string>
@@ -17,7 +17,7 @@
 	<array>
 		<string>/bin/zsh</string>
 		<string>-lc</string>
-		<string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run s1.weekly '/opt/homebrew/bin/uv run python experiments/s1_scores.py' '/opt/homebrew/bin/uv run python experiments/decision_samples_build.py' '/opt/homebrew/bin/uv run nutmeg research s1-weekly --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data'</string>
+		<string>cd __REPO_ROOT__ &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run s1.weekly '/opt/homebrew/bin/uv run python experiments/s1_scores.py' '/opt/homebrew/bin/uv run python experiments/decision_samples_build.py' '/opt/homebrew/bin/uv run nutmeg research s1-weekly --data-dir __REPO_ROOT__/.nutmeg-data'</string>
 	</array>
 	<key>StartCalendarInterval</key>
 	<dict>
@@ -29,10 +29,10 @@
 		<integer>30</integer>
 	</dict>
 	<key>StandardErrorPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/s1.weekly.err.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/s1.weekly.err.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/s1.weekly.out.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/s1.weekly.out.log</string>
 	<key>WorkingDirectory</key>
-	<string>/Users/jz71/Projects/Nutmeg</string>
+	<string>__REPO_ROOT__</string>
 </dict>
 </plist>

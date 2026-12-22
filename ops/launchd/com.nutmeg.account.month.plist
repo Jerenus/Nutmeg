@@ -10,7 +10,7 @@
   <array>
     <string>/bin/zsh</string>
     <string>-lc</string>
-    <string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run nutmeg account month --previous --write --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data &amp;&amp; echo "NUTMEG_OK account month $(date +%F)" || { echo "NUTMEG_FAILED account month $(date +%F)"; exit 1; }</string>
+    <string>cd __REPO_ROOT__ &amp;&amp; /opt/homebrew/bin/uv run nutmeg account month --previous --write --data-dir __REPO_ROOT__/.nutmeg-data &amp;&amp; echo "NUTMEG_OK account month $(date +%F)" || { echo "NUTMEG_FAILED account month $(date +%F)"; exit 1; }</string>
   </array>
   <key>StartCalendarInterval</key>
   <dict>
@@ -19,10 +19,10 @@
     <key>Minute</key><integer>10</integer>
   </dict>
   <key>StandardOutPath</key>
-  <string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/account.month.out.log</string>
+  <string>__REPO_ROOT__/.nutmeg-data/logs/account.month.out.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/account.month.err.log</string>
+  <string>__REPO_ROOT__/.nutmeg-data/logs/account.month.err.log</string>
   <key>WorkingDirectory</key>
-  <string>/Users/jz71/Projects/Nutmeg</string>
+  <string>__REPO_ROOT__</string>
 </dict>
 </plist>

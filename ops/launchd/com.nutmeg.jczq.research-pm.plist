@@ -5,7 +5,7 @@
 	<key>EnvironmentVariables</key>
 	<dict>
 		<key>PATH</key>
-		<string>/Users/jz71/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
 	</dict>
 	<key>Label</key>
 	<string>com.nutmeg.jczq.research-pm</string>
@@ -13,7 +13,7 @@
 	<array>
 		<string>/bin/zsh</string>
 		<string>-lc</string>
-		<string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run jczq.research-pm '/opt/homebrew/bin/uv run nutmeg research run --day $(date +%F) --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data' '/opt/homebrew/bin/uv run nutmeg research refresh --day $(date +%F) --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data' '/opt/homebrew/bin/uv run nutmeg research situations --day $(date +%F) --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data'</string>
+		<string>cd __REPO_ROOT__ &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run jczq.research-pm '/opt/homebrew/bin/uv run nutmeg research run --day $(date +%F) --data-dir __REPO_ROOT__/.nutmeg-data' '/opt/homebrew/bin/uv run nutmeg research refresh --day $(date +%F) --data-dir __REPO_ROOT__/.nutmeg-data' '/opt/homebrew/bin/uv run nutmeg research situations --day $(date +%F) --data-dir __REPO_ROOT__/.nutmeg-data'</string>
 	</array>
 	<key>StartCalendarInterval</key>
 	<dict>
@@ -23,10 +23,10 @@
 		<integer>30</integer>
 	</dict>
 	<key>StandardErrorPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/jczq.research-pm.err.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/jczq.research-pm.err.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/jczq.research-pm.out.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/jczq.research-pm.out.log</string>
 	<key>WorkingDirectory</key>
-	<string>/Users/jz71/Projects/Nutmeg</string>
+	<string>__REPO_ROOT__</string>
 </dict>
 </plist>

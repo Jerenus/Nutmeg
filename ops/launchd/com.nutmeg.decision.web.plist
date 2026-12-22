@@ -8,7 +8,7 @@
 	<array>
 		<string>/bin/zsh</string>
 		<string>-lc</string>
-		<string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; exec /opt/homebrew/bin/uv run nutmeg decision-web --host 0.0.0.0 --port 8787</string>
+		<string>cd __REPO_ROOT__ &amp;&amp; exec /opt/homebrew/bin/uv run nutmeg decision-web --host 0.0.0.0 --port 8787</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>
@@ -17,8 +17,8 @@
 	<key>ThrottleInterval</key>
 	<integer>30</integer>
 	<key>StandardOutPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/decision.web.out.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/decision.web.out.log</string>
 	<key>StandardErrorPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/decision.web.err.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/decision.web.err.log</string>
 </dict>
 </plist>

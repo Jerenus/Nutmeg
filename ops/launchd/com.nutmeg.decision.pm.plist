@@ -8,12 +8,12 @@
 	<array>
 		<string>/bin/zsh</string>
 		<string>-lc</string>
-		<string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /usr/bin/perl scripts/with_timeout.pl 900 /opt/homebrew/bin/uv run python scripts/openclaw/nutmeg_scheduler_ops.py run-strict --stage am</string>
+		<string>cd __REPO_ROOT__ &amp;&amp; /usr/bin/perl scripts/with_timeout.pl 900 /opt/homebrew/bin/uv run python scripts/openclaw/nutmeg_scheduler_ops.py run-strict --stage am</string>
 	</array>
 	<key>StandardOutPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/decision.pm.out.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/decision.pm.out.log</string>
 	<key>StandardErrorPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/decision.pm.err.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/decision.pm.err.log</string>
 	<key>StartCalendarInterval</key>
 	<dict>
 		<key>Hour</key>
@@ -22,6 +22,6 @@
 		<integer>15</integer>
 	</dict>
 	<key>WorkingDirectory</key>
-	<string>/Users/jz71/Projects/Nutmeg</string>
+	<string>__REPO_ROOT__</string>
 </dict>
 </plist>

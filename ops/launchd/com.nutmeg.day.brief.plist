@@ -5,7 +5,7 @@
 	<key>EnvironmentVariables</key>
 	<dict>
 		<key>PATH</key>
-		<string>/Users/jz71/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
 	</dict>
 	<key>Label</key>
 	<string>com.nutmeg.day.brief</string>
@@ -13,12 +13,12 @@
 	<array>
 		<string>/bin/zsh</string>
 		<string>-lc</string>
-		<string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run day.brief '/opt/homebrew/bin/uv run nutmeg day run --job brief $( [ "$(date +%H)" = "12" ] &amp;&amp; echo --with-logic ) --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data' '/opt/homebrew/bin/uv run nutmeg day publish --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data --out /Users/jz71/Projects/Nutmeg/site'</string>
+		<string>cd __REPO_ROOT__ &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run day.brief '/opt/homebrew/bin/uv run nutmeg day run --job brief $( [ "$(date +%H)" = "12" ] &amp;&amp; echo --with-logic ) --data-dir __REPO_ROOT__/.nutmeg-data' '/opt/homebrew/bin/uv run nutmeg day publish --data-dir __REPO_ROOT__/.nutmeg-data --out __REPO_ROOT__/site'</string>
 	</array>
 	<key>StandardErrorPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/day.brief.err.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/day.brief.err.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/day.brief.out.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/day.brief.out.log</string>
 	<key>StartCalendarInterval</key>
 	<array>
 		<dict>
@@ -41,6 +41,6 @@
 		</dict>
 	</array>
 	<key>WorkingDirectory</key>
-	<string>/Users/jz71/Projects/Nutmeg</string>
+	<string>__REPO_ROOT__</string>
 </dict>
 </plist>

@@ -10,7 +10,7 @@
   <array>
     <string>/bin/zsh</string>
     <string>-lc</string>
-    <string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run python scripts/deadcode_report.py --out /Users/jz71/Projects/Nutmeg/.nutmeg-data/analytics/deadcode &amp;&amp; echo "NUTMEG_OK deadcode $(date +%F)" || { echo "NUTMEG_FAILED deadcode $(date +%F)"; exit 1; }</string>
+    <string>cd __REPO_ROOT__ &amp;&amp; /opt/homebrew/bin/uv run python scripts/deadcode_report.py --out __REPO_ROOT__/.nutmeg-data/analytics/deadcode &amp;&amp; echo "NUTMEG_OK deadcode $(date +%F)" || { echo "NUTMEG_FAILED deadcode $(date +%F)"; exit 1; }</string>
   </array>
   <key>StartCalendarInterval</key>
   <dict>
@@ -19,10 +19,10 @@
     <key>Minute</key><integer>20</integer>
   </dict>
   <key>StandardOutPath</key>
-  <string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/ops.deadcode.out.log</string>
+  <string>__REPO_ROOT__/.nutmeg-data/logs/ops.deadcode.out.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/ops.deadcode.err.log</string>
+  <string>__REPO_ROOT__/.nutmeg-data/logs/ops.deadcode.err.log</string>
   <key>WorkingDirectory</key>
-  <string>/Users/jz71/Projects/Nutmeg</string>
+  <string>__REPO_ROOT__</string>
 </dict>
 </plist>

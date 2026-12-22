@@ -43,7 +43,7 @@ F9 为 0 是事实：窗内没有一次判读拨动天平。这正是 F9 要测�
 
 - `tests/decision/test_rsi_grading_prospective.py` 4 个用例、`tests/decision/test_rsi_loop.py` 3 个用例通过。
 - 运行器发出的命令里没有 `rsi deploy` / `rsi register`；`factors.json` 字节未变；RULEBOOK / 码表 / scoreboard 未变。
-- `ops/launchd/com.nutmeg.rsi.loop.plist` 已写，未装载（Jun 的行权门）。装载命令：
+- `ops/launchd/com.nutmeg.rsi.loop.plist` 已写，未装载（Jun 的行权门）。装载命令（2026-12-22 起仓里是模板，不能再 `cp`；改用 `scripts/install_launchd.sh --install rsi.loop`）：
 
 ```
 cp ops/launchd/com.nutmeg.rsi.loop.plist ~/Library/LaunchAgents/

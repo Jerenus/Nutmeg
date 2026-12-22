@@ -5,7 +5,7 @@
 	<key>EnvironmentVariables</key>
 	<dict>
 		<key>PATH</key>
-		<string>/Users/jz71/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
 	</dict>
 	<key>Label</key>
 	<string>com.nutmeg.day.verdict</string>
@@ -13,12 +13,12 @@
 	<array>
 		<string>/bin/zsh</string>
 		<string>-lc</string>
-		<string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run day.verdict '/opt/homebrew/bin/uv run nutmeg research refresh --day $(date +%F)' '/opt/homebrew/bin/uv run nutmeg research verdict --day $(date +%F)'</string>
+		<string>cd __REPO_ROOT__ &amp;&amp; /opt/homebrew/bin/uv run nutmeg ops-run day.verdict '/opt/homebrew/bin/uv run nutmeg research refresh --day $(date +%F)' '/opt/homebrew/bin/uv run nutmeg research verdict --day $(date +%F)'</string>
 	</array>
 	<key>StandardErrorPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/day.verdict.err.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/day.verdict.err.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/day.verdict.out.log</string>
+	<string>__REPO_ROOT__/.nutmeg-data/logs/day.verdict.out.log</string>
 	<key>StartCalendarInterval</key>
 	<array>
 		<dict>
@@ -35,6 +35,6 @@
 		</dict>
 	</array>
 	<key>WorkingDirectory</key>
-	<string>/Users/jz71/Projects/Nutmeg</string>
+	<string>__REPO_ROOT__</string>
 </dict>
 </plist>

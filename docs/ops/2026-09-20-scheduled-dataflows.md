@@ -1,6 +1,7 @@
 # Nutmeg 定时数据流与断流后果（2026-09-20 立）
 
 > 运行权威是 `~/Library/LaunchAgents/com.nutmeg.*.plist` 与 `launchctl list`；plist 单一来源 `ops/launchd/`。
+> 2026-12-22 起仓里是**模板**（`__REPO_ROOT__`、`__HOME__`），不能直接 `cp` 安装：`scripts/install_launchd.sh` 填成本机路径并显示与已装的差异，加 `--install <作业>` 才写入并装载（装载仍要 Jun 当次同意）。
 > 2026-12-04：OpenClaw 不再承担 Nutmeg 定时任务——08:10 昨日内核结算与 17:15 临场刷板迁为 `com.nutmeg.decision.settle` / `com.nutmeg.decision.pm`（仓里 **26 份**作业定义；两份新定义的装载与 OpenClaw 停用由 nutmegbot 同一时刻切换，切换前 **24 个**已装载），12:30 D1/D2 补结算退役。
 > 2026-12-02 更正：`com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog` 已于 2026-11-30 装载（门 A）；`com.nutmeg.ontology.snapshot` 2026-12-02 Jun「装」后装载并试跑成功，现在 **24 个**全部已装载。2026-12-01：新增 `com.nutmeg.s1.monthly`，深研两档末尾加局面卡段（仓里 **24 份**作业定义）。2026-11-19：仓里 **23 份**作业定义，**20 个**已装载，3 个（`com.nutmeg.agent`、`com.nutmeg.agent.watchdog`、`com.nutmeg.ontology.snapshot`）合入未装载；OpenClaw 仍在用 **3 个**确定性任务。沿革：2026-10-02 新增 `account.month`、退役 `zucai.f2-observe`；10-04 退役 `day.dream`（Dream 规则 v3 改由 `gym run --policy jczq_rule_v3 --belief read` 回放）；10-08 新增 `ops.deadcode`；10-13 `decision.web` 进 launchd；10-26 新增 `jczq.research-pm`、`schedule.fixtures`、`zucai.lineups`；11-07 新增 `arena.freeze`、`arena.settle`；11-13 删除从未装载的 `decision.lanip` 定义；11-17 合入 `agent`、`agent.watchdog`；11-19 合入 `ontology.snapshot`（内核库每周快照）。
 > 结构总图与每日时序图见 `docs/ARCHITECTURE.md` §2。新增或退役定时器必须同一提交更新本页、`docs/ARCHITECTURE.md` §2 与运行记录页登记表 `nutmeg/decision/day_runs.py:JOBS`。
