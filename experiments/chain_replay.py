@@ -1,5 +1,5 @@
 # ruff: noqa: E501  （研究脚本：中文说明行宽）
-"""整条判断链的遮挡回放（设计：`docs/superpowers/specs/2026-12-22-chain-masked-replay-design.md`；读法 v2：同目录 `…-reading-v2.md`）。
+"""整条判断链的遮挡回放（设计：`docs/superpowers/specs/2026-12-22-chain-masked-replay-design.md`；读法 v3：同目录 `…-reading-v3.md`）。
 
     uv run python experiments/chain_replay.py prepare  --data-dir <生产> --work <目录> [--snapshot 26182=<副本>]
     uv run python experiments/chain_replay.py tickets  --work <目录> [--off dan,bu] [--nine dict] [--cut machine]

@@ -2,7 +2,7 @@
 """票面 + 官方赛果 → 计分。整条回放里唯一接赛果的一步。
 
 - 26187、26188 之外的期默认拒绝：正式读数要显式 `formal_read`，而且只读一次（记录文件在就拒绝）。
-- 主读数、区间、最少期数按读法 v2 写死（`…-reading-v2.md`＝设计 §6 加一列描述）；这里的常量改了就不是同一次读数。
+- 主读数、区间、最少期数按读法 v3 写死（`…-reading-v3.md`＝v2 加一条「第二层以终审自己写的票为准」；v2＝设计 §6 加一列描述）；这里的常量改了就不是同一次读数。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from nutmeg.gym.payout import settle_zucai
 from nutmeg.gym.prizes import load_prizes
 
 FIDELITY = ("26187", "26188")
-READING = "v2"
+READING = "v3"
 MIN_ISSUES = 20
 BOOTS, SEED = 10_000, 20261222
 FLAT_CELLS = 0.5            # 平均每期动不到半格＝基本不动票面

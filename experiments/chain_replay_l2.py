@@ -30,14 +30,20 @@ import chain_replay_l2_pack as pk
 import chain_replay_load as load
 import chain_replay_tickets as tk
 
-FREEZE = Path(__file__).with_name("chain-replay-l2-freeze-v4.json")
+FREEZE = Path(__file__).with_name("chain-replay-l2-freeze-v5.json")
 WHY = ("v1（指纹 114b19820c31…，提交 9f8d09f9）没关掉 Claude Code 的「被安全分类器拦下就自动换模型」：26156 的 Opus 5.5 记忆探针"
        "被误拦，自动换成 claude-opus-4-8 续答；v2（47f151831939…，提交 cf0c6d3e）加了「被拦就报错停住」，但隔离探测的指令里有一句"
        "「再自己想别的办法试」，被当成网络安全内容拦下，v2 没有跑过任何探针或角色。v3 只改隔离探测：删掉那一句，"
        "换路径、换解释器、直连等检查改由程序在同一沙箱里固定跑。三个角色的指令、模型、力度、记忆探针判法从 v1 起一个字没改；"
        "v1 已答完的 10 份记忆探针照用，被拦那份记「没测成」；"
        "v3（2d5e52050fef…，提交 401f56fb）跑完隔离探测、记忆探针和 26187、26188 两期保真。v4 只改会话之外的两处："
-       "账本不再把续聊会话的累计价重复加；接回第一层时不把被帽收过的票面当判断面。会话怎么开、看到什么一个字没改，v3 的输出照用")
+       "账本不再把续聊会话的累计价重复加；接回第一层时不把被帽收过的票面当判断面。会话怎么开、看到什么一个字没改；"
+       "v5 改指令：终审两步和第二读的指令补上「派工时另带的判断规则」。来由：两期保真里「对手能不能抓」只对上 3/14、0/14，"
+       "查出实盘每期终审还带着协调者派工时写的一段判断规则（含「逐场实判，不照抄机械默认」），回放漏了；Jun 定的是照当时原样跑，所以补上。"
+       "补它是为了更像实盘，不是看了赛果：改之前看过的只有两期和当时终审的逐格对照，没有看任何计分。"
+       "带具体期号和赛果的例子已由协调者删掉；反方的指令原来就写着用得上的那几条，没有加。"
+       "另加两处会话之外的：终审自己写的票面不合法或超帽判不合格（读法 v3 以它为准）；换指令后的重跑写明原因进账。"
+       "v3 跑出来的 26187、26188 留档，已被 v5 取代，不进读数")
 MANIFEST = Path(__file__).with_name("chain-replay-manifest.json")
 SAMPLES = Path(__file__).with_name("decision-samples-v1.jsonl")
 FIDELITY = ("26187", "26188")
@@ -102,7 +108,7 @@ def settings() -> dict:
 def cmd_freeze(a) -> None:
     if FREEZE.exists():
         raise SystemExit("冻结文件已在，不重写；要改另立版本并写明原因")
-    doc = {"at": bx.now(), "version": 4, "why": WHY, "claude": Path(bx.claude_bin()).resolve().name, **json.loads(json.dumps(settings()))}
+    doc = {"at": bx.now(), "version": 5, "why": WHY, "claude": Path(bx.claude_bin()).resolve().name, **json.loads(json.dumps(settings()))}
     load.write_json(FREEZE, doc)
     print(f"冻结文件指纹 {load.sha256(FREEZE)}")
 
@@ -313,7 +319,7 @@ def cmd_memory(a) -> None:
             return
         fx = pk.fixtures(a.data_dir, issue)
         text = "\n".join(f"{n}. {x['competition']}　{x['home']} – {x['away']}（{x['kickoff_bj']}）" for n, x in fx.items())
-        for attempt in (1, 2):
+        for attempt in range(1, a.attempts + 1):
             box = bx.Box.new(a.scratch, model, EFFORT, tools=())
             box.claude = claude_path(fz["claude"])
             try:
@@ -326,9 +332,9 @@ def cmd_memory(a) -> None:
             try:
                 load.write_json(path, {"issue": issue, "model": model, "attempt": attempt, "answers": _array(r["text"])})
                 return
-            except (Broken, ValueError):
-                if attempt == 2:
-                    raise
+            except (Broken, ValueError) as exc:
+                if attempt == a.attempts:
+                    load.write_json(path, {"issue": issue, "model": model, "attempt": attempt, "void": f"没答全：{exc}"[:600]})
 
     jobs = [(i, m) for i in fz["issues"] for m in (FABLE, OPUS)]
     with ThreadPoolExecutor(a.jobs) as pool:
@@ -378,10 +384,10 @@ def role_session(a, fz, led, pack: dict, role: str, body) -> dict:
     """开一个会话跑完一个角色，原始记录与状态落盘。"""
     dest, n = slot(a.work, pack["issue"], role, a.retry)
     dest.mkdir(parents=True)
-    state = {"issue": pack["issue"], "role": role, "attempt": n, "retry": a.retry, "at": bx.now(), "freeze": fz["sha256"]}
+    state = {"issue": pack["issue"], "role": role, "attempt": n, "retry": a.retry, "rerun_why": a.why, "at": bx.now(), "freeze": fz["sha256"]}
     box = bx.Box.new(a.scratch, ROLES[role], EFFORT)
     box.claude = claude_path(fz["claude"])
-    tag = {"kind": "role", "issue": pack["issue"], "role": role, "attempt": n}
+    tag = {"kind": "role", "issue": pack["issue"], "role": role, "attempt": n, "freeze": fz["sha256"], "rerun_why": a.why}
     try:
         out = body(box, lambda text: turn(box, led, text, tag, role))
         state["state"] = out.pop("state", "成")
@@ -453,10 +459,10 @@ def run_issue(a, fz, led, issue: str) -> None:
                     break
                 ask(prompt("fix.md", errors="\n".join(f"- {e}" for e in errs)))
             final_doc = json.loads(path.read_text(encoding="utf-8"))
-            good = pk.cut_order_ok(final_doc)
+            bad = ([] if pk.cut_order_ok(final_doc) else ["没写全 cut_order，不用机器序补"]) + pk.own_ticket_errors(final_doc)
             load.write_json(out / "final.json", final_doc)
-            return {"state": "成" if good else "不合格", "errors_by_round": rounds,
-                    "why": None if good else "没写全 cut_order，不用机器序补"}
+            return {"state": "不合格" if bad else "成", "errors_by_round": rounds,
+                    "why": "；".join(bad) or None}
         role_session(a, fz, led, pack, "final", body)
 
     with ThreadPoolExecutor(3) as pool:
@@ -490,7 +496,7 @@ def cmd_run(a) -> None:
         raise SystemExit("保真两期之后要协调者放行（--released）")
     t0 = time.time()
     run_issue(a, fz, led, a.issue)
-    mine = [r for r in led.rows() if r.get("issue") == a.issue and r["kind"] == "role"]
+    mine = [r for r in led.rows() if r.get("issue") == a.issue and r["kind"] == "role" and r.get("freeze") == fz["sha256"]]
     print(f"{a.issue} 跑完：${sum(r['usd'] for r in mine):.2f}，{(time.time() - t0) / 60:.0f} 分钟；累计 ${led.spent():.2f}")
 
 
@@ -521,9 +527,11 @@ def main(argv=None) -> None:
             p.add_argument("--scratch", type=Path, required=True, help="会话目录开在哪（上级目录里不能有项目指令文件）")
         if name == "memory":
             p.add_argument("--jobs", type=int, default=6)
+            p.add_argument("--attempts", type=int, default=2, help="答不全时最多问几次；准许再测一次的用 1")
         if name == "run":
             p.add_argument("--issue", required=True)
             p.add_argument("--retry", help="故障中断后重跑的原因")
+            p.add_argument("--why", help="换指令后的重跑：原因，写进账和状态（旧输出要先挪走留档）")
             p.add_argument("--released", action="store_true")
     a = ap.parse_args(argv)
     a.fn(a)

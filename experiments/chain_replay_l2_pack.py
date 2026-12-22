@@ -228,6 +228,17 @@ def cut_order_ok(final: dict) -> bool:
     return bool(db.tickets(final).get("sfc"))
 
 
+def own_ticket_errors(final: dict) -> list[str]:
+    """终审自己写的票（读法 v3 的主读数）：面合法、张数对、金额在帽内。"""
+    cost, out = fr.sfc_cost((final.get("sfc") or {}).get("faces")), []
+    if cost is None or cost["price"] > fr.SFC_CAP_YUAN:
+        out.append("胜负彩票面不合法或超帽")
+    rj = [fr.renjiu_cost(t.get("faces")) for t in (final.get("renjiu") or {}).get("tickets") or []]
+    if len(rj) not in (1, 2) or None in rj or sum(c["price"] for c in rj) > fr.RENJIU_CAP_YUAN:
+        out.append("任九票面不合法、张数不对或超帽")
+    return out
+
+
 def bundle_with(masked: dict, final: dict) -> dict:
     """把重写的终审接回第一层的出票函数：没有裁决，一律用终审倾向。
 

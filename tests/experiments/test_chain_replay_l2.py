@@ -88,6 +88,23 @@ def test_missing_cut_order_is_rejected_not_filled():
     assert not pk.cut_order_ok({**_final([]), "cut_order": None})
 
 
+def test_own_tickets_must_be_legal_and_under_the_cap():
+    nine = {str(i): "31" if i < 9 else "3" for i in range(1, 10)}                         # 256 注 ¥512
+    good = {**_final([]), "renjiu": {"tickets": [{"faces": nine}]}}
+    assert pk.own_ticket_errors(good) == []
+    assert len(pk.own_ticket_errors({**good, "renjiu": {"tickets": [{"faces": nine}, {"faces": nine}]}})) == 1
+    assert len(pk.own_ticket_errors({"sfc": {"faces": {str(i): "31" for i in range(1, 15)}}})) == 2
+
+
+def test_dispatch_rules_reach_final_and_second_without_naming_a_match():
+    texts = {n: l2.prompt(n, issue="26187", deadline="x") for n in ("final-1.md", "final-2.md", "second.md", "adversary.md")}
+    for n in ("final-1.md", "final-2.md", "second.md"):
+        rules = texts[n].split("## 派工时另带的判断规则")[1].split("\n## ")[0]
+        assert "以这一段为准" in rules and not pk.re.search(r"26\d{3}|场 \d", rules)
+    assert "不照抄机械默认" in texts["final-1.md"] and "不照抄机械默认" in texts["second.md"]
+    assert "T7 任九用初稿 D0" in texts["final-2.md"] and "派工时另带" not in texts["adversary.md"]
+
+
 def test_tally_matches_the_registered_note_count():
     price = {str(i): {"fair": {"home": 0.5, "draw": 0.3, "away": 0.2}} for i in range(1, 15)}
     sfc = {str(i): "31" if i < 5 else "3" for i in range(1, 15)}
@@ -200,16 +217,18 @@ def test_one_issue_end_to_end_with_a_scripted_session(tmp_path, monkeypatch):
     monkeypatch.setattr(bx.Box, "ask", ask)
     monkeypatch.setattr(pk, "build", lambda *a: pack)
     monkeypatch.setattr(pk, "errors_of", lambda doc, p: rounds.pop(0))
+    monkeypatch.setattr(pk, "own_ticket_errors", lambda doc: [])
     monkeypatch.setattr(l2, "claude_path", lambda v: Path("claude"))
     monkeypatch.setattr(l2.load, "schedule", lambda *a: {"deadline": "2026-12-19 22:00:00+08:00"})
 
     class A:
-        work, scratch, data_dir, retry = tmp_path / "w", tmp_path / "s", tmp_path, None
+        work, scratch, data_dir, retry, why = tmp_path / "w", tmp_path / "s", tmp_path, None, "换指令后的重跑"
     A.scratch.mkdir()
     led = l2.Ledger(A.work)
     l2.run_issue(A, {"claude": "x", "sha256": "f"}, led, "26187")
     assert seen == [False, True, True] and led.spent() == 5
     out = A.work / "layer2" / "26187"
     state = json.loads((out / "final-1" / "state.json").read_text(encoding="utf-8"))
+    assert {r["rerun_why"] for r in led.rows()} == {"换指令后的重跑"} and state["rerun_why"] == "换指令后的重跑"
     assert state["state"] == "成" and state["errors_by_round"] == [["缺一项"], []]
     assert (out / "second-1" / "raw" / "work" / "输出" / "second.md").exists() and not list(A.scratch.iterdir())
