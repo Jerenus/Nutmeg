@@ -38,7 +38,7 @@ from nutmeg.decision.profile_notes import (
 
 MODEL = "claude-opus-5-6"
 """写死、不回退：撞用量上限就停，不换模型（Jun 2026-12-22）。"""
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 MAX_TURNS = "40"
 TIMEOUT_S = 1200
 SESSION_BUDGET_USD = 5.0
@@ -59,14 +59,14 @@ DUPLICATES = {"ned-jong-psv-u21": "和 ned-jong-psv（埃因霍温青年队）�
 # 除 coach / availability 外都用自己的族名：`rotation`、`schedule_load` 若并进现有的首发族、
 # 赛程族，会把那两族里更具体的旧笔记（门将状态、某场赛程）一起挤出研究提示。
 SLOTS: dict[str, tuple[str, str, str, int | None, int]] = {
-    "coach": ("主帅", STANDING, "coach", None, 2),
+    "coach": ("主帅", STANDING, "coach", None, 3),
     "system_profile": ("体系与常用阵型", STANDING, "system_profile", None, 3),
     "style_profile": ("打法", STANDING, "style_profile", None, 4),
     "strengths": ("强项", STANDING, "strengths", None, 3),
     "weaknesses": ("短板", STANDING, "weaknesses", None, 3),
     "home_away_traits": ("主客场差别", STANDING, "home_away_traits", None, 2),
-    "season_goal": ("本季目标与处境", STANDING, "season_goal", None, 2),
-    "squad_changes": ("本季阵容变化", STANDING, "squad_changes", None, 4),
+    "season_goal": ("本季目标与处境", STANDING, "season_goal", None, 3),
+    "squad_changes": ("本季阵容变化", STANDING, "squad_changes", None, 6),
     "availability": ("伤停与停赛", TIMELY, "availability", None, 12),
     "rotation": ("轮换与近期首发变化", TIMELY, "rotation", 21, 3),
     "winter_window": ("冬窗已官宣", TIMELY, "winter_window", 30, 8),
@@ -79,7 +79,9 @@ REPLACES: dict[str, frozenset[str]] = {
 """哪一栏可以点名取代哪几族旧笔记。主帅不在这里：带日期的主帅记录本来就取代更旧的那条。
 纯数字的几族（上季战绩、主客场、进攻产出、防线、中轴）归近况数字与名单刷新两条命令，不归这里。"""
 MAX_TIMELY_AGE = 45
-"""时效栏目里一条事实最老多少天：与长伤的有效期同口径，再老的必须重新找到近期出处。"""
+"""伤停、轮换一条事实最老多少天：与长伤的有效期同口径，再老的必须重新找到近期出处。
+赛程负担和冬窗不受这条限制：10 月就出局的杯赛到现在仍是出局。"""
+AGE_LIMITED = frozenset({"availability", "rotation"})
 NEEDS_NUMBER = frozenset({"strengths", "weaknesses", "home_away_traits"})
 _FORBIDDEN = re.compile(r"赔率|盘口|投注|下注|让球|大小球|胜率预测|预计(?:取胜|会赢|能赢)"
                         r"|有望(?:取胜|赢下|全取)|值得(?:一搏|看好)|看好.{0,6}(?:赢|胜|不败)")
@@ -104,23 +106,29 @@ SYSTEM_PROMPT = """你是足球资料研究员。任务：联网查清一支球�
 4. `text` 用中文，一条只说一件事，不超过 90 个字；人名用拉丁字母拼写。阵型、比分、场次写具体数字。
 5. 搜索和打开网页合计大约 12–16 次。优先：俱乐部官网、联赛官网、当地体育媒体的赛前发布会和伤停报道、
    本赛季的战术分析、维基百科本赛季页面（主帅、转会、赛程）。够答完各栏就停。
-6. 伤停必须来自最近两周的报道或伤停名单页；早先报道过的伤，要确认现在仍缺阵才写。
+6. 赛程表、积分榜、首发名单、转会表也是出处：把那一行原样抄进 `quote`（如 "26 Dec Charlton (A)"）。
+   可以自己数场次、累加比分，`text` 里写明「按赛程页逐场数，截至某日」。
+7. 伤停必须来自最近两周的报道或伤停名单页；早先报道过的伤，要确认现在仍缺阵才写。
 
 ## 栏目（每栏是一个数组，元素是 {"text", "as_of", "sources": [{"url", "quote", "date"}]}）
 `as_of`＝这条事实截至哪天成立（不晚于今天）。
 常设：
-- `coach`：现任主帅是谁、何时上任。`as_of` 用最近一次能证明其仍在任的日期（比如最近的发布会）。
-- `system_profile`：本赛季实际用的阵型和场次，中途换过就写何时换成什么。
-- `style_profile`：控球还是转换、压迫高低、定位球攻防、主要从哪里进攻得分。
+每栏先写最要紧的，超过上限的会被丢掉。
+- `coach`（最多 3 条）：现任主帅是谁、何时上任。
+  `as_of` 用最近一次能证明其仍在任的日期（比如最近的发布会）。
+- `system_profile`（最多 3 条）：本赛季实际用的阵型和场次，中途换过就写何时换成什么；
+  没有现成统计就写最近几场首发名单上的阵型，写明是哪几场。
+- `style_profile`（最多 4 条）：控球还是转换、压迫高低、定位球攻防、主要从哪里进攻得分。
 - `strengths` / `weaknesses`：各最多 3 条，每条必须带本赛季的比赛（日期、对手、比分）或数据。
-- `home_away_traits`：主客场打法或成绩的差别，带数字；没有明显差别就写没有并给数字。
-- `season_goal`：俱乐部公开的目标，和现在的积分榜处境。
-- `squad_changes`：夏窗进出里谁成了主力、谁走了留下什么空缺；名单延续了多少。
+- `home_away_traits`（最多 2 条）：主客场打法或成绩的差别，带数字；没有明显差别就写没有并给数字。
+- `season_goal`（最多 3 条）：俱乐部公开的目标，和现在的积分榜处境（名次、积分、已赛场次）。
+- `squad_changes`（最多 6 条，同类的并成一条）：夏窗进出里谁成了主力、谁走了留下什么空缺；
+  名单延续了多少。
 时效：
-- `availability`：一人一条——谁、什么伤或停赛、预计何时回来（没公布就写「未公布」）。
-- `rotation`：最近几场首发变化、轮换习惯。
-- `winter_window`：冬窗**已官宣**的进出。只有传闻的不写；还没有官宣就放进 `missing`。
-- `schedule_load`：国内杯赛和欧战还在不在、冬歇前后的比赛密度和下一场日期。
+- `availability`（最多 12 条）：一人一条——谁、什么伤或停赛、预计何时回来（没查到就写「未公布」）。
+- `rotation`（最多 3 条）：最近几场首发变化、轮换习惯。
+- `winter_window`（最多 8 条）：冬窗**已官宣**的进出。只有传闻的不写；还没有官宣就放进 `missing`。
+- `schedule_load`（最多 4 条）：国内杯赛和欧战还在不在、冬歇前后的比赛密度和下一场日期。
 
 ## 旧笔记
 输入里会列出画像库里的旧笔记，每条带 [键]。它们可能过期，不能当出处。
@@ -247,9 +255,9 @@ def _vet_item(slot: str, item, *, states: dict[str, str], today: date) -> tuple[
         return None, "没有事实日期"
     if day > today:
         return None, f"事实日期在今天之后（{day}）"
-    if SLOTS[slot][1] == TIMELY and (today - day).days > MAX_TIMELY_AGE:
+    if slot in AGE_LIMITED and (today - day).days > MAX_TIMELY_AGE:
         return None, f"时效事实太旧（{day}）"
-    if SLOTS[slot][1] == STANDING and day < date(preseason_cutoff(today).year, 6, 1):
+    if slot not in AGE_LIMITED and day < date(preseason_cutoff(today).year, 6, 1):
         return None, f"不是本赛季的事实（{day}）"
     if _FORBIDDEN.search(text):
         return None, "写了预测或投注"

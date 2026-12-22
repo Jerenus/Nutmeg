@@ -109,6 +109,11 @@ def test_items_that_break_a_rule_are_rejected_with_the_reason(slot, item, reason
     assert not any(n["family"] == slot for n in out["notes"])
 
 
+def test_an_old_cup_exit_is_still_a_fact():
+    doc = _doc(notes={"schedule_load": [_item("联赛杯第四轮出局", as_of="2026-10-28")]})
+    assert tpr.vet_product(_product(doc))["rejected"] == []
+
+
 def test_strengths_keep_at_most_three():
     doc = _doc(notes={"strengths": [_item(f"强项 {i}") for i in range(4)]})
     out = tpr.vet_product(_product(doc))
