@@ -4,7 +4,7 @@
 产物在 `<data>/analytics/jqc-topic-2026-12-15/`；官方原始页在 `<data>/external/sporttery-history/`；
 football-data 2026-27 拉新版在 `<data>/external/football-data-refresh-2026-12-15/`（原 2627 目录未动）。
 
-复跑顺序（`D=/Users/jz71/Projects/Nutmeg/.nutmeg-data`）：
+复跑顺序（`D=.nutmeg-data`）：
 
 ```sh
 uv run python -I experiments/jqc_topic/fetch_official.py --data $D [--fetch --refresh-first 1]  # 官方 gameNo=94 / 90 → jsonl

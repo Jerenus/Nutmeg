@@ -28,8 +28,8 @@
 
 开出见下面两行官方串。价格是被说崩塌那支队自己的胜 / 平 / 负去水概率（%），A、B 两份并列：
 
-- **A＝`legs-base` 的 fair**（`/Users/jz71/Projects/Nutmeg/.nutmeg-data/zucai/<期>-legs-base.json`）。停售日 18:45 生成，停售前最后一份。
-- **B＝`closing-odds.json` 的 sharp 15 家去水**（`/Users/jz71/Projects/Nutmeg/.nutmeg-data/zucai/<期>-closing-odds.json`）。26187 的 B 是真收盘。26188 的 B 是 12-20 10:45 的快照，不是收盘，以 A 为准。
+- **A＝`legs-base` 的 fair**（`.nutmeg-data/zucai/<期>-legs-base.json`）。停售日 18:45 生成，停售前最后一份。
+- **B＝`closing-odds.json` 的 sharp 15 家去水**（`.nutmeg-data/zucai/<期>-closing-odds.json`）。26187 的 B 是真收盘。26188 的 B 是 12-20 10:45 的快照，不是收盘，以 A 为准。
 
 betslip 登记行的价没有用。官方串：26187 是 `1 3 3 3 3 1 3 1 3 1 0 0 0 3`；26188 是 `3 1 3 3 0 3 3 0 0 1 0 3 3 1`。
 
@@ -48,7 +48,7 @@ betslip 登记行的价没有用。官方串：26187 是 `1 3 3 3 3 1 3 1 3 1 0 
 
 **Jun 手数核对：** 两期合计胜 3、平 4、负 2，和你数的 W3 D4 L2 一致。26187 是胜 1、平 2、负 2；26188 是胜 2、平 2、负 0。
 
-**主集合怎么定的：** 只收终审旁车 `final.t3` 里 `collapse=true` 的行（`/Users/jz71/Projects/Nutmeg/.nutmeg-data/zucai/<期>-packet.json`），和终审原文 T3 表一一对上。`t3` 只列 C、D 档，这一点会影响下面的场 1。
+**主集合怎么定的：** 只收终审旁车 `final.t3` 里 `collapse=true` 的行（`.nutmeg-data/zucai/<期>-packet.json`），和终审原文 T3 表一一对上。`t3` 只列 C、D 档，这一点会影响下面的场 1。
 
 **场 9 莱比锡不算。** 旁车写的是 `collapse=false`；T3 原文写「危机故事但价格反着走（主胜 +5.9）」，T4 判读是「价格逆着故事走」。所谓「被说崩塌、价格跟着走」，这场价格没跟，买入候选写的也是对面（多特客胜），不符合定义。
 
@@ -58,7 +58,7 @@ betslip 登记行的价没有用。官方串：26187 是 `1 3 3 3 3 1 3 1 3 1 0 
 
 ## 2. 大样本
 
-**脚本与中间结果**都在 `/private/tmp/claude-501/-Users-jz71-orca-workspaces-Nutmeg-nerite/19e7e138-5fd8-44af-97da-3c0eadbfb773/scratchpad/`：
+**脚本与中间结果**都在临时目录（未入库）：
 
 - 标签组：`big.py`，命令 `python3 big.py label`，逐场写进 `label_yes.json`。
 - 价格代理：`python3 big.py drift <pp>`，逐场写进 `drift_<pp>.json`。
@@ -153,7 +153,7 @@ betslip 登记行的价没有用。官方串：26187 是 `1 3 3 3 3 1 3 1 3 1 0 
 
 ## 4. 前瞻实验草稿（只是草稿，不登记）
 
-写法照 `/Users/jz71/Projects/Nutmeg/experiments/registry/F23.json`、`/Users/jz71/Projects/Nutmeg/experiments/registry/F24.json`。
+写法照 `experiments/registry/F23.json`、`experiments/registry/F24.json`。
 
 - **claim**：被说崩塌的那支队，实际输球的比例低于市场预期。被说崩塌，指终审 `final.t3.collapse=true`，或 `final.t4` 写「被说崩塌」且判读为「故事已进价」。这条只记数和展示，不进任何规则、档位、许可、默认动作、定稿与推荐票的理由。
 - **mechanism / 背景（不计入前瞻）**：

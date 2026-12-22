@@ -55,7 +55,7 @@
 - [ ] **Step 2：S2/S3 接口对账**。逐条确认下列符号在 main 里存在且签名一致，不一致就先改本计划：
 
 ```bash
-cd /Users/jz71/Projects/Nutmeg
+cd ~/Projects/Nutmeg
 grep -n "^ALLOWED\|^class Action\|^class Context\|^def _check\|^def evaluate\|^RULES\|^RULE_NAMES\|^def _left\|^def _done\|^ALERT_WINDOW\|f\"research:{\|f\"refresh:{\|f\"factcheck:{" nutmeg/agent/rules.py
 grep -n "^def start\|^def running\|^def recent\|^def command_line" nutmeg/agent/jobs.py
 grep -n "^CONSUMER\|^def tick" nutmeg/agent/router.py
@@ -2869,7 +2869,7 @@ uv run nutmeg agent budget --data-dir "$SB"
 - [ ] **Step 4：登录失效演练**（门 B 最后一条）。先只在沙盒写开关（**绝不写生产 `.nutmeg-data/agent/slow.json`**；先 `echo "$SB"` 确认不是生产目录）：
 
 ```bash
-test "$(cd "$SB" && pwd)" != "$(cd /Users/jz71/Projects/Nutmeg/.nutmeg-data && pwd)" || { echo "SB 指向生产，停"; exit 1; }
+test "$(cd "$SB" && pwd)" != "$(cd ~/Projects/Nutmeg/.nutmeg-data && pwd)" || { echo "SB 指向生产，停"; exit 1; }
 printf '{"mode":"on","classes":["human"],"shadow":[]}' > "$SB/agent/slow.json"
 printf 'sk-ant-oat01-invalid-drill' > "$SB/agent/bogus-token" && chmod 600 "$SB/agent/bogus-token"
 say_out=$(uv run nutmeg agent say --text "演练：还有什么在等我" --channel claude --data-dir "$SB")

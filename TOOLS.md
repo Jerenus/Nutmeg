@@ -3,7 +3,7 @@
 ## Primary Project Interface
 
 ```bash
-cd /Users/jz71/Projects/Nutmeg
+cd ~/Projects/Nutmeg
 uv run nutmeg --help
 ```
 
@@ -14,8 +14,8 @@ uv run nutmeg --help
 固定入口：
 
 ```bash
-/Users/jz71/.nvm/versions/node/v22.22.1/bin/codex exec \
-  -C /Users/jz71/Projects/Nutmeg \
+~/.nvm/versions/node/v22.22.1/bin/codex exec \
+  -C ~/Projects/Nutmeg \
   --dangerously-bypass-approvals-and-sandbox \
   "<完整任务；要求先读 AGENTS.md、使用当前框架、最小改动并验证>"
 ```

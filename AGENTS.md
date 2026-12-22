@@ -31,7 +31,7 @@ knowledge source.
 ## OpenClaw / Nutmeg Project Command Mode
 
 When this repository is reached through OpenClaw `nutmegbot`, treat the bot as a
-project-level operator and command window opened at `/Users/jz71/Projects/Nutmeg`.
+project-level operator and command window opened at `~/Projects/Nutmeg`.
 
 - Use the current framework first: existing `uv run nutmeg ...` commands, the
   decision ontology, runbooks and stored data（旧 Telegram 命令路由器已于 2026-09-23 退役）.

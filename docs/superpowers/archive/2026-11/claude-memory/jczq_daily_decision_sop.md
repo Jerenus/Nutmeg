@@ -8,7 +8,7 @@ originSessionId: 512f43c9-1260-4d66-9ed7-433493b4f482
 
 > **⚠️ 2026-05-18 已退役**：这套 Poisson generator SOP **不再是每日出方案路径**。188 场回测证明预测模型打不赢市场（详见 [[nutmeg_conflict_engine_status]]），用户知情后改用[[jczq_bold_combo_engine]]（娱乐性质大胆串关引擎，`jczq-bold-combos`）。用户说「今天的方案 / 高赔率组合 / 3-4-5 串」→ 走 `uv run nutmeg jczq-bold-combos`，**不要走下面这套**。下文 Rules A-R28 / Poisson SOP 代码保留但默认不调用，仅作历史参考。
 
-> **Canonical 副本**：`/Users/jz71/Projects/Nutmeg/AGENTS.md` 同时也维护这套 SOP（给 Codex CLI、Cursor、Aider 等遵循 AGENTS.md 约定的工具读）。两份内容应保持一致；如果未来更新流程，两边都要改。
+> **Canonical 副本**：`AGENTS.md` 同时也维护这套 SOP（给 Codex CLI、Cursor、Aider 等遵循 AGENTS.md 约定的工具读）。两份内容应保持一致；如果未来更新流程，两边都要改。
 
 ## 触发词识别
 

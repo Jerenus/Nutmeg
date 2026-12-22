@@ -72,8 +72,8 @@ Jun 下午批准「开始跑」，因工具故障拖到 21:42 才录。7 场入�
   "revoked_at": null,
   "scope_template": {
     "source_kind": "day",
-    "jczq_dir": "/Users/jz71/Projects/Nutmeg/.nutmeg-data/jczq",
-    "shadow_db": "/Users/jz71/nutmeg-shadow/ontology/ontology.db",
+    "jczq_dir": ".nutmeg-data/jczq",
+    "shadow_db": "~/nutmeg-shadow/ontology/ontology.db",
     "policy_revision_id": "structural-baseline-v1",
     "generation_request_pattern": "day:{business_date}",
     "cutoff_window_bjt": ["20:00", "23:59"],

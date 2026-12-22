@@ -861,14 +861,14 @@ def jobs_cmd(limit: int = typer.Option(30, "--limit"), data_dir: Path = _DATA_DI
   <key>ProgramArguments</key>
   <array>
     <string>/bin/zsh</string><string>-lc</string>
-    <string>cd /Users/jz71/Projects/Nutmeg &amp;&amp; /opt/homebrew/bin/uv run nutmeg agent run --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data</string>
+    <string>cd __REPO_ROOT__ &amp;&amp; /opt/homebrew/bin/uv run nutmeg agent run --data-dir __REPO_ROOT__/.nutmeg-data</string>
   </array>
-  <key>WorkingDirectory</key><string>/Users/jz71/Projects/Nutmeg</string>
+  <key>WorkingDirectory</key><string>__REPO_ROOT__</string>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>60</integer>
-  <key>StandardOutPath</key><string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/agent.out.log</string>
-  <key>StandardErrorPath</key><string>/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/agent.err.log</string>
+  <key>StandardOutPath</key><string>__REPO_ROOT__/.nutmeg-data/logs/agent.out.log</string>
+  <key>StandardErrorPath</key><string>__REPO_ROOT__/.nutmeg-data/logs/agent.err.log</string>
 </dict>
 </plist>
 ```

@@ -106,7 +106,7 @@ close/settle 列为在跑）。活的任务定义在 **`~/.openclaw/state/opencl
   若曾被 `launchctl disable` 过还需先 `launchctl enable gui/$(id -u)/<label>`
 - ⛔**未经用户确认不要自行 enable/load 任何会推送 Telegram 或动资金的 agent**
 
-用户 crontab 的 8 条属于 `/Users/jz71/pst-reveal`（另一交易项目），
+用户 crontab 的 8 条属于 `~/pst-reveal`（另一交易项目），
 `com.jz.pst.*` 共 24 个 LaunchAgent 同属该项目，**全部与 Nutmeg 无关，勿动**。
 相关 [[jczq_m2_cutover_decision_ontology_live]] [[zucai_discovery_loop]]
 

@@ -108,7 +108,7 @@ The acceptance process was started against the production data directory without
 POST request:
 
 ```bash
-NUTMEG_DATA_DIR=/Users/jz71/Projects/Nutmeg/.nutmeg-data \
+NUTMEG_DATA_DIR=.nutmeg-data \
   uv run nutmeg app --host 127.0.0.1 --port 8790
 ```
 
@@ -128,9 +128,9 @@ primary action = 保存并进入下一步
 
 Production Playwright screenshots:
 
-- `/Users/jz71/.openclaw/tmp/nutmeg-operator-acceptance-20260831/production-26112-1440x900.png`
+- `临时目录（未入库）/production-26112-1440x900.png`
   (198,505 bytes)
-- `/Users/jz71/.openclaw/tmp/nutmeg-operator-acceptance-20260831/production-26112-390x844.png`
+- `临时目录（未入库）/production-26112-390x844.png`
   (170,138 bytes)
 
 Both viewports passed the explicit geometry checks: no horizontal escape, header/phase/

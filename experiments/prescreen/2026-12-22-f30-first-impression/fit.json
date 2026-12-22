@@ -18,7 +18,7 @@
   },
   "cal_method": "sigmoid(a + b·logit(p))；全部场拟合，牛顿法逻辑回归，L2＝1、截距不罚（experiments/s1_round1.fit_logistic，§27 同法）"
  },
- "samples": "/Users/jz71/Projects/Nutmeg/.nutmeg-data/models/s1-t0-r4-en-2026-12/work/samples-2026-12-01.jsonl",
+ "samples": ".nutmeg-data/models/s1-t0-r4-en-2026-12/work/samples-2026-12-01.jsonl",
  "rows": 641,
  "haiku_ok": 641,
  "haiku_failed_lines": 0,

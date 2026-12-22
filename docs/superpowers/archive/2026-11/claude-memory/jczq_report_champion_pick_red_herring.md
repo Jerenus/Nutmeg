@@ -21,6 +21,6 @@ report_data 仍正常 `load_predictions(daily)` 读你的文件，最终 `wc-dai
 附带：① jczq-report CLI **不自己读 .env**，推送前需把 `NUTMEG_TELEGRAM_BOT_TOKEN` /
 `NUTMEG_TELEGRAM_ALLOWED_CHAT_IDS` 注入进程（`set -a && source .env && set +a` 再跑）。
 ② heredoc 里 `load_dotenv()` 会因帧回溯 AssertionError，要显式
-`load_dotenv(dotenv_path="/Users/jz71/Projects/Nutmeg/.env")`。
+`load_dotenv(dotenv_path=".env")`。
 
 关联：[[wc2026_worldcup_layer]] · [[jczq_mixed_bet_judge_process]]
