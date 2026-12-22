@@ -595,7 +595,9 @@ def run_batch(teams: list[tuple], *, root: Path, research: Callable, on_done: Ca
         # 在跑的几队花费还没入账，各按单会话上限预留，保证不越线
         if spent + SESSION_BUDGET_USD * (running[0] + 1) > max_usd:
             return f"累计折算花费 ${spent:.2f}，再开一队可能超过 ${max_usd:.0f}"
-        weeks = {k: v for k, v in usage().items() if "week" in k.lower()}
+        limits = usage()
+        append_log(root, {"event": "usage", "limits": limits})   # 事后能看出哪条额度跟着涨
+        weeks = {k: v for k, v in limits.items() if "week" in k.lower()}
         if not weeks:
             return "读不出用量页面，不开新的队"
         label, pct = max(weeks.items(), key=lambda kv: kv[1])

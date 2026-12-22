@@ -39,6 +39,16 @@ FAMILIES: dict[str, tuple[str, tuple[str, ...] | None]] = {
 LEAGUE_ZH = {"eng.1": "英超", "eng.2": "英冠", "ger.1": "德甲", "ger.2": "德乙", "ita.1": "意甲",
              "ita.2": "意乙", "esp.1": "西甲", "esp.2": "西乙", "fra.1": "法甲", "fra.2": "法乙",
              "ned.1": "荷甲", "por.1": "葡超"}
+ESPN_TEAMS: dict[str, tuple[str, str, str]] = {
+    "eng-aston-villa": ("eng.1", "362", "eng.1"),
+    "eng-brentford": ("eng.1", "337", "eng.1"),
+    "eng-brighton": ("eng.1", "331", "eng.1"),
+    "eng-chelsea": ("eng.1", "363", "eng.1"),
+    "eng-ipswich-town": ("eng.1", "373", "eng.2"),
+    "eng-newcastle-united": ("eng.1", "361", "eng.1"),
+}
+"""季前笔记的证据不是 ESPN 名单网址、认不出球队 id 的队（2026-12-22，按 ESPN 英超 / 英冠名单核过）：
+team_id → (2026-27 联赛, ESPN 球队 id, 2025-26 联赛)。笔记里有网址时以笔记为准；换季要改联赛。"""
 _REF = re.compile(r"sports/soccer/([a-z]{3}\.\d)/teams/(\d+)/roster\?season=(\d{4})")
 
 
@@ -145,13 +155,14 @@ def plan_team(team, *, today: date, season: int, fetch=fetch_roster) -> dict:
 
     notes = list(getattr(team, "profile_notes", None) or [])
     out: dict = {"team_id": team.id, "notes": [], "skipped": []}
-    ref = espn_ref(notes, season)
+    listed = ESPN_TEAMS.get(team.id)
+    ref = espn_ref(notes, season) or (listed[:2] if listed else None)
     if ref is None:
-        out["skipped"].append("笔记证据里没有 ESPN 名单网址，认不出 ESPN 球队 id")
+        out["skipped"].append("笔记证据里没有 ESPN 名单网址，对照表里也没有，认不出 ESPN 球队 id")
         return out
     try:
         rows = roster_rows(fetch(ref[0], ref[1], season))
-        prev_ref = previous_ref(notes, season) or ref
+        prev_ref = previous_ref(notes, season) or ((listed[2], listed[1]) if listed else ref)
         previous = roster_rows(fetch(prev_ref[0], prev_ref[1], season - 1))
     except Exception as exc:  # noqa: BLE001  取数失败只跳过这队
         out["skipped"].append(f"ESPN 取数失败：{exc}")

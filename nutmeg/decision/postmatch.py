@@ -157,13 +157,14 @@ def _fd_team(name: str, table: dict) -> str | None:
     return FD_ALIASES.get(name) or resolve_team(name, table)
 
 
-def load_fd(data_dir: Path, season: str, table: dict | None = None) -> list[FdRow]:
-    """当季十个级别的行（live 优先，没有才用冻结副本）。"""
+def load_fd(data_dir: Path, season: str, table: dict | None = None, *,
+            divs=tuple(LEAGUE_DIVS)) -> list[FdRow]:
+    """当季各级别的行（缺省十个级别；live 优先，没有才用冻结副本）。"""
     from nutmeg.decision.entities import load_team_alias_table
 
     table = load_team_alias_table() if table is None else table
     rows: list[FdRow] = []
-    for div in LEAGUE_DIVS:
+    for div in divs:
         for sub in (FD_LIVE, FD_FROZEN):
             path = Path(data_dir) / sub / season / f"{div}.csv"
             if path.exists():

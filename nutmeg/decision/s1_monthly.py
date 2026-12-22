@@ -196,7 +196,9 @@ def forward_signals(data_dir: Path, load_row: dict | None, fav_side: str | None,
         return out
     rows = assess_notes(getattr(team, "profile_notes", None) or [], date.fromisoformat(day[:10]))
     out["fav_obs_open"] = any(r.family == "observation" and r.current for r in rows)
-    out["fav_profile_stale"] = not any(r.timely and r.current for r in rows)
+    # 本季近况数字与比赛形状是机器批量写的，几乎每队都有：算进来这条信号就恒为假，和以前攒的不可比
+    out["fav_profile_stale"] = not any(
+        r.timely and r.current and r.family not in ("form_facts", "match_shape") for r in rows)
     return out
 
 

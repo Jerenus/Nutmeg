@@ -46,6 +46,7 @@ from nutmeg.decision import (
     fatigue_upset,
     final_review,
     flip_form,
+    match_shape,
     packet_banker,
     packet_decisions,
     packet_final,
@@ -202,6 +203,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "draft": draft_doc, "view_draft": view_draft.of_draft(draft_doc),
             "brake": _brake(data_dir, issue),
             "jq1": packet_final.jq1_ticket(data_dir, packet.get("final")),
+            "shapes": _shapes(data_dir, issue, issue_doc, packet.get("final")),
             # 初稿 D0 读只写一次的 `<期>-draft-d0.json`（没有退回 draft.json）；两版不同时页面并排给最新版
             "draft_d0": draft_d0.d0_or_latest(zdir, issue)[0],
             "draft_versions": draft_d0.versions(zdir, issue),
@@ -218,6 +220,14 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "tallies": ledger_rows(),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
+
+
+def _shapes(data_dir: Path | str, issue: str, issue_doc: dict, final) -> dict:
+    """两队象限（`match_shape`，26189 起）；读不出来只让这一行写缺，不拦整页。"""
+    try:
+        return match_shape.for_issue(data_dir, issue, issue_doc, final)
+    except Exception:          # noqa: BLE001  只展示
+        return {"rows": {}, "jqc": []}
 
 
 def _s1_library(data_dir: Path | str):

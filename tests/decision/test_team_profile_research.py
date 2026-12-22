@@ -80,6 +80,18 @@ def test_numeric_families_and_recent_notes_cannot_be_named():
     assert dropped == {"strength_baseline_2026_27", "cohesion_2026_12_01"}
 
 
+def test_form_facts_and_match_shape_are_left_alone():
+    """近况数字与比赛形状归另外两条命令：点名也不取代，两条都还进研究提示。"""
+    extra = [_old(f"{f}_2026_12_22", "数字", at="2026-12-22", kind="timely", family=f)
+             for f in ("form_facts", "match_shape")]
+    doc = _doc(supersedes={"squad_changes": ["form_facts_2026_12_22", "match_shape_2026_12_22"]})
+    team = _team([*OLD, *extra])
+    plan = tpr.plan_team(team, _product(doc))
+    assert not {r["family"] for r in plan["superseded"]} & {"form_facts", "match_shape"}
+    assert not {n["family"] for n in plan["notes"]} & {"form_facts", "match_shape"}
+    assert "数字" not in tpr.build_brief(team, league="英超", today=DAY)
+
+
 def test_coach_system_stays_when_no_coach_was_found():
     plan = tpr.plan_team(_team(), _product(_doc(notes={"coach": []})))
     assert "coach_system_2026_27" not in {r["key"] for r in plan["superseded"]}
@@ -221,7 +233,8 @@ def test_one_failure_does_not_stop_the_batch(tmp_path):
     assert done == ["a", "c"] and [r["team_id"] for r in report["failed"]] == ["b"]
     assert tpr.load_product(tmp_path, "a") and tpr.load_product(tmp_path, "b") is None
     log = [json.loads(x) for x in (tmp_path / "log.jsonl").read_text().splitlines()]
-    assert [r["status"] for r in log] == ["done", "failed", "done"]
+    assert [r["status"] for r in log if r["event"] == "research"] == ["done", "failed", "done"]
+    assert [r["limits"] for r in log if r["event"] == "usage"] == [WEEK] * 3
 
 
 def test_an_outage_stops_new_teams(tmp_path):

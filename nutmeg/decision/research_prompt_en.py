@@ -252,6 +252,11 @@ def render_brief_en(*, code: str, leg: dict, profile_notes: dict) -> str:
         "premise in the profile that you have falsified, make `Premise correction: …` the first "
         "sentence of summary, and also write lasting facts into premise_corrections (subject = "
         "the store id above).",
+        *(["The 比赛形状 (match shape, 象限) note in a profile is one input among others: it "
+           "measures both teams combined in that club's matches, not strength. If you use it to "
+           "support an outcome, say \"match-shape quadrant (象限)\" in the basis and give at least "
+           "one other basis that does not rely on it; it cannot be the only basis."]
+          if "比赛形状" in f"{profile_notes.get('home')}{profile_notes.get('away')}" else []),
         "Research this match only; reply with JSON only, as the output contract says.",
     ]
     return "\n".join(lines)

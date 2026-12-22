@@ -40,6 +40,28 @@ def decision_read(
     _cli.typer.echo(run_decision_read_v2(reads_file, output_dir))
 
 
+def _issue_team_ids(zucai_dir: Path, issue: str) -> list[str]:
+    """足彩一期 28 支队的 team_id；对不上画像库的逐个报出来。"""
+    import json as _json
+
+    from nutmeg.decision.entities import load_team_alias_table, resolve_team
+
+    path = Path(zucai_dir) / f"{issue}-issue.json"
+    if not path.exists():
+        _cli.typer.echo(f"❌ 没有 {issue} 期的期次文件：{path}", err=True)
+        raise _cli.typer.Exit(code=2)
+    doc = _json.loads(path.read_text("utf-8"))
+    table, ids = load_team_alias_table(), []
+    for match in doc.get("matches") or []:
+        for side in ("home_team", "away_team"):
+            found = resolve_team(str(match.get(side) or ""), table)
+            if found:
+                ids.append(found)
+            else:
+                _cli.typer.echo(f"  ？队名对不上 store：{match.get(side)}")
+    return ids
+
+
 _ROSTER_TEAM_OPTION = _cli.typer.Option([], "--team", help="team_id（可重复）")
 
 
@@ -59,29 +81,13 @@ def decision_profile_roster_refresh(
 
     只写事实（本季首发七成以上的人；上一条点名但首发不到四成、没出场或已不在名单的人），
     上一条写于 14 天内的不动。落库走 decision-profile --add-note 同一入口；不接定时任务。"""
-    import json as _json
-
-    from nutmeg.decision.entities import (
-        export_entities_to_seed,
-        load_team_alias_table,
-        resolve_team,
-    )
+    from nutmeg.decision.entities import export_entities_to_seed
     from nutmeg.decision.ontology import Team
     from nutmeg.decision.roster_refresh import apply_plan, plan_team
     from nutmeg.decision.store import DecisionStore
 
     store = DecisionStore(Path(output_dir) / "decision")
-    ids = list(team)
-    if issue:
-        doc = _json.loads((Path(zucai_dir) / f"{issue}-issue.json").read_text("utf-8"))
-        table = load_team_alias_table()
-        for match in doc.get("matches") or []:
-            for side in ("home_team", "away_team"):
-                found = resolve_team(str(match.get(side) or ""), table)
-                if found:
-                    ids.append(found)
-                else:
-                    _cli.typer.echo(f"  ？队名对不上 store：{match.get(side)}")
+    ids = [*team, *(_issue_team_ids(zucai_dir, issue) if issue else [])]
     if not ids:
         _cli.typer.echo("❌ 给 --team 或 --issue", err=True)
         raise _cli.typer.Exit(code=2)
@@ -107,6 +113,129 @@ def decision_profile_roster_refresh(
         out = export_entities_to_seed(store, dry_run=not apply)
         _cli.typer.echo(f"种子回灌{'' if apply else '预演'}：{out['teams']} 球队；冲突 "
                         f"{out['conflicts']} 项（不覆盖）")
+
+
+@_cli.app.command("decision-profile-form-facts")
+def decision_profile_form_facts(
+    data_dir: Path = _AUDIT_DATA_DIR_OPTION,
+    team: list[str] = _ROSTER_TEAM_OPTION,
+    issue: str = _cli.typer.Option("", "--issue", help="足彩期号：这一期 28 支队"),
+    all_teams: bool = _cli.typer.Option(False, "--all", help="画像库全部球队"),
+    today: str = _cli.typer.Option("", "--date", help="截止日 YYYY-MM-DD（默认北京今天）"),
+    no_fetch: bool = _cli.typer.Option(
+        False, "--no-fetch", help="不拉 football-data 当季 CSV，只用本地已有的"),
+    apply: bool = _cli.typer.Option(False, "--apply", help="真写画像库；不给＝只预演"),
+    verbose: bool = _cli.typer.Option(False, "--verbose", "-v", help="逐条打印笔记正文"),
+) -> None:
+    """本季近况数字：每队一条 `form_facts_<日>` 时效笔记（2026-12-22，7 天有效）。
+
+    只写数：近 6 / 近 10 场、主客场的胜平负、进失球、xG、射门、射正，近 6 场减全季场均；
+    只含联赛，缺的写「缺」。本季满 10 场的队，把季前写的上季战绩、上季主客场、
+    没有球员名的进攻产出标为被取代（留库、可恢复）。
+    落库走 decision-profile --add-note 同一入口；没有新比赛且未过期的跳过；不接定时任务。"""
+    from collections import Counter
+
+    from nutmeg.decision.form_facts import FORM_DIVS, apply_plan, load_games, plan_team
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.postmatch import refresh_live, season_of
+    from nutmeg.decision.store import DecisionStore
+
+    if sum((bool(team), bool(issue), all_teams)) != 1:
+        _cli.typer.echo("❌ --team、--issue、--all 给且只给一个", err=True)
+        raise _cli.typer.Exit(code=2)
+    day = date.fromisoformat(today) if today else date.fromisoformat(str(today_bj())[:10])
+    store = DecisionStore(Path(data_dir) / "jczq" / "decision")
+    entities = {t.id: t for t in store.load(Team)}
+    ids = (list(entities) if all_teams else _issue_team_ids(Path(data_dir) / "zucai", issue)
+           if issue else list(team))
+    if not no_fetch:
+        got = refresh_live(Path(data_dir), season_of(day), divs=FORM_DIVS)
+        _cli.typer.echo(f"football-data：新拉 {len(got['fetched'])}、未过期 {len(got['fresh'])}、"
+                        f"失败 {len(got['failed'])}"
+                        + (f"（{'、'.join(got['failed'])}）" if got["failed"] else ""))
+    games = load_games(Path(data_dir), day)
+    planned = written = 0
+    replaced, skipped = Counter(), Counter()
+    for team_id in dict.fromkeys(ids):
+        entity = entities.get(team_id)
+        plan = (plan_team(entity, games.get(team_id) or [], today=day) if entity
+                else {"team_id": team_id, "note": None, "replaces": [], "skipped": "不在 store"})
+        if plan["skipped"]:
+            skipped[plan["skipped"]] += 1
+            if not all_teams or verbose:
+                _cli.typer.echo(f"  {team_id} 跳过：{plan['skipped']}")
+            continue
+        note = plan["note"]
+        planned += 1
+        replaced.update(family for family, _ in plan["replaces"])
+        _cli.typer.echo(f"  {team_id} {note['key']}｜标被取代 {len(plan['replaces'])} 条："
+                        + ("、".join(key for _, key in plan["replaces"]) or "无")
+                        + (f"\n      {note['note']}\n      证据 {note['evidence']}"
+                           if verbose else ""))
+        if apply:
+            _cli.typer.echo(f"    {apply_plan(store, plan)}")
+            written += 1
+    _cli.typer.echo(f"{f'已写 {written}' if apply else f'预演（没写）：会写 {planned}'} 条；"
+                    f"标被取代 {sum(replaced.values())} 条"
+                    + (f"（{'、'.join(f'{k} {v}' for k, v in replaced.most_common())}）"
+                       if replaced else ""))
+    for reason, count in skipped.most_common():
+        _cli.typer.echo(f"  跳过 {count} 队：{reason}")
+
+
+@_cli.app.command("decision-profile-match-shape")
+def decision_profile_match_shape(
+    data_dir: Path = _AUDIT_DATA_DIR_OPTION,
+    team: list[str] = _ROSTER_TEAM_OPTION,
+    issue: str = _cli.typer.Option("", "--issue", help="足彩期号：这一期 28 支队"),
+    all_teams: bool = _cli.typer.Option(False, "--all", help="画像库全部球队"),
+    today: str = _cli.typer.Option("", "--date", help="笔记日期 YYYY-MM-DD（默认北京今天）"),
+    refresh: bool = _cli.typer.Option(
+        False, "--refresh", help="按最新比赛重算纵轴；横轴保留 12-22 读图值"),
+    apply: bool = _cli.typer.Option(False, "--apply", help="真写画像库；不给＝只预演"),
+    verbose: bool = _cli.typer.Option(False, "--verbose", "-v", help="逐条打印笔记正文"),
+) -> None:
+    """比赛形状四象限：每队一条 `match_shape_<日>` 笔记（2026-12-22，45 天有效，进研究提示）。
+
+    图上 150 队用 12-22 读图；图上没有、football-data 有当季数据的队只写纵轴近似。
+    只用本地已有的当季 CSV，不拉网络；现行那条没过期就跳过，`--refresh` 才更新纵轴。
+    落库走 decision-profile --add-note 同一入口；不接定时任务。"""
+    from collections import Counter
+
+    from nutmeg.decision.match_shape import apply_plan, plan
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.store import DecisionStore
+
+    if sum((bool(team), bool(issue), all_teams)) != 1:
+        _cli.typer.echo("❌ --team、--issue、--all 给且只给一个", err=True)
+        raise _cli.typer.Exit(code=2)
+    day = date.fromisoformat(today) if today else date.fromisoformat(str(today_bj())[:10])
+    store = DecisionStore(Path(data_dir) / "jczq" / "decision")
+    entities = {t.id: t for t in store.load(Team)}
+    ids = (list(entities) if all_teams else _issue_team_ids(Path(data_dir) / "zucai", issue)
+           if issue else list(team))
+    kinds, skipped = Counter(), Counter()
+    skipped["不在 store"] = sum(i not in entities for i in dict.fromkeys(ids))
+    for item in plan([entities[i] for i in dict.fromkeys(ids) if i in entities], Path(data_dir),
+                     today=day, refresh=refresh):
+        if item["skipped"]:
+            skipped[item["skipped"]] += 1
+            if not all_teams or verbose:
+                _cli.typer.echo(f"  {item['team_id']} 跳过：{item['skipped']}")
+            continue
+        kinds[item["kind"]] += 1
+        note = item["note"]
+        _cli.typer.echo(f"  {item['team_id']} {note['key']}｜{item['kind']}"
+                        + (f"\n      {note['note']}\n      证据 {note['evidence']}"
+                           if verbose else ""))
+        if apply:
+            _cli.typer.echo(f"    {apply_plan(store, item)}")
+    total = sum(kinds.values())
+    _cli.typer.echo(f"{f'已写 {total}' if apply else f'预演（没写）：会写 {total}'} 条"
+                    f"（图上 {kinds['图上']}、只有纵轴 {kinds['只有纵轴']}）")
+    for reason, count in skipped.most_common():
+        if count:
+            _cli.typer.echo(f"  跳过 {count} 队：{reason}")
 
 
 @_cli.app.command("decision-entities-sync")

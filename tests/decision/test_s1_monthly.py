@@ -197,6 +197,10 @@ def test_forward_signals_read_the_profile(tmp_path):
     assert got == {"fav_obs_open": True, "fav_profile_stale": False}
     got = sm.forward_signals(tmp_path, {"away_key": "ita-x"}, "away", "2026-12-25", store=store)
     assert got == {"fav_obs_open": False, "fav_profile_stale": True}   # 窗口过了：过期
+    team.profile_notes.append({"key": "form_facts_2026_12_24", "note": "数字", "at": "2026-12-24"})
+    store.upsert(team)      # 机器批量写的近况数字不算「画像新鲜」
+    got = sm.forward_signals(tmp_path, {"away_key": "ita-x"}, "away", "2026-12-25", store=store)
+    assert got["fav_profile_stale"] is True
     assert sm.forward_signals(tmp_path, {}, "away", "2026-11-30")["fav_obs_open"] is None
 
 

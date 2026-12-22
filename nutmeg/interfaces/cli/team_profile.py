@@ -80,7 +80,7 @@ def decision_profile_team_research(
         False, "--research", help="真开联网会话（花额度）；不给＝只看已有成品"),
     apply: bool = typer.Option(False, "--apply", help="真写画像库；不给＝只预演"),
     redo: bool = typer.Option(False, "--redo", help="已有成品的队也重新研究"),
-    concurrency: int = typer.Option(2, "--concurrency", min=1, max=4),
+    concurrency: int = typer.Option(1, "--concurrency", min=1, max=4),
     max_usd: float = typer.Option(250.0, "--max-usd", help="本批次累计折算花费停线"),
     max_week_pct: int = typer.Option(88, "--max-week-pct", help="任一条七天额度的停线（百分比）"),
     effort: str = typer.Option("high", "--effort"),
