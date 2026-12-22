@@ -97,6 +97,9 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 `dropbasis.concrete|none|gap`（终审票面上的双，排掉的面有 / 没有具体依据：排掉的面开出 / 格）与
 `cutorder.cut|judge_only|machine_only`（帽逼成的单、判断序与机器序收的格不同时各对几格），
 `double_basis.FROM`（26189）起记；**机械计数，不是 RSI 实验**，口径见 `double_basis.py`。
+
+2026-12-22（Jun「也喂给研究和终审，当判断输入之一」）：`quad.basis|gap`（终审拿象限当依据的格：
+活 / 格；写得不全的），`match_shape.FROM`（26189）起记；**机械计数**，口径见 `match_shape.py`。
 """
 from __future__ import annotations
 
@@ -111,6 +114,7 @@ from nutmeg.decision import (
     double_basis,
     flip_form,
     hole_catch,
+    match_shape,
     undiscussed,
     upset_shape,
 )
@@ -207,6 +211,7 @@ COUNTERS = {
     **{c: dissent_b.COUNTER_NOTES[c] for c in dissent_b.COUNTERS},
     **{c: collapse_team.COUNTER_NOTES[c] for c in collapse_team.COUNTERS},
     **{c: double_basis.COUNTER_NOTES[c] for c in double_basis.COUNTERS},
+    **{c: match_shape.COUNTER_NOTES[c] for c in match_shape.COUNTERS},
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
     "shape.final_rj": "终审任九定稿（1–2 张）：中的张 / 张（26187 起）",
     **{f"undiscussed.{fam}.{kind}":
@@ -498,6 +503,10 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         issue, packet, legs, results,
         source=(f"{AUTO_SOURCE}{issue}-packet.json final.doubles＋cut_order"
                 "＋legs-base fair＋官方开奖"))]
+    # 象限被当依据的格（Jun 2026-12-22，26189 起；机械计数，不是 RSI 实验）
+    out += [record(issue, **rec) for rec in match_shape.tallies(
+        issue, packet, legs, results,
+        source=f"{AUTO_SOURCE}{issue}-packet.json final.shape_basis＋legs-base fair＋官方开奖")]
     cells: dict[str, list[tuple[str, bool]]] = {}
     c_draw_p: list[float] = []
     for row in packet.get("rows") or []:

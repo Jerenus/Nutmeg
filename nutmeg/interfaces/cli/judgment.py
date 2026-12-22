@@ -122,6 +122,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _collapse_teams_warning(data_dir, issue, draft)
     _fav_combos_warning(data_dir, issue, draft)
     _double_basis_warning(data_dir, issue, draft)
+    _shape_basis_warning(data_dir, issue, draft)
     if not out["ready"]:
         raise _cli.typer.Exit(code=1)
 
@@ -193,6 +194,21 @@ def _double_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> Non
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
 
 
+def _shape_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26189 起终审拿「比赛形状」象限当依据的格要登记（`final.shape_basis`，一格没用写 []）、
+    写明「象限」并另有一条依据（Jun 2026-12-22）。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import match_shape
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        lines = match_shape.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 象限依据（final.shape_basis）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
 @judgment_app.command("final-scan")
 def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
                as_json: bool = _cli.typer.Option(False, "--json",
@@ -202,7 +218,7 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
     翻车面原→规则、§1d 差、初稿 D0 留丢，加机械冲突清单与票面金额核算。只读，不写旁车。"""
     import json
 
-    from nutmeg.decision import draft_d0
+    from nutmeg.decision import draft_d0, match_shape
     from nutmeg.decision import final_review as fr
     from nutmeg.decision.files import read_json
     from nutmeg.decision.packet_doc import load_packet
@@ -215,6 +231,9 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
     two = draft_d0.versions(zdir, issue)
     latest = draft_d0.latest_kept(zdir, issue) if two else {}
     final = packet.get("final") if isinstance(packet.get("final"), dict) else None
+    # 两队象限（26189 起，只展示）；以前的期是空的
+    shapes = match_shape.for_issue(
+        data_dir, issue, read_json(zdir / f"{issue}-issue.json", {}) or {}, final)
     rows = []
     for r in packet["rows"]:
         no, leg = r["no"], legs.get(r["no"])
@@ -229,6 +248,7 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
                      "flip_orig": rule["orig"], "flip_rule": rule["rule"],
                      "d1_diff": d1.get("diff"), "d0_kept": kept.get(int(no)),
                      **({"latest_kept": latest.get(int(no))} if two else {}),
+                     **({"shape": shapes["rows"].get(str(no))} if shapes else {}),
                      "draw_read": (r.get("draw_read") or {}).get("tier")
                      if isinstance(r.get("draw_read"), dict) else None})
     conflicts = fr.mechanical_conflicts(final, packet, legs, d0_kept=kept,
@@ -262,6 +282,10 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
             f"§1d差 {x['d1_diff']} D0 {d0}")
         _cli.typer.echo("        能不能抓·逐条：" + " · ".join(
             f"{c['name']} {c['read']}" for c in x["catch_criteria"]))
+        if shapes:
+            _cli.typer.echo(f"        象限：{match_shape.line(x['shape'])}")
+    for i, pair in enumerate(shapes.get("jqc") or [], 1):
+        _cli.typer.echo(f"  进球彩第 {i} 场 象限（只列）：{match_shape.line(pair)}")
     _cli.typer.echo(f"机械冲突 {len(conflicts)} 条"
                     "（每条要在 final.conflicts 里写两种读法与倾向）：")
     for c in conflicts:

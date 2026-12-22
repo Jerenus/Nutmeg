@@ -110,6 +110,8 @@ RULES_V2_PREPEND: tuple[tuple[str, str, str], ...] = (
      r"(uefa_list|uefa_registration|uel_squad|ucl_squad|uecl_squad).*20\d{2}[_-]\d{2}[_-]\d{2}"),
     # 本季近况数字（2026-12-22，`form_facts.py` 写）：先于 form 拦下，不与研究写的近况互相取代
     ("form_facts", TIMELY, r"^form_facts([_-]|$)"),
+    # 比赛形状四象限（2026-12-22，`match_shape.py` 写）
+    ("match_shape", TIMELY, r"^match_shape([_-]|$)"),
     # 截至某轮的主/客场战绩：积分榜的一部分
     ("standing", TIMELY, r"^(home|away)_record[_-]20\d{2}[_-]\d{2}[_-]\d{2}"),
 )
@@ -142,6 +144,7 @@ TTL_DAYS: dict[str, int] = {
     "uefa_squad": 30,        # 带日期的欧战名单条（冬窗前后会重报）
     "postmatch": 21,         # 赛后表现（最近一场）：国家队窗口两周多，21 天内仍是「上一场」
     "league_recent": 14,     # 联赛近两周读数
+    "match_shape": 45,       # 比赛形状四象限：读图的横轴会旧（Jun 2026-12-22 定 45 天）
     "form_facts": 7,         # 本季近况数字：联赛一周一轮，满七天多半又踢过一场，该重算
     # observation（观察项）不按族算有效期：笔记自带 valid_until（窗口末日），到期由赛后记录结案
 }

@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 from nutmeg.decision import final_review as fr
+from nutmeg.decision import match_shape
 
 e = html.escape
 
@@ -82,7 +83,7 @@ def _dist(xs) -> str:
     return " ".join(f"{lab}:{x * 100:.0f}%" for lab, x in zip(labels, xs, strict=False))
 
 
-def _jqc(jqc, jq1: dict | None) -> str:
+def _jqc(jqc, jq1: dict | None, shapes: list[dict] | None = None) -> str:
     """进球彩节（Jun 2026-12-19「只出分析，不出票」）：四场的进球判断 + 市场隐含分布 + JQ1 纸面票并排。"""
     by_pos = {}
     for i, m in enumerate((jq1 or {}).get("matches") or []):
@@ -110,6 +111,8 @@ def _jqc(jqc, jq1: dict | None) -> str:
                                    (("attack", "进攻"), ("defense", "对手防守"), ("lineup", "阵容")))
                     bits.append(f"{cn}队 {vs}（{why}）")
                 leans = "<br>" + "<br>".join(e(b) for b in bits)
+            if shapes is not None:
+                leans += "<br>" + e("象限（只列）：" + match_shape.line(shapes[i] if i < len(shapes) else None))
             trs.append(f'<tr><td>{e(str(m.get("no") or i + 1))} {e(str(m.get("home") or ""))}–{e(str(m.get("away") or ""))}</td>'
                        f'<td>{e(str(m.get("read") or "缺"))}{leans}</td><td>主 {e(_dist(home))}<br>客 {e(_dist(away))}</td></tr>')
         body = (f'<p class="sub">第 {e(str(jqc.get("issue") or "缺"))} 期 · 只出分析，不出票（Jun 2026-12-19）</p>'
@@ -149,7 +152,7 @@ def render_front(view: dict) -> str | None:
                  f'（{"初稿 D0 九场" if sk == "D0" else "字典九场" if sk == "字典" else "未写"}）；'
                  f'任九合计 ¥{total:,}（帽 ¥{fr.RENJIU_CAP_YUAN}）。{e(str(rj.get("why") or ""))}</p>')
     parts.append(render_gates(final))
-    parts.append(_jqc(final.get("jqc"), view.get("jq1")))
+    parts.append(_jqc(final.get("jqc"), view.get("jq1"), (view.get("shapes") or {}).get("jqc")))
     adv = final.get("adversary") if isinstance(final.get("adversary"), dict) else {}
     head = (f'<p class="sub">终审由写包模型按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '
             f'T5 人裁清单 → 定稿）；反方复核：{e(str(adv.get("by") or "缺"))} {e(str(adv.get("at") or ""))}，'
@@ -310,6 +313,8 @@ def card_line(view: dict, r: dict) -> str:
             if rule["fav"] else "没有热门面，翻车面不比")
     bits.append(e(f"{catch}；{flip}"))
     bits.append('<span class="fn-catch">' + e("能不能抓·逐条：" + fr.catch_line(r, leg)) + "</span>")
+    if shape := match_shape.card_html(view, no):
+        bits.append(shape)
     t3 = fr._by_no((final or {}).get("t3")).get(no)
     if t3:
         combos = t3.get("combos") if isinstance(t3.get("combos"), dict) else {}

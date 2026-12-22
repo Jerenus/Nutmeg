@@ -139,6 +139,13 @@ def system_prompt(lang: str = "zh") -> str:
     return f"{body.strip()}\n\n{RESEARCH_JSON_CONTRACT}\n\n{rubric_contract()}"
 
 
+SHAPE_RULE = (
+    "画像里的「比赛形状」（象限）是输入之一：量的是那支队的比赛两队合计，不是强弱。拿它支持某一面时，"
+    "依据里写明「象限」字样，并另写至少一条不靠它的依据；它不能是唯一依据。"
+)
+"""Jun 2026-12-22「也喂给研究和终审，当判断输入之一」；画像里有这条笔记的场才出现。"""
+
+
 def render_brief(*, code: str, leg: dict, profile_notes: dict, lang: str = "zh") -> str:
     if check_lang(lang) == "en":
         from nutmeg.decision.research_prompt_en import render_brief_en
@@ -168,6 +175,8 @@ def render_brief(*, code: str, leg: dict, profile_notes: dict, lang: str = "zh")
         "现任主帅、本窗实际名单与官宣缺阵、联赛级别与位次、欧战/杯赛路径；"
         "不要按球队名气默认主力齐整。画像里被你证伪的前提，在 summary 首句写「前提纠正：…」，"
         "持久事实同时写进 premise_corrections（subject 用上面的 store id）。",
+        *([SHAPE_RULE] if any("比赛形状" in (profile_notes.get(side) or "")
+                              for side in ("home", "away")) else []),
         "只研究这一场；按输出契约只回 JSON。",
     ]
     return "\n".join(lines)

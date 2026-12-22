@@ -32,6 +32,8 @@ HABITUAL_ERRORS = ("主帅是谁", "本季在哪个级别／位次", "欧战是�
 store 沉默时它是"这三样必须从零取证"的提醒，store 有内容时它是"这三样重点核实"的提醒。"""
 
 MAX_NOTE_CHARS = 170
+WHOLE_FAMILIES = frozenset({"match_shape"})
+"""不截的族：比赛形状末尾是「不是强弱」「不单独当依据」两句限定，截掉就只剩象限。"""
 """卡是要贴进 agent 提示的，长笔记截断；截断处标 `…`，不静默吃掉。"""
 
 
@@ -109,7 +111,7 @@ def _lines_from_notes(notes: list[dict] | None, today: date | None = None) -> li
     for row in sorted(rows, key=lambda r: (r.timely, str(r.note.get("key") or ""))):
         key = str(row.note.get("key", "") or "")
         body = str(row.note.get("note", "") or "").strip()
-        if len(body) > MAX_NOTE_CHARS:
+        if len(body) > MAX_NOTE_CHARS and row.family not in WHOLE_FAMILIES:
             body = body[:MAX_NOTE_CHARS] + "…"
         text = render_note(replace(row, note={**row.note, "note": body})) if body else ""
         lines.append(
