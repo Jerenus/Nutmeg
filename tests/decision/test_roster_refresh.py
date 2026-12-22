@@ -124,3 +124,20 @@ def test_ref_prefers_this_season_and_names_match_without_accents():
     assert espn_ref(SEED, 2026) == ("ger.1", "131")
     assert mentioned("Loic Bade(23场)", {"name": "Loïc Badé", "last": "Badé"})
     assert not mentioned("Garcian", {"name": "Aleix García", "last": "García"})
+
+
+def test_team_without_espn_url_in_its_notes_is_found_through_the_table(tmp_path):
+    """英超六队的季前笔记证据是前瞻文章网址；伊普斯维奇上季在英冠，两季的联赛不同。"""
+    article = "https://www.espn.com/soccer/story/_/id/1/season-preview"
+    notes = [{**_seed("squad_spine_2026_27", "中轴：Granit Xhaka(M,33场)"), "evidence": article}]
+    store = DecisionStore(tmp_path / "decision")
+    store.upsert(Team(team_id="eng-ipswich-town", name_zh="伊普斯维奇", profile_notes=notes))
+    asked = []
+
+    def fetch(league, team, season):
+        asked.append((league, team, season))
+        return THIS_SEASON if season == 2026 else LAST_SEASON
+
+    plan = plan_team(store.get(Team, "eng-ipswich-town"), today=TODAY, season=2026, fetch=fetch)
+    assert set(asked) == {("eng.1", "373", 2026), ("eng.2", "373", 2025)}
+    assert plan["notes"][0]["supersedes"] == ["squad_spine_2026_27"]
