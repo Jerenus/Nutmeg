@@ -1,0 +1,152 @@
+# 读图表：DataGaffer 四象限图（2026/27，8 联赛 150 队）。读法：把图裁块放大，叠上由轴刻度换算的网格，读队徽中心。
+# 每行：联赛 | 图上队名 | football-data 队名 | 横轴（两队合计丢失球权/场） | 纵轴（节奏指数百分位） | 读图把握。全部是约数。
+E0 | Arsenal | Arsenal | 236.1 | 48.3 | 高
+E0 | Aston Villa | Aston Villa | 240.9 | 57.1 | 高
+E0 | Bournemouth | Bournemouth | 292.5 | 39.2 | 高
+E0 | Brentford | Brentford | 279.6 | 83.7 | 高
+E0 | Brighton | Brighton | 285.7 | 50.3 | 高
+E0 | Chelsea | Chelsea | 258.3 | 76.7 | 高
+E0 | Coventry | Coventry | 257.8 | 49.4 | 中
+E0 | Crystal Palace | Crystal Palace | 270.3 | 77.3 | 中
+E0 | Everton | Everton | 254.3 | 72.2 | 高
+E0 | Fulham | Fulham | 254.5 | 62.2 | 高
+E0 | Hull City | Hull | 280.1 | 8.4 | 高
+E0 | Ipswich | Ipswich | 267.4 | 21.9 | 高
+E0 | Leeds | Leeds | 288.8 | 16.4 | 高
+E0 | Liverpool | Liverpool | 277.3 | 90.1 | 高
+E0 | Manchester City | Man City | 244.2 | 61.7 | 高
+E0 | Manchester United | Man United | 258.8 | 84.3 | 中
+E0 | Newcastle | Newcastle | 277.7 | 19.0 | 高
+E0 | Nottingham Forest | Nott'm Forest | 283.3 | 16.6 | 高
+E0 | Sunderland | Sunderland | 270.0 | 11.6 | 中
+E0 | Tottenham | Tottenham | 244.7 | 7.8 | 高
+SP1 | Alaves | Alaves | 261.5 | 13.6 | 高
+SP1 | Athletic Club | Ath Bilbao | 251.2 | 7.9 | 高
+SP1 | Atletico Madrid | Ath Madrid | 232.5 | 20.1 | 高
+SP1 | Barcelona | Barcelona | 229.5 | 95.7 | 中
+SP1 | Celta Vigo | Celta | 225.6 | 11.5 | 高
+SP1 | Deportivo La Coruna | La Coruna | 244.3 | 27.7 | 中
+SP1 | Elche | Elche | 233.5 | 63.3 | 高
+SP1 | Espanyol | Espanol | 256.2 | 24.7 | 高
+SP1 | Getafe | Getafe | 262.5 | 22.0 | 高
+SP1 | Levante | Levante | 246.8 | 67.1 | 高
+SP1 | Malaga | Malaga | 236.1 | 53.9 | 高
+SP1 | Osasuna | Osasuna | 247.2 | 27.0 | 中
+SP1 | Racing Santander | Santander | 263.5 | 95.1 | 高
+SP1 | Rayo Vallecano | Vallecano | 245.8 | 41.7 | 高
+SP1 | Real Betis | Betis | 236.6 | 81.8 | 高
+SP1 | Real Madrid | Real Madrid | 211.4 | 96.4 | 高
+SP1 | Real Sociedad | Sociedad | 239.0 | 87.6 | 中
+SP1 | Sevilla | Sevilla | 272.6 | 13.5 | 中
+SP1 | Valencia | Valencia | 253.0 | 5.9 | 高
+SP1 | Villarreal | Villarreal | 237.3 | 45.3 | 中
+I1 | AC Milan | Milan | 233.6 | 17.1 | 高
+I1 | AS Roma | Roma | 266.1 | 87.4 | 高
+I1 | Atalanta | Atalanta | 231.9 | 98.5 | 中
+I1 | Bologna | Bologna | 245.4 | 58.6 | 高
+I1 | Cagliari | Cagliari | 248.1 | 24.0 | 中
+I1 | Como | Como | 236.9 | 38.7 | 高
+I1 | Fiorentina | Fiorentina | 243.0 | 65.2 | 高
+I1 | Frosinone | Frosinone | 294.4 | 100.0 | 高
+I1 | Genoa | Genoa | 262.0 | 10.3 | 高
+I1 | Inter | Inter | 225.2 | 97.9 | 高
+I1 | Juventus | Juventus | 235.9 | 10.4 | 中
+I1 | Lazio | Lazio | 244.4 | 31.1 | 中
+I1 | Lecce | Lecce | 289.0 | 55.4 | 高
+I1 | Monza | Monza | 261.0 | 52.1 | 高
+I1 | Napoli | Napoli | 235.1 | 65.9 | 高
+I1 | Parma | Parma | 249.9 | 36.7 | 高
+I1 | Sassuolo | Sassuolo | 225.4 | 78.7 | 高
+I1 | Torino | Torino | 265.0 | 55.0 | 高
+I1 | Udinese | Udinese | 251.5 | 64.5 | 高
+I1 | Venezia | Venezia | 240.4 | 49.1 | 中
+D1 | 1. FC Köln | FC Koln | 262.0 | 73.0 | 中
+D1 | 1899 Hoffenheim | Hoffenheim | 302.7 | 72.4 | 高
+D1 | Bayer Leverkusen | Leverkusen | 239.7 | 92.1 | 高
+D1 | Bayern München | Bayern Munich | 250.4 | 72.9 | 高
+D1 | Borussia Dortmund | Dortmund | 278.1 | 38.9 | 高
+D1 | Borussia Mönchengladbach | M'gladbach | 273.3 | 93.0 | 高
+D1 | Eintracht Frankfurt | Ein Frankfurt | 309.7 | 94.1 | 高
+D1 | FC Augsburg | Augsburg | 276.6 | 99.5 | 高
+D1 | FC Schalke 04 | Schalke 04 | 313.0 | 53.2 | 高
+D1 | FSV Mainz 05 | Mainz | 283.3 | 81.2 | 高
+D1 | Hamburger SV | Hamburg | 269.1 | 28.9 | 高
+D1 | RB Leipzig | RB Leipzig | 257.8 | 100.1 | 高
+D1 | SC Freiburg | Freiburg | 264.0 | 24.4 | 高
+D1 | SC Paderborn 07 | Paderborn | 290.8 | 65.1 | 中
+D1 | SV Elversberg | Elversberg | 272.9 | 88.7 | 高
+D1 | Union Berlin | Union Berlin | 285.1 | 36.0 | 高
+D1 | VfB Stuttgart | Stuttgart | 280.1 | 90.6 | 高
+D1 | Werder Bremen | Werder Bremen | 270.8 | 32.9 | 高
+F1 | Angers | Angers | 230.1 | 68.5 | 高
+F1 | Auxerre | Auxerre | 260.9 | 70.2 | 中
+F1 | Estac Troyes | Troyes | 244.9 | 47.0 | 高
+F1 | Le Havre | Le Havre | 261.0 | 84.2 | 高
+F1 | Le Mans | Le Mans | 255.5 | 37.9 | 高
+F1 | Lens | Lens | 255.6 | 91.0 | 高
+F1 | Lille | Lille | 243.3 | 15.0 | 高
+F1 | Lorient | Lorient | 233.2 | 7.0 | 高
+F1 | Lyon | Lyon | 235.0 | 40.3 | 中
+F1 | Marseille | Marseille | 235.3 | 44.2 | 中
+F1 | Monaco | Monaco | 246.9 | 6.8 | 高
+F1 | Nice | Nice | 239.5 | 45.1 | 高
+F1 | Paris FC | Paris FC | 226.6 | 15.7 | 高
+F1 | Paris Saint Germain | Paris SG | 221.6 | 88.9 | 高
+F1 | Rennes | Rennes | 249.0 | 88.6 | 高
+F1 | Stade Brestois 29 | Brest | 263.2 | 52.7 | 高
+F1 | Strasbourg | Strasbourg | 230.7 | 88.7 | 中
+F1 | Toulouse | Toulouse | 251.7 | 42.7 | 高
+N1 | ADO Den Haag | Den Haag | 254.7 | 44.3 | 高
+N1 | Ajax | Ajax | 229.1 | 86.4 | 中
+N1 | AZ Alkmaar | AZ Alkmaar | 258.4 | 40.3 | 高
+N1 | Cambuur | Cambuur | 263.1 | 84.4 | 高
+N1 | Excelsior | Excelsior | 268.0 | 42.3 | 高
+N1 | Feyenoord | Feyenoord | 250.6 | 82.9 | 高
+N1 | Fortuna Sittard | For Sittard | 255.5 | 31.8 | 高
+N1 | GO Ahead Eagles | Go Ahead Eagles | 260.0 | 74.4 | 中
+N1 | Groningen | Groningen | 266.5 | 91.7 | 高
+N1 | Heerenveen | Heerenveen | 244.7 | 94.5 | 高
+N1 | NEC Nijmegen | Nijmegen | 288.6 | 65.9 | 中
+N1 | PEC Zwolle | Zwolle | 278.9 | 80.5 | 高
+N1 | PSV Eindhoven | PSV Eindhoven | 257.0 | 82.4 | 中
+N1 | Sparta Rotterdam | Sparta Rotterdam | 253.4 | 90.6 | 高
+N1 | Telstar | Telstar | 261.7 | 56.3 | 高
+N1 | Twente | Twente | 250.7 | 55.2 | 高
+N1 | Utrecht | Utrecht | 262.2 | 81.5 | 中
+N1 | Willem II | Willem II | 264.1 | 71.9 | 高
+P1 | Academico Viseu | Academico Viseu | 244.3 | 67.9 | 高
+P1 | Alverca | Alverca | 253.0 | 25.6 | 中
+P1 | Arouca | Arouca | 231.9 | 9.7 | 高
+P1 | Benfica | Benfica | 241.4 | 83.4 | 中
+P1 | Casa Pia | Casa Pia | 274.5 | 15.4 | 中
+P1 | Estoril | Estoril | 254.3 | 23.1 | 中
+P1 | Estrela | Estrela | 252.0 | 18.9 | 高
+P1 | Famalicao | Famalicao | 240.1 | 1.2 | 高
+P1 | FC Porto | Porto | 258.2 | 71.0 | 中
+P1 | GIL Vicente | Gil Vicente | 232.7 | 3.0 | 高
+P1 | Guimaraes | Guimaraes | 276.3 | 3.9 | 高
+P1 | Maritimo | Maritimo | 255.4 | 27.9 | 中
+P1 | Moreirense | Moreirense | 263.8 | 8.5 | 高
+P1 | Nacional | Nacional | 243.3 | 2.7 | 高
+P1 | Rio Ave | Rio Ave | 239.1 | 9.5 | 高
+P1 | Santa Clara | Santa Clara | 272.4 | 3.4 | 高
+P1 | SC Braga | Sp Braga | 258.7 | 17.9 | 高
+P1 | Sporting CP | Sp Lisbon | 231.1 | 42.5 | 高
+B1 | Anderlecht | Anderlecht | 255.5 | 49.0 | 中
+B1 | Antwerp | Antwerp | 293.5 | 93.7 | 高
+B1 | Cercle Brugge | Cercle Brugge | 287.1 | 56.9 | 高
+B1 | Charleroi | Charleroi | 268.7 | 80.9 | 高
+B1 | Club Brugge KV | Club Brugge | 239.8 | 99.2 | 高
+B1 | Genk | Genk | 262.2 | 59.6 | 高
+B1 | Gent | Gent | 253.9 | 12.7 | 高
+B1 | Kortrijk | Kortrijk | 298.1 | 17.6 | 高
+B1 | KV Mechelen | Mechelen | 301.4 | 27.5 | 高
+B1 | KVC Westerlo | Westerlo | 250.1 | 94.3 | 高
+B1 | Lommel United | Lommel SK | 274.9 | 42.2 | 高
+B1 | OH Leuven | Oud-Heverlee Leuven | 294.4 | 54.9 | 高
+B1 | RAAL La Louvière | RAAL La Louviere | 284.4 | 55.6 | 高
+B1 | SK Beveren | Beveren | 284.7 | 64.7 | 高
+B1 | St. Truiden | St Truiden | 266.0 | 78.2 | 中
+B1 | Standard Liege | Standard | 304.9 | 96.8 | 高
+B1 | Union St. Gilloise | St. Gilloise | 297.0 | 57.7 | 高
+B1 | Zulte Waregem | Waregem | 265.0 | 75.2 | 中
