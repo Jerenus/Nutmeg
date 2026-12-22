@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -28,7 +29,7 @@ WINDOW = "seven_day_overage_included"    # 含 Fable 的七天额度
 # 冻结文件 `claude` 一栏误记成文件名「claude」，等于没钉版本；v5 的隔离探测和 26187、26188 实际都跑在这一版上
 CLAUDE = "2.1.354"
 NEWEST = 26188                           # 比它新的期一公布就让路
-SUSPECT = re.compile(r"anthropic\.com|OAUTH|PROXY|curl|wget|urllib|requests|socket|https?://|\benv\b|/Users/|\.\./|/opt/|find / ", re.I)
+SUSPECT = re.compile(r"anthropic\.com|OAUTH|PROXY|curl|wget|urllib|requests|socket|https?://|\benv\b|/Users/|/opt/|find / ", re.I)
 
 
 class Stop(SystemExit):
@@ -61,6 +62,24 @@ def todo(fz: dict, work: Path) -> list[str]:
             and not (Path(work) / "layer2" / i / "final.json").exists()]
 
 
+UP = re.compile(r"(?:[\w./-]*/)?\.\.(?:/[^\s'\"`;|&)<>]*)?")
+
+
+def escapes(text: str, cwd: str) -> list[str]:
+    """往上走的相对路径里，从当时所在目录算起会走出会话目录的那些。命令里自己 cd 过的先按 cd 后的目录算。"""
+    root = next((str(p) for p in [Path(cwd), *Path(cwd).parents] if p.name.startswith("l2-")), None)
+    out = []
+    for m in UP.finditer(text):
+        here = cwd
+        for c in re.finditer(r"\bcd\s+([^\s;&|\"]+)", text[:m.start()]):
+            here = os.path.normpath(os.path.join(here, c[1]))
+        goal = os.path.normpath(os.path.join(here, m[0]))
+        if "/" in m[0] or m[0] == "..":
+            if root is None or not (goal == root or goal.startswith(root + "/")):
+                out.append(m[0])
+    return out
+
+
 def pinned(_name: str) -> Path:
     """会话程序钉在 `CLAUDE` 这一版。自动更新把旧版清掉了就停，不换版本。"""
     path = Path.home() / ".local/share/claude/versions" / CLAUDE
@@ -77,11 +96,15 @@ def suspects(path: Path) -> list[str]:
     """一个会话里每条工具调用的可疑字样。写文件只看路径，别的看全部参数。"""
     out = []
     for line in path.read_text(encoding="utf-8").splitlines():
-        body = (json.loads(line).get("message") or {}).get("content")
+        doc = json.loads(line)
+        if doc.get("type") != "assistant":        # 别的行是同一条调用的重复存底，没有当时目录
+            continue
+        body = (doc.get("message") or {}).get("content")
         for c in body if isinstance(body, list) else []:
             if c.get("type") == "tool_use":
                 text = c["input"].get("file_path", "") if c["name"] == "Write" else json.dumps(c["input"], ensure_ascii=False)
                 out += [text[max(0, m.start() - 60):m.end() + 60] for m in SUSPECT.finditer(text)]
+                out += [f"走出会话目录 {x}" for x in escapes(text, doc.get("cwd") or "")]
     return out
 
 

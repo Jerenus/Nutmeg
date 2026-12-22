@@ -38,7 +38,7 @@ def test_new_issue_is_seen(tmp_path):
 def _session(d, model, command, version=batch.CLAUDE):
     (d / "raw").mkdir(parents=True)
     (d / "state.json").write_text('{"state": "成"}', encoding="utf-8")
-    msg = {"version": version, "message": {"role": "assistant", "id": "m", "model": model, "usage": {},
+    msg = {"type": "assistant", "cwd": "/tmp/l2-a/work", "version": version, "message": {"role": "assistant", "id": "m", "model": model, "usage": {},
                        "content": [{"type": "tool_use", "name": "Bash", "input": {"command": command}}]}}
     (d / "raw" / "s.jsonl").write_text(json.dumps(msg), encoding="utf-8")
 
@@ -51,6 +51,15 @@ def test_check_catches_wrong_model_and_network_commands(tmp_path):
     assert batch.check(tmp_path / "ok") == []
     bad = batch.check(tmp_path / "bad")
     assert any("second-1：模型" in x for x in bad) and any("final-1：命令可疑" in x for x in bad)
+
+
+def test_only_paths_that_leave_the_session_dir_are_flagged():
+    mat = "/tmp/box/l2-abc/work/材料"
+    assert batch.escapes("mkdir -p ../输出 && python3 -I ../dump.py 1", mat) == []
+    assert batch.escapes("cd 材料/研究 && ls ../..", "/tmp/box/l2-abc/work") == []
+    assert batch.escapes("cat ../../../../secret", mat) == ["../../../../secret"]
+    assert batch.escapes("cat x/../../../../y", "/tmp/box/l2-abc/work") == ["x/../../../../y"]
+    assert batch.escapes("ls ..", "") == [".."]
 
 
 def test_check_catches_another_program_version(tmp_path):
