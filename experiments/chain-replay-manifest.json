@@ -1,0 +1,1495 @@
+{
+ "26152": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-10-28T08:54:09+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "734d457b516e",
+   "proof": "proven"
+  },
+  "deadline": "2026-10-28T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-10-29T01:30:00+08:00",
+  "issue": "26152",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26152-legs-base.json",
+   "mtime": "2026-10-28T18:45:04+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "3d1b53b3f00702b4a9bb799f78656f44e51cd01f0e8f7fc6e1ea2c3d0c4ae585"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26152-packet.json",
+   "mtime": "2026-10-28T10:33:53+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "9e302c4a5cceaa169d1436af31585727dcf7831d874ea32d46c00f5d9cb74a2b"
+  },
+  "research": {
+   "last": "2026-10-28T08:50:21+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 2
+ },
+ "26153": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-10-30T12:00:12+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "b17f05311ecd",
+   "proof": "proven"
+  },
+  "deadline": "2026-10-30T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-10-31T00:00:00+08:00",
+  "issue": "26153",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26153-legs-base.json",
+   "mtime": "2026-10-30T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "806b5877c8e7a8dcf4273f8a849938a6b86bae871b652084d8201dcf00772d52"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26153-packet.json",
+   "mtime": "2026-10-30T10:24:03+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "c385dc2f45b8954a2f563be164b8a002c30e5a8e0fd2234a449b62874d5038bf"
+  },
+  "research": {
+   "last": "2026-10-30T10:17:11+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 4
+ },
+ "26154": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-10-31T09:53:09+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "b15e3e8adc10",
+   "proof": "proven"
+  },
+  "deadline": "2026-10-31T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-10-31T22:30:00+08:00",
+  "issue": "26154",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26154-legs-base.json",
+   "mtime": "2026-10-31T18:45:04+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "fb2b00a49afb68ea9d8e2d35495d519ec3a8d77943c62ce7d597bb21480773ac"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26154-packet.json",
+   "mtime": "2026-10-31T18:01:59+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "7522dd4db43cb83bd6aa2f479c0e864203af8f8171aac9f3f7d137c7c88ba283"
+  },
+  "research": {
+   "last": "2026-10-31T09:39:34+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 1,
+  "t2_rows": 5
+ },
+ "26155": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-01T07:50:30+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "0226c2e69361",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-01T21:30:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-01T22:00:00+08:00",
+  "issue": "26155",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26155-legs-base.json",
+   "mtime": "2026-11-01T18:45:01+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "1cd81eba994d7f98dc0217b14498f63628ca30f29eea7fec09c9fe86efb12999"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26155-packet.json",
+   "mtime": "2026-11-01T17:30:40+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "824cc342d482fda2e4943813014b11929913855c2973bacd848acb63bad7c11c"
+  },
+  "research": {
+   "last": "2026-11-01T07:49:36+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 2
+ },
+ "26156": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-02T09:37:54+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "3d85eaf22f32",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-02T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-03T00:00:00+08:00",
+  "issue": "26156",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26156-legs-base.json",
+   "mtime": "2026-11-02T18:45:04+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "975a7d5177b3b22f0b6b0ef7f44cf7100868f5dbf9137489ea10e29da04f53be"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26156-packet.json",
+   "mtime": "2026-11-02T09:43:41+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "665b32f038a7c8d3084d4f2daebe56340043f3b2c9049a61dd52228fc2b39d7e"
+  },
+  "research": {
+   "last": "2026-11-02T09:36:35+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 1,
+  "t2_rows": 6
+ },
+ "26157": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-02T20:59:25+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "c215c1048b5a",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-03T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-04T01:45:00+08:00",
+  "issue": "26157",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26157-legs-base.json",
+   "mtime": "2026-11-03T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "88b2883dfbea7d57236ffedf47dee8f5d936f2efac770c7c26efa0c817528e71"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26157-packet.json",
+   "mtime": "2026-11-02T23:12:31+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "1a5d95df08864ec3095e957539861b45e68d3c7a77a46fd1a7ad5e06eceb106e"
+  },
+  "research": {
+   "last": "2026-11-02T20:57:03+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 3
+ },
+ "26158": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-04T11:24:27+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "c807598b77f2",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-04T17:30:00+08:00",
+  "doubt": [
+   "2"
+  ],
+  "final": "missing",
+  "first_kickoff": "2026-11-04T18:00:00+08:00",
+  "issue": "26158",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26158-draft.json",
+   "mtime": "2026-11-04T14:20:10+08:00",
+   "note": "legs-base 停售后重写过，退停售前底稿",
+   "proof": "proven",
+   "sha256": "bd9dedfc277ecb21418e57a38cd706d93f26164d3afa7522914c78636fb0dbde"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26158-packet.json",
+   "mtime": "2026-11-04T11:39:21+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "c435d0616455af2aec298728170642aff02ef322da6f43a49d32f9ae03edf4ee"
+  },
+  "research": {
+   "last": "2026-11-04T11:22:10+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 5
+ },
+ "26159": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-04T17:01:31+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "41bd63fa4909",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-05T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-06T01:45:00+08:00",
+  "issue": "26159",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26159-legs-base.json",
+   "mtime": "2026-11-05T21:57:34+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "3bea85c39692ab2fac12dce8a62c7a13f83e01132a3519e1ac6eef315116e630"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26159-packet.json",
+   "mtime": "2026-11-05T09:48:03+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "e5cede8094faff4f5601e2d39c85f1484c6023a82dfc6e4487888c495686c1f7"
+  },
+  "research": {
+   "last": "2026-11-04T16:58:36+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 5
+ },
+ "26160": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-06T11:22:49+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "88b39eda28fd",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-06T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-07T00:00:00+08:00",
+  "issue": "26160",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26160-legs-base.json",
+   "mtime": "2026-11-06T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "588912adfd350931fc39cf95ac7c954922121603895fb91446e9076991887679"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26160-packet.json",
+   "mtime": "2026-11-06T11:32:58+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "66a6a1fd7011bb48eec84ed62f80e2effbdea98dfcba9221cf71c4f2ca703647"
+  },
+  "research": {
+   "last": "2026-11-06T11:21:01+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 1
+ },
+ "26161": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-07T00:51:11+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "31940259415d",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-07T21:30:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-07T22:00:00+08:00",
+  "issue": "26161",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26161-legs-base.json",
+   "mtime": "2026-11-07T18:45:01+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "109e2e3de2a1812f21c561f707aecf6888c309908795c8fba5495af5aba26177"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26161-packet.json",
+   "mtime": "2026-11-07T14:12:37+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "318693e2315035462f84934c487b0142aa1a2849feac7e1535aa3843dafa733a"
+  },
+  "research": {
+   "last": "2026-11-07T00:46:42+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 5
+ },
+ "26162": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-07T16:35:13+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "90a66e4e59db",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-08T21:30:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-08T22:00:00+08:00",
+  "issue": "26162",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26162-legs-base.json",
+   "mtime": "2026-11-08T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "a4867cad4947c3a5a3dc4937f13db91619368f6f8f6d0c7fc966dfa73fcf738b"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26162-packet.json",
+   "mtime": "2026-11-07T16:51:35+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "e30a057b5be68b59ef18d89a87669408c8152847d44035379940688b701e8715"
+  },
+  "research": {
+   "last": "2026-11-07T16:32:39+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 4
+ },
+ "26163": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-08T14:43:16+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "44bb8a79cf80",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-12T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-13T01:00:00+08:00",
+  "issue": "26163",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26163-legs-base.json",
+   "mtime": "2026-11-12T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "64a9933a19c7a19b6c14ee458f3fafa060d7ba68268042b2d67f15c18d56d378"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26163-packet.json",
+   "mtime": "2026-11-10T12:23:12+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "e919ae29adb1ec9d57852cbb3d6059a2a50a1f14ecc2dedf247464a1924df006"
+  },
+  "research": {
+   "last": "2026-11-08T14:40:50+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 7
+ },
+ "26164": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-14T08:50:17+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "554fb3c4bdf4",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-14T19:30:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-14T20:00:00+08:00",
+  "issue": "26164",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26164-legs-base.json",
+   "mtime": "2026-11-14T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "bdbe958d37bcb7b2c4da37caab94e4d242c297b9da9a2162cff3dbe1f2e17711"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26164-packet.json",
+   "mtime": "2026-11-14T14:22:29+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "4a9ab8363872db8b01d0fd3c433ba6baacbc2ed64172ab20e1c2c2ffbd9eaca3"
+  },
+  "research": {
+   "last": "2026-11-13T22:15:41+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 7
+ },
+ "26165": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-15T06:20:50+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "9e1ab6a11eb2",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-16T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-16T23:00:00+08:00",
+  "issue": "26165",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26165-legs-base.json",
+   "mtime": "2026-11-16T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "709a7b3254792f20281980c1a871af2e870032cd8b6e4f5e6d408164f682b942"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26165-packet.json",
+   "mtime": "2026-11-16T11:11:45+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "41175b5bb844ef108ed6bd857b19bb2fd5def2ee4afbf34aa96c2e31ebdd5476"
+  },
+  "research": {
+   "last": "2026-11-15T06:20:35+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 4
+ },
+ "26166": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-18T13:43:01+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "2e798366fb68",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-20T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-21T01:30:00+08:00",
+  "issue": "26166",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26166-legs-base.json",
+   "mtime": "2026-11-20T18:45:04+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "816487454882e3c27309717ce5cc6980e2fd3f2803c818f6f45bd5b56b5a1857"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26166-packet.json",
+   "mtime": "2026-11-19T12:14:10+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "ad67add5f2f65f33c9c6bd3aa090bda66994704e03a8a14a7cb9d3e152a515af"
+  },
+  "research": {
+   "last": "2026-11-18T13:42:31+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 2
+ },
+ "26167": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-21T10:53:01+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "43f6b3fe63f1",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-21T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-21T22:30:00+08:00",
+  "issue": "26167",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26167-legs-base.json",
+   "mtime": "2026-11-21T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "2f6d17992b0e91ec28fbabc77c874bc8edd404b0fe335771bf8c7844b438b878"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26167-packet.json",
+   "mtime": "2026-11-21T11:09:44+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "1ab873e5c3ff732732bb00a0ad894b46355ef3a14d207c941161f9aa3e73c141"
+  },
+  "research": {
+   "last": "2026-11-21T10:52:20+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 6
+ },
+ "26168": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-22T11:04:26+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "ab489427d8ab",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-22T20:30:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-22T21:00:00+08:00",
+  "issue": "26168",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26168-legs-base.json",
+   "mtime": "2026-11-22T18:45:02+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "2514ac9ac9e9ae5379020e34b19f8f21b31e4c6d0ce0dde9a1cb9e79eb2a54fd"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26168-packet.json",
+   "mtime": "2026-11-22T16:19:30+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "7685c5437daef1b4fa56bebfbd88b6aa15559135539cc2515ca1e917937a6cd7"
+  },
+  "research": {
+   "last": "2026-11-22T09:45:01+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 6
+ },
+ "26169": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-23T21:37:12+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "0414a016d353",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-24T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-25T01:45:00+08:00",
+  "issue": "26169",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26169-legs-base.json",
+   "mtime": "2026-11-24T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "9293c69bc8f6e28e9eb44c9910a08d3231614cabf47881dacb654cbbc7a134ac"
+  },
+  "level": "缩减链",
+  "packet_in_place": "unproven",
+  "packet_used": null,
+  "research": {
+   "last": "2026-11-23T21:34:11+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26170": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-25T10:13:06+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "a886f4a3e6e9",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-25T17:30:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-25T18:00:00+08:00",
+  "issue": "26170",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26170-draft.json",
+   "mtime": "2026-11-25T14:20:12+08:00",
+   "note": "legs-base 停售后重写过，退停售前底稿",
+   "proof": "proven",
+   "sha256": "c534f5fcb12375e9bbc3fbbd4471e85e74313a8e1a34d30b83af1451488a9a5a"
+  },
+  "level": "缩减链",
+  "packet_in_place": "leaked",
+  "packet_used": null,
+  "research": {
+   "last": "2026-11-25T10:12:05+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26171": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-26T12:00:13+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "49ae2fcc6c05",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-26T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-27T01:45:00+08:00",
+  "issue": "26171",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26171-legs-base.json",
+   "mtime": "2026-11-26T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "e22322e9c97be1fc5067a319b1c6eeba112aa6f80d1d31b32519a2598f4dec6d"
+  },
+  "level": "缩减链",
+  "packet_in_place": "leaked",
+  "packet_used": null,
+  "research": {
+   "last": "2026-11-26T09:39:47+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26172": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-27T08:11:09+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "082bc74dbf73",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-27T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-28T01:30:00+08:00",
+  "issue": "26172",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26172-legs-base.json",
+   "mtime": "2026-11-27T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "9d164bdf03128dbdd658eb3efeefe01a1dcdeb514c56d0cdc797b594af03dba3"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26172-packet.json",
+   "mtime": "2026-11-27T08:21:14+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "4a64201e88d955d52b2feccfbbc80b2573c621d77a4c194b410f6fa90f47d3a3"
+  },
+  "research": {
+   "last": "2026-11-27T08:08:54+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 3
+ },
+ "26173": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-28T08:59:24+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "16f8789c67f8",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-28T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-28T22:30:00+08:00",
+  "issue": "26173",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26173-legs-base.json",
+   "mtime": "2026-11-28T18:45:04+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "594e1e8ce4350b7cfd3d1645986649110ac404fabb1abadc0afa830693b2d7f0"
+  },
+  "level": "缩减链",
+  "packet_in_place": "leaked",
+  "packet_used": null,
+  "research": {
+   "last": "2026-11-28T08:57:28+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26174": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-29T09:44:35+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "d69dc8b0899b",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-29T21:35:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-11-29T22:05:00+08:00",
+  "issue": "26174",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26174-legs-base.json",
+   "mtime": "2026-11-29T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "22ff3df7a0dbe6056d78358756b12c0d198feb4b49a7496f5e0695e03c56ce08"
+  },
+  "level": "缩减链",
+  "packet_in_place": "unproven",
+  "packet_used": null,
+  "research": {
+   "last": "2026-11-29T09:43:20+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26175": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-11-30T13:13:25+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "748cf569ba58",
+   "proof": "proven"
+  },
+  "deadline": "2026-11-30T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-01T00:00:00+08:00",
+  "issue": "26175",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26175-legs-base.json",
+   "mtime": "2026-11-30T18:45:01+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "fb2eaca51fc8d567178a8b531a8ab43c9a5220799d9f634320883cea3fc9171d"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26175-packet.json",
+   "mtime": "2026-11-30T18:43:39+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "35425993846f10f06e9fa8cbca2d6b791c7da56ae6963d9965af74cb979dd3ff"
+  },
+  "research": {
+   "last": "2026-11-30T13:12:39+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 7
+ },
+ "26176": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-01T20:50:02+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "8403cd169bc2",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-02T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-03T01:00:00+08:00",
+  "issue": "26176",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26176-legs-base.json",
+   "mtime": "2026-12-02T18:45:03+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "805dbe998dfb3a89d0ad30539f1003672701d8f5d2371b8fc77cdd72a05331a4"
+  },
+  "level": "缩减链",
+  "packet_in_place": "unproven",
+  "packet_used": null,
+  "research": {
+   "last": "2026-12-01T20:48:30+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26177": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-03T17:49:09+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "93edbbfa9b72",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-04T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-05T01:30:00+08:00",
+  "issue": "26177",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26177-legs-base.json",
+   "mtime": "2026-12-04T18:45:04+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "763ca17d5543de9d3051556dec8de47f78a3b5a2244086c530f0a11d694a5d44"
+  },
+  "level": "缩减链",
+  "packet_in_place": "leaked",
+  "packet_used": null,
+  "research": {
+   "last": "2026-12-03T17:48:24+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26178": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-04T13:35:48+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "3b93e4ca0c0e",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-05T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-05T22:30:00+08:00",
+  "issue": "26178",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26178-legs-base.json",
+   "mtime": "2026-12-05T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "a0ea4c66aee68206d3584417daebc1c711c957a671af13a18fd162ee7b10923d"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26178-packet.json",
+   "mtime": "2026-12-04T16:10:00+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "f51b125218402b3508565d5c5799b0dc897a58f0666c5b7b16c7dcb841f39843"
+  },
+  "research": {
+   "last": "2026-12-04T13:34:45+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 7
+ },
+ "26179": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-06T02:57:22+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "3a7cc87f96f5",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-06T21:30:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-06T22:00:00+08:00",
+  "issue": "26179",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26179-legs-base.json",
+   "mtime": "2026-12-06T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "0fe0f20581e1933597747e818b243979a28543f51046643019fb54c8467cd5a2"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26179-packet.json",
+   "mtime": "2026-12-06T08:46:14+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "03c502555b7a6435cf60cec535ef85ba1e1a8f6a85aceb25e74ef1ce0932fbf2"
+  },
+  "research": {
+   "last": "2026-12-06T02:56:13+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 2
+ },
+ "26180": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-08T18:35:09+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "ca46bc865782",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-08T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-09T01:45:00+08:00",
+  "issue": "26180",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26180-legs-base.json",
+   "mtime": "2026-12-08T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "5e833aea52d5ce62b3cfb46d6da1b2ada3cb79edab570ece74673999c9a54324"
+  },
+  "level": "缩减链",
+  "packet_in_place": "leaked",
+  "packet_used": null,
+  "research": {
+   "last": "2026-12-08T15:44:21+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26181": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-10T09:00:27+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "54f5d923f8b9",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-10T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-11T01:45:00+08:00",
+  "issue": "26181",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26181-legs-base.json",
+   "mtime": "2026-12-10T18:45:01+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "0769ba96283bdbc1aea67b60b773e5ae83777055d86f669f544de5052f5470f3"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26181-packet.json",
+   "mtime": "2026-12-10T11:04:48+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "2ba221957d42a6f02347a72f46b32439fe319466c6d702730c24104152773583"
+  },
+  "research": {
+   "last": "2026-12-10T08:59:59+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 6
+ },
+ "26182": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-11T08:54:02+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "ef751f1f6cc8",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-11T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-12T01:30:00+08:00",
+  "issue": "26182",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26182-legs-base.json",
+   "mtime": "2026-12-11T18:45:01+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "a1abbef212379f5962227eef734f152ff9f0832c791d51d51ef3badcfadc0cf4"
+  },
+  "level": "全链",
+  "packet_in_place": "leaked",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "（库外副本）26182-packet.json",
+   "mtime": "2026-12-11T12:15:47+08:00",
+   "note": "副本",
+   "proof": "proven",
+   "sha256": "3f5fa8f0b019d8d0cdc3ab649036d251c5fc6d9df1c7c10aa16ad5454646013c"
+  },
+  "research": {
+   "last": "2026-12-11T08:53:41+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 2
+ },
+ "26183": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-12T01:51:56+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "6836b641026d",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-12T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-12T22:30:00+08:00",
+  "issue": "26183",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26183-legs-base.json",
+   "mtime": "2026-12-12T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "8e6c3b8f7065815315a592e924a7ba691186fd65cf99559cb87dcd81d1115694"
+  },
+  "level": "全链",
+  "packet_in_place": "leaked",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "（库外副本）26183-packet.json",
+   "mtime": "2026-12-12T15:33:31+08:00",
+   "note": "副本",
+   "proof": "proven",
+   "sha256": "532f2a61cc910097f58f613d049adf4e269ec16a51dca008d5dd445583ac8eac"
+  },
+  "research": {
+   "last": "2026-12-12T01:51:14+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 5
+ },
+ "26184": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-13T01:50:47+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "89bdfac0d9b8",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-13T21:30:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-13T22:00:00+08:00",
+  "issue": "26184",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26184-legs-base.json",
+   "mtime": "2026-12-13T18:45:01+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "30b09902d8d355677a0b776f3beafbbf168562846ef8be44ab346b1a0b3e96ad"
+  },
+  "level": "缩减链",
+  "packet_in_place": "leaked",
+  "packet_used": null,
+  "research": {
+   "last": "2026-12-13T01:49:28+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 0
+ },
+ "26185": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-16T11:44:03+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "84fa4f51b44e",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-16T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-17T03:30:00+08:00",
+  "issue": "26185",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26185-legs-base.json",
+   "mtime": "2026-12-16T18:45:03+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "7f16709178e5d4a02f413a4365409c3316c759d5ecc81d6976c1efb4d9f23d9c"
+  },
+  "level": "全链",
+  "packet_in_place": "leaked",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "（库外副本）26185-packet.json",
+   "mtime": "2026-12-16T11:50:38+08:00",
+   "note": "副本",
+   "proof": "proven",
+   "sha256": "e81f823666084fe362065eecafb9f4ba1f39d0d3324388588e0539134748e4e0"
+  },
+  "research": {
+   "last": "2026-12-16T11:43:18+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 5
+ },
+ "26186": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-17T10:35:14+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "64cfaa56a953",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-18T22:00:00+08:00",
+  "doubt": [],
+  "final": "missing",
+  "first_kickoff": "2026-12-19T01:00:00+08:00",
+  "issue": "26186",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26186-legs-base.json",
+   "mtime": "2026-12-18T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "22c6a12479582cc2820166f828e26ef6ee2faaa7dbd6ea72e320433e8d88b6dc"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26186-packet.json",
+   "mtime": "2026-12-18T20:59:18+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "6aa4c7083450ce4a16e1dcc5f619a9b107f46fb34edefbd59f4bc2fb77381734"
+  },
+  "research": {
+   "last": "2026-12-17T10:34:05+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 3
+ },
+ "26187": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-19T10:38:12+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "34d9991d5281",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-19T22:00:00+08:00",
+  "doubt": [],
+  "final": "proven",
+  "first_kickoff": "2026-12-19T22:30:00+08:00",
+  "issue": "26187",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26187-legs-base.json",
+   "mtime": "2026-12-19T18:45:06+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "17c3149066a274b0684e7486bd72ca47ecbc6509c5800c2d526e057b51719901"
+  },
+  "level": "全链",
+  "packet_in_place": "unproven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26187-tools/final-fable/rulings6/before/26187-packet.json",
+   "mtime": "2026-12-19T18:47:32+08:00",
+   "note": "副本",
+   "proof": "proven",
+   "sha256": "e493fedbd62f4989fd81063807ea220e8bd5ca390201371ec716e3f7e6973881"
+  },
+  "research": {
+   "last": "2026-12-19T10:37:46+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 4
+ },
+ "26188": {
+  "closing": "只进计分",
+  "cut_order": false,
+  "d0": {
+   "approx": false,
+   "at": "2026-12-19T15:18:51+08:00",
+   "basis": "账本",
+   "file": "工作台账",
+   "hash": "1e97d5e3c79d",
+   "proof": "proven"
+  },
+  "deadline": "2026-12-20T21:30:00+08:00",
+  "doubt": [],
+  "final": "proven",
+  "first_kickoff": "2026-12-20T22:00:00+08:00",
+  "issue": "26188",
+  "legs": {
+   "basis": "文件时刻",
+   "file": "zucai/26188-legs-base.json",
+   "mtime": "2026-12-20T18:45:05+08:00",
+   "note": "",
+   "proof": "proven",
+   "sha256": "4f5e8773905472ecbfc665ffd9ee29ee287c5f7e0d4b466a6b7696cfad7d16ab"
+  },
+  "level": "全链",
+  "packet_in_place": "proven",
+  "packet_used": {
+   "basis": "文件时刻",
+   "file": "zucai/26188-packet.json",
+   "mtime": "2026-12-20T19:15:32+08:00",
+   "note": "原位",
+   "proof": "proven",
+   "sha256": "10af51a9c91ae6acb56d5dfce33f4ce25cf6509e8c86d3421c8f39e097b6cd6c"
+  },
+  "research": {
+   "last": "2026-12-19T15:17:49+08:00",
+   "n": 14
+  },
+  "results_prizes": "只进计分",
+  "t2_no_k": 0,
+  "t2_rows": 1
+ }
+}
