@@ -35,10 +35,10 @@ def test_new_issue_is_seen(tmp_path):
     assert batch.newer_issue(tmp_path) == ["26189-issue.json"]
 
 
-def _session(d, model, command):
+def _session(d, model, command, version=batch.CLAUDE):
     (d / "raw").mkdir(parents=True)
     (d / "state.json").write_text('{"state": "成"}', encoding="utf-8")
-    msg = {"message": {"role": "assistant", "id": "m", "model": model, "usage": {},
+    msg = {"version": version, "message": {"role": "assistant", "id": "m", "model": model, "usage": {},
                        "content": [{"type": "tool_use", "name": "Bash", "input": {"command": command}}]}}
     (d / "raw" / "s.jsonl").write_text(json.dumps(msg), encoding="utf-8")
 
@@ -51,6 +51,12 @@ def test_check_catches_wrong_model_and_network_commands(tmp_path):
     assert batch.check(tmp_path / "ok") == []
     bad = batch.check(tmp_path / "bad")
     assert any("second-1：模型" in x for x in bad) and any("final-1：命令可疑" in x for x in bad)
+
+
+def test_check_catches_another_program_version(tmp_path):
+    for role, model in l2.ROLES.items():
+        _session(tmp_path / f"{role}-1", model, "ls", "2.1.355" if role == "final" else batch.CLAUDE)
+    assert batch.check(tmp_path) == ["final-1：会话程序版本 ['2.1.355']，应为 2.1.354"]
 
 
 def test_usage_limit_stops_instead_of_waiting():

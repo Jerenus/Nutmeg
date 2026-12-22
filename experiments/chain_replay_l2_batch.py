@@ -25,6 +25,8 @@ import chain_replay_l2_box as bx
 
 QUOTA_STOP = 0.88                        # Jun 2026-12-22：到这里不再开新的一期
 WINDOW = "seven_day_overage_included"    # 含 Fable 的七天额度
+# 冻结文件 `claude` 一栏误记成文件名「claude」，等于没钉版本；v5 的隔离探测和 26187、26188 实际都跑在这一版上
+CLAUDE = "2.1.354"
 NEWEST = 26188                           # 比它新的期一公布就让路
 SUSPECT = re.compile(r"anthropic\.com|OAUTH|PROXY|curl|wget|urllib|requests|socket|https?://|\benv\b|/Users/|\.\./|/opt/|find / ", re.I)
 
@@ -59,6 +61,18 @@ def todo(fz: dict, work: Path) -> list[str]:
             and not (Path(work) / "layer2" / i / "final.json").exists()]
 
 
+def pinned(_name: str) -> Path:
+    """会话程序钉在 `CLAUDE` 这一版。自动更新把旧版清掉了就停，不换版本。"""
+    path = Path.home() / ".local/share/claude/versions" / CLAUDE
+    if not path.exists():
+        raise Stop(f"claude {CLAUDE} 不在了，不换版本跑")
+    return path.resolve()
+
+
+def versions(logs: list[Path]) -> set[str]:
+    return {v for p in logs for line in p.read_text(encoding="utf-8").splitlines() if (v := json.loads(line).get("version"))}
+
+
 def suspects(path: Path) -> list[str]:
     """一个会话里每条工具调用的可疑字样。写文件只看路径，别的看全部参数。"""
     out = []
@@ -83,6 +97,8 @@ def check(out: Path) -> list[str]:
             bad.append(f"{d.name}：{state['state']} {state.get('why')}")
         if list(models) != [model]:
             bad.append(f"{d.name}：模型 {models}")
+        if (got := versions(logs)) != {CLAUDE}:
+            bad.append(f"{d.name}：会话程序版本 {sorted(got)}，应为 {CLAUDE}")
         bad += [f"{d.name}：命令可疑 {s}" for p in logs for s in suspects(p)]
     return bad
 
@@ -126,6 +142,7 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
     again, _, reason = a.retry.partition("=")
     l2.role_session = reuse(l2.role_session)
+    l2.claude_path = pinned
     l2.time = SimpleNamespace(time=time.time, sleep=_no_wait)      # 冻结代码里撞上限会一直等；放行要求是停
     fz, layer, t0 = l2.frozen(), a.work / "layer2", time.time()
     for issue in todo(fz, a.work):
