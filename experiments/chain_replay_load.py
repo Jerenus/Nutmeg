@@ -18,6 +18,8 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import holdout
+
 from nutmeg.decision.bj_time import BJ, parse_bj
 from nutmeg.decision.draft_d0 import initial, workbench_versions
 from nutmeg.decision.files import write_text_atomic
@@ -29,8 +31,13 @@ ISSUES = [str(i) for i in range(26152, 26189)]
 FACE_KEYS = ("home", "draw", "away")
 NOS = [str(i) for i in range(1, 15)]
 
-# 旁车赛后改过、但生产目录里留着停售前副本的期（相对 zucai/）。别处的副本用 --snapshot 给。
-SNAPSHOTS = {"26187": "26187-tools/final-fable/rulings6/before/26187-packet.json"}
+# 旁车赛后改过、但留着停售前副本的期（相对数据目录）。别处的副本用 --snapshot 给。
+SNAPSHOTS = {
+    "26182": "replay/snapshots/26182-packet.json",
+    "26183": "replay/snapshots/26183-packet.json",
+    "26185": "replay/snapshots/26185-packet.json",
+    "26187": "zucai/26187-tools/final-fable/rulings6/before/26187-packet.json",
+}
 
 LEG_KEYS = ("fair", "license_questions", "anchor_integrity")
 PATH_KEYS = ("exists", "side", "strength", "routes")
@@ -86,6 +93,13 @@ def _read(path: Path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def check_holdout(data_dir: Path, issue: str) -> None:
+    """不碰段的期整期不许进回放。只读赛程里的开球时刻。"""
+    meta = _read(Path(data_dir) / "zucai" / f"{issue}-issue.json")
+    if holdout.issue_inside(m.get("kickoff_bj") for m in meta.get("matches") or []):
+        raise holdout.HoldoutError(f"{issue}：有场次在不碰段里（或开球时刻读不出来），回放不许用")
+
+
 # —— 截止与证明 ————————————————————————————————————————————————————
 
 
@@ -125,7 +139,7 @@ def packet_source(zdir: Path, issue: str, cutoff: datetime,
         return here, "原位"
     given = (snapshots or {}).get(issue)
     for cand in ([Path(given)] if given else []) + (
-            [zdir / SNAPSHOTS[issue]] if issue in SNAPSHOTS else []):
+            [zdir.parent / SNAPSHOTS[issue]] if issue in SNAPSHOTS else []):
         if proof_of(cand, cutoff) == PROVEN:
             return cand, "副本"
     return None, ""
@@ -219,7 +233,8 @@ def mask_final(final: dict | None) -> dict | None:
 
 def build_bundle(data_dir: Path, issue: str, snapshots: dict[str, Path] | None = None,
                  versions: list[dict] | None = None) -> tuple[dict, dict]:
-    """→ (遮挡包, 材料来历)。证明不了的材料连打开都不打开。"""
+    """→ (遮挡包, 材料来历)。证明不了的材料连打开都不打开；不碰段的期直接拒绝。"""
+    check_holdout(data_dir, issue)
     zdir = Path(data_dir) / "zucai"
     sch = schedule(zdir, issue)
     cutoff = sch["cutoff"]
@@ -246,9 +261,9 @@ def build_bundle(data_dir: Path, issue: str, snapshots: dict[str, Path] | None =
     assert_masked(bundle)
 
     def src(path: Path, note: str = "") -> dict:
-        inside = zdir.resolve() in path.resolve().parents
+        inside = Path(data_dir).resolve() in path.resolve().parents
         return {"file": str(path.resolve().relative_to(Path(data_dir).resolve())) if inside
-                else f"（库外副本）{path.name}", "sha256": sha256(path), "mtime": _iso(mtime(path)),
+                else f"（数据目录外的副本）{path.name}", "sha256": sha256(path), "mtime": _iso(mtime(path)),
                 "proof": PROVEN, "basis": "文件时刻", "note": note}
 
     sources = {"legs": src(legs_path, "" if "legs-base" in legs_path.name else "legs-base 停售后重写过，退停售前底稿"),

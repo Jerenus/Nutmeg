@@ -1,5 +1,5 @@
 # ruff: noqa: E501  （研究脚本：中文说明行宽）
-"""整条判断链的遮挡回放（设计与写死的读法：`docs/superpowers/specs/2026-12-22-chain-masked-replay-design.md`）。
+"""整条判断链的遮挡回放（设计：`docs/superpowers/specs/2026-12-22-chain-masked-replay-design.md`；读法 v2：同目录 `…-reading-v2.md`）。
 
     uv run python experiments/chain_replay.py prepare  --data-dir <生产> --work <目录> [--snapshot 26182=<副本>]
     uv run python experiments/chain_replay.py tickets  --work <目录> [--off dan,bu] [--nine dict] [--cut machine]
@@ -21,6 +21,7 @@ from pathlib import Path
 
 import chain_replay_load as load
 import chain_replay_tickets as tk
+import holdout
 
 MANIFEST = Path(__file__).with_name("chain-replay-manifest.json")
 RECORD = Path(__file__).with_name("chain-replay-read-layer1.json")
@@ -28,7 +29,10 @@ RECORD = Path(__file__).with_name("chain-replay-read-layer1.json")
 
 def _bundle(job):
     data_dir, issue, snaps = job
-    bundle, sources = load.build_bundle(data_dir, issue, snaps)
+    try:
+        bundle, sources = load.build_bundle(data_dir, issue, snaps)
+    except holdout.HoldoutError:
+        return issue, None, None, None
     return issue, bundle, sources, load.inventory(data_dir, issue, bundle, sources)
 
 
@@ -36,6 +40,8 @@ def cmd_prepare(a) -> None:
     snaps = {k: Path(v) for k, v in (s.split("=", 1) for s in a.snapshot)}
     with ProcessPoolExecutor(a.jobs) as pool:
         got = list(pool.map(_bundle, [(a.data_dir, i, snaps) for i in load.ISSUES]))
+    dropped = [i for i, b, _, _ in got if b is None]
+    got = [x for x in got if x[1] is not None]
     load.write_masked(a.work, {i: (b, s) for i, b, s, _ in got})
     load.write_json(a.manifest, {i: inv for i, _, _, inv in got})
     for i, b, _, inv in got:
@@ -44,7 +50,7 @@ def cmd_prepare(a) -> None:
               "近似" if d0.get("approx") else "", "| 存疑场", ",".join(b["doubt"]) or "无",
               "| 终审", inv["final"], "| 胆表行", inv["t2_rows"], "缺条数", inv["t2_no_k"])
     n = sum(b["level"] == load.FULL for _, b, _, _ in got)
-    print(f"全链 {n} 期，缩减链 {len(got) - n} 期")
+    print(f"全链 {n} 期，缩减链 {len(got) - n} 期，不碰段剔除 {len(dropped)} 期 {','.join(dropped)}".rstrip())
 
 
 def _tickets(job):
@@ -125,7 +131,7 @@ def cmd_score(a) -> None:
     if not a.freeze:
         raise SystemExit("正式读数要给 --freeze <票面指纹>")
     out = sc.formal_read(_path(a), a.freeze, a.data_dir, a.record)
-    print(json.dumps({k: out[k] for k in ("main", "secondary", "stages")}, ensure_ascii=False, indent=1))
+    print(json.dumps({k: out[k] for k in ("main", "price_adjusted", "secondary", "stages")}, ensure_ascii=False, indent=1))
     print("还没记账：读数出结论后用 experiments/attempts.py 的 log_attempt 记一笔。")
 
 

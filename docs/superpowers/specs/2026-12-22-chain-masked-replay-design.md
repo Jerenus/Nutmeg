@@ -1,6 +1,7 @@
 # 整条判断链的遮挡回放：设计与写死的读法（2026-12-22）
 
 状态：第一段（家底、设计、读法、不花钱的部分、保真检查）。Jun 2026-12-22 定「先做整条链的遮挡回放，再用它测平局和做减法」。
+读法现行版本＝v2（`2026-12-22-chain-masked-replay-reading-v2.md`，只多一列描述）；§6 是 v1 原文。
 **§6 的读法在看任何新计分之前写死并单独提交；提交之后不改，要改另立版本。**
 
 ## 1. 要回答什么
@@ -31,6 +32,7 @@ prepare（只读生产数据）  →  遮挡包 masked/<期>.json  →  tickets 
 - **只有 `proven` 进遮挡包**。清单 `experiments/chain-replay-manifest.json` 记每份材料的相对路径、sha256、修改时刻、证明档；
   出票时核遮挡包的指纹，对不上就拒绝。缺材料的环节记「不能重放」，不拿别的代替。
 - 白名单抄字段，不是黑名单删字段：以后旁车多出什么赛后字段，默认进不来。装完再过一遍 `assert_isolated`（`s1_samples` 的同名检查：赛后键出现就报错）。
+- 停售前的旁车副本默认从数据目录读（26182、26183、26185 在 `replay/snapshots/`，26187 在它的工具目录），同样要过证明档。
 - **不给过去的比赛补做研究**，只用当时存下来的。
 
 硬性测试（`tests/experiments/test_chain_replay.py`）：① 赛果、奖金、收盘价、复盘、旁车 `results` 键全部改成别的值，遮挡包与票面逐字节不变；
@@ -123,6 +125,10 @@ prepare（只读生产数据）  →  遮挡包 masked/<期>.json  →  tickets 
 
 ### 7.2 做法
 
+已做（2026-12-22）：登记文件、`experiments/holdout.py`（判段内、剔除、读一次的闸）和测试；**只接了回放的 `prepare`、`score`、`fidelity`**。
+下面 `split_of`、`training_rows`、预筛脚本、样本表统一入口都还没接，等 Jun 定生产作业怎么处理。
+开球时刻读不出来的按段内算；闸要求检验的规则版本是起点之前提交的。
+
 - 一份登记文件 `experiments/holdout-2026-winter.json`：`start`＝2026-12-23T00:00+08:00，`end`＝空（Jun 宣布冬歇结束时填），`reads`＝[]。
 - 一个判断函数，按**开球时刻**：`start ≤ 开球 < end` 就是段内；`end` 空着时没有上界。足彩一期里任何一场在段内，整期算段内。
 - **读的一侧挡，写的一侧不挡**：样本表照常重建（登记实验 F27–F30 等要从里面计数），迭代侧读样本时丢掉段内的行并报丢了几行。
@@ -151,7 +157,7 @@ prepare（只读生产数据）  →  遮挡包 masked/<期>.json  →  tickets 
 ## 8. 命令
 
 ```
-uv run python experiments/chain_replay.py prepare  --data-dir <生产> --work <工作目录> [--snapshot <期>=<副本>]
+uv run python experiments/chain_replay.py prepare  --data-dir <生产> --work <工作目录> [--snapshot <期>=<别处的副本>]
 uv run python experiments/chain_replay.py tickets  --work <工作目录> [--off dan,bu] [--nine dict] [--cut machine]
 uv run python experiments/chain_replay.py stages   --work <工作目录>          # 每个环节动几格，不碰赛果
 uv run python experiments/chain_replay.py fidelity --work <工作目录> --data-dir <生产>   # 只 26187、26188

@@ -27,6 +27,7 @@ def m(_on_path):
         tk = importlib.import_module("chain_replay_tickets")
         score = importlib.import_module("chain_replay_score")
         cli = importlib.import_module("chain_replay")
+        holdout = importlib.import_module("holdout")
     return M
 
 
@@ -190,6 +191,33 @@ def test_ticketing_module_cannot_reach_results(m):
         assert word not in src, word
 
 
+def test_an_issue_with_any_match_in_the_holdout_is_refused_by_prepare_and_score(m, data, tmp_path, monkeypatch, capsys):
+    _masked(m, data, tmp_path)
+    path = tmp_path / "tickets.json"
+    m.load.write_json(path, {"issues": {ISSUE: {}}})
+    meta = data / "zucai" / f"{ISSUE}-issue.json"
+    doc = json.loads(meta.read_text(encoding="utf-8"))
+    doc["matches"][13]["kickoff_bj"] = "2026-12-23 00:00"
+    _put(meta, doc, BEFORE)
+    with pytest.raises(m.holdout.HoldoutError):
+        m.load.build_bundle(data, ISSUE)
+    monkeypatch.setattr(m.score, "load_prizes", lambda *_: pytest.fail("段内的期还没拦就去读赛果了"))
+    with pytest.raises(m.holdout.HoldoutError):
+        m.score.formal_read(path, m.load.sha256(path), data, tmp_path / "r.json")
+    assert not (tmp_path / "r.json").exists()
+    monkeypatch.setattr(m.load, "ISSUES", [ISSUE])
+    m.cli.main(["prepare", "--data-dir", str(data), "--work", str(tmp_path / "w"), "--manifest", str(tmp_path / "mf.json"), "--jobs", "1"])
+    assert f"不碰段剔除 1 期 {ISSUE}" in capsys.readouterr().out
+    assert m.load.read_masked(tmp_path / "w") == {}
+
+
+def test_every_replay_script_that_reads_results_checks_the_holdout():
+    for path in EXP.glob("chain_replay*.py"):
+        src = path.read_text(encoding="utf-8")
+        if "load_prizes" in src:
+            assert "check_holdout" in src, path.name
+
+
 # —— 环节开关 ——
 
 
@@ -283,6 +311,15 @@ def test_main_reading_follows_the_written_rules(m):
     assert m.score.stage_verdict([2] * 24, [1, -1] * 12) == "动了，看不出好坏"
 
 
+def test_price_adjusted_column_describes_and_never_judges(m):
+    got = m.score.price_adjusted([-1.0] * 20, [-0.5] * 20)
+    assert (got["n"], got["mean"], got["lo"], got["hi"]) == (20, -0.5, -0.5, -0.5)
+    assert got["expected_mean"] == -0.5 and "read" not in got
+    assert "mean" not in m.score.price_adjusted([-1.0] * 19, [-0.5] * 19)
+    # 主读数不受这一列影响
+    assert m.score.verdict([-1.0, -2.0] * 15)["read"] == "样本内看着更差"
+
+
 def test_formal_read_runs_once_and_checks_the_frozen_tickets(m, data, tmp_path):
     _masked(m, data, tmp_path)
     bundle = m.load.read_masked(tmp_path)[ISSUE]
@@ -294,5 +331,6 @@ def test_formal_read_runs_once_and_checks_the_frozen_tickets(m, data, tmp_path):
         m.score.formal_read(path, "不是这个指纹", data, record)
     out = m.score.formal_read(path, m.load.sha256(path), data, record)
     assert "不够读" in out["main"]["read"] and out["in_sample"] is True
+    assert out["reading"] == "v2" and out["price_adjusted"]["n"] == 1
     with pytest.raises(m.score.LockedError):
         m.score.formal_read(path, m.load.sha256(path), data, record)

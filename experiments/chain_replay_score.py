@@ -2,7 +2,7 @@
 """票面 + 官方赛果 → 计分。整条回放里唯一接赛果的一步。
 
 - 26187、26188 之外的期默认拒绝：正式读数要显式 `formal_read`，而且只读一次（记录文件在就拒绝）。
-- 主读数、区间、最少期数按设计 §6 写死；这里的常量改了就不是同一次读数。
+- 主读数、区间、最少期数按读法 v2 写死（`…-reading-v2.md`＝设计 §6 加一列描述）；这里的常量改了就不是同一次读数。
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import random
 import statistics
 from pathlib import Path
 
-from chain_replay_load import FULL, sha256, write_json
+from chain_replay_load import FULL, check_holdout, sha256, write_json
 
 from nutmeg.decision.betslip import BetSlip
 from nutmeg.gym.board import ZucaiIssue
@@ -20,6 +20,7 @@ from nutmeg.gym.payout import settle_zucai
 from nutmeg.gym.prizes import load_prizes
 
 FIDELITY = ("26187", "26188")
+READING = "v2"
 MIN_ISSUES = 20
 BOOTS, SEED = 10_000, 20261222
 FLAT_CELLS = 0.5            # 平均每期动不到半格＝基本不动票面
@@ -69,6 +70,16 @@ def verdict(xs: list[float]) -> dict:
     return {"n": len(xs), "mean": mean, "lo": lo, "hi": hi, "detectable": DETECT * se, "read": read}
 
 
+def price_adjusted(actual: list[float], expected: list[float]) -> dict:
+    """读法 v2 多的一列：每期的差减去市场价给的预期差。只描述，不给结论词。"""
+    xs = [a - e for a, e in zip(actual, expected, strict=True)]
+    if len(xs) < MIN_ISSUES:
+        return {"n": len(xs), "note": f"不够读（要 ≥{MIN_ISSUES} 期）"}
+    mean, lo, hi = boot_ci(xs)
+    return {"n": len(xs), "mean": mean, "lo": lo, "hi": hi, "expected_mean": statistics.fmean(expected),
+            "note": "只作描述，不参与判定"}
+
+
 def stage_verdict(moved: list[int], good_minus_bad: list[int]) -> str:
     if len(moved) < MIN_ISSUES:
         return "不够读"
@@ -108,13 +119,15 @@ def formal_read(tickets_path: Path, freeze_sha: str, data_dir: Path, record: Pat
     if sha256(tickets_path) != freeze_sha:
         raise LockedError("票面文件和冻结时的指纹对不上，拒绝计分")
     doc = json.loads(Path(tickets_path).read_text(encoding="utf-8"))["issues"]
+    for issue in doc:
+        check_holdout(data_dir, issue)                    # 接赛果之前先查不碰段
     prizes = load_prizes(Path(data_dir) / "zucai")
     rows, stages = {}, {}
     for issue, t in doc.items():
         if issue in FIDELITY or issue not in prizes:
             continue
         p, res = prizes[issue], prizes[issue]["results"].split()
-        row = {"level": t["level"]}
+        row = {"level": t["level"], "expected": t["expected"]["mean"]}
         for ch, key in (("shengfucai", "sfc"), ("renjiu", "rj")):
             if t["chain"][key]:
                 row[key] = {"chain": score(t["chain"][key], ch, issue, p),
@@ -135,8 +148,9 @@ def formal_read(tickets_path: Path, freeze_sha: str, data_dir: Path, record: Pat
         return [float(r[key]["chain"]["alive"] - r[key]["base"]["alive"]) for r in rs if key in r]
 
     out = {
-        "tickets_sha256": freeze_sha, "in_sample": True,
+        "reading": READING, "tickets_sha256": freeze_sha, "in_sample": True,
         "main": verdict(diffs(full, "sfc")),
+        "price_adjusted": price_adjusted(diffs(full, "sfc"), [r["expected"] for r in full]),
         "secondary": {"rj_diff": diffs(full, "rj"),
                       "full_hits": {f"{key}.{who}": sum(not r[key][who]["dead"] for r in full if key in r)
                                     for key in ("sfc", "rj") for who in ("chain", "base")},

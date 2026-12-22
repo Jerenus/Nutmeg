@@ -45,6 +45,7 @@ def diff_text(replay: dict, real: dict, judged: dict) -> str:
 def check(bundle: dict, data_dir: Path, prize: dict) -> dict:
     issue = bundle["issue"]
     sc.check_allowed([issue])
+    load.check_holdout(data_dir, issue)
     zdir, want, legs = Path(data_dir) / "zucai", RETRO[issue], bundle["legs"]
     rec = bundle["final"]["recorded"]
     real = {"sfc": rec["sfc"], "rj": rec["rj"][0]}
