@@ -139,7 +139,9 @@ def main(argv=None) -> None:
         ap.add_argument(name, type=Path, required=True)
     ap.add_argument("--minutes", type=float, default=55, help="过了这么久就不再开新的一期")
     ap.add_argument("--retry", default="", help="期=原因：这一期上次中断，重跑没跑成的角色")
+    ap.add_argument("--why", default="", help="期=原因：换设定后的整期重跑（旧输出要先挪走留档），原因进账")
     a = ap.parse_args(argv)
+    redo, _, why = a.why.partition("=")
     again, _, reason = a.retry.partition("=")
     l2.role_session = reuse(l2.role_session)
     l2.claude_path = pinned
@@ -157,7 +159,7 @@ def main(argv=None) -> None:
             raise Stop(f"新一期已公布 {new}，实盘优先")
         try:
             l2.main(["run", "--issue", issue, "--released", "--data-dir", str(a.data_dir), "--work", str(a.work), "--scratch", str(a.scratch),
-                     *(["--retry", reason] if issue == again else [])])
+                     *(["--retry", reason] if issue == again else []), *(["--why", why] if issue == redo else [])])
         except (SystemExit, Exception) as exc:
             print("清单指纹", manifest(layer))
             raise Stop(f"{issue} 没跑完：{exc!r}") from exc
