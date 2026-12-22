@@ -38,7 +38,11 @@ from nutmeg.decision.profile_notes import (
 
 MODEL = "claude-opus-5-6"
 """写死、不回退：撞用量上限就停，不换模型（Jun 2026-12-22）。"""
-PROMPT_VERSION = 2
+PROMPT_VERSION = 3
+"""3＝第一段 9 队之后的五条改进（协调者 2026-12-22 定）；那 9 队的成品是第 2 版。"""
+SOURCE_PREFIX = "team-research/"
+WINTER_OPENS = date(2027, 1, 1)
+"""这天之前不查冬窗（没有官宣可查）；开窗后要补一轮。"""
 MAX_TURNS = "40"
 TIMEOUT_S = 1200
 SESSION_BUDGET_USD = 5.0
@@ -120,22 +124,29 @@ SYSTEM_PROMPT = """你是足球资料研究员。任务：联网查清一支球�
   没有现成统计就写最近几场首发名单上的阵型，写明是哪几场。
 - `style_profile`（最多 4 条）：控球还是转换、压迫高低、定位球攻防、主要从哪里进攻得分。
 - `strengths` / `weaknesses`：各最多 3 条，每条必须带本赛季的比赛（日期、对手、比分）或数据。
-- `home_away_traits`（最多 2 条）：主客场打法或成绩的差别，带数字；没有明显差别就写没有并给数字。
+- `home_away_traits`（最多 2 条）：输入写明「近况数字：已有」的，只写打法上的主客差别（阵型、压迫、
+  控球、用人），不重复主客场胜平负和进失球，查不到就放进 `missing`；写明「近况数字：没有」的，
+  写主客场各自的场次、胜平负、进失球（按赛程页逐场数），再写打法差别。
 - `season_goal`（最多 3 条）：俱乐部公开的目标，和现在的积分榜处境（名次、积分、已赛场次）。
 - `squad_changes`（最多 6 条，同类的并成一条）：夏窗进出里谁成了主力、谁走了留下什么空缺；
   名单延续了多少。
 时效：
 - `availability`（最多 12 条）：一人一条——谁、什么伤或停赛、预计何时回来（没查到就写「未公布」）。
+  只写现在仍不能出场或存疑的；已经伤愈复出、进了比赛名单的不写。
 - `rotation`（最多 3 条）：最近几场首发变化、轮换习惯。
 - `winter_window`（最多 8 条）：冬窗**已官宣**的进出。只有传闻的不写；还没有官宣就放进 `missing`。
-- `schedule_load`（最多 4 条）：国内杯赛和欧战还在不在、冬歇前后的比赛密度和下一场日期。
+  输入写明「冬窗：窗口未开」的，不要搜，给空数组，在 `missing` 里写「窗口未开」。
+- `schedule_load`（最多 4 条）：国内杯赛还在不在、冬歇前后的比赛密度和下一场日期。
+  欧战必须单独写一条：还在（哪项、排名、剩余场次）、已出局，或「无欧战」（出处用本赛季页面上的
+  参赛项目或赛程表）。
 
 ## 旧笔记
 输入里会列出画像库里的旧笔记，每条带 [键]。它们可能过期，不能当出处。
 - `coach_status`：和旧笔记里的主帅是同一人写 "same"，换了人写 "changed"，旧笔记没写主帅写 "new"。
 - `supersedes`：你查到的新情况足以替换某条旧笔记时，把键写在对应栏目下：
   `system_profile` 只能替换 coach_system_*，`squad_changes` 只能替换 cohesion_* 和 summer_window_*。
-  没查到新情况就不要写。
+  没查到新情况就不要写。写清了夏窗谁进谁出、新援首发了多少场，就足以替换 cohesion_*，
+  不需要新的名单延续比例。
 - `outdated`：别的旧笔记里你查到已经不成立的，列出键、哪里不成立、出处网址，由人处理。
 
 ## 输出
@@ -147,6 +158,12 @@ SYSTEM_PROMPT = """你是足球资料研究员。任务：联网查清一支球�
 """
 
 
+def has_form_facts(team, today: date) -> bool:
+    """库里有没有现行的本季近况数字（`form_facts`，含主客场战绩）。"""
+    return any(r.current and r.family == "form_facts"
+               for r in assess_notes(team.profile_notes, today))
+
+
 def build_brief(team, *, league: str, today: date) -> str:
     """一支队的输入：队名、今天、画像库里现行的常设旧笔记（时效笔记不给，免得把旧伤停抄回来）。"""
     aliases = "、".join(a for a in team.aliases if a not in (team.name_zh, team.name_en))
@@ -154,6 +171,10 @@ def build_brief(team, *, league: str, today: date) -> str:
              f"联赛：{league}"]
     if aliases:
         lines.append(f"别名：{aliases}")
+    lines.append("近况数字：" + ("已有（主客场战绩、进失球不用再写）" if has_form_facts(team, today)
+                              else "没有"))
+    if today < WINTER_OPENS:
+        lines.append("冬窗：窗口未开")
     old = [r for r in assess_notes(team.profile_notes, today) if r.current and not r.timely]
     lines.append("\n画像库里的旧笔记：" + ("" if old else "无（这支队从来没写过）"))
     lines += [f"[{r.note.get('key')}]（{r.as_of}）{str(r.note.get('note') or '')[:400]}"
@@ -235,7 +256,8 @@ def _day(text) -> date | None:
         return None
 
 
-def _vet_item(slot: str, item, *, states: dict[str, str], today: date) -> tuple[dict | None, str]:
+def _vet_item(slot: str, item, *, states: dict[str, str], today: date,
+              needs_number: frozenset[str] = NEEDS_NUMBER) -> tuple[dict | None, str]:
     """一条 → (收下的, 拒的理由)。"""
     from nutmeg.decision.research_sources import TIPSTER_SITES, site_of
 
@@ -263,7 +285,7 @@ def _vet_item(slot: str, item, *, states: dict[str, str], today: date) -> tuple[
         return None, "写了预测或投注"
     if _EMPTY.search(text) and not re.search(r"\d", text):
         return None, "没有事实支撑的评语"
-    if slot in NEEDS_NUMBER and not re.search(r"\d", text):
+    if slot in needs_number and not re.search(r"\d", text):
         return None, "没有本赛季的比赛或数据"
     if all(site_of(str(s["url"])) in TIPSTER_SITES for s in known):
         return None, "出处只有荐彩或赔率站"
@@ -289,15 +311,18 @@ def _note(slot: str, items: list[dict], *, run_day: date, source: str) -> dict:
 def vet_product(product: dict) -> dict:
     """成品 → {"notes", "rejected": [{slot, text, reason}], "missing", "outdated"}。不看画像库。"""
     doc, today = product["doc"], date.fromisoformat(product["day"])
-    source = f"team-research/{product['batch']}/{product['team_id']}.json"
+    source = f"{SOURCE_PREFIX}{product['batch']}/{product['team_id']}.json"
     out: dict = {"notes": [], "rejected": [],
                  "missing": [m for m in doc.get("missing") or [] if isinstance(m, dict)],
                  "outdated": [o for o in doc.get("outdated") or [] if isinstance(o, dict)]}
     raw = doc.get("notes") if isinstance(doc.get("notes"), dict) else {}
+    # 战绩数字已在近况数字里的队，主客场栏只写打法差别，不强求带数字
+    needs = NEEDS_NUMBER - ({"home_away_traits"} if product.get("form_facts") else set())
     for slot, (_, _, _, _, limit) in SLOTS.items():
         kept = []
         for item in raw.get(slot) or []:
-            good, why = _vet_item(slot, item, states=product["url_states"], today=today)
+            good, why = _vet_item(slot, item, states=product["url_states"], today=today,
+                                  needs_number=needs)
             if good and len(kept) >= limit:
                 good, why = None, f"超过 {limit} 条"
             if good:
@@ -462,7 +487,8 @@ def research_team(team, *, league: str, batch: str, today: date, effort: str = "
     began = time.monotonic()
     out: dict = {"team_id": team.id, "name": team.name_zh, "league": league, "batch": batch,
                  "day": today.isoformat(), "session_id": session_id,
-                 "prompt_version": PROMPT_VERSION, "model_requested": MODEL, "effort": effort}
+                 "prompt_version": PROMPT_VERSION, "model_requested": MODEL, "effort": effort,
+                 "form_facts": has_form_facts(team, today)}
     code, text, meta, error = -1, "", {}, ""
     try:
         code, text, meta = session(build_brief(team, league=league, today=today),
@@ -515,6 +541,21 @@ def read_usage() -> dict[str, int]:
                           capture_output=True, text=True, timeout=90, cwd=neutral_cwd(), env=env,
                           check=False)
     return {label: int(pct) for label, pct in _USAGE.findall(proc.stdout or "")}
+
+
+MIN_FREE_MEMORY_PCT = 10
+"""可用内存低于这个百分比就不开新的队（2026-12-22 17:27 这台机器因内存耗尽崩溃过）。"""
+
+
+def free_memory_pct() -> int | None:
+    """`memory_pressure` 报的可用百分比；没有这个命令、读不出 → None（不拦）。"""
+    try:
+        proc = subprocess.run(["memory_pressure"], capture_output=True, text=True, timeout=30,
+                              check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    found = re.search(r"free percentage:\s*(\d+)%", proc.stdout or "")
+    return int(found[1]) if found else None
 
 
 PROFILE_JOBS = ("decision.am", "jczq.research", "day.verdict", "day.settle",
@@ -578,10 +619,11 @@ def run_batch(teams: list[tuple], *, root: Path, research: Callable, on_done: Ca
               concurrency: int = 2, max_usd: float = MAX_BATCH_USD,
               max_week_pct: int = MAX_WEEK_PCT, usage: Callable = read_usage,
               times: Iterable[tuple[int, int]] = (), now: Callable | None = None,
-              sleep: Callable = time.sleep, echo: Callable = print) -> dict:
+              sleep: Callable = time.sleep, echo: Callable = print,
+              memory: Callable = free_memory_pct) -> dict:
     """逐队开会话。`teams`＝[(Team, 联赛名)]；`on_done(成品)` 在每队做完后立刻调（落库在那里）。
 
-    每开一队之前过闸：花费、周额度（读不出也停）、定时作业时段（在时段里就等）。停线与环境故障只
+    每开一队之前过闸：花费、周额度（读不出也停）、定时作业时段和可用内存（不行就等）。停线与环境故障只
     拦新的队，已开的跑完。一队失败记日志、继续下一队。返回 {"done", "failed", "left", "stop"}。"""
     now = now or (lambda: datetime.now(BJ))
     times = list(times)
@@ -610,6 +652,11 @@ def run_batch(teams: list[tuple], *, root: Path, research: Callable, on_done: Ca
                 if end is not None:
                     echo(f"定时作业时段，等到 {end:%H:%M}")
                     sleep(max(1.0, (end - now()).total_seconds()))
+                    continue
+                free = memory()
+                if free is not None and free < MIN_FREE_MEMORY_PCT:
+                    echo(f"可用内存 {free}%，等一分钟再看")
+                    sleep(60.0)
                     continue
                 report["stop"] = blocked()
                 if report["stop"]:

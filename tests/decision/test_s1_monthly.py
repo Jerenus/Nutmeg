@@ -201,6 +201,18 @@ def test_forward_signals_read_the_profile(tmp_path):
     store.upsert(team)      # 机器批量写的近况数字不算「画像新鲜」
     got = sm.forward_signals(tmp_path, {"away_key": "ita-x"}, "away", "2026-12-25", store=store)
     assert got["fav_profile_stale"] is True
+    bulk = {"key": "availability_2026_12_24", "note": "伤停", "at": "2026-12-24", "kind": "timely",
+            "family": "availability", "source": "team-research/2026-12/ita-x.json"}
+    team.profile_notes.append(bulk)
+    store.upsert(team)      # 单队联网研究也是批量写的
+    got = sm.forward_signals(tmp_path, {"away_key": "ita-x"}, "away", "2026-12-25", store=store)
+    assert got["fav_profile_stale"] is True
+    team.profile_notes.append(
+        {"key": "availability_2026_12_23", "note": "每场研究写的伤停", "at": "2026-12-23",
+         "superseded_by": {"key": bulk["key"], "at": "2026-12-24T10:00:00+08:00"}})
+    store.upsert(team)      # 每场研究的那条虽被它取代，信号仍和它没写过时一样
+    got = sm.forward_signals(tmp_path, {"away_key": "ita-x"}, "away", "2026-12-25", store=store)
+    assert got["fav_profile_stale"] is False
     assert sm.forward_signals(tmp_path, {}, "away", "2026-11-30")["fav_obs_open"] is None
 
 

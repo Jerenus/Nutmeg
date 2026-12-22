@@ -82,14 +82,14 @@ def test_numeric_families_and_recent_notes_cannot_be_named():
 
 def test_form_facts_and_match_shape_are_left_alone():
     """近况数字与比赛形状归另外两条命令：点名也不取代，两条都还进研究提示。"""
-    extra = [_old(f"{f}_2026_12_22", "数字", at="2026-12-22", kind="timely", family=f)
+    extra = [_old(f"{f}_2026_12_22", "旧数字原文", at="2026-12-22", kind="timely", family=f)
              for f in ("form_facts", "match_shape")]
     doc = _doc(supersedes={"squad_changes": ["form_facts_2026_12_22", "match_shape_2026_12_22"]})
     team = _team([*OLD, *extra])
     plan = tpr.plan_team(team, _product(doc))
     assert not {r["family"] for r in plan["superseded"]} & {"form_facts", "match_shape"}
     assert not {n["family"] for n in plan["notes"]} & {"form_facts", "match_shape"}
-    assert "数字" not in tpr.build_brief(team, league="英超", today=DAY)
+    assert "旧数字原文" not in tpr.build_brief(team, league="英超", today=DAY)
 
 
 def test_coach_system_stays_when_no_coach_was_found():
@@ -209,6 +209,21 @@ def test_brief_shows_standing_notes_only():
     assert "[cohesion_2026_08_20]" in brief and "旧伤停" not in brief
 
 
+def test_brief_says_whether_form_facts_exist_and_the_window_is_shut():
+    facts = _old("form_facts_2026_12_22", "数字", at="2026-12-22", kind="timely",
+                 family="form_facts")
+    have = tpr.build_brief(_team([facts]), league="英超", today=DAY)
+    lack = tpr.build_brief(_team([]), league="荷乙", today=date(2027, 1, 1))
+    assert "近况数字：已有" in have and "冬窗：窗口未开" in have
+    assert "近况数字：没有" in lack and "窗口未开" not in lack
+
+
+def test_home_away_needs_numbers_only_without_form_facts():
+    product = _product(_doc(notes={"home_away_traits": [_item("客场改打五后卫，主场四后卫")]}))
+    assert [r["slot"] for r in tpr.vet_product(product)["rejected"]] == ["home_away_traits"]
+    assert not tpr.vet_product({**product, "form_facts": True})["rejected"]
+
+
 # ── 整批 ──────────────────────────────────────────────────────────────────────
 
 WEEK = {"Current week (all models)": 14, "Current week (Fable)": 21}
@@ -216,6 +231,7 @@ WEEK = {"Current week (all models)": 14, "Current week (Fable)": 21}
 
 def _run(tmp_path, ids, research, **kwargs):
     kwargs.setdefault("usage", lambda: WEEK)
+    kwargs.setdefault("memory", lambda: 50)
     done = []
     report = tpr.run_batch([(_team(team_id=i), "英超") for i in ids], root=tmp_path,
                            research=research, on_done=done.append, concurrency=1,
@@ -281,6 +297,13 @@ def test_the_batch_waits_out_a_quiet_window(tmp_path):
     _, done = _run(tmp_path, "a", lambda t, _l: _product(team_id=t.id), times=[(16, 30)],
                    now=lambda: clock[0], sleep=sleep)
     assert waits == [900.0] and done == ["a"]
+
+
+def test_the_batch_waits_for_memory(tmp_path):
+    readings, waits = [4, 9, 10], []
+    _, done = _run(tmp_path, "a", lambda t, _l: _product(team_id=t.id),
+                   memory=lambda: readings.pop(0), sleep=waits.append)
+    assert waits == [60.0, 60.0] and done == ["a"] and not readings
 
 
 def test_usage_page_is_read_line_by_line():
