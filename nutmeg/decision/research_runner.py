@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -22,7 +23,7 @@ from nutmeg.decision.claude_models import (
     research_model,
     run_claude_json,
 )
-from nutmeg.decision.files import locked
+from nutmeg.decision.files import locked, read_json
 from nutmeg.decision.research_lang import CJK_SHARE_MAX, check_lang, cjk_share, lang_of
 from nutmeg.decision.research_ledger import ResearchRunLedger, _atomic_json_write
 from nutmeg.decision.research_prompt import render_brief, system_prompt
@@ -208,8 +209,7 @@ def _attach_telemetry(projection_path: Path) -> None:
     """给 ledger 写出的日投影补 `telemetry` 顶层字段（每次 run 追加时重算）。"""
     document = json.loads(projection_path.read_text(encoding="utf-8"))
     document["telemetry"] = _telemetry_from_matches(document.get("matches") or [])
-    projection_path.write_text(json.dumps(document, ensure_ascii=False, indent=1),
-                               encoding="utf-8")
+    _atomic_json_write(projection_path, document)
 
 
 def _empty_profile(_match_id: str) -> dict:
@@ -439,9 +439,7 @@ def _load_rejected(path: Path) -> dict:
         "permanent": permanent,
     }
     if normalized != document:
-        path.write_text(
-            json.dumps(normalized, ensure_ascii=False, indent=1), encoding="utf-8"
-        )
+        _atomic_json_write(path, normalized)
     return normalized
 
 
@@ -481,6 +479,82 @@ def _overlap_threads(data_dir, day: str) -> list[str]:
         return [f"zucai:{issue}" for issue, _ in closing_issues(Path(data_dir) / "zucai", day)]
     except Exception:  # noqa: BLE001 —— 只影响事件归线程，不挡研究
         return []
+
+
+def _landed(path: Path) -> bool:
+    """这场的研究原件在盘上且读得出（半截或空文件不算，当没做过）。"""
+    return bool(read_json(path)) if path.exists() else False
+
+
+def _settle_landed(landed: list[dict], *, day: str, data_dir: Path | str, fulfill: Fulfill,
+                   save: Callable[[], None]) -> dict[str, str]:
+    """已落盘原件的收尾：记事件账、登记 RSI 义务；返回要标 deep_research 的 {编号: match_id}。
+    在全部场次结束后统一跑（2026-12-22 原件提前到逐场落盘，后处理的时点不变）；断掉的一轮由
+    下一轮接着跑，做过的（`settled`）不重做。跑到一半被刷新驳回、原件已删的场跳过。"""
+    from nutmeg.agent.emitters import research_done
+
+    researched: dict[str, str] = {}
+    for item in landed:
+        output = Path(item["output"])
+        if not _landed(output):
+            continue
+        zucai = item["zucai"]
+        if not zucai:
+            researched[item["code"]] = item["match_id"]
+        if item.get("settled"):
+            continue
+        research_done(data_dir, output, read_json(output), day=day,
+                      also=_overlap_threads(data_dir, day) if item["zucai_overlap"] else ())
+        # R0 冻结只量竞彩；R1 量并集池（足彩独有场次只有 R1）
+        targets = [("R1", "pooled")] if zucai else [("R0", "jczq"), ("R1", "pooled")]
+        for exp, stratum in targets:
+            _fulfill_research(fulfill, exp=exp, stratum=stratum, day=day,
+                              match_id=item["match_id"], artifact=output,
+                              data_dir=data_dir, issue=item["issue"])
+        item["settled"] = True
+        save()
+    return researched
+
+
+def _mark_deep_research(board_path: Path, researched: dict[str, str]) -> None:
+    if not researched or not board_path.exists():
+        return
+    # 重读现文件再补 tier：一轮研究几十分钟，其间的刷板（改价、加场）与入板
+    # （stance / faces）不能被开跑时读进来的旧板盖掉（2026-11-19）；读-改-写在板面锁里
+    with locked(board_path):
+        fresh = json.loads(board_path.read_text(encoding="utf-8"))
+        marked = False
+        for board_code, match_id in researched.items():
+            fresh_leg = (fresh.get("legs") or {}).get(board_code)
+            if fresh_leg is not None and fresh_leg.get("match_id") == match_id:
+                fresh_leg["judgment_tier"] = "deep_research"
+                marked = True
+        if marked:
+            _atomic_json_write(board_path, fresh)
+
+
+def _recover_partials(ledger: ResearchRunLedger, *, run_id: str, board_path: Path, day: str,
+                      data_dir: Path | str, fulfill: Fulfill, trial: bool) -> int:
+    """接手没收尾的轮（进程被杀、机器崩溃）：补完已落盘场次的收尾，把那一轮以
+    `interrupted: true` 记进运行账（尝试数、花费照算）。返回接手了几场已落盘的研究。"""
+    recovered = 0
+    for run in ledger.partials():
+        landed = run.pop("landed")
+        paths = {item["code"]: Path(item["output"]) for item in landed}
+        for row in run["matches"]:
+            # 账先写、原件后写：断在两步之间的那场没有原件，不能算做完
+            if row["status"] == "done" and not _landed(paths[row["code"]]):
+                row["status"] = "interrupted"
+        if not trial:
+            def save(run: dict = run, landed: list[dict] = landed) -> None:
+                ledger.save_partial({**run, "landed": landed})
+
+            _mark_deep_research(board_path, _settle_landed(
+                landed, day=day, data_dir=data_dir, fulfill=fulfill, save=save))
+        done = sum(row["status"] == "done" for row in run["matches"])
+        recovered += done
+        ledger.append({**run, "written": done, "interrupted": True, "recovered_by": run_id})
+    return recovered
 
 
 def _acquire_day_lock(day_dir: Path):
@@ -600,10 +674,13 @@ def run_day(
         }
     prompt = system_prompt(lang) + prompt_suffix
     ledger = ResearchRunLedger(run_dir)
+    recovered = _recover_partials(ledger, run_id=resolved_run_id, board_path=board_path, day=day,
+                                  data_dir=data_dir, fulfill=fulfill, trial=trial)
     prior_used_attempts = max(0, sum(_used_attempts(run) for run in ledger.runs())
                               - sum(_auth_refund(entry["rejected"]) for entry in entries))
     available_attempts = max(0, budget - prior_used_attempts)
     used_attempts = 0
+    written = 0
     extra_attempts_used = 0
     attempt_lock = Lock()
     auth_down = Event()
@@ -617,6 +694,41 @@ def run_day(
             auth_down.set()
         return reply
 
+    rows_by_code: dict[str, dict] = {}
+    runnable: list[tuple[str, dict, str, int, dict]] = []
+    # 本轮已落盘的原件（收尾要用的几个字段）；进 `.partial` 账，断掉后由下一轮接着收尾
+    landed: list[dict] = []
+    run_head = {
+        "run_id": resolved_run_id,
+        "idempotency_key": f"research-run:{day}:{resolved_run_id}",
+        "day": day,
+        "budget": budget,
+    }
+    # 现役中文那一轮的运行账不多一个键；英文与试跑才标
+    run_tail = {
+        **({"lang": lang} if lang != "zh" else {}),
+        **({"trial": True} if trial else {}),
+        **({"trial_name": trial_name} if trial and trial_name != TRIAL_NAME else {}),
+    }
+
+    def save_progress() -> None:
+        """重写本轮的 `.partial` 账（调用方拿着 `attempt_lock`）。账写不进不挡研究。"""
+        try:
+            ledger.save_partial({
+                **run_head, "used_attempts": used_attempts, "written": written,
+                "auth_failed": auth_down.is_set(), "outage": sorted(outage_kinds),
+                "concurrency": concurrency,
+                "started_at": started_at.isoformat(timespec="seconds"), "finished_at": None,
+                "matches": [rows_by_code.get(item[0], {"code": item[0], "status": "interrupted"})
+                            for item in runnable],
+                # 绝对路径：接手的那一轮可能从别的目录起
+                "landed": [{**item, "output": str(Path(item["output"]).absolute())}
+                           for item in landed],
+                **run_tail,
+            })
+        except OSError as exc:
+            print(f"⚠️研究进行中的账没写上（不影响研究）：{exc}", file=sys.stderr)
+
     def claim_extra_attempt() -> bool:
         nonlocal extra_attempts_used, used_attempts
         with attempt_lock:
@@ -626,23 +738,22 @@ def run_day(
                 return False
             extra_attempts_used += 1
             used_attempts += 1
+            save_progress()
             return True
 
-    rows_by_code: dict[str, dict] = {}
     pending: list[tuple[str, dict, str, int, dict]] = []
     # 本轮研究落盘的竞彩板编号 → match_id；收尾只把这些腿标成 deep_research
     researched: dict[str, str] = {}
     for entry in entries:
         board_code, leg, output = entry["key"], entry["leg"], entry["output"]
-        if output.exists():
+        if _landed(output):
             rows_by_code[board_code] = {"code": board_code, "status": "skipped_done"}
             continue
         reuse = None if entry["zucai"] else reusable.get(str(leg["match_id"]))
         if reuse is not None:
             research = json.loads(reuse.read_text(encoding="utf-8"))
             research["reused_from"] = str(reuse)
-            output.write_text(json.dumps(research, ensure_ascii=False, indent=1),
-                              encoding="utf-8")
+            _atomic_json_write(output, research, durable=True)
             researched[board_code] = leg["match_id"]
             # 只补 R0：R1 并集池里这场已由足彩研究计过一次，再记就是重复计数
             _fulfill_research(fulfill, exp="R0", stratum="jczq", day=day,
@@ -714,6 +825,7 @@ def run_day(
                     if auth_down.is_set():
                         return False
                     used_attempts += 1
+                    save_progress()
                 return True
             return claim_extra_attempt()
 
@@ -738,35 +850,22 @@ def run_day(
                                                                 "telemetry")}}
         return result
 
-    with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        futures = [
-            pool.submit(
-                research_before_kickoff,
-                prompt=prompt,
-                brief=brief,
-                leg=leg,
-                claude=watched_claude,
-                claim_attempt=reserved_claim(),
-                max_attempts=min(MAX_ATTEMPTS, 3 - attempts_total),
-                lang=lang,
-            )
-            for _board_code, leg, brief, attempts_total, _entry in runnable
-        ]
-        results = [future.result() for future in futures]
-
     model_used = model_label(research_model() if claude is _claude_cli else None)
-    written = 0
-    for (board_code, leg, _brief, previous_attempts, entry), result in zip(
-        runnable, results, strict=True
-    ):
+
+    def land(item: tuple[str, dict, str, int, dict], result: dict) -> None:
+        """一场的会话一结束就落盘（收下或被拒），不等别的场（2026-12-22：三场做完两场时机器
+        崩溃，等齐再写把两场一起丢了）。事件账、RSI 义务、标 tier 仍留到全部结束后。"""
+        nonlocal used_attempts, written
+        board_code, leg, _brief, previous_attempts, entry = item
         output = entry["output"]
         if result["status"] == "auth_failed":
-            used_attempts -= result["attempts"]     # 没调到模型，不占预算
+            with attempt_lock:
+                used_attempts -= result["attempts"]     # 没调到模型，不占预算
             result = {**result, "attempts": 0}
         elif result["status"] == "skipped_budget" and auth_down.is_set():
             result = {**result, "status": "skipped_auth"}
+        document, target = None, output
         if result["status"] == "done":
-            written += 1
             research = result.pop("research")
             research["captured_at"] = current_time().isoformat(timespec="seconds")
             # 证据时间由系统盖（2026-09-27）：研究员自填的采集时刻不可信（26133 场4 研究
@@ -799,28 +898,7 @@ def run_day(
                 "quotes_checked": quotes.get("checked"), "quotes_found": quotes.get("found"),
                 "quotes_missing": quotes.get("missing"),
             }
-            if trial:
-                output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(
-                json.dumps(research, ensure_ascii=False, indent=1), encoding="utf-8"
-            )
-            # 试跑到此为止：不记事件账（也就没有推送）、不标竞彩板、不登记 RSI 义务
-            if not trial:
-                from nutmeg.agent.emitters import research_done
-
-                research_done(data_dir, output, research, day=day,
-                              also=_overlap_threads(data_dir, day)
-                              if entry.get("zucai_overlap") else ())
-                if not entry["zucai"]:
-                    researched[board_code] = leg["match_id"]
-                # R0 冻结只量竞彩；R1 量并集池（足彩独有场次只有 R1）
-                targets = ([("R1", "pooled")] if entry["zucai"]
-                           else [("R0", "jczq"), ("R1", "pooled")])
-                for exp, stratum in targets:
-                    _fulfill_research(fulfill, exp=exp, stratum=stratum, day=day,
-                                      match_id=leg["match_id"], artifact=output,
-                                      data_dir=data_dir,
-                                      issue=entry["issue"] if entry["zucai"] else None)
+            document = research
         elif result["status"] == "rejected":
             last_attempt_at = current_time()
             attempts_total = previous_attempts + result["attempts"]
@@ -862,13 +940,9 @@ def run_day(
                 "raw_output": result["raw_output"],
                 **({"auth_refund": auth_refund} if auth_refund else {}),
             }
-            if trial:
-                rejected_path.parent.mkdir(parents=True, exist_ok=True)
-            rejected_path.write_text(
-                json.dumps(rejected, ensure_ascii=False, indent=1), encoding="utf-8"
-            )
+            document, target = rejected, rejected_path
         telemetry = result.get("telemetry") or {}
-        rows_by_code[board_code] = {
+        row = {
             "code": board_code,
             "status": result["status"],
             **({"reason": KICKED_OFF} if result["status"] == f"skipped_{KICKED_OFF}" else {}),
@@ -880,25 +954,46 @@ def run_day(
             **{key: None for key in SOURCE_KEYS},
             **(result.get("sources_row") or {}),
         }
+        with attempt_lock:
+            rows_by_code[board_code] = row
+            if result["status"] == "done":
+                written += 1
+                landed.append({"code": board_code, "output": str(output),
+                               "match_id": leg["match_id"], "zucai": entry["zucai"],
+                               "zucai_overlap": bool(entry.get("zucai_overlap")),
+                               "issue": entry["issue"] if entry["zucai"] else None})
+            # 账先写、原件后写：断在两步之间，下一轮看得出这场没有原件；反过来就会留下
+            # 查不到是哪一轮写的原件
+            save_progress()
+        if document is not None:
+            _atomic_json_write(target, document, durable=True)
 
-    if researched and board_path.exists():
-        # 重读现文件再补 tier：一轮研究几十分钟，其间的刷板（改价、加场）与入板
-        # （stance / faces）不能被开跑时读进来的旧板盖掉（2026-11-19）；读-改-写在板面锁里
-        with locked(board_path):
-            fresh = json.loads(board_path.read_text(encoding="utf-8"))
-            marked = False
-            for board_code, match_id in researched.items():
-                fresh_leg = (fresh.get("legs") or {}).get(board_code)
-                if fresh_leg is not None and fresh_leg.get("match_id") == match_id:
-                    fresh_leg["judgment_tier"] = "deep_research"
-                    marked = True
-            if marked:
-                _atomic_json_write(board_path, fresh)
+    def research_and_land(item: tuple[str, dict, str, int, dict]) -> None:
+        _board_code, leg, brief, attempts_total, _entry = item
+        land(item, research_before_kickoff(
+            prompt=prompt,
+            brief=brief,
+            leg=leg,
+            claude=watched_claude,
+            claim_attempt=reserved_claim(),
+            max_attempts=min(MAX_ATTEMPTS, 3 - attempts_total),
+            lang=lang,
+        ))
+
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        futures = [pool.submit(research_and_land, item) for item in runnable]
+    for future in futures:
+        future.result()
+
+    if not trial:
+        # 按排队顺序收尾，与逐场落盘之前一致
+        rank = {item[0]: index for index, item in enumerate(runnable)}
+        landed.sort(key=lambda item: rank[item["code"]])
+        researched.update(_settle_landed(landed, day=day, data_dir=data_dir, fulfill=fulfill,
+                                         save=save_progress))
+    _mark_deep_research(board_path, researched)
     report = {
-        "run_id": resolved_run_id,
-        "idempotency_key": f"research-run:{day}:{resolved_run_id}",
-        "day": day,
-        "budget": budget,
+        **run_head,
         "used_attempts": used_attempts,
         "written": written,
         "auth_failed": auth_down.is_set(),
@@ -907,10 +1002,9 @@ def run_day(
         "started_at": started_at.isoformat(timespec="seconds"),
         "finished_at": current_time().isoformat(timespec="seconds"),
         "matches": [rows_by_code[entry["key"]] for entry in entries],
-        # 现役中文那一轮的运行账不多一个键；英文与试跑才标
-        **({"lang": lang} if lang != "zh" else {}),
-        **({"trial": True} if trial else {}),
-        **({"trial_name": trial_name} if trial and trial_name != TRIAL_NAME else {}),
+        # 接手了上一轮断掉时已落盘的几场（CLI 据此照样刷新）；平时没有这个键
+        **({"recovered": recovered} if recovered else {}),
+        **run_tail,
     }
     ledger.append(report)
     projection = run_dir / f"research-run-{day}.json"

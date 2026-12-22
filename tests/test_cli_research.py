@@ -286,3 +286,20 @@ def test_refresh_says_so_and_exits_nonzero_when_another_refresh_never_lets_go(tm
 
     assert out.exit_code == 1 and "另一轮刷新占着锁" in out.output
     assert read == []
+
+
+def test_a_run_that_only_took_over_landed_research_still_refreshes(tmp_path, monkeypatch):
+    """上一轮断在全部落盘之后：这一轮一场都没新写，但那几场还没刷新过，照样要刷（2026-12-22）。"""
+    import nutmeg.decision.research_runner as runner_mod
+    import nutmeg.interfaces.cli.research as mod
+
+    refreshed: list = []
+    monkeypatch.setattr(mod, "_refresh", lambda day, data_dir: refreshed.append(day))
+    report = {"matches": [{"code": "周二001", "status": "skipped_done"}],
+              "used_attempts": 0, "written": 0, "auth_failed": False}
+    argv = ["research", "run", "--day", "2026-10-06", "--jczq-dir", str(tmp_path),
+            "--data-dir", str(tmp_path)]
+    monkeypatch.setattr(runner_mod, "run_day", lambda **kw: report)
+    assert CliRunner().invoke(app, argv).exit_code == 0 and refreshed == []
+    monkeypatch.setattr(runner_mod, "run_day", lambda **kw: {**report, "recovered": 1})
+    assert CliRunner().invoke(app, argv).exit_code == 0 and refreshed == ["2026-10-06"]
