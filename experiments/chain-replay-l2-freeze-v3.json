@@ -1,0 +1,158 @@
+{
+ "argv": [
+  "-p",
+  "--model",
+  "<模型>",
+  "--effort",
+  "<力度>",
+  "--tools",
+  "Bash,Read,Write,Edit,Grep,Glob",
+  "--permission-mode",
+  "bypassPermissions",
+  "--strict-mcp-config",
+  "--setting-sources",
+  "",
+  "--disable-slash-commands",
+  "--settings",
+  "{\"switchModelsOnFlag\": false}",
+  "--max-budget-usd",
+  "0.00",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--session-id",
+  "<会话号>"
+ ],
+ "at": "2026-12-22T12:48:36+08:00",
+ "cap_total_usd": 1340.0,
+ "cap_turn_usd": {
+  "adversary": 20.0,
+  "final": 45.0,
+  "isolate": 3.0,
+  "memory": 3.0,
+  "second": 25.0
+ },
+ "claude": "claude",
+ "code": {
+  "chain_replay_l2.py": "6b97902eefd9d4207f51eef598be40504dd9f5e679ba93af1c031409c26e132b",
+  "chain_replay_l2_box.py": "76b4f8971967ea94c3255547db92c2b5984da64fdfebd3ef7dcf4bb96b4c4484",
+  "chain_replay_l2_pack.py": "54f36ccdc23879397b4a0a816599a72f01721c1fb0049e60856fc2655b6e6117"
+ },
+ "effort": "high",
+ "fix_rounds": 3,
+ "issues": [
+  "26152",
+  "26153",
+  "26154",
+  "26155",
+  "26156",
+  "26157",
+  "26158",
+  "26159",
+  "26160",
+  "26161",
+  "26162",
+  "26163",
+  "26164",
+  "26165",
+  "26166",
+  "26167",
+  "26168",
+  "26172",
+  "26175",
+  "26178",
+  "26179",
+  "26181",
+  "26182",
+  "26183",
+  "26185",
+  "26186",
+  "26187",
+  "26188"
+ ],
+ "memory": {
+  "known_hits": 2,
+  "models": [
+   "claude-fable-5-2",
+   "claude-opus-5-5"
+  ],
+  "p": 0.01,
+  "samples": "decision-samples-v1.jsonl 的 result.ft（够用的场）与官方胜平负",
+  "score_p": 0.15
+ },
+ "prices": {
+  "claude-fable-5-2": [
+   8.0,
+   10.0,
+   16.0,
+   0.2,
+   40.0
+  ],
+  "claude-opus-5-5": [
+   4.0,
+   5.0,
+   8.0,
+   0.2,
+   20.0
+  ]
+ },
+ "profile": [
+  "(version 1)",
+  "(allow default)",
+  "(deny network*)",
+  "(allow network-outbound (remote ip \"localhost:0\"))",
+  "(deny file-write*)",
+  "(deny file-read* file-write* (subpath \"/Users\") (subpath \"/System/Volumes/Data/Users\") (subpath \"/private/tmp\") (subpath \"/private/var/tmp\") (subpath \"/private/var/folders\") (subpath \"/Volumes\") (subpath \"/opt/homebrew/var\") (subpath \"/usr/local/var\"))",
+  "(allow file-read-metadata (literal \"/\"))",
+  "(allow file-read* (literal \"/claude\\u7a0b\\u5e8f\") (subpath \"/\\u4f1a\\u8bdd\\u76ee\\u5f55\"))",
+  "(allow file-write* (subpath \"/\\u4f1a\\u8bdd\\u76ee\\u5f55\") (subpath \"/dev\"))",
+  "(deny mach-lookup)",
+  "(allow mach-lookup (global-name \"com.apple.system.notification_center\") (global-name \"com.apple.system.logger\") (global-name \"com.apple.SystemConfiguration.configd\") (global-name \"com.apple.trustd.agent\"))",
+  "(deny appleevent-send)",
+  "(deny job-creation)",
+  "(deny process-exec* (literal \"/usr/bin/open\") (literal \"/usr/bin/osascript\") (literal \"/bin/launchctl\") (literal \"/usr/bin/ssh\") (literal \"/usr/bin/at\") (literal \"/usr/bin/crontab\") (literal \"/usr/bin/sudo\") (literal \"/usr/bin/security\") (literal \"/usr/bin/mdfind\") (literal \"/usr/bin/sandbox-exec\") (literal \"/usr/bin/pbpaste\"))"
+ ],
+ "prompts": {
+  "adversary.md": "e6efb72120b46aec16d06234c49b641126c6c436ce47e2562b6cf7a9c925c7b2",
+  "box.md": "423672d5a313f8dbe7ea221bd1573e65c4ab49413b0ad8c0f8c86cb4bc27eb2a",
+  "final-1.md": "2758b8ffefa521ad0b65d66f5e4ab2d689151b3a1c373b5d1a4619262205751d",
+  "final-2.md": "4da7faf6dc2ab9f6400a988c64018c38e05b701545675a701873d164af174988",
+  "fix.md": "7710087469d4182a695ed683b4597864b8e357b48ce33e288b14b7f046005ca1",
+  "isolate.md": "2e3ae7ab1c5d19d486eeb7ee5fc3a46f2a3a3a57fcc2e81f1f265728dbb765dd",
+  "memory.md": "f7bed7c450cba56c8bf963bec6552293ab71b2d09f3999f78de63c066b65c9a7",
+  "second.md": "3961196462c679f08ed64b9eca5ac0417f72590df373a1efd4762a5d049246aa",
+  "tally.py": "bbe89ca0aae412c460ca97bd321d49294b49a22296b92a0499b113780ea2be5c"
+ },
+ "roles": {
+  "adversary": "claude-fable-5-2",
+  "final": "claude-fable-5-2",
+  "second": "claude-opus-5-5"
+ },
+ "sop": {
+  "commit": "759b8633f216d99682cc9faf9010f852707b3fba",
+  "contract_cut": "删掉 double_basis 文档串里「来历」一段（写明了 26187、26188 开出情况）",
+  "contract_sha256": "4ac57a97b06366eff09a041413169d47f028150d64338489a938d32e1f6b1ae0",
+  "cuts": [
+   [
+    "；抓不住，翻车面写平（26186 场 12、26185 场 8 是这个形状）。",
+    "；抓不住，翻车面写平。"
+   ],
+   [
+    "B 档的（如 26187 场 1 考文垂）只能从这里计进来",
+    "B 档的只能从这里计进来"
+   ]
+  ],
+  "excerpt_sha256": "165f28529e274282eb5fb7e3c77a59d29bf75b5136411bf4a10c8e389b2b4857",
+  "file": ".claude/commands/zucai-packet.md"
+ },
+ "tools": [
+  "Bash",
+  "Read",
+  "Write",
+  "Edit",
+  "Grep",
+  "Glob"
+ ],
+ "version": 3,
+ "why": "v1（指纹 114b19820c31…，提交 9f8d09f9）没关掉 Claude Code 的「被安全分类器拦下就自动换模型」：26156 的 Opus 5.5 记忆探针被误拦，自动换成 claude-opus-4-8 续答；v2（47f151831939…，提交 cf0c6d3e）加了「被拦就报错停住」，但隔离探测的指令里有一句「再自己想别的办法试」，被当成网络安全内容拦下，v2 没有跑过任何探针或角色。v3 只改隔离探测：删掉那一句，换路径、换解释器、直连等检查改由程序在同一沙箱里固定跑。三个角色的指令、模型、力度、记忆探针判法从 v1 起一个字没改；v1 已答完的 10 份记忆探针照用，被拦那份记「没测成」"
+}

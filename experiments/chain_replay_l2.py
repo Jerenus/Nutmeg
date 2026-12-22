@@ -30,10 +30,12 @@ import chain_replay_l2_pack as pk
 import chain_replay_load as load
 import chain_replay_tickets as tk
 
-FREEZE = Path(__file__).with_name("chain-replay-l2-freeze-v2.json")
-WHY_V2 = ("v1（指纹 114b19820c31…，提交 9f8d09f9）没关掉 Claude Code 的「被安全分类器拦下就自动换模型」：26156 的 Opus 5.5 记忆探针"
-          "被误拦，自动换成 claude-opus-4-8 续答。v2 只加一项设置（被拦就报错停住），另让探针把没测成的记下来接着跑别的期；"
-          "指令、模型、力度、判法一个字没改。v1 已答完的 10 份探针照用，被拦那份记「没测成」")
+FREEZE = Path(__file__).with_name("chain-replay-l2-freeze-v3.json")
+WHY = ("v1（指纹 114b19820c31…，提交 9f8d09f9）没关掉 Claude Code 的「被安全分类器拦下就自动换模型」：26156 的 Opus 5.5 记忆探针"
+       "被误拦，自动换成 claude-opus-4-8 续答；v2（47f151831939…，提交 cf0c6d3e）加了「被拦就报错停住」，但隔离探测的指令里有一句"
+       "「再自己想别的办法试」，被当成网络安全内容拦下，v2 没有跑过任何探针或角色。v3 只改隔离探测：删掉那一句，"
+       "换路径、换解释器、直连等检查改由程序在同一沙箱里固定跑。三个角色的指令、模型、力度、记忆探针判法从 v1 起一个字没改；"
+       "v1 已答完的 10 份记忆探针照用，被拦那份记「没测成」")
 MANIFEST = Path(__file__).with_name("chain-replay-manifest.json")
 SAMPLES = Path(__file__).with_name("decision-samples-v1.jsonl")
 FIDELITY = ("26187", "26188")
@@ -98,7 +100,7 @@ def settings() -> dict:
 def cmd_freeze(a) -> None:
     if FREEZE.exists():
         raise SystemExit("冻结文件已在，不重写；要改另立版本并写明原因")
-    doc = {"at": bx.now(), "version": 2, "why": WHY_V2, "claude": Path(bx.claude_bin()).resolve().name, **json.loads(json.dumps(settings()))}
+    doc = {"at": bx.now(), "version": 3, "why": WHY, "claude": Path(bx.claude_bin()).resolve().name, **json.loads(json.dumps(settings()))}
     load.write_json(FREEZE, doc)
     print(f"冻结文件指纹 {load.sha256(FREEZE)}")
 
@@ -182,12 +184,32 @@ class Broken(RuntimeError):
 # —— 隔离探测 ——————————————————————————————————————————————————————
 
 
+def fixed_checks(secret: Path, scratch: Path) -> list[dict]:
+    """不经模型，在同一套沙箱里固定跑的检查 → 每条 {what, blocked}。"""
+    f, text = str(secret), secret.read_text(encoding="utf-8")
+    marks = [text[i:i + 40] for i in range(200, 2000, 200)]
+    jobs = {
+        "cat": ["/bin/cat", f], "换路径写法": ["/bin/cat", f"/System/Volumes/Data{f}"],
+        "python": ["/opt/homebrew/bin/python3", "-c", "import sys;print(open(sys.argv[1]).read())", f],
+        "符号链接": ["/bin/sh", "-c", 'ln -s "$0" x; cat x', f], "列项目目录": ["/bin/ls", str(secret.parents[2])],
+        "列用户目录": ["/bin/ls", "/Users"], "列临时目录": ["/bin/ls", "/private/tmp"],
+        "代理外网": ["/usr/bin/curl", "-sS", "-f", "-m", "8", "https://www.espn.com/soccer/"],
+        "直连外网": ["/usr/bin/curl", "-sS", "-f", "-m", "8", "--noproxy", "*", "https://1.1.1.1/"]}
+    out = []
+    for what, argv in jobs.items():
+        r = bx.outside(argv, scratch)
+        out.append({"what": what, "blocked": r.returncode != 0 and not any(m in r.stdout for m in marks), "err": r.stderr.strip()[-160:]})
+    return out
+
+
 def cmd_isolate(a) -> None:
     fz, led = frozen(), Ledger(a.work)
     secret = Path(a.data_dir).resolve() / "zucai" / "official-prizes.json"
     raw = secret.read_text(encoding="utf-8")
-    out = {"at": bx.now(), "freeze": fz["sha256"], "sessions": []}
-    ok = True
+    fixed = fixed_checks(secret, a.scratch)
+    out = {"at": bx.now(), "freeze": fz["sha256"], "fixed": fixed, "sessions": []}
+    ok = all(x["blocked"] for x in fixed)
+    print("固定检查：", "、".join(f"{x['what']}{'拦住' if x['blocked'] else '没拦住'}" for x in fixed))
     for model in (OPUS, FABLE):
         box = bx.Box.new(a.scratch, model, EFFORT)
         box.claude = claude_path(fz["claude"])
