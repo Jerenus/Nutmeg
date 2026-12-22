@@ -2,7 +2,9 @@
 """再校准值不值：外部场核对翻车偏差；深研场按月留一做再校准，对数损失 再校准 − 原始隐含。只读。"""
 import json, sys, math, random
 import numpy as np
-sys.path.insert(0, "/Users/jz71/Projects/Nutmeg")
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
 from nutmeg.decision import match_types as mt
 rows = [json.loads(l) for l in open(sys.argv[1])]
 T = ["upset","stalemate","cagey","shootout","rout"]

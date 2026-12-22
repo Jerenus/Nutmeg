@@ -25,6 +25,8 @@ from pathlib import Path
 
 from nutmeg.decision.packet_doc import passed_of_five, row_marks
 
+ROOT = Path(__file__).resolve().parents[1]
+
 ISSUES = range(26152, 26185)
 FACE = {"home": "3", "draw": "1", "away": "0"}
 SIDE = {"3": "home", "0": "away"}
@@ -378,7 +380,7 @@ def cond_table(rows: list[dict], letter: str) -> list[str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="/Users/jz71/Projects/Nutmeg/.nutmeg-data")
+    ap.add_argument("--data", default=ROOT / ".nutmeg-data")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json")
     a = ap.parse_args()

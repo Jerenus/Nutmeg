@@ -7,7 +7,7 @@
 差与正态近似 95% 区间。样本内、多组比较不校正，只当分布看。
 
     uv run python experiments/fatigue_upset_lookback.py \
-        --data /Users/jz71/Projects/Nutmeg/.nutmeg-data [--first 26152] [--last 26184] [--json <rows.json>]
+        --data .nutmeg-data [--first 26152] [--last 26184] [--json <rows.json>]
 """
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ from nutmeg.decision import fatigue_upset as fu
 from nutmeg.decision import packet_page
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_merged import fav_face, price_of, raw_tier
+
+ROOT = Path(__file__).resolve().parents[1]
 
 VOID = "*"
 
@@ -71,7 +73,7 @@ def line(name: str, rows: list[dict]) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="/Users/jz71/Projects/Nutmeg/.nutmeg-data")
+    ap.add_argument("--data", default=ROOT / ".nutmeg-data")
     ap.add_argument("--first", type=int, default=26152)
     ap.add_argument("--last", type=int, default=26184)
     ap.add_argument("--json")

@@ -21,7 +21,7 @@ Jun 12-14：「同样方向和事件的判断需要合并……更好地给每�
   M  150 期 zgzcw 板面（`crowd_model.load_observations`）：纯市场各档基线与版型重放。
 
     uv run python experiments/tier_decision_stats.py \
-        [--data /Users/jz71/Projects/Nutmeg/.nutmeg-data] [--first 26152] [--last 26184] \
+        [--data .nutmeg-data] [--first 26152] [--last 26184] \
         [--out <report.md>] [--appendix <appendix.md>] [--json <rows.json>] [--no-shapes]
 
 分析包页「同档历史」（2026-12-14 Jun 定合并展示）：给第 <期> 出页前跑一次，历史截到前一期、不含本期——
@@ -56,6 +56,8 @@ from nutmeg.decision.packet_merged import MERGED_KEYS
 from nutmeg.decision.packet_merged import event as merged_event
 from nutmeg.decision.packet_merged import merged as merged_lines
 from nutmeg.decision.tier_edge import TIER_ORDER, corrected, read_tier_of, tier_of
+
+ROOT = Path(__file__).resolve().parents[1]
 
 FACE = {"home": "3", "draw": "1", "away": "0"}
 SIDE = {"3": "home", "0": "away"}
@@ -897,7 +899,7 @@ def corrected_compact(rows: list[dict]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="/Users/jz71/Projects/Nutmeg/.nutmeg-data")
+    ap.add_argument("--data", default=ROOT / ".nutmeg-data")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--first", type=int, default=26152)
     ap.add_argument("--last", type=int, default=26184)

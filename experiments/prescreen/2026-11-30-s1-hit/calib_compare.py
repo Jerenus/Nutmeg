@@ -2,7 +2,9 @@
 """两种校准对比（只读，训练段）：①逐类再校准（外部场拟系数）；②先校准胜平负（fair^γ，外部场拟 γ）再由比分矩阵推 28 类。"""
 import json, sys, random, math
 import numpy as np
-sys.path.insert(0, "/Users/jz71/Projects/Nutmeg")
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
 from nutmeg.decision import match_types as mt
 rows = [json.loads(l) for l in open(sys.argv[1])]
 fd = [r for r in rows if r["source"] == "fd" and r["input"]["market"].get("fair")]

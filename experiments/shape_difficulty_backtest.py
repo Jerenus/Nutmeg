@@ -17,7 +17,7 @@
 `white_line.reference`、`zucai_draft.drop_c_reference`），本脚本只做组合与计数。
 
     uv run python experiments/shape_difficulty_backtest.py \
-        --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data --out <tables.md> [--json <rows.json>] \
+        --data-dir .nutmeg-data --out <tables.md> [--json <rows.json>] \
         [--summary-json <data>/reports/<日>-shape-difficulty-summary.json]
 
 2026-12-14 页面接入：P9 的算法移到 `nutmeg/decision/board_difficulty.py`（`log_p9`，这里调用它）；

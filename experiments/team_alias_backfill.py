@@ -19,7 +19,7 @@
 （`cn_twins`，「红星」＝法乙圣旺红星 / 贝尔格莱德红星）；女足、青年队、二队的英文名不当候选；只有一场
 作证的俱乐部列「拿不准」由人定。每轮写入后再跑，直到没有新提案（上一轮接上的队给下一轮当锚）。
 
-    uv run python experiments/team_alias_backfill.py --data /Users/jz71/Projects/Nutmeg/.nutmeg-data [--since 2026-10-15] [--apply]
+    uv run python experiments/team_alias_backfill.py --data .nutmeg-data [--since 2026-10-15] [--apply]
 """
 from __future__ import annotations
 
@@ -33,6 +33,8 @@ from nutmeg.data.team_aliases import load_club_team_aliases
 from nutmeg.decision import team_load as tl
 from nutmeg.decision.entities import load_team_alias_table, resolve_team, seed_path, slugify
 from nutmeg.decision.identity import norm_team
+
+ROOT = Path(__file__).resolve().parents[1]
 
 NATIONAL_FILE = Path(__file__).resolve().parents[1] / "nutmeg" / "data" / "jczq_national_team_aliases.json"
 # 女足、青年队、二队：板面上的女足队名带「女」，男足的中文简称不配这些英文名（澳超女足与男足同日同对手）
@@ -398,7 +400,7 @@ def apply(got: dict) -> list[str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="/Users/jz71/Projects/Nutmeg/.nutmeg-data")
+    ap.add_argument("--data", default=ROOT / ".nutmeg-data")
     ap.add_argument("--since", default="2026-10-15")
     ap.add_argument("--apply", action="store_true")
     args = ap.parse_args()

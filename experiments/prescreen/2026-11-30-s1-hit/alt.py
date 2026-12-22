@@ -1,9 +1,11 @@
 # ruff: noqa —— 一次性预筛脚本，按当时原样归档
 """换一种标签粒度会怎样：用同一份市场比分矩阵算几种候选目标的点中率与 80% 覆盖。"""
 import json, sys
-sys.path.insert(0, "/Users/jz71/Projects/Nutmeg")
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
 from nutmeg.decision import dcfit
-W = "/Users/jz71/Projects/Nutmeg/.nutmeg-data/models/s1-t0-r4-en-2026-12/work/"
+W = f"{ROOT}/.nutmeg-data/models/s1-t0-r4-en-2026-12/work/"
 rows = [json.loads(l) for l in open(W + "samples.jsonl")]
 own = [r for r in rows if r["source"] != "fd" and r["split"] == "train" and r["input"]["market"].get("fair")]
 TARGETS = {

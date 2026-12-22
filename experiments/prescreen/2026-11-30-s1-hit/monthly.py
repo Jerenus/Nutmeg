@@ -1,7 +1,9 @@
 # ruff: noqa —— 一次性预筛脚本，按当时原样归档
 """逐月：28 类实际出现率 − 市场隐含（深研训练段 1,011 场）。只读。"""
 import json, sys, random
-sys.path.insert(0, "/Users/jz71/Projects/Nutmeg")
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
 from nutmeg.decision import match_types as mt
 rows = [json.loads(l) for l in open(sys.argv[1])]
 own = [r for r in rows if r["source"] != "fd" and r["split"] == "train" and r["input"]["market"].get("fair")]

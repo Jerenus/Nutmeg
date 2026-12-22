@@ -14,7 +14,7 @@ id、中英文名、别名、competition_ids——画像留空。
 不建：日程里同名两支队的英文名（`team_load.namesakes`）；国内联赛定不下来的；中文来源里同一个简称指过不同的队
 （`team_alias_backfill.cn_twins`）；找不到同场作证的。任何名字已能解析到种子实体的，列进「补别名」，不建新实体。
 
-    uv run python experiments/entity_backfill.py --data /Users/jz71/Projects/Nutmeg/.nutmeg-data [--since 2026-10-15] [--out rows.json] [--write-seed]
+    uv run python experiments/entity_backfill.py --data .nutmeg-data [--since 2026-10-15] [--out rows.json] [--write-seed]
 
 `--write-seed` 把新行追加进种子文件（只追加，不动现有行）；之后用 `decision-entities-sync` 进库（先 `--dry-run`）。
 """
@@ -44,6 +44,8 @@ from nutmeg.decision.entities import (  # noqa: E402
 )
 from nutmeg.decision.files import read_json  # noqa: E402
 from nutmeg.decision.identity import norm_team  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
 
 # 中文来源只见过洲际赛的队（欧冠、亚冠……），国内联赛退到 API-Football 日程的联赛名：名字全球唯一的直接对，
 # 重名的（Bundesliga 德 / 奥、Premier League 亚美尼亚 / 哈萨克、Super League 中 / 马来……）按队给国别，
@@ -266,7 +268,7 @@ def _proof(names, english, raw, by_day, resolve) -> str | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="/Users/jz71/Projects/Nutmeg/.nutmeg-data")
+    ap.add_argument("--data", default=ROOT / ".nutmeg-data")
     ap.add_argument("--since", default="2026-10-15")
     ap.add_argument("--out")
     ap.add_argument("--write-seed", action="store_true")

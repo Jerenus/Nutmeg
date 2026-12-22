@@ -21,7 +21,7 @@ Jun 12-18：每场先看优势队，再按研究信号判「翻车级别」（�
   参照：`experiments/issue-tallies.jsonl` 的 upset_shape.all、upset_real_face_right、e1_coin 累计（赛后记账，
      只作对照，不进分组）。
 
-    uv run python experiments/flip_form_backtest.py --data /Users/jz71/Projects/Nutmeg/.nutmeg-data \
+    uv run python experiments/flip_form_backtest.py --data .nutmeg-data \
         [--first 26152] [--last 26185] [--json <rows.json>] [--out <tables.md>]
 
 统计：差＝B 活 − A 活（只在两法不同的格上有差）；95% 区间按逐格差的样本方差正态近似。
@@ -41,6 +41,8 @@ from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_doc import licence_warnings
 from nutmeg.decision.packet_merged import fav_face, flip_label, hole_level, price_of, raw_tier
 from nutmeg.decision.upset_shape import written_faces
+
+ROOT = Path(__file__).resolve().parents[1]
 
 VOID = "*"
 FACES = "310"
@@ -319,7 +321,7 @@ def report(prows: list[dict], skipped: Counter, srows: list[dict]) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="/Users/jz71/Projects/Nutmeg/.nutmeg-data")
+    ap.add_argument("--data", default=ROOT / ".nutmeg-data")
     ap.add_argument("--first", type=int, default=26152)
     ap.add_argument("--last", type=int, default=26185)
     ap.add_argument("--samples", default="experiments/decision-samples-v1.jsonl")

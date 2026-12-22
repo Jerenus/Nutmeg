@@ -2,7 +2,7 @@
 新定义（`packet_doc.c_marks_12`）成立几场、旧 ①② 写了几个 ✓。只看成立频率，不看赛果、不调参数。
 
     uv run python experiments/c_conditions_12_frequency.py \
-        [--data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data] [--first 26152] [--last 26184]
+        [--data-dir .nutmeg-data] [--first 26152] [--last 26184]
 
 只读：读 `<期>-packet.json`、`<期>-legs-base.json`、`<期>-polymarket.json`，
 输出 Markdown 到标准输出。
@@ -15,6 +15,8 @@ from pathlib import Path
 
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_doc import c_marks_12, pm_rows, row_marks
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def run(data_dir: Path, first: int, last: int) -> str:
@@ -71,7 +73,7 @@ def run(data_dir: Path, first: int, last: int) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", type=Path,
-                    default=Path("/Users/jz71/Projects/Nutmeg/.nutmeg-data"))
+                    default=ROOT / ".nutmeg-data")
     ap.add_argument("--first", type=int, default=26152)
     ap.add_argument("--last", type=int, default=26184)
     args = ap.parse_args()

@@ -70,11 +70,13 @@ def test_agent_router_is_resident_throttled_and_never_a_dry_run():
     assert doc["KeepAlive"] is True and doc["RunAtLoad"] is True and doc["ThrottleInterval"] == 60
     assert "StartCalendarInterval" not in doc and "StartInterval" not in doc
     program = " ".join(doc["ProgramArguments"])
-    assert (f"exec {UV} run nutmeg agent run --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data"
+    root = doc["WorkingDirectory"]
+    assert root.startswith("/") and root.endswith("/Projects/Nutmeg")
+    assert (f"exec {UV} run nutmeg agent run --data-dir {root}/.nutmeg-data"
             in program)                                   # exec：launchd 的 SIGTERM 直达路由
     assert "--dry-run" not in program and "--once" not in program
     for key in ("StandardOutPath", "StandardErrorPath"):
-        assert doc[key].startswith("/Users/jz71/Projects/Nutmeg/.nutmeg-data/logs/agent.")
+        assert doc[key].startswith(f"{root}/.nutmeg-data/logs/agent.")
 
 
 def test_agent_watchdog_runs_every_half_hour_through_ops_run():

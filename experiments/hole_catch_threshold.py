@@ -2,7 +2,7 @@
 """两条前瞻实验的口径核对与第一次读数门槛（2026-12-19，只读）。
 
 用法：
-    uv run python experiments/hole_catch_threshold.py --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data \
+    uv run python experiments/hole_catch_threshold.py --data-dir .nutmeg-data \
         [--from 26152 --to 26185] [--sims 20000 --seed 7] [--out <md>]
 
 1. 口径核对：用期计数账的同一个函数 `hole_catch.tallies`（`start=None`，不进账）把 26152–26185 重算一遍，

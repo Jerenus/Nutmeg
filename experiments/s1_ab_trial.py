@@ -45,7 +45,7 @@ SCHEMA_AB = {"task_labels": {"favourite_wins": ["yes", "no"],
                          "B_dog": ("if_favourite_fails", "underdog_wins")},
              "activation": "sigmoid"}
 INSAMPLE_N = 150
-R4_OOF = Path("/Users/jz71/Projects/Nutmeg/.nutmeg-data/models/s1-t0-r4-en-2026-12/work")
+R4_OOF = Path(__file__).resolve().parents[1] / ".nutmeg-data/models/s1-t0-r4-en-2026-12/work"
 DRAWS = ("dull_draw", "low_draw", "open_draw")
 
 

@@ -2,7 +2,7 @@
 """终审人工读法的历史回测（2026-12-19，只读；给 Jun 裁 26187 冲突用）。
 
 用法：
-    uv run python experiments/final_review_backtest.py --data-dir /Users/jz71/Projects/Nutmeg/.nutmeg-data \
+    uv run python experiments/final_review_backtest.py --data-dir .nutmeg-data \
         [--from 26152 --to 26186] [--out <md>] [--json <json>]
 
 五块：

@@ -9,7 +9,7 @@
    旧台账 / 重算台账 / 重算台账 + 假设研究把热门方「上一场、轮换窗口」答了（每种答法都试，状态都定了才算
    「补研究就能定」）。
 
-    uv run python experiments/team_load_recount.py --data /Users/jz71/Projects/Nutmeg/.nutmeg-data
+    uv run python experiments/team_load_recount.py --data .nutmeg-data
 """
 from __future__ import annotations
 
@@ -24,6 +24,8 @@ from nutmeg.decision import packet_page
 from nutmeg.decision import team_load as tl
 from nutmeg.decision.files import read_json
 from nutmeg.decision.packet_merged import fav_face, price_of, raw_tier
+
+ROOT = Path(__file__).resolve().parents[1]
 
 VOID = "*"
 NOW = "2026-12-15T23:00:00+08:00"
@@ -56,7 +58,7 @@ def _answered(research: dict | None, side: str, window: str, kind: str) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="/Users/jz71/Projects/Nutmeg/.nutmeg-data")
+    ap.add_argument("--data", default=ROOT / ".nutmeg-data")
     ap.add_argument("--first", type=int, default=26152)
     ap.add_argument("--last", type=int, default=26184)
     ap.add_argument("--out")

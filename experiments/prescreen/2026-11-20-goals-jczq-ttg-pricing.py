@@ -51,7 +51,7 @@ P3 r^n 比值只看 3–4 档的覆盖（命中率高、串关样本不稀），
 E  体彩八档去水 对 国际大小球：任务书事前提到「有就对照」，但脚本头没给它定门槛 → 只描述。
    只取国际盘口线恰为 2.5 的场：体彩 P(≥3 球) 对 国际 fair 的大球概率，两者各对实际频率。
 
-    uv run python experiments/prescreen/2026-11-20-goals-jczq-ttg-pricing.py /Users/jz71/Projects/Nutmeg/.nutmeg-data
+    uv run python experiments/prescreen/2026-11-20-goals-jczq-ttg-pricing.py .nutmeg-data
 """
 from __future__ import annotations
 

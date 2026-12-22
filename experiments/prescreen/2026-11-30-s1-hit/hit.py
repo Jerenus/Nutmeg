@@ -2,7 +2,9 @@
 """系统一「点中」读法：922 场深研训练段，市场隐含 vs 模型折外 vs 出现率常数。只读，不改任何文件。"""
 import json, math, random, sys
 from collections import defaultdict
-W = "/Users/jz71/Projects/Nutmeg/.nutmeg-data/models/s1-t0-r4-en-2026-12/work/"
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[3]
+W = f"{ROOT}/.nutmeg-data/models/s1-t0-r4-en-2026-12/work/"
 rows = [json.loads(l) for l in open(W + "samples.jsonl")]
 own = [r for r in rows if r["source"] != "fd" and r["split"] == "train"]
 base = json.load(open(W + "baselines-cache.json"))

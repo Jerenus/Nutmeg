@@ -46,12 +46,13 @@
       (2) B 格「格内 − 格外」逐赛季，以及剔掉提出假说的那一簇（12-08 的 9 场）之后的读数。
 
 用法：uv run --with scipy python experiments/prescreen/2026-12-09-stakes-draw-value.py [--stage data|sim|full]
-      原始下载默认放会话草稿目录，可用环境变量 STAKES_RAW 改；目录里已有的文件不重取。
+      原始下载默认放系统临时目录，可用环境变量 STAKES_RAW 改；目录里已有的文件不重取。
 """
 import collections
 import json
 import os
 import sys
+import tempfile
 import time
 from datetime import date, timedelta
 from pathlib import Path
@@ -61,7 +62,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[2]
 RAW = Path(os.environ.get(
     "STAKES_RAW",
-    "/private/tmp/claude-501/-Users-jz71-Projects-Nutmeg/87c1fb0f-47b1-4e49-a804-26f8e830b3ce/scratchpad/stakes_prescreen/raw"))
+    Path(tempfile.gettempdir()) / "stakes_prescreen/raw"))
 OUT = Path(__file__).with_suffix(".json")
 STAGE = sys.argv[sys.argv.index("--stage") + 1] if "--stage" in sys.argv else "full"
 
