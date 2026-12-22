@@ -198,7 +198,9 @@ def run(
     typer.echo(
         f"used_attempts={report['used_attempts']} written={report['written']}"
     )
-    if report["written"] and not (trial or trial_fields):
+    if report.get("recovered"):
+        typer.echo(f"接手上一轮断掉时已落盘的研究 {report['recovered']} 场（收尾已补）")
+    if (report["written"] or report.get("recovered")) and not (trial or trial_fields):
         # 定时 sweep 只跑 `research run`：新研究落盘后若不重建 Read，F9 读不到该场、
         # 义务永远履约不了（2026-09-26 017–025 全漏）
         # 试跑不刷新：刷新会重建 Read、交内核、投影比对、重写信号面板与损耗台账、叫读者 B

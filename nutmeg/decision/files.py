@@ -22,16 +22,30 @@ def read_json(path, default=None):
         return default
 
 
-def write_text_atomic(path, text: str) -> None:
+def _fsync(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def write_text_atomic(path, text: str, *, durable: bool = False) -> None:
     """整文件重写：同目录临时文件 + `os.replace`。写到一半被打断，旧文件原样、不留半截。
     临时文件名每次不同，两个写手同时写也不会互相截断（谁后 replace 谁生效；要保住
-    读-改-写就再套 `locked`）。写出的字节由调用方给的 `text` 决定，本函数不加不减。"""
+    读-改-写就再套 `locked`）。写出的字节由调用方给的 `text` 决定，本函数不加不减。
+    `durable`：换名前后各 fsync 一次——机器断电 / 内核崩溃也不丢、不留空文件（研究原件用，
+    2026-12-22；进程被杀不需要它）。"""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     try:
         temporary.write_text(text, encoding="utf-8")
+        if durable:
+            _fsync(temporary)
         os.replace(temporary, path)
+        if durable:
+            _fsync(path.parent)
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
