@@ -229,15 +229,17 @@ def _intake(members: dict, today: date) -> float:
 
 def experiments_state(data_dir: Path, registry_dir: Path, samples_path: Path,
                       today: str) -> dict:
-    """{"exits": 判了而出口要人动的, "falsified_columns": 已证伪仍挂着分析包列的,
+    """{"exits": 判了而出口要人动的, "falsified_columns": 已证伪仍挂着分析包列的（已撤的列不算，
+    Jun 定了留的列另进 "kept_columns"，不再催）,
     "unreachable": 按现速到期前到不了 n_min 的, "errors": [..]}。内核读不出 → 三表皆空。"""
     from nutmeg.decision.kernel_open import open_kernel
-    from nutmeg.decision.lab import registry_docs
+    from nutmeg.decision.lab import KEPT_FALSIFIED_COLUMNS, registry_docs, shown_columns
     from nutmeg.decision.rsi_loop import GRADED_EXPERIMENTS, MONITORS
     from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
     from nutmeg.ontology.rsi.models import VERDICT_PROTOCOL, Falsifier
 
-    out: dict = {"exits": [], "falsified_columns": [], "unreachable": [], "errors": []}
+    out: dict = {"exits": [], "falsified_columns": [], "kept_columns": [], "unreachable": [],
+                 "errors": []}
     docs = registry_docs(registry_dir, out["errors"])
     samples = (read_json(samples_path, {}) or {}).get("experiments") or {}
     day = date.fromisoformat(today)
@@ -259,8 +261,12 @@ def experiments_state(data_dir: Path, registry_dir: Path, samples_path: Path,
                     if action.startswith(HUMAN_EXITS) and d is None:
                         out["exits"].append({"exp": e.exp_id, "verdict": v.verdict,
                                              "action": action})
-                    columns = sorted({a.split(":", 1)[1] for a in exits.values()
-                                      if str(a).startswith(_COLUMN)})
+                    columns = shown_columns(sorted({a.split(":", 1)[1] for a in exits.values()
+                                                    if str(a).startswith(_COLUMN)}))
+                    kept = [c for c in columns if c in KEPT_FALSIFIED_COLUMNS]
+                    columns = [c for c in columns if c not in KEPT_FALSIFIED_COLUMNS]
+                    if v.verdict == "falsified" and kept:
+                        out["kept_columns"].append({"exp": e.exp_id, "columns": kept})
                     if v.verdict == "falsified" and columns:
                         out["falsified_columns"].append({"exp": e.exp_id, "columns": columns})
                     continue
@@ -376,6 +382,9 @@ def render(status: dict) -> str:
     for x in e["falsified_columns"]:
         lines.append(f"  已证伪仍挂着分析包列：{x['exp']} →「{'」「'.join(x['columns'])}」"
                      "（留不留由 Jun 定）")
+    for x in e.get("kept_columns") or []:
+        lines.append(f"  已证伪、Jun 定了留的分析包列：{x['exp']} →「{'」「'.join(x['columns'])}」"
+                     "（Jun 2026-12-22 定了留，标「已证伪，仅供选场参考」；不再催）")
     for x in e["unreachable"]:
         need = f"按现速还要 {x['weeks_needed']} 周" if x["weeks_needed"] else "近四周没有入样"
         lines.append(f"  到期前到不了样本量：{x['exp']} n={x['n']}/{x['n_min']}，"

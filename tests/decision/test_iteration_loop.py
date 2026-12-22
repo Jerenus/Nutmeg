@@ -139,3 +139,16 @@ def test_upset_shape_is_read_by_match_count_not_issue_count():
     assert (ready["upset_shape.all"]["total"], ready["upset_shape.all"]["gate_n"]) == (40, 40)
     weak = [it.record(str(26161 + i), "upset_shape.weak", hits=1, total=2) for i in range(15)]
     assert not [c for c in il.counters_ready(weak) if c["counter"] == "upset_shape.weak"]
+
+
+def test_kept_falsified_column_is_one_quiet_line_and_withdrawn_ones_are_gone():
+    """2026-12-22 Jun：撤「关注度」「表态面」，留「初稿留丢」并标明已证伪——4–8 不再催这三列。"""
+    exp = {"exits": [], "falsified_columns": [], "unreachable": [], "errors": [],
+           "kept_columns": [{"exp": "S2", "columns": ["初稿留丢"]}]}
+    text = il.render({"at": "2026-12-22T10:00:00", "retro": [], "jqc_unsettled": [],
+                      "counters_ready": [],
+                      "proposals": {"pending": 0, "signed_not_done": [], "due_soon": []},
+                      "corrections_open": [], "trials_unrevealed": 0, "experiments": exp})
+    assert "已证伪仍挂着分析包列" not in text
+    assert "S2 →「初稿留丢」（Jun 2026-12-22 定了留，标「已证伪，仅供选场参考」；不再催）" in text
+    assert "关注度" not in text and "表态面" not in text

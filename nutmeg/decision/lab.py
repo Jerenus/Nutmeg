@@ -15,6 +15,26 @@ from nutmeg.decision.rsi_prereg import lane, load_registry_doc
 
 _PACKET_COLUMN = "packet_column:"
 
+WITHDRAWN_COLUMNS = {
+    "关注度": "F17 已证伪；Jun 2026-12-22 撤列",
+    "表态面": "F14b 已证伪；Jun 2026-12-22 撤列",
+}
+"""已证伪、Jun 定了撤的分析包列
+（Jun 2026-12-22「撤『关注度』『表态面』，留『初稿留丢』并标明已证伪」）。
+登记原件的 `exits` 不改（实验记录、判决、历史读数都不动）：
+`rsi columns` 与 `retro loop` 读到这些列名时跳过，不再报成「仍挂着」。"""
+
+KEPT_FALSIFIED_COLUMNS = {
+    "初稿留丢": "已证伪，仅供选场参考",
+}
+"""已证伪、Jun 定了留的分析包列（同一句）：列照常出，列头或例外提示标「已证伪，仅供选场参考」；
+`retro loop` 不再催。"""
+
+
+def shown_columns(columns) -> list[str]:
+    """登记出口里的分析包列去掉已撤的列（`WITHDRAWN_COLUMNS`）。"""
+    return [c for c in columns if c not in WITHDRAWN_COLUMNS]
+
 
 REVERSE_Z = -2.0      # 展示道：当前读数与主张反向、离阈值两个标准误以上 → 标「监测反向」
 
@@ -132,13 +152,19 @@ def lab_board(data_dir: Path | str, registry_dir: Path | str) -> dict:
 
 def columns_line(board: dict) -> str:
     """`rsi columns` 的那一行（分析包 §0 原样抄）：列 → 指向它的实验与实证标签。
-    列内按登记原件文件名排（`<exp_id>.json`，与旧 CLI 逐个 glob 原件的顺序一致）。"""
+    列内按登记原件文件名排（`<exp_id>.json`，与旧 CLI 逐个 glob 原件的顺序一致）。
+    已撤的列（`WITHDRAWN_COLUMNS`）不出；已证伪而留着的列（`KEPT_FALSIFIED_COLUMNS`）列名后标明。"""
     by_column: dict[str, list[str]] = {}
     rows = sorted([*board["live"], *board["settled"]], key=lambda r: f"{r['exp_id']}.json")
     for row in rows:
-        for col in row["columns"]:
+        for col in shown_columns(row["columns"]):
             by_column.setdefault(col, []).append(f"{row['exp_id']} {row['label']}")
     if not by_column:
         return "列实证：（没有登记出口指向分析包的实验）"
-    return ("列实证：" + " ｜ ".join(f"{col} {'·'.join(v)}" for col, v in sorted(by_column.items()))
+
+    def head(col: str) -> str:
+        return f"{col}（{KEPT_FALSIFIED_COLUMNS[col]}）" if col in KEPT_FALSIFIED_COLUMNS else col
+
+    cells = (f"{head(col)} {'·'.join(v)}" for col, v in sorted(by_column.items()))
+    return ("列实证：" + " ｜ ".join(cells)
             + "（未证与监测中的列只是展示或纪律，不是有实证的判据）")

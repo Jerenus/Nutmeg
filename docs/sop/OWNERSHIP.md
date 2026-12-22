@@ -83,7 +83,7 @@
 
 | 条目 | 现值 | 类 | 出处 | 代码 | 备注 |
 |---|---|---|---|---|---|
-| 足彩初稿必出 | 处方忠实：只丢场不降档 | 甲 | Jun 2026-10-01 补正「初稿不能省略」 | `zucai_draft.build_draft` | 留丢是否有信息在监测（S2） |
+| 足彩初稿必出 | 处方忠实：只丢场不降档 | 甲 | Jun 2026-10-01 补正「初稿不能省略」 | `zucai_draft.build_draft` | 留丢是否有信息：S2 已证伪；Jun 2026-12-22 定了留「初稿留丢」列并标「已证伪，仅供选场参考」，`retro loop` 不再催（`lab.KEPT_FALSIFIED_COLUMNS`） |
 | 初稿 D0 只写一次（2026-12-19） | 研究齐后第一次落盘的那版另存 `<期>-draft-d0.json` / `.md`，独占创建、任何重建都不覆盖；`draft.json` 照旧滚动；终审 / final-scan / final-retro / 包 ② 读 D0（没有退回 draft.json），两版任九初稿不同时并排显示最新版并多一条机械冲突 `m:draft_versions:-` | 甲 | Jun 2026-12-19「初稿 D0 要一直保留，重跑不得覆盖原初稿文件」；「研究齐后第一次」与方案 B 由协调者 2026-12-19 定 | `draft_d0.py`、`zucai_draft._write_outputs`、`final_review.mechanical_conflicts`、`packet_front.latest_companion` | S2 `draft_kept`、`shape.d0`、选择账机器默认、gym 仍读 draft.json（停售前最后一版）；任九骨架默认用哪版、计数两版并记、历史回填等 Jun 定 |
 | 票形字典 | 包是唯一稳定亏损装置；默认 2单7双；≥2 包的形退役 | 乙 | 102 期回测 `evidence/2026-10-12-renjiu-shape-backtest.md`、`scripts/renjiu_shape_backtest.py`；Jun 2026-10-12 定 | 只在文档层 | 只避坏装置，不选形追回报 |
 | 帽内 max-P | 只作对照 | 乙 | 403 天回放 −58% | `structure_space.py` | |
@@ -219,7 +219,7 @@
 | 探索预算条款 | G1 已退役，没有在用的实验 | `CONSTITUTION.md` §4 |
 | 拨动算术与 12:00 逻辑层解释 | r3 后 belief＝市场，11 月 207 张卡全是「跟市场」 | `stance.py`、`brief_writer.py`（整理计划 J2、J3） |
 | F5 `price-band`、F9 的每日义务 | F5 已退役；F9 自 r3 起无拨动场 | 登记原件 `duties`（整理计划 J22） |
-| 关注度列（F17）、CR2 线索 | 两条都已判 falsified。Jun 2026-12-02「可以撤，如果你觉得没有意义」→ 自 26177 期起只对有信号的场写全（PM−市场差超 ±2pp、富勒姆型三条全中），其余一行短写；取数与 CR 线索 ⚑ 不变。表态面（F14b，12-01 判 falsified，到数分不开）不撤：它是研究结论本身 | `zucai-packet.md` §1b 末段「人群一格瘦身」 |
+| 关注度列（F17）、CR2 线索 | 两条都已判 falsified。Jun 2026-12-02「可以撤，如果你觉得没有意义」→ 自 26177 期起只对有信号的场写全（PM−市场差超 ±2pp、富勒姆型三条全中），其余一行短写；取数与 CR 线索 ⚑ 不变。表态面（F14b，12-01 判 falsified，到数分不开）当时不撤。**Jun 2026-12-22「撤『关注度』『表态面』，留『初稿留丢』并标明已证伪」**：两列从决策表、页面、足彩初判包与 `rsi columns` / `retro loop` 撤掉（`lab.WITHDRAWN_COLUMNS`），登记、判决与历史不动；竞彩初判包的关注度格不在这次范围 | `zucai-packet.md` §1b 末段「人群一格瘦身」 |
 | `structure_tiers` 的 `C14_*`、`HOT_TOP1`、`COLD_DRAW` 等常量 | 现役调用都是 belief 模式，矩阵模式无人用 | `nutmeg/decision/structure_tiers.py` |
 | `zucai-packet.md` 里 10 处「六条件」与第 73 行「B 档 ≥5/6」 | 26169 起是许可条件 k/5、≥4/5 | `.claude/commands/zucai-packet.md` |
 | 回放帽 ¥400 与初稿帽 ¥800 | 账房「实际 vs 机器初稿」比的不是 Jun 看到的那张（整理计划 J7） | `gym/policy.py`、`account.py` |

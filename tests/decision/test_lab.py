@@ -104,16 +104,36 @@ def _columns_before_move(data: Path, reg: Path) -> str:
             + "（未证与监测中的列只是展示或纪律，不是有实证的判据）\n")
 
 
+def _drop_withdrawn(line: str) -> str:
+    """搬家前的参照去掉 Jun 2026-12-22 撤掉的列（`lab.WITHDRAWN_COLUMNS`），其余逐字一致。"""
+    from nutmeg.decision.lab import WITHDRAWN_COLUMNS
+
+    head, _, rest = line.partition("：")
+    body, sep, tail = rest.partition("（未证")
+    cells = [c for c in body.split(" ｜ ") if c.split(" ")[0] not in WITHDRAWN_COLUMNS]
+    return f"{head}：{' ｜ '.join(cells)}{sep}{tail}"
+
+
+def test_withdrawn_and_kept_falsified_columns():
+    from nutmeg.decision.lab import columns_line as line
+
+    row = {"exp_id": "S2", "label": "已证伪（提前止损）", "columns": ["初稿留丢"]}
+    gone = {"exp_id": "F17", "label": "已证伪", "columns": ["关注度"]}
+    text = line({"live": [], "settled": [row, gone], "errors": []})
+    assert "初稿留丢（已证伪，仅供选场参考） S2 已证伪（提前止损）" in text and "关注度" not in text
+
+
 def test_rsi_columns_output_unchanged_by_the_move(tmp_path):
     data, reg = _sandbox(tmp_path)
     r = CliRunner().invoke(app, ["rsi", "columns", "--data-dir", str(data),
                                  "--registry-dir", str(reg)])
     assert r.exit_code == 0, r.output
-    assert r.output == _columns_before_move(data, reg)
-    # 同列两个实验按原件文件名排；退役照写；草稿与无出口的不出现
+    assert r.output == _drop_withdrawn(_columns_before_move(data, reg))
+    # 同列两个实验按原件文件名排；草稿与无出口的不出现
     # 2026-11-16 展示道：夹具里两条出口都只有分析包列 → 标签是当前监测读数
     assert "许可证 F10 监测 0/140·F18 监测 0/140" in r.output
-    assert "表态面 F14b 退役" in r.output
+    # 2026-12-22 Jun 撤「表态面」列：登记与退役不动，`rsi columns` 不再列它
+    assert "表态面" not in r.output and "F14b 退役" in _columns_before_move(data, reg)
     assert "草稿列" not in r.output and "F99" not in r.output
 
 
@@ -126,7 +146,7 @@ def test_lab_board_splits_live_and_settled(tmp_path):
     f10 = next(r for r in board["live"] if r["exp_id"] == "F10")
     assert f10["columns"] == ["热门带", "许可证"] and f10["label"] == "监测 0/140"
     assert f10["n_min"] == 140 and f10["claim"] == "c" and f10["source_doc"]
-    assert columns_line(board) + "\n" == _columns_before_move(data, reg)
+    assert columns_line(board) + "\n" == _drop_withdrawn(_columns_before_move(data, reg))
     empty = {"live": [], "settled": [], "errors": []}
     assert columns_line(empty) == "列实证：（没有登记出口指向分析包的实验）"
 

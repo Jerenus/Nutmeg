@@ -187,4 +187,5 @@ def test_zucai_brief_shows_polymarket_attention(tmp_path: Path) -> None:
                                                 encoding="utf-8")
     brief = zucai_brief(data, "26136")
     assert brief["rows"][0]["attention"] == "PM$80k 73/16/11 主+3.1"
-    assert "| 关注度 |" in render_zucai(brief) and "名气热门" in render_zucai(brief)
+    # 2026-12-22 Jun 撤「关注度」列（F17 已证伪）：取数照旧，足彩初判包不再列；竞彩初判包不动
+    assert "| 关注度 |" not in render_zucai(brief) and "撤列" in render_zucai(brief)

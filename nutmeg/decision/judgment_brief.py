@@ -22,6 +22,8 @@ ATTENTION_READING = ("关注度＝Polymarket 成交 ≥$2 万的场：成交量 
                      "与市场基线差最大的一面，"
                      "**只看不拨动**：名气热门历史上不比市场更易翻车（高关注 n=181 +3.5pp）；"
                      "奖池角度（人群多买名气热门）在 CR-cand-4、结果角度在 F17。")
+ATTENTION_WITHDRAWN = ("足彩初判包不再列「关注度」（F17 已证伪，Jun 2026-12-22 撤列）；"
+                       "Polymarket 照旧取数，只作 C 档条件 ② 的输入与异常盘提示。")
 _KIND = {"research": "研究", "override": "改判", "market": "市场", "manual": "人工"}
 _STRUCT = {"single": "单", "double": "双", "full": "全包"}
 
@@ -191,16 +193,15 @@ def render_zucai(brief: dict) -> str:
     lines = [f"# 初判与解读 · 足彩 {brief['issue']}",
              f"{brief['n']} 场｜≥0.70 大热 {brief['favs']}", "",
              "| 场 | 对阵 | 市场 3/1/0 | 判断 3/1/0 | 处方面 | judgment-v1 | 表态 | rubric | 大热 "
-             "| 旗 | 损耗 | 关注度 | 一句话 |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| 旗 | 损耗 | 一句话 |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in brief["rows"]:
         lines.append(f"| {r['no']} | {r['name']} | {r['market']} | {r['belief']} | {r['faces']} "
                      f"| {r['action']} | {r['stance']} | {r.get('rubric', '—')} | {r['fav']} "
-                     f"| {r['flags']} | {r.get('load', '—')} | {r.get('attention', '')} "
-                     f"| {r['note']} |")
+                     f"| {r['flags']} | {r.get('load', '—')} | {r['note']} |")
     lines += ["", "> 处方面 = 机器的判断面集合；**足彩初稿不省略**（Jun 2026-10-01）：机器按"
                   "处方忠实规则出首版票面（见下「足彩初稿」，`nutmeg judgment draft --issue`），"
                   "Jun 改票 → `betslip preview --faces … --issue …` 审票 → 讨论定案 → 登记。"
                   "帽内 max-P 形状 403 天回放 −58%，只作对照。" + LOAD_READING
-                  + ATTENTION_READING]
+                  + ATTENTION_WITHDRAWN]
     return "\n".join(lines) + "\n"

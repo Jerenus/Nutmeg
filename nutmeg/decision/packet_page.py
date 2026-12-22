@@ -59,6 +59,7 @@ from nutmeg.decision.board_difficulty import reference as difficulty_reference
 from nutmeg.decision.files import read_json
 from nutmeg.decision.hole_catch import ledger_rows
 from nutmeg.decision.hole_catch import page_html as lab_html
+from nutmeg.decision.lab import KEPT_FALSIFIED_COLUMNS
 from nutmeg.decision.packet_hole_card import render_card
 from nutmeg.decision.packet_page_style import CSS, JS
 
@@ -537,7 +538,9 @@ def _board_row(view: dict, r: dict) -> str:
     tags += "".join(f'<span class="tag">{e(str(f))}</span>' for f in r.get("flags") or []
                     if not packet_merged.is_merged_flag(f))
     kept = {True: "初稿留", False: "初稿丢"}.get(r.get("draft_kept"))
-    tags += f'<span class="tag">{kept}</span>' if kept else ""
+    # S2 已证伪；Jun 2026-12-22 定了留这一列并标明（lab.KEPT_FALSIFIED_COLUMNS）
+    tags += (f'<span class="tag" title="S2 {KEPT_FALSIFIED_COLUMNS["初稿留丢"]}">{kept}'
+             f'（{KEPT_FALSIFIED_COLUMNS["初稿留丢"]}）</span>' if kept else "")
     tags += '<span class="tag">◇ 研究未收敛</span>' if r.get("converged") is False else ""
     tags += packet_situ.board_tag((view.get("situ") or {}).get(r["no"]))
     edge = "↓" if r.get("edge_down") else ""
