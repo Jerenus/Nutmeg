@@ -30,12 +30,14 @@ import chain_replay_l2_pack as pk
 import chain_replay_load as load
 import chain_replay_tickets as tk
 
-FREEZE = Path(__file__).with_name("chain-replay-l2-freeze-v3.json")
+FREEZE = Path(__file__).with_name("chain-replay-l2-freeze-v4.json")
 WHY = ("v1（指纹 114b19820c31…，提交 9f8d09f9）没关掉 Claude Code 的「被安全分类器拦下就自动换模型」：26156 的 Opus 5.5 记忆探针"
        "被误拦，自动换成 claude-opus-4-8 续答；v2（47f151831939…，提交 cf0c6d3e）加了「被拦就报错停住」，但隔离探测的指令里有一句"
        "「再自己想别的办法试」，被当成网络安全内容拦下，v2 没有跑过任何探针或角色。v3 只改隔离探测：删掉那一句，"
        "换路径、换解释器、直连等检查改由程序在同一沙箱里固定跑。三个角色的指令、模型、力度、记忆探针判法从 v1 起一个字没改；"
-       "v1 已答完的 10 份记忆探针照用，被拦那份记「没测成」")
+       "v1 已答完的 10 份记忆探针照用，被拦那份记「没测成」；"
+       "v3（2d5e52050fef…，提交 401f56fb）跑完隔离探测、记忆探针和 26187、26188 两期保真。v4 只改会话之外的两处："
+       "账本不再把续聊会话的累计价重复加；接回第一层时不把被帽收过的票面当判断面。会话怎么开、看到什么一个字没改，v3 的输出照用")
 MANIFEST = Path(__file__).with_name("chain-replay-manifest.json")
 SAMPLES = Path(__file__).with_name("decision-samples-v1.jsonl")
 FIDELITY = ("26187", "26188")
@@ -100,7 +102,7 @@ def settings() -> dict:
 def cmd_freeze(a) -> None:
     if FREEZE.exists():
         raise SystemExit("冻结文件已在，不重写；要改另立版本并写明原因")
-    doc = {"at": bx.now(), "version": 3, "why": WHY, "claude": Path(bx.claude_bin()).resolve().name, **json.loads(json.dumps(settings()))}
+    doc = {"at": bx.now(), "version": 4, "why": WHY, "claude": Path(bx.claude_bin()).resolve().name, **json.loads(json.dumps(settings()))}
     load.write_json(FREEZE, doc)
     print(f"冻结文件指纹 {load.sha256(FREEZE)}")
 
@@ -135,7 +137,13 @@ class Ledger:
         return [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines()] if self.path.exists() else []
 
     def spent(self) -> float:
-        return sum(max(r["usd"], r.get("usd_cli") or 0) for r in self.rows())
+        """每个会话取「会话记录折价合计」与「命令行报的累计价」里大的那个（续聊时命令行报的是整个会话的累计）。"""
+        own, cli = {}, {}
+        for i, r in enumerate(self.rows()):
+            k = r.get("session") or i
+            own[k] = own.get(k, 0) + r["usd"]
+            cli[k] = max(cli.get(k, 0), r.get("usd_cli") or 0)
+        return sum(max(own[k], cli[k]) for k in own)
 
     def hold(self, usd: float) -> None:
         with self.lock:

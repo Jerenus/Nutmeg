@@ -229,8 +229,12 @@ def cut_order_ok(final: dict) -> bool:
 
 
 def bundle_with(masked: dict, final: dict) -> dict:
-    """把重写的终审接回第一层的出票函数：没有裁决，一律用终审倾向。"""
-    return {**masked, "final": load.mask_final({**final, "rulings": {}})}
+    """把重写的终审接回第一层的出票函数：没有裁决，一律用终审倾向。
+
+    倾向 a＝维持终审自己的写法，判断面已经在 t2 / t3 里；这类条目的 a_face 常是被帽收过之后的票面
+    （如 `nb:sfc:12` 写 31，判断是包 310），拿来当判断面就把包弄丢了，所以只交倾向 b 的条目。"""
+    taken = [c for c in final.get("conflicts") or [] if isinstance(c, dict) and c.get("lean") == "b"]
+    return {**masked, "final": load.mask_final({**final, "conflicts": taken, "rulings": {}})}
 
 
 def judged_and_ticket(masked: dict, final: dict, cap_sfc: int, cap_rj: int) -> dict:

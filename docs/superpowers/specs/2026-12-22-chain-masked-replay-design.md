@@ -84,7 +84,7 @@ prepare（只读生产数据）  →  遮挡包 masked/<期>.json  →  tickets 
 
 「照当时原样」＝终审、第二读、反方照 26187、26188 当时的做法**各开一个会话**（能读文件、多轮、同样的模型和力度），不是一次调用。
 只有一处不能照：当时的会话能联网、能读整台机器，回放必须关掉。代码 `experiments/chain_replay_l2*.py`，外壳
-`experiments/chain-replay-l2/`，全部设定与指纹 `experiments/chain-replay-l2-freeze-v3.json`（对不上就拒绝跑；v1、v2 为什么换掉写在 v3 的 `why` 里）。
+`experiments/chain-replay-l2/`，全部设定与指纹 `experiments/chain-replay-l2-freeze-v4.json`（对不上就拒绝跑；前三版为什么换掉写在 v4 的 `why` 里）。
 
 **当时怎么启动**（查自两期的会话记录）：Claude Code 主会话，终审 Fable 5.2、第二读 Opus 5.5，力度 high，权限不逐条问；
 终审先把 T1–T4 落盘，才打开第二读，再汇总反方；反方是终审会话起的独立子 agent（Fable 5.2、high），**只给材料、不给终审结论**。

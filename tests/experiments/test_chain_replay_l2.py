@@ -129,6 +129,23 @@ def test_ledger_stops_before_the_cap(tmp_path):
     led.hold(20)
 
 
+def test_ledger_does_not_double_count_a_resumed_session(tmp_path):
+    led = l2.Ledger(tmp_path)
+    led.add(0, {"session": "s", "usd": 9.8, "usd_cli": 9.8})
+    led.add(0, {"session": "s", "usd": 11.5, "usd_cli": 21.95})
+    led.add(0, {"session": "t", "usd": 2.0, "usd_cli": 2.0})
+    assert led.spent() == pytest.approx(23.95)
+
+
+def test_capped_ticket_face_is_not_taken_as_the_judged_face():
+    masked = {"legs": {str(i): {"fair": {"home": 0.5, "draw": 0.27, "away": 0.23}} for i in range(1, 15)}, "rows": {}}
+    final = {**_final([]), "cut_order": {}, "t3": [{"no": "12", "choice": "310"}, {"no": "13", "choice": "30"}],
+             "conflicts": [{"key": "nb:sfc:12", "no": "12", "a_face": "31", "b_face": "310", "lean": "a"},
+                           {"key": "r:13", "no": "13", "a_face": "30", "b_face": "31", "lean": "b"}]}
+    judged = pk.judged_and_ticket(masked, final, 512, 512)["judged"]
+    assert judged["12"] == "310" and judged["13"] == "31"
+
+
 def test_wrong_model_voids_and_limit_waits_on_the_same_session(tmp_path, monkeypatch):
     base = {"turn": 1, "usd": 0, "usd_cli": 0, "usage": {}, "secs": 1, "tools": {}, "error": None, "limit": False, "proxy": [], "text": ""}
     replies = [{**base, "models": ["claude-fable-5-2"], "limit": True, "error": "usage limit"}, {**base, "models": ["claude-fable-5-2"]},
