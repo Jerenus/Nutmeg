@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""第二层连跑：额度线、让路、每期核查、撞上限就停。不调用模型。"""
+"""第二层连跑：额度读数、等内存、每期核查、撞上限就停。不调用模型。"""
 import json
 import sys
 from pathlib import Path
@@ -66,6 +66,13 @@ def test_check_catches_another_program_version(tmp_path):
     for role, model in l2.ROLES.items():
         _session(tmp_path / f"{role}-1", model, "ls", "2.1.355" if role == "final" else batch.CLAUDE)
     assert batch.check(tmp_path) == ["final-1：会话程序版本 ['2.1.355']，应为 2.1.354"]
+
+
+def test_waits_until_memory_frees_up():
+    seen, slept = iter([4, 9, 10]), []
+    batch.wait_memory(lambda: next(seen), slept.append)
+    assert slept == [60, 60]
+    assert 0 <= batch.mem_free() <= 100
 
 
 def test_usage_limit_stops_instead_of_waiting():

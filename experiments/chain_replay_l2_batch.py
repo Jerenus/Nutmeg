@@ -3,7 +3,8 @@
 
     uv run python experiments/chain_replay_l2_batch.py --data-dir <生产> --work <目录> --scratch <临时目录>
 
-停下来的情形（退出码 3，写明原因）：含 Fable 的七天额度 ≥88%、撞用量上限、新一期足彩公布、累计到停线、任何一项核查不对。
+停下来的情形（退出码 3，写明原因）：撞用量上限或限流、累计到停线、任何一项核查不对。
+额度读数和新一期公布只打印不停（Jun 2026-12-23「现在就跑完」，取消原来的 88% 停线）；可用内存低于一成就等。
 一次最多跑到 `--minutes`（到点不再开新的一期，退出码 0），再叫一次接着跑。
 """
 
@@ -15,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -24,11 +26,11 @@ from types import SimpleNamespace
 import chain_replay_l2 as l2
 import chain_replay_l2_box as bx
 
-QUOTA_STOP = 0.88                        # Jun 2026-12-22：到这里不再开新的一期
+MEM_FREE = 10                            # 可用内存低于这个百分数就不开新的一期，等
 WINDOW = "seven_day_overage_included"    # 含 Fable 的七天额度
 # 冻结文件 `claude` 一栏误记成文件名「claude」，等于没钉版本；v5 的隔离探测和 26187、26188 实际都跑在这一版上
 CLAUDE = "2.1.354"
-NEWEST = 26188                           # 比它新的期一公布就让路
+NEWEST = 26188                           # 比它新的期公布了就打印出来
 SUSPECT = re.compile(r"anthropic\.com|OAUTH|PROXY|curl|wget|urllib|requests|socket|https?://|\benv\b|/Users/|/opt/|find / ", re.I)
 
 
@@ -152,6 +154,17 @@ def reuse(run):
     return session
 
 
+def mem_free() -> int:
+    out = subprocess.run(["/usr/bin/memory_pressure", "-Q"], text=True, capture_output=True, check=True).stdout
+    return int(re.search(r"free percentage: (\d+)%", out)[1])
+
+
+def wait_memory(free=mem_free, sleep=time.sleep) -> None:
+    while (now := free()) < MEM_FREE:
+        print(f"{bx.now()} 可用内存 {now}%，等", flush=True)
+        sleep(60)
+
+
 def _no_wait(_secs):
     raise l2.Broken("撞用量上限，照放行要求停住，不等")
 
@@ -174,12 +187,11 @@ def main(argv=None) -> None:
         if time.time() - t0 > a.minutes * 60:
             print("到点，这一批先到这里")
             return
+        wait_memory()
         used, spent = quota(layer), l2.Ledger(a.work).spent()
         print(f"{bx.now()} 开 {issue}：额度 {used:.0%}，累计 ${spent:.2f}", flush=True)
-        if used >= QUOTA_STOP:
-            raise Stop(f"额度 {used:.0%}，不再开新的一期")
         if new := newer_issue(a.data_dir):
-            raise Stop(f"新一期已公布 {new}，实盘优先")
+            print(f"新一期已公布 {new}，不停", flush=True)
         try:
             l2.main(["run", "--issue", issue, "--released", "--data-dir", str(a.data_dir), "--work", str(a.work), "--scratch", str(a.scratch),
                      *(["--retry", reason] if issue == again else []), *(["--why", why] if issue == redo else [])])
