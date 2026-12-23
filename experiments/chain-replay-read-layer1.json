@@ -1,0 +1,2464 @@
+{
+ "in_sample": true,
+ "issues": {
+  "26152": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.111273212678732,
+     "open": 3
+    },
+    "first": {
+     "expect": 3.5227573642635734,
+     "open": 3
+    },
+    "second": {
+     "expect": 2.365969423057694,
+     "open": 2
+    }
+   },
+   "expected": -0.5593732126787321,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "6"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 6,
+     "dead": [
+      "11",
+      "6",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "2",
+      "3",
+      "4",
+      "6",
+      "8"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [
+      "11",
+      "2",
+      "3",
+      "6",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26153": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.26,
+     "open": 0
+    },
+    "first": {
+     "expect": 3.3443000000000005,
+     "open": 5
+    },
+    "second": {
+     "expect": 2.3956999999999997,
+     "open": 3
+    }
+   },
+   "expected": -0.6237999999999999,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 7,
+     "dead": [
+      "11",
+      "5"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [],
+     "net": 5242.0,
+     "of": 9,
+     "payout": 5498.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 10,
+     "dead": [
+      "10",
+      "11",
+      "2",
+      "5"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 12,
+     "dead": [
+      "11",
+      "5"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26154": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.1507713628637135,
+     "open": 1
+    },
+    "first": {
+     "expect": 3.542359734026598,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.306868903109689,
+     "open": 3
+    }
+   },
+   "expected": -0.5909713628637137,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "10"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "4"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 10,
+     "dead": [
+      "10",
+      "12",
+      "6",
+      "8"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "10",
+      "4",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26155": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.2451,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.2381000000000006,
+     "open": 6
+    },
+    "second": {
+     "expect": 2.5168,
+     "open": 0
+    }
+   },
+   "expected": -0.5572999999999999,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": -243.0,
+     "of": 9,
+     "payout": 243.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "2"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 14,
+     "dead": [],
+     "net": 18449.0,
+     "of": 14,
+     "payout": 18935.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 12,
+     "dead": [
+      "2",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26156": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.2005268726872687,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.362343194319432,
+     "open": 3
+    },
+    "second": {
+     "expect": 2.437129932993299,
+     "open": 3
+    }
+   },
+   "expected": -0.5784700670067007,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": 985.0,
+     "of": 9,
+     "payout": 1471.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "10"
+     ],
+     "net": -256.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 12,
+     "dead": [
+      "1",
+      "3"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "10",
+      "3",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26157": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.10706798812368,
+     "open": 1
+    },
+    "first": {
+     "expect": 3.1818673813966734,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.711064630479646,
+     "open": 3
+    }
+   },
+   "expected": 0.0,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "4"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [],
+     "net": 272.0,
+     "of": 9,
+     "payout": 784.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 12,
+     "dead": [
+      "14",
+      "4"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    },
+    "chain": {
+     "alive": 12,
+     "dead": [
+      "14",
+      "4"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26158": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9913463553644637,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.8539065093490654,
+     "open": 3
+    },
+    "second": {
+     "expect": 2.1547471352864713,
+     "open": 3
+    }
+   },
+   "expected": -0.5123972202779721,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "3"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 7,
+     "dead": [
+      "11",
+      "12"
+     ],
+     "net": -256.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 11,
+     "dead": [
+      "12",
+      "2",
+      "3"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "11",
+      "12",
+      "3"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26159": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.0380012648720127,
+     "open": 1
+    },
+    "first": {
+     "expect": 3.72068902963989,
+     "open": 5
+    },
+    "second": {
+     "expect": 2.241309705488097,
+     "open": 2
+    }
+   },
+   "expected": -0.5695475802404759,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 6,
+     "dead": [
+      "1",
+      "13",
+      "14"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 5,
+     "dead": [
+      "1",
+      "14",
+      "3",
+      "6"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "1",
+      "13",
+      "14",
+      "3",
+      "6"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [
+      "1",
+      "13",
+      "14",
+      "3",
+      "6"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26160": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.1338787878787877,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.337224642464246,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.5288965696569656,
+     "open": 2
+    }
+   },
+   "expected": -0.48816640664066413,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 7,
+     "dead": [
+      "10",
+      "7"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 5,
+     "dead": [
+      "10",
+      "11",
+      "12",
+      "4"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "10",
+      "11",
+      "12",
+      "4",
+      "7"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [
+      "10",
+      "11",
+      "12",
+      "4",
+      "7"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26161": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.0275622880676227,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.7545638640926384,
+     "open": 2
+    },
+    "second": {
+     "expect": 2.217873847839739,
+     "open": 4
+    }
+   },
+   "expected": -0.6175146833071469,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": 195.0,
+     "of": 9,
+     "payout": 681.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "13"
+     ],
+     "net": -256.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 12,
+     "dead": [
+      "3",
+      "9"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "13",
+      "2",
+      "3"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26162": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9877516548345164,
+     "open": 3
+    },
+    "first": {
+     "expect": 3.7772068393160687,
+     "open": 5
+    },
+    "second": {
+     "expect": 2.235041505849415,
+     "open": 0
+    }
+   },
+   "expected": -0.45270258974102584,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": -354.0,
+     "of": 9,
+     "payout": 132.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 7,
+     "dead": [
+      "3",
+      "4"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 14,
+     "dead": [],
+     "net": 8170.0,
+     "of": 14,
+     "payout": 8656.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "11",
+      "3",
+      "4"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26163": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.7659046757590469,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.1555921679519217,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.0785031562890315,
+     "open": 1
+    }
+   },
+   "expected": -0.8336046757590467,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": -357.0,
+     "of": 9,
+     "payout": 129.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "14"
+     ],
+     "net": -32.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 32
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 12,
+     "dead": [
+      "13",
+      "14"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "1",
+      "14",
+      "9"
+     ],
+     "net": -256.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 256
+    }
+   }
+  },
+  "26164": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.0369,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.7612,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.2019,
+     "open": 2
+    }
+   },
+   "expected": -0.7021,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": 1105.0,
+     "of": 9,
+     "payout": 1591.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "6"
+     ],
+     "net": -256.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 11,
+     "dead": [
+      "13",
+      "5",
+      "6"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "13",
+      "5",
+      "6"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26165": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.940202594833026,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.7306960692519606,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.3291013359150132,
+     "open": 2
+    }
+   },
+   "expected": -0.4601543696555435,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": -369.0,
+     "of": 9,
+     "payout": 117.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [],
+     "net": -139.0,
+     "of": 9,
+     "payout": 117.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 13,
+     "dead": [
+      "11"
+     ],
+     "net": -269.0,
+     "of": 14,
+     "payout": 217.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 12,
+     "dead": [
+      "1",
+      "13"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26166": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.1544999999999996,
+     "open": 1
+    },
+    "first": {
+     "expect": 3.5197000000000003,
+     "open": 6
+    },
+    "second": {
+     "expect": 2.3257999999999996,
+     "open": 1
+    }
+   },
+   "expected": -0.5197,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 7,
+     "dead": [
+      "1",
+      "4"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "1"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "1",
+      "13",
+      "3",
+      "4",
+      "8"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [
+      "1",
+      "13",
+      "3",
+      "4",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26167": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.0026,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.6624,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.335,
+     "open": 2
+    }
+   },
+   "expected": -0.5485,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": 416.0,
+     "of": 9,
+     "payout": 902.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "3"
+     ],
+     "net": -256.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 11,
+     "dead": [
+      "1",
+      "12",
+      "6"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "14",
+      "3",
+      "6"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26168": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9424000000000001,
+     "open": 1
+    },
+    "first": {
+     "expect": 3.8525,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.2051,
+     "open": 3
+    }
+   },
+   "expected": -0.6571,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "14"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "14"
+     ],
+     "net": -256.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 11,
+     "dead": [
+      "14",
+      "4",
+      "7"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "14",
+      "7",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26169": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.8467751924807518,
+     "open": 4
+    },
+    "first": {
+     "expect": 3.903557624237576,
+     "open": 2
+    },
+    "second": {
+     "expect": 2.249667183281672,
+     "open": 2
+    }
+   },
+   "expected": -0.6682751924807518,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "6"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 6,
+     "dead": [
+      "11",
+      "13",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 11,
+     "dead": [
+      "11",
+      "3",
+      "6"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [
+      "11",
+      "12",
+      "13",
+      "6",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26170": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9821300582333006,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.6359318826133187,
+     "open": 5
+    },
+    "second": {
+     "expect": 2.3819380591533807,
+     "open": 1
+    }
+   },
+   "expected": -0.6245829329458291,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": -34.0,
+     "of": 9,
+     "payout": 452.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 7,
+     "dead": [
+      "10",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 12,
+     "dead": [
+      "8",
+      "9"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "10",
+      "8",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26171": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.8648247324732474,
+     "open": 1
+    },
+    "first": {
+     "expect": 3.972946074607461,
+     "open": 6
+    },
+    "second": {
+     "expect": 2.162229192919292,
+     "open": 1
+    }
+   },
+   "expected": -0.6577247324732474,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 7,
+     "dead": [
+      "10",
+      "13"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [],
+     "net": 13946.0,
+     "of": 9,
+     "payout": 14458.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 10,
+     "dead": [
+      "10",
+      "13",
+      "5",
+      "6"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 10,
+     "dead": [
+      "10",
+      "13",
+      "5",
+      "6"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26172": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.6549685287036853,
+     "open": 1
+    },
+    "first": {
+     "expect": 2.519061102692611,
+     "open": 2
+    },
+    "second": {
+     "expect": 1.8259703686037039,
+     "open": 3
+    }
+   },
+   "expected": -0.4845693274266933,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 6,
+     "dead": [
+      "11",
+      "3",
+      "9"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [],
+     "net": 69408.0,
+     "of": 9,
+     "payout": 69920.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "11",
+      "14",
+      "3",
+      "7",
+      "8",
+      "9"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [
+      "11",
+      "3",
+      "6",
+      "7",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26173": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9944000000000002,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.6721000000000004,
+     "open": 5
+    },
+    "second": {
+     "expect": 2.3335,
+     "open": 1
+    }
+   },
+   "expected": -0.5417000000000001,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "5"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 7,
+     "dead": [
+      "5",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 12,
+     "dead": [
+      "5",
+      "8"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "3",
+      "5",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26174": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.1041000000000003,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.3342,
+     "open": 3
+    },
+    "second": {
+     "expect": 2.5617,
+     "open": 3
+    }
+   },
+   "expected": -0.47190000000000015,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "6"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "5"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "1",
+      "12",
+      "4",
+      "6",
+      "7"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 10,
+     "dead": [
+      "1",
+      "4",
+      "5",
+      "6"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26175": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.8936173871281738,
+     "open": 0
+    },
+    "first": {
+     "expect": 3.8897597240335973,
+     "open": 6
+    },
+    "second": {
+     "expect": 2.216622888838229,
+     "open": 2
+    }
+   },
+   "expected": -0.614071212510712,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": 44.0,
+     "of": 9,
+     "payout": 530.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "3"
+     ],
+     "net": -256.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 12,
+     "dead": [
+      "13",
+      "3"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 12,
+     "dead": [
+      "13",
+      "3"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26176": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9309754524547547,
+     "open": 1
+    },
+    "first": {
+     "expect": 3.808451784821518,
+     "open": 3
+    },
+    "second": {
+     "expect": 2.2605727627237275,
+     "open": 4
+    }
+   },
+   "expected": -0.45097545245475457,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": -118.0,
+     "of": 9,
+     "payout": 368.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "10"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 12,
+     "dead": [
+      "10",
+      "8"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 13,
+     "dead": [
+      "10"
+     ],
+     "net": 1402.0,
+     "of": 14,
+     "payout": 1914.0,
+     "stake": 512
+    }
+   }
+  },
+  "26177": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.0821188781121887,
+     "open": 3
+    },
+    "first": {
+     "expect": 3.4556789621037898,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.4622021597840216,
+     "open": 1
+    }
+   },
+   "expected": -0.5228754224577543,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "5"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 7,
+     "dead": [
+      "12",
+      "5"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "11",
+      "12",
+      "3",
+      "5",
+      "6"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "1",
+      "11",
+      "12",
+      "3",
+      "5",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26178": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9470098157490983,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.9671901486459014,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.085800035605,
+     "open": 2
+    }
+   },
+   "expected": -0.6474098157490982,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "2"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 7,
+     "dead": [
+      "5",
+      "9"
+     ],
+     "net": -256.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 256
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "1",
+      "12",
+      "2",
+      "7",
+      "9"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [
+      "10",
+      "12",
+      "2",
+      "5",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26179": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.16917702229777,
+     "open": 0
+    },
+    "first": {
+     "expect": 3.5946509349065097,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.2361720427957206,
+     "open": 4
+    }
+   },
+   "expected": -0.6170279572042794,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "10"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 9,
+     "dead": [],
+     "net": 6972.0,
+     "of": 9,
+     "payout": 7484.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "10",
+      "2",
+      "3",
+      "5",
+      "6"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "10",
+      "2",
+      "6"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26180": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9287757524247575,
+     "open": 4
+    },
+    "first": {
+     "expect": 3.434459094090591,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.6367651534846512,
+     "open": 0
+    }
+   },
+   "expected": 0.0,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 6,
+     "dead": [
+      "11",
+      "4",
+      "7"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 5,
+     "dead": [
+      "11",
+      "13",
+      "4",
+      "5"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 5,
+     "dead": [
+      "11",
+      "12",
+      "13",
+      "14",
+      "2",
+      "4",
+      "5",
+      "7",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    },
+    "chain": {
+     "alive": 5,
+     "dead": [
+      "11",
+      "12",
+      "13",
+      "14",
+      "2",
+      "4",
+      "5",
+      "7",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26181": {
+   "doubles": {
+    "dropped": {
+     "expect": 1.9331979753209798,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.798097517732975,
+     "open": 3
+    },
+    "second": {
+     "expect": 2.2687045069460448,
+     "open": 3
+    }
+   },
+   "expected": -0.5635979753209798,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "9"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "9"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 11,
+     "dead": [
+      "10",
+      "4",
+      "9"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 11,
+     "dead": [
+      "12",
+      "5",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26182": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.22732501832325,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.2898454918544555,
+     "open": 2
+    },
+    "second": {
+     "expect": 2.482829489822295,
+     "open": 4
+    }
+   },
+   "expected": -0.5469250183232501,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 5,
+     "dead": [
+      "12",
+      "4",
+      "7",
+      "8"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "8"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "12",
+      "3",
+      "4",
+      "6",
+      "7",
+      "8"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 7,
+     "dead": [
+      "12",
+      "14",
+      "2",
+      "4",
+      "6",
+      "7",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26183": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.0431,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.6552,
+     "open": 4
+    },
+    "second": {
+     "expect": 2.3017,
+     "open": 2
+    }
+   },
+   "expected": -0.6077000000000001,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 8,
+     "dead": [
+      "14"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 7,
+     "dead": [
+      "3",
+      "4"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 10,
+     "dead": [
+      "14",
+      "3",
+      "4",
+      "5"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 10,
+     "dead": [
+      "14",
+      "3",
+      "4",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26184": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.1428252325232524,
+     "open": 2
+    },
+    "first": {
+     "expect": 3.447144634463446,
+     "open": 0
+    },
+    "second": {
+     "expect": 2.4100301330133016,
+     "open": 6
+    }
+   },
+   "expected": -0.5260698669866987,
+   "level": "缩减链",
+   "rj": {
+    "base": {
+     "alive": 7,
+     "dead": [
+      "8",
+      "9"
+     ],
+     "net": -486.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 6,
+     "dead": [
+      "11",
+      "8",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 9,
+     "dead": [
+      "2",
+      "4",
+      "6",
+      "8",
+      "9"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 10,
+     "dead": [
+      "10",
+      "11",
+      "8",
+      "9"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  },
+  "26185": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.0502013952110136,
+     "open": 0
+    },
+    "first": {
+     "expect": 3.7750067890020675,
+     "open": 3
+    },
+    "second": {
+     "expect": 2.1747918157869184,
+     "open": 5
+    }
+   },
+   "expected": -0.681849800051498,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": 829.0,
+     "of": 9,
+     "payout": 1315.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "2"
+     ],
+     "net": -64.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 64
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 11,
+     "dead": [
+      "14",
+      "2",
+      "8"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 13,
+     "dead": [
+      "2"
+     ],
+     "net": 2319.0,
+     "of": 14,
+     "payout": 2831.0,
+     "stake": 512
+    }
+   }
+  },
+  "26186": {
+   "doubles": {
+    "dropped": {
+     "expect": 2.0543760123987607,
+     "open": 3
+    },
+    "first": {
+     "expect": 3.545949835016498,
+     "open": 3
+    },
+    "second": {
+     "expect": 2.399674152584742,
+     "open": 2
+    }
+   },
+   "expected": -0.5136258474152584,
+   "level": "全链",
+   "rj": {
+    "base": {
+     "alive": 9,
+     "dead": [],
+     "net": 1325.0,
+     "of": 9,
+     "payout": 1811.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 8,
+     "dead": [
+      "12"
+     ],
+     "net": -512.0,
+     "of": 9,
+     "payout": 0.0,
+     "stake": 512
+    }
+   },
+   "sfc": {
+    "base": {
+     "alive": 11,
+     "dead": [
+      "12",
+      "3",
+      "4"
+     ],
+     "net": -486.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 486
+    },
+    "chain": {
+     "alive": 10,
+     "dead": [
+      "10",
+      "12",
+      "4",
+      "8"
+     ],
+     "net": -512.0,
+     "of": 14,
+     "payout": 0.0,
+     "stake": 512
+    }
+   }
+  }
+ },
+ "main": {
+  "detectable": 0.6275791753251339,
+  "hi": 0.3076923076923077,
+  "lo": -0.5384615384615384,
+  "mean": -0.11538461538461539,
+  "n": 26,
+  "read": "看不出差别"
+ },
+ "price_adjusted": {
+  "expected_mean": -0.5595453508527997,
+  "hi": 0.8828860191097833,
+  "lo": -0.001675450342831457,
+  "mean": 0.44416073546818424,
+  "n": 26,
+  "note": "只作描述，不参与判定"
+ },
+ "reading": "v4",
+ "secondary": {
+  "doubles": {
+   "dropped": {
+    "expect": 53.0687602130956,
+    "open": 41
+   },
+   "first": {
+    "expect": 92.35216833995669,
+    "open": 101
+   },
+   "second": {
+    "expect": 59.579071446947715,
+    "open": 63
+   }
+  },
+  "full_hits": {
+   "rj.base": 11,
+   "rj.chain": 5,
+   "sfc.base": 2,
+   "sfc.chain": 0
+  },
+  "net": {
+   "rj.base": -3714.0,
+   "rj.chain": 73979.0,
+   "sfc.base": 15146.0,
+   "sfc.chain": -10225.0
+  },
+  "reduced_sfc_diff": [
+   -2.0,
+   -1.0,
+   0.0,
+   -1.0,
+   1.0,
+   1.0,
+   -1.0,
+   0.0,
+   1.0
+  ],
+  "rj_diff": [
+   -2.0,
+   2.0,
+   0.0,
+   -1.0,
+   -1.0,
+   1.0,
+   -1.0,
+   -1.0,
+   -2.0,
+   -1.0,
+   -2.0,
+   -1.0,
+   -1.0,
+   0.0,
+   1.0,
+   -1.0,
+   0.0,
+   3.0,
+   -1.0,
+   -1.0,
+   1.0,
+   0.0,
+   3.0,
+   -1.0,
+   -1.0,
+   -1.0
+  ],
+  "sfc_13_of_14": {
+   "base": 1,
+   "chain": 1
+  }
+ },
+ "stages": {
+  "bu": {
+   "bad": 13,
+   "good": 21,
+   "moved_per_issue": 2.8461538461538463,
+   "n": 26,
+   "read": "动了，看不出好坏"
+  },
+  "dan": {
+   "bad": 1,
+   "good": 0,
+   "moved_per_issue": 1.3076923076923077,
+   "n": 26,
+   "read": "动了，看不出好坏"
+  },
+  "nine": {
+   "bad": 51,
+   "good": 66,
+   "moved_per_issue": 5.730769230769231,
+   "n": 26,
+   "read": "动了，样本内偏好"
+  }
+ },
+ "tickets_sha256": "5610927af6633c572a4d597a9db01199e0fb8f0e3089a2d5b92dd78bf7355235"
+}
