@@ -7,6 +7,8 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from nutmeg.decision.day_paths import BRIEF, DECISIONS, day_dir
 from nutmeg.decision.files import read_json
+from nutmeg.decision.match_shape_chart import MISSING, day_figures
+from nutmeg.decision.packet_page_style import SHAPE_CSS
 
 SCRUB_FORBIDDEN = (".nutmeg-data", "discussion", "timeline", "user-override")
 """裸词 override 会误伤记分牌链名 strict_ruling_vs_override；要拦的是内部行权旗。"""
@@ -43,13 +45,15 @@ def public_view(*, data_dir: Path, root: Path, date: str) -> dict:
     brief = read_json(out / BRIEF,
                       {"jczq": {"matches": [], "counts": {}}, "zucai": {}, "rsi": None})
     decisions = read_json(out / DECISIONS, [])
+    matches = [_match(m) for m in brief.get("jczq", {}).get("matches", [])]
     tallies = read_json(root / "experiments" / "scoreboard-tallies.json",
                     {"chains": {}, "coverage": {}})
     z = brief.get("zucai") or {}
     return {
         "date": date, "generated_at": brief.get("generated_at"),
         "counts": brief.get("jczq", {}).get("counts", {}),
-        "matches": [_match(m) for m in brief.get("jczq", {}).get("matches", [])],
+        "matches": matches,
+        "shapes": day_figures(data_dir, date) if matches else {},    # 两队坐标图：只展示
         "account": (brief.get("account") or {}).get("line"),
         "jczq_brief": brief.get("jczq", {}).get("brief"),
         "jczq_slips": _slips(brief.get("jczq", {}).get("slips") or []),
@@ -80,7 +84,8 @@ def publish_day(*, data_dir: Path, root: Path, date: str, out_dir: Path) -> dict
     days = sorted(p.name for p in (Path(data_dir) / "daily").glob("20*")
                   if (p / BRIEF).exists())[-30:]
     pages = {
-        Path(date) / "index.html": env.get_template("day.html").render(v=view),
+        Path(date) / "index.html": env.get_template("day.html").render(
+            v=view, SHAPE_CSS=SHAPE_CSS, SHAPE_MISSING=MISSING),
         Path("index.html"): env.get_template("index.html").render(v=view, days=days),
         Path("method.html"): env.get_template("method.html").render(v=view),
         Path("record.html"): env.get_template("record.html").render(v=view),

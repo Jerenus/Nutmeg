@@ -283,3 +283,78 @@ def test_jczq_daily_pages_survive_a_broken_or_empty_reading(tmp_path, monkeypatc
     _jczq_day(tmp_path, [])
     page, pack, report, _ = _daily_pages(tmp_path)
     assert "今天还没有竞彩场次入板" in page and "比赛形状" not in pack + report
+
+
+def _issue_page(tmp_path, issue, teams=("勒沃库森", "查无<此队")):
+    from fastapi.testclient import TestClient
+
+    from nutmeg.interfaces.decision_web import create_decision_app
+
+    zucai = tmp_path / "zucai"
+    zucai.mkdir(exist_ok=True)
+    if teams:
+        rows = [{"match_no": 1, "home_team": teams[0], "away_team": teams[1]},
+                {"match_no": 2, "home_team": "某国", "away_team": "另一国"}]
+        (zucai / f"{issue}-issue.json").write_text(json.dumps({"sale_deadline": "2026-12-26 20:00", "matches": rows}), encoding="utf-8")
+    client = TestClient(create_decision_app(output_dir=tmp_path / "jczq", data_dir=tmp_path, launchctl=lambda: ""))
+    page = client.get(f"/issue/{issue}")
+    assert page.status_code == 200
+    return page.text, client.get(f"/api/issue/{issue}").text
+
+
+def test_web_issue_page_carries_the_chart_for_the_drawer(tmp_path):
+    _world(tmp_path)
+    _run(tmp_path, "--all", "--apply")
+    page, api = _issue_page(tmp_path, ISSUE)
+    assert page.count('<template id="shape-') == 14 and page.count('<svg class="ms-chart"') == 1
+    assert "查无&lt;此队 缺" in page and "查无<此队" not in page and ms.REFERENCE in page and ".ms-chart{" in page
+    assert page.count("两队都没有读数") == 1 and page.count(chart.MISSING) == 12          # 场 2 没读数；3–14 期次文件里没有
+    assert "ms-" not in api and "比赛形状" not in api                                     # 不进决策表的数据
+    old, _ = _issue_page(tmp_path, "26188")
+    assert "<template" not in old and "ms-" not in old
+
+
+def test_web_issue_page_survives_a_missing_file_or_a_broken_reading(tmp_path, monkeypatch):
+    _world(tmp_path)
+    assert _issue_page(tmp_path, ISSUE, teams=None)[0].count(chart.MISSING) == 14
+
+    def boom(*_):
+        raise OSError("读不出")
+
+    monkeypatch.setattr(ms, "lookup", boom)
+    assert _issue_page(tmp_path, ISSUE)[0].count(chart.MISSING) == 14
+
+
+def test_issue_js_only_clones_the_server_drawn_chart():
+    import re
+    from pathlib import Path
+
+    source = Path(chart.__file__).parents[1] / "interfaces/web/static/decision/issue.js"
+    code = re.sub(r"//[^\n]*", "", source.read_text(encoding="utf-8"))
+    assert "`shape-${m.no}`" in code and "content.cloneNode(true)" in code
+    assert not any(x in code for x in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"))
+
+
+def test_published_day_page_shows_the_chart_at_the_end_of_each_card(tmp_path, monkeypatch):
+    from nutmeg.decision.day_publish import publish_day
+
+    _world(tmp_path)
+    _run(tmp_path, "--all", "--apply")
+    _jczq_day(tmp_path, [("周二001", ("勒沃库森", "沙尔克04"), True), ("周二002", ("某国", "另一国"), True)])
+    _daily_pages(tmp_path)
+
+    def publish():
+        publish_day(data_dir=tmp_path, root=tmp_path, date="2026-12-22", out_dir=tmp_path / "site")
+        return (tmp_path / "site" / "2026-12-22" / "index.html").read_text(encoding="utf-8")
+
+    page = publish()
+    assert page.count('<svg class="ms-chart"') == 1 and page.count("两队都没有读数") == 1
+    assert page.index("周二001") < page.index("逻辑层未生成") < page.index("<svg class") < page.index("周二002")
+    assert ms.REFERENCE in page and ".ms-chart{" in page and "沙尔克04（客）横轴缺" in page
+    assert "ms-" not in (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+
+    def boom(*_):
+        raise OSError("读不出")
+
+    monkeypatch.setattr(ms, "lookup", boom)
+    assert publish().count(chart.MISSING) == 2

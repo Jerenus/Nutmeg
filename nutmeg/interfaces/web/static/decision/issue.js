@@ -534,6 +534,9 @@
     }
     grid.append(side);
     box.append(grid);
+    // 两队坐标图（只作参考）：服务端画好放在 <template>，这里只克隆；26189 以前的期没有
+    const shape = document.getElementById(`shape-${m.no}`);
+    if (shape) box.append(shape.content.cloneNode(true));
     return box;
   };
 

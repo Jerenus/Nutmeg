@@ -243,8 +243,13 @@ def _walked(record: dict) -> str:
 def register_issue_routes(app: FastAPI, templates) -> None:
     @app.get("/issue/{issue}")
     def issue_page(request: Request, issue: str):
-        return templates.TemplateResponse(request, "decision/issue.html",
-                                          {"title": f"期 {_check_issue(issue)}", "issue": issue})
+        from nutmeg.decision.match_shape_chart import issue_figures
+        from nutmeg.decision.packet_page_style import SHAPE_CSS
+
+        # 两队坐标图只随页面外壳带出（issue.js 放进抽屉末尾），不进 /api/issue 与任何审票输入
+        return templates.TemplateResponse(request, "decision/issue.html", {
+            "title": f"期 {_check_issue(issue)}", "issue": issue, "SHAPE_CSS": SHAPE_CSS,
+            "shapes": issue_figures(app.state.data_dir, issue)})
 
     @app.get("/api/issue/{issue}")
     def issue_api(issue: str) -> dict:

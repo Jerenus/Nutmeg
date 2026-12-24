@@ -1,5 +1,5 @@
 # ruff: noqa: E501  （SVG 一个元素一行，不折行）
-"""逐场卡与竞彩判决页里的两队坐标图（Jun 2026-12-22：把四象限图还原成坐标系，标出两队，看这场比赛会怎么踢；只作参考）。
+"""逐场卡、竞彩判决页、网页期页与日报站里的两队坐标图（Jun 2026-12-22：把四象限图还原成坐标系，标出两队，看这场比赛会怎么踢；只作参考）。
 
 静态内嵌 SVG：不引外部库、不用脚本，颜色走页面的变量（`packet_page_style` 的 `.ms-*`），亮暗两色跟着页面走。
 数据全部来自 `match_shape.for_issue` / `for_day`（画像库里那天有效的 `match_shape` 笔记）：
@@ -18,6 +18,7 @@ X0, X1 = 200, 320                      # 读图横轴在 211.4–313.0 之间
 FONT, GAP = 13, 11
 SIDES = (("home", "主"), ("away", "客"))
 e = html.escape
+MISSING = '<p class="ms-none">比赛形状坐标图：缺</p>'
 
 
 def _px(x: float) -> float:
@@ -144,8 +145,23 @@ def figure(view: dict, no, home: str, away: str) -> str:
             f'<small>{e(_caveats(live))}。{f'灰点是画像库里另外 {others} 队。' if others else ''}</small></figcaption></figure>')
 
 
+def issue_figures(data_dir, issue) -> dict[str, str]:
+    """网页期页的展开抽屉：{场号: 一块 HTML}。`ms.FROM` 以前的期 → {}（页面不变）；期次文件缺、读数出错 → 每场一行「缺」，不拦整页。"""
+    from nutmeg.decision.lineup_watch import issue_doc, match_names
+
+    if not ms.required(issue):
+        return {}
+    out = {str(no): MISSING for no in range(1, 15)}
+    try:
+        doc = issue_doc(data_dir, issue) or {}
+        shapes = ms.for_issue(data_dir, issue, doc, None)
+        return out | {no: figure({"shapes": shapes}, no, *teams[:2]) for no, teams in match_names(doc).items()}
+    except Exception:          # noqa: BLE001  只展示
+        return out
+
+
 def day_figures(data_dir, day: str) -> dict[str, str]:
-    """竞彩判决页：{编号: 一块 HTML}。读数出错 → 空字典（页面写「缺」，不拦整页）。"""
+    """竞彩判决页与日报站：{编号: 一块 HTML}。读数出错 → 空字典（页面写「缺」，不拦整页）。"""
     try:
         shapes = ms.for_day(data_dir, day)
         return {code: figure({"shapes": shapes}, code, *shapes["names"][code]) for code in shapes["rows"]}

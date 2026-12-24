@@ -142,6 +142,12 @@ body:has(> .issue){background:#F3F4F1}
 .issue .drawer-head .sub{font-size:13px}
 .issue .drawer .chip{font-size:12px; padding:2px 8px; border-radius:3px; color:var(--sub)}
 .issue .drawer .chip.show{border:1px dashed var(--show)}
+/* 两队坐标图：画法与样式同分析包（SHAPE_CSS），这里只把颜色变量对到期页 */
+.issue .ms-fig{--bg:var(--drawer); --drop:var(--show); --body:var(--sans); --accent:#0e5a8a; --hit:#c2410c; margin:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .issue .ms-fig{--accent:#62b2e2; --hit:#f58f62}}
+:root[data-theme="dark"] .issue .ms-fig{--accent:#62b2e2; --hit:#f58f62}
+.issue .ms-fig small,.issue .ms-none{color:var(--muted); font-size:12px}
+.issue .ms-none{margin:0}
 .issue .drawer-grid{display:flex; flex-wrap:wrap; gap:20px; align-items:flex-start}
 .issue .mx{flex:999 1 644px; min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:6px}
 .issue .mx-scroll{overflow-x:auto}
