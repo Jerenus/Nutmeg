@@ -41,6 +41,7 @@ class DayContext:
     sender: Callable[[str], None] | None = None
     claude: Claude | None = None
     postmatch: Callable[..., dict] | None = None  # 测试注入；None＝postmatch.run_postmatch
+    offboard: Callable[..., dict] | None = None   # 测试注入；None＝postmatch_rest.run_offboard
 
     @property
     def out_dir(self) -> Path:
@@ -125,10 +126,34 @@ def postmatch_targets(data_dir: Path, date: str) -> list[tuple[str, str]]:
     return [(kind, key) for _, kind, key in sorted(out)]
 
 
-def _postmatch(ctx: DayContext) -> tuple[str, dict | None]:
+def _offboard(ctx: DayContext, espn) -> tuple[str, dict | None]:
+    """板面外的场（有完整画像的俱乐部，回看 5 天）：排在板面场之后，与它共用一个 ESPN 取数口。
+    没有完整画像的队＝不联网、不留行；出错只留痕，不影响结算前面几步。"""
+    from nutmeg.decision.store import DecisionStore
+
+    run = ctx.offboard
+    if run is None:
+        from nutmeg.decision.postmatch_rest import run_offboard as run
+    cmd = "decision-profile-postmatch --offboard"
+    try:
+        got = run(ctx.data_dir, DecisionStore(ctx.data_dir / "jczq" / "decision"),
+                  today=ctx.now().date(), espn=espn)
+    except Exception as exc:  # noqa: BLE001 — 只留痕不抛
+        return f"｜板面外赛后记录失败 {exc!r}"[:300], {"cmd": cmd, "exit": 1,
+                                                "tail": repr(exc)[:600]}
+    if not got["teams"]:
+        return "", None
+    text = (f"板面外 {got['matched']}/{got['matches']} 场·新写 {got['written']}·补 "
+            f"{got['filled']}·请求 {got['requests']}·{got['seconds']:.0f} 秒"
+            + (f"·取数失败 {got['failed']}" if got["failed"] else ""))
+    if got["conflicts"]:
+        text += f"；伤停与首发矛盾 {len(got['conflicts'])} 处待核：" + "、".join(got["conflicts"])
+    return f"｜{text}"[:500], {"cmd": cmd, "exit": 0, "tail": text[:2000]}
+
+
+def _postmatch(ctx: DayContext, espn) -> tuple[str, dict | None]:
     """赛后画像：竞彩日与刚开奖的足彩期逐个跑 `postmatch.run_postmatch`（进程内，只留痕不抛）。
     出错的目标记进运行记录的 commands（exit=1）与摘要；结算前面几步不受影响。"""
-    from nutmeg.data.espn_match import EspnMatches
     from nutmeg.decision.store import DecisionStore
 
     if ctx.postmatch is not None:
@@ -146,7 +171,6 @@ def _postmatch(ctx: DayContext) -> tuple[str, dict | None]:
     store = DecisionStore(ctx.data_dir / "jczq" / "decision")
     today = ctx.now().date()
     ledger = ctx.root / "experiments" / "issue-tallies.jsonl"
-    espn = EspnMatches(ctx.data_dir)      # 几个目标共用：同一场只下载一次，断路与时限连着算
     parts, failed, fetched = [], [], False
     for kind, key in targets:
         try:
@@ -255,13 +279,20 @@ def run_job(ctx: DayContext, job: str, *, force: bool = False,
             summary += _encode_retro(ctx, _yesterday(ctx.date))
             evidence = str(retro) if retro.exists() else None
         # 赛后画像放在最后、底稿已在时也跑（15:45 才封存的赛果要等第二次）；失败只把本作业标红
-        line, row = _postmatch(ctx)
+        from nutmeg.data.espn_match import EspnMatches
+
+        espn = EspnMatches(ctx.data_dir)     # 共用一个取数口：同一场只下载一次，断路与时限连着算
+        line, row = _postmatch(ctx, espn)
         summary += line
         if row is not None:
             commands = [*commands, row]
             if row["exit"] != 0:
                 exit_code = 1
         summary += _s1_records(ctx)          # 系统一每期对照（影子）：只留痕，不改本作业的成败
+        line, row = _offboard(ctx, espn)     # 板面外的场：最后跑，失败只留痕，不改本作业的成败
+        summary += line
+        if row is not None:
+            commands = [*commands, row]
     elif job == "brief":
         try:
             summary, exit_code = _brief_pipeline(ctx, with_logic), 0

@@ -302,3 +302,23 @@ def test_settle_without_postmatch_targets_adds_no_command_row(tmp_path: Path):
     assert "赛后画像：没有" in rec.summary
     cmds = read_timeline(ctx.data_dir, "2026-09-23")[-1]["commands"]
     assert not any(str(c["cmd"]).startswith("decision-profile-postmatch") for c in cmds), cmds
+
+
+def test_settle_offboard_runs_after_board_and_never_fails_the_job(tmp_path: Path):
+    base = run_job(_ctx(tmp_path / "base", []), "settle").exit      # 没有板面外记录时的成败
+    ctx = _ctx(tmp_path, [])
+    seen = []
+
+    def offboard(data_dir, store, *, today, espn):
+        seen.append(espn)
+        return {"teams": 210, "matches": 30, "matched": 29, "written": 40, "filled": 1,
+                "requests": 60, "failed": 0, "seconds": 21.4, "conflicts": ["国米 X 写着缺阵"]}
+
+    ctx.offboard = offboard
+    rec = run_job(ctx, "settle")
+    assert seen and rec.exit == base
+    assert "板面外 29/30 场·新写 40·补 1·请求 60·21 秒" in rec.summary
+    assert "伤停与首发矛盾 1 处待核：国米 X 写着缺阵" in rec.summary
+    ctx.offboard = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("断网"))
+    rec = run_job(ctx, "settle")
+    assert rec.exit == 0 and "板面外赛后记录失败" in rec.summary

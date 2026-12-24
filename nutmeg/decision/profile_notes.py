@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from pathlib import Path
 
@@ -254,6 +254,7 @@ class NoteStatus:
     reason: str = ""
     caveat: tuple = ()   # 进提示时附的说明：("coach", 本条日期, 主帅记录 key, 主帅记录日期)
     review: tuple = ()   # 点名类常设画像的时效标注：(起算日, 距今天数, 是否已超 REVIEW_DAYS)
+    alerts: tuple = ()   # 赛程笔记过期、伤停与首发矛盾的标注（`profile_alerts`）
 
     @property
     def current(self) -> bool:
@@ -492,7 +493,11 @@ coach_system 同属主帅主题，见 `TOPICS`）。表外的常设笔记各自�
 
 def select_notes(notes: list[dict] | None, today: date) -> list[NoteStatus]:
     """只留今天还能进提示的笔记（常设照发；时效每族只留最新一天的、未过期的）。"""
-    return [row for row in assess_notes(notes, today) if row.current]
+    from nutmeg.decision.profile_alerts import alerts
+
+    return [replace(row, alerts=found)
+            if (found := alerts(row.note, row.family, row.as_of, notes or [])) else row
+            for row in assess_notes(notes, today) if row.current]
 
 
 def caveat_text(row: NoteStatus, *, lang: str = "zh") -> str:
@@ -523,6 +528,10 @@ def render_note(row: NoteStatus, *, lang: str = "zh") -> str:
             return f"{text} ({mark})" if lang == "en" else f"{text}（{mark}）"
         return text
     mark = (STALE_MARK_EN if lang == "en" else STALE_MARK_ZH).format(d=row.as_of)
+    if row.alerts:
+        from nutmeg.decision.profile_alerts import alert_text
+
+        mark += ("; " if lang == "en" else "；") + alert_text(row.alerts, lang=lang)
     return f"{text}（{mark}）" if lang != "en" else f"{text} ({mark})"
 
 

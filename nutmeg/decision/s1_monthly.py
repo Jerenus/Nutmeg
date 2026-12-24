@@ -176,11 +176,13 @@ def live_context(research_path: Path, data_dir: Path) -> dict:
 
 def _without_bulk_research(notes: list) -> list:
     """当成单队联网研究没写过：去掉它的笔记，也去掉它给旧笔记盖的取代标记——不然它取代掉的
-    每场研究伤停就从「有时效笔记」变成「没有」，信号反向失真。"""
+    每场研究伤停就从「有时效笔记」变成「没有」，信号反向失真。板面外比赛的赛后记录
+    （2026-12-24 起每队每场都有）同理去掉，和以前攒的可比。"""
     from nutmeg.decision.team_profile_research import SOURCE_PREFIX
 
     bulk = {n.get("key") for n in notes
-            if isinstance(n, dict) and str(n.get("source") or "").startswith(SOURCE_PREFIX)}
+            if isinstance(n, dict) and (str(n.get("source") or "").startswith(SOURCE_PREFIX)
+                                        or (n.get("facts") or {}).get("offboard"))}
     return [{k: v for k, v in n.items() if k != "superseded_by"}
             if (n.get("superseded_by") or {}).get("key") in bulk else n
             for n in notes if isinstance(n, dict) and n.get("key") not in bulk]

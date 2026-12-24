@@ -13,8 +13,10 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -29,6 +31,10 @@ STALE_HOURS = 5
 """没踢完的日板、没出齐统计的场，隔这么久才再取（每日结算 09:45 与 15:45 各一次）。"""
 SETTLED_DAYS = 4
 """开球过了这么多天还没有统计的，当它就是没有，不再取。"""
+TEAMS_DAYS = 30
+"""联赛球队表（认球队编号用）隔这么多天重取一次。"""
+WORKERS = 4
+"""预取详情的并发数。"""
 SIDES = ("home", "away")
 
 _STATS = {"shots": "totalShots", "sot": "shotsOnTarget", "corners": "wonCorners",
@@ -58,19 +64,29 @@ def _names(team: dict) -> list[str]:
 
 
 def parse_board(doc: dict) -> list[dict]:
-    """日板 → [{event_id, kickoff(UTC), completed, home[队名…], away[队名…]}]。"""
+    """日板 → [{event_id, kickoff(UTC), completed, home[队名…], away[队名…],
+    home_id, away_id}]。"""
     out = []
     for ev in doc["events"]:
         comp = (ev.get("competitions") or [{}])[0]
         sides = {c.get("homeAway"): _names(c.get("team") or {})
                  for c in comp.get("competitors") or []}
+        ids = {c.get("homeAway"): str((c.get("team") or {}).get("id") or "")
+               for c in comp.get("competitors") or []}
         if not sides.get("home") or not sides.get("away"):
             continue
         out.append({"event_id": str(ev["id"]), "kickoff": _utc(ev["date"]).isoformat(),
                     "completed": bool(((comp.get("status") or {}).get("type") or {})
                                       .get("completed")),
-                    "home": sides["home"], "away": sides["away"]})
+                    "home": sides["home"], "away": sides["away"],
+                    "home_id": ids["home"], "away_id": ids["away"]})
     return out
+
+
+def parse_teams(doc: dict) -> list[dict]:
+    """联赛球队表 → [{id, names}]。"""
+    rows = doc["sports"][0]["leagues"][0]["teams"]
+    return [{"id": str(r["team"]["id"]), "names": _names(r["team"])} for r in rows]
 
 
 def goal_kind(event: dict) -> str | None:
@@ -167,12 +183,15 @@ def parse_summary(doc: dict) -> dict:
 
     kickoff = _utc(comp["date"])
     prior: dict[str, dict | None] = {side: None for side in SIDES}
+    recent: dict[str, list[str]] = {side: [] for side in SIDES}
     for block in doc.get("lastFiveGames") or []:
         side = side_of.get(str((block.get("team") or {}).get("id") or ""))
         past = [g for g in block.get("events") or []
-                if g.get("gameDate") and _utc(g["gameDate"]) < kickoff]
+                if g.get("gameDate") and _utc(g["gameDate"]) < kickoff
+                and "friendl" not in str(g.get("leagueName") or g.get("competitionName")).lower()]
         if side is None or not past:
             continue
+        recent[side] = sorted(_utc(g["gameDate"]).isoformat() for g in past)
         last = max(past, key=lambda g: _utc(g["gameDate"]))
         prior[side] = {"event_id": str(last["id"]), "kickoff": _utc(last["gameDate"]).isoformat(),
                        "competition": str(last.get("leagueName") or last.get("competitionName")
@@ -185,7 +204,7 @@ def parse_summary(doc: dict) -> dict:
         "team_ids": team_ids, "names": {s: _names(sides[s].get("team") or {}) for s in SIDES},
         "score_90": score, "half": None if None in halves else halves,
         "stats": stats, "goals": goals, "cards": cards if events else None, "xi": xi,
-        "prior": prior}
+        "prior": prior, "recent": recent}
 
 
 class EspnMatches:
@@ -203,6 +222,7 @@ class EspnMatches:
         self._row = 0
         self._deadline = time.monotonic() + budget_seconds
         self._tried: set[str] = set()
+        self._lock = threading.Lock()       # 只护计数：同一场不会同时取两次（预取先去重）
 
     @staticmethod
     def _http(url: str):
@@ -233,7 +253,8 @@ class EspnMatches:
             return None
         self._tried.add(url)
         for attempt in range(TRIES):
-            self.stats["requests"] += 1
+            with self._lock:
+                self.stats["requests"] += 1
             try:
                 data = parse(self._get(url))
             except Exception as exc:  # noqa: BLE001 —— 断网、限流、改版都只算这次没取到
@@ -242,8 +263,9 @@ class EspnMatches:
                         exc, (KeyError, TypeError, IndexError)):
                     time.sleep(self.pause)
                     continue
-                self.stats["failed"] += 1
-                self._row += 1
+                with self._lock:
+                    self.stats["failed"] += 1
+                    self._row += 1
                 return None
             break
         self._row = 0
@@ -283,4 +305,22 @@ class EspnMatches:
                 self.stats["cached"] += 1
                 return data
         got = self._fetch(f"{PUBLIC_BASE}/summary?event={event_id}", parse_summary, path)
+        return got if got is not None else (cached or {}).get("data")
+
+    def prefetch(self, event_ids: list[str]) -> None:
+        """并发把这些场的详情取进缓存（之后 `summary` 读缓存）；失败的照常计数。"""
+        todo = [i for i in dict.fromkeys(event_ids)
+                if not (self.root / "events" / f"{i}.json").exists()]
+        if self.online and todo:
+            with ThreadPoolExecutor(WORKERS) as pool:
+                list(pool.map(self.summary, todo))
+
+    def league_teams(self, league: str) -> list[dict] | None:
+        """某联赛本季的球队表 [{id, names}]；缓存 `TEAMS_DAYS` 天。"""
+        path = self.root / "teams" / f"{league}.json"
+        cached = self._load(path)
+        if cached is not None and (self.now() - datetime.fromisoformat(cached["fetched_at"])
+                                   < timedelta(days=TEAMS_DAYS)):
+            return cached["data"]
+        got = self._fetch(f"{PUBLIC_BASE.removesuffix('all')}{league}/teams", parse_teams, path)
         return got if got is not None else (cached or {}).get("data")

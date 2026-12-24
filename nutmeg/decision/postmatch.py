@@ -95,7 +95,8 @@ FACT_FIELDS = (
 - `in_match_injuries` 两边都没有字段，恒为 unknown（不拿早换人推伤退）；
 - `new_suspensions` 只从红牌推「下一场停赛待核」；黄牌累计不推（各赛事规则与逐场累计没有来源）。
 对上 ESPN 的场另有 `espn_event`（赛事号）、`espn_fields`（值来自 ESPN 的字段名）、`source_diff`
-（{字段: [采用值, ESPN 值]}）；没对上的场没有这三个键。"""
+（{字段: [采用值, ESPN 值]}）；没对上的场没有这三个键。板面外的场（`postmatch_rest.py`，
+2026-12-24）另带 `offboard: True`：观察项、计数与系统一往后攒的信号都看不见它。"""
 
 ESPN_FILL = ("goals_for", "goals_against", "ht_for", "ht_against", "shots_for", "shots_against",
              "sot_for", "sot_against", "corners_for", "corners_against", "yellow", "red")
@@ -398,10 +399,9 @@ def _team_hit(names: list[str], team_id: str | None, english: set[str], table: d
     return any(en_hit(name, plain) for name in english)
 
 
-def espn_match(fx: Fixture, espn, table: dict, english: Callable) -> tuple[dict | None, str]:
-    """一场 → (ESPN 赛事详情, "") 或 (None, 为什么不用)。两队都对、开球时刻对、90 分钟比分对。"""
+def espn_event(fx: Fixture, espn, table: dict, english: Callable) -> tuple[str | None, str]:
+    """一场 → (ESPN 赛事号, "") 或 (None, 为什么没有)：两队都对、开球时刻对、已完场。"""
     from nutmeg.decision.bj_time import BJ, aware
-    from nutmeg.decision.match_results import outcome_90
 
     try:
         kickoff = aware(fx.kickoff) if len(fx.kickoff) > 10 else None
@@ -431,7 +431,17 @@ def espn_match(fx: Fixture, espn, table: dict, english: Callable) -> tuple[dict 
     event = next(iter(found.values()))
     if not event["completed"]:
         return None, "ESPN 未完场"
-    doc = espn.summary(event["event_id"])
+    return event["event_id"], ""
+
+
+def espn_match(fx: Fixture, espn, table: dict, english: Callable) -> tuple[dict | None, str]:
+    """一场 → (ESPN 赛事详情, "") 或 (None, 为什么不用)：认出场次，再核 90 分钟比分。"""
+    from nutmeg.decision.match_results import outcome_90
+
+    event_id, reason = espn_event(fx, espn, table, english)
+    if event_id is None:
+        return None, reason
+    doc = espn.summary(event_id)
     if doc is None:
         return None, "没取到详情"
     if ".w." in f".{doc['league']}.":
@@ -471,8 +481,8 @@ def _booked_text(doc: dict, side: str) -> str:
 
 
 def _rotation_text(doc: dict, side: str, espn, rest_days) -> str:
-    """与该队上一场首发比换了几人。上一场取 ESPN 近五场里开球前最近的一场；它的名单拿不到，或与
-    损耗台账的休息天数差一天以上（中间可能漏了一场）→ unknown。"""
+    """与该队上一场首发比换了几人。上一场取 ESPN 近五场里开球前最近的一场；它的名单拿不到，或
+    损耗台账记着更近的一场（ESPN 漏了）→ unknown。"""
     from nutmeg.decision.bj_time import BJ
 
     prior, mine = doc["prior"][side], doc["xi"][side]
@@ -480,7 +490,7 @@ def _rotation_text(doc: dict, side: str, espn, rest_days) -> str:
         return UNKNOWN
     then = datetime.fromisoformat(prior["kickoff"]).astimezone(BJ).date()
     now = datetime.fromisoformat(doc["kickoff"]).astimezone(BJ).date()
-    if _is_num(rest_days) and abs((now - then).days - rest_days) > 1:
+    if _is_num(rest_days) and (now - then).days - rest_days > 1:
         return UNKNOWN
     before = espn.summary(prior["event_id"])
     if before is None:
@@ -637,7 +647,8 @@ def render_facts(facts: dict) -> str:
         score, half = "比分 unknown ", ""
     head = (f"赛后 {facts['date'][5:]} {facts['competition']} {venue}场 "
             f"{score}{_RESULT_ZH[facts['result']]} {facts['opponent']}{half}")
-    market = (f"赛前市场 本队胜 {_pct(facts['p_win'])}／平 {_pct(facts['p_draw'])}／"
+    market = ("赛前市场 unknown（没有板面价）" if facts.get("offboard") else
+              f"赛前市场 本队胜 {_pct(facts['p_win'])}／平 {_pct(facts['p_draw'])}／"
               f"负 {_pct(facts['p_loss'])}，热门＝{_FAV_ZH[facts['favourite']]}，"
               f"结果＝{_VERDICT_ZH[facts['market_verdict']]}")
     stats = (f"xG {_pair(facts, 'xg')}｜射门 {_pair(facts, 'shots')}（射正 {_pair(facts, 'sot')}）"
@@ -651,8 +662,11 @@ def render_facts(facts: dict) -> str:
     return "｜".join([head, market, stats, load, tail])
 
 
-def postmatch_note(fx: Fixture, side: str, fd: FdRow | None, extra: dict | None = None) -> dict:
+def postmatch_note(fx: Fixture, side: str, fd: FdRow | None, extra: dict | None = None, *,
+                   offboard: bool = False) -> dict:
     facts = team_facts(fx, side, fd, extra)
+    if offboard:
+        facts["offboard"] = True
     evidence = list(fx.evidence)
     if fd is not None:
         evidence.append(f"football-data.co.uk {fd.source} {fd.day.isoformat()} "
@@ -665,6 +679,33 @@ def postmatch_note(fx: Fixture, side: str, fd: FdRow | None, extra: dict | None 
             "source": f"postmatch:{fx.ref}", "facts": facts}
 
 
+def _espn_only(facts: dict) -> dict:
+    """板面外与板面两份事实互相补时只带 ESPN 的栏：别的字段（football-data、休息天数）观察项
+    看得见，带过去就改了板面场的口径。"""
+    keys = {*(facts.get("espn_fields") or []), *ESPN_META, "goal_methods", "booked", "rotation",
+            "xi"}
+    return {k: v for k, v in facts.items() if k in keys}
+
+
+def same_match(notes: list[dict], note: dict) -> dict | None:
+    """这场已有的赛后笔记：同 key，或前后一天且同一赛事号 / 同一对手（跨零点改时间）。"""
+    exact = next((n for n in notes if isinstance(n, dict) and n.get("key") == note["key"]), None)
+    if exact is not None:
+        return exact
+    day = date.fromisoformat(note["facts"]["date"])
+    for old in notes:
+        facts = old.get("facts") if isinstance(old, dict) else None
+        if (not isinstance(facts, dict) or old.get("family") != "postmatch"
+                or not facts.get("date")
+                or abs((date.fromisoformat(facts["date"]) - day).days) > 1):
+            continue
+        event = note["facts"].get("espn_event")
+        if (event and facts.get("espn_event") == event
+                or facts.get("opponent_id") == note["facts"]["opponent_id"] != UNKNOWN):
+            return old
+    return None
+
+
 def merge_postmatch(existing: dict | None, incoming: dict) -> dict | None:
     """同一场两条渠道（足彩期、竞彩日）都会写：先写的为准，后写的只补 unknown 的字段
     （如 football-data 后来才有 xG）。此前用 ESPN 垫的字段，football-data 后来有了就换成它的，
@@ -675,6 +716,12 @@ def merge_postmatch(existing: dict | None, incoming: dict) -> dict | None:
         return None                        # 研究占了同名 key 的手写笔记，没有结构化事实：不碰
     old = dict(existing.get("facts") or {})
     new = incoming.get("facts") or {}
+    if old.get("offboard") and not new.get("offboard"):
+        # 板面外先写、板面后到：以板面这份为准，旧的只补 ESPN 才有的栏
+        return (merge_postmatch(incoming, {**existing, "facts": _espn_only(old)})
+                or incoming)
+    if new.get("offboard") and not old.get("offboard"):
+        new = _espn_only(new)
     changed = False
     borrowed, new_borrowed = list(old.get("espn_fields") or []), new.get("espn_fields") or []
     diff = dict(old.get("source_diff") or {})
@@ -825,8 +872,8 @@ def _history(notes: list[dict], *, upto: date | None = None,
         if not isinstance(note, dict) or note.get("retired") or note.get("family") != "postmatch":
             continue
         facts = note.get("facts")
-        if not isinstance(facts, dict) or not facts.get("date"):
-            continue
+        if not isinstance(facts, dict) or not facts.get("date") or facts.get("offboard"):
+            continue                       # 板面外的场不进观察项
         day = date.fromisoformat(facts["date"])
         if (upto is not None and day > upto) or (after is not None and day <= after):
             continue
@@ -1068,9 +1115,11 @@ def _write_postmatch(store, team_id: str, note: dict, *, dry_run: bool,
     entity = store.get(Team, team_id)
     if entity is None:
         return 0
-    existing = next((n for n in entity.profile_notes
-                     if isinstance(n, dict) and n.get("key") == note["key"]), None)
-    if existing is None and fill_only:
+    existing = same_match(entity.profile_notes, note)
+    if existing is not None and existing["key"] != note["key"] and not (
+            existing.get("facts") or {}).get("offboard"):
+        existing = None                    # 前后一天的板面笔记照旧各算各的
+    if fill_only and (existing is None or (existing.get("facts") or {}).get("offboard")):
         return 0
     merged = merge_postmatch(existing, note)
     if merged is None:
@@ -1082,7 +1131,7 @@ def _write_postmatch(store, team_id: str, note: dict, *, dry_run: bool,
         from nutmeg.decision.profile_notes import now_iso
 
         notes = [({**merged, "updated_at": now_iso()}
-                  if isinstance(n, dict) and n.get("key") == note["key"] else n)
+                  if n is existing else n)
                  for n in entity.profile_notes]
         store.upsert(Team.from_dict({**entity.to_dict(), "profile_notes": notes}))
         return 1
@@ -1238,6 +1287,13 @@ def collect_espn(fixtures: list[Fixture], espn, table: dict) -> tuple[dict, dict
     extras: dict[str, dict] = {}
     why: Counter = Counter()
     missed: list[str] = []
+    try:                                   # 先并发取进缓存：本场详情，再各队上一场（轮换用）
+        events = [e for fx in fixtures if (e := espn_event(fx, espn, table, english)[0])]
+        espn.prefetch(events)
+        espn.prefetch([p["event_id"] for e in events if (doc := espn.summary(e))
+                       for p in doc["prior"].values() if p])
+    except Exception:  # noqa: BLE001 —— 预取只为快，错了下面逐场再来
+        pass
     for fx in fixtures:
         try:
             doc, reason = espn_match(fx, espn, table, english)

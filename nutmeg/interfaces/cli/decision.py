@@ -565,6 +565,9 @@ def decision_profile_postmatch(
     fill_only: bool = _cli.typer.Option(
         False, "--fill-only", help="回填旧期：只给已有的赛后笔记补空栏，不新建笔记、不动观察项、"
                                    "联赛读数与计数账"),
+    offboard: bool = _cli.typer.Option(
+        False, "--offboard", help="板面外的场：有完整画像的俱乐部最近 --days 天踢完的正式比赛"),
+    days: int = _cli.typer.Option(5, "--days", help="--offboard 回看几天"),
     ledger: Path = _POSTMATCH_LEDGER_OPTION,
     verbose: bool = _cli.typer.Option(False, "--verbose", "-v", help="逐条打印笔记正文"),
 ) -> None:
@@ -576,8 +579,11 @@ def decision_profile_postmatch(
     from nutmeg.decision.postmatch import VERDICT_ZH, run_postmatch
     from nutmeg.decision.store import DecisionStore
 
-    if bool(day) == bool(issue):
-        _cli.typer.echo("❌ --day 与 --issue 二选一", err=True)
+    if offboard and not (day or issue):
+        return _postmatch_offboard(Path(data_dir), today, days=days, dry_run=dry_run,
+                                   online=not no_fetch)
+    if offboard or bool(day) == bool(issue):
+        _cli.typer.echo("❌ --day、--issue、--offboard 三选一", err=True)
         raise _cli.typer.Exit(code=2)
     store = DecisionStore(Path(data_dir) / "jczq" / "decision")
     as_of = date.fromisoformat(today) if today else date.fromisoformat(str(today_bj())[:10])
@@ -624,6 +630,35 @@ def decision_profile_postmatch(
                             + (f"\n      {text}" if verbose else ""))
     for line in report["skipped"]:
         _cli.typer.echo(f"  ⚠️{line}")
+
+
+def _postmatch_offboard(data_dir: Path, today: str, *, days: int, dry_run: bool,
+                        online: bool) -> None:
+    from nutmeg.data.espn_match import EspnMatches
+    from nutmeg.decision.postmatch_rest import run_offboard
+    from nutmeg.decision.store import DecisionStore
+
+    as_of = date.fromisoformat(today) if today else date.fromisoformat(str(today_bj())[:10])
+    got = run_offboard(data_dir, DecisionStore(data_dir / "jczq" / "decision"), today=as_of,
+                       espn=EspnMatches(data_dir, online=online), days=days, dry_run=dry_run)
+    if not got["teams"]:
+        _cli.typer.echo("画像库里没有完整画像的俱乐部，未写")
+        return
+    verb = "将写" if dry_run else "新写"
+    _cli.typer.echo(
+        f"板面外赛后记录（{as_of} 回看 {days} 天，{got['teams']} 队）：{got['matched']}/"
+        f"{got['matches']} 场可用；{verb} {got['written']} 条、补空栏 {got['filled']} 条；请求 "
+        f"{got['requests']}、缓存 {got['cached']}、失败 {got['failed']}"
+        + (f"（{got['stopped']}，本轮停用）" if got["stopped"] else "")
+        + f"；{got['seconds']:.0f} 秒")
+    for label, rows in (("按赛事（队次）", got["by_league"]), ("没用上", got["why"])):
+        if rows:
+            _cli.typer.echo(f"  {label}：" + "、".join(f"{k} {v}" for k, v in rows.items()))
+    if got["unmapped"]:
+        _cli.typer.echo("  ⚠️认不出 ESPN 编号：" + "、".join(got["unmapped"]))
+    for line in got["conflicts"]:
+        _cli.typer.echo(f"  ⚠️伤停与首发矛盾，待核：{line}")
+
 
 
 _ISSUE_OPTION = _cli.typer.Option(None, "--issue", help="传统足彩期号(带则纳入 zucai)")
