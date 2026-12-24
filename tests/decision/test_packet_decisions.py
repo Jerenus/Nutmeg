@@ -114,3 +114,43 @@ def test_delivery_requires_the_decision_card_from_the_first_issue_after_it_shipp
     assert "缺「要你定的事」" in missing[0] and any("场 1 缺决策卡四行" in m for m in missing)
     rows = [{**r, "card": CARD_1} for r in PACKET["rows"]]
     assert pd.missing_for_delivery({"rows": rows, "decisions": []}, "26177") == []
+
+
+def _final_packet(issue, tickets):
+    rows = [{**PACKET["rows"][0], "default": "31"},
+            {**PACKET["rows"][1], "default": None, "sfc_default": "30"}]
+    final = {"renjiu": {"tickets": tickets}, "sfc": {"faces": {"1": "10", "2": "3"}}}
+    return {"issue": issue, "rows": rows, "decisions": [], "final": final}
+
+
+def _split(packet):
+    html = pd.render(packet, lambda no: {"name": f"场{no}", "p": (50.0, 30.0, 20.0)})
+    return html, html[html.index('id="dc1"'):], html[html.index('id="dc2"'):]
+
+
+def test_the_nine_follow_the_final_ticket_from_the_gated_issue():
+    # 默认动作留场 1，定稿留场 2：分组、黑格、排除面都跟定稿走
+    html, one, two = _split(_final_packet("26189", [{"label": "甲票", "faces": {"2": "0"}}]))
+    assert html.index("进九场的 1 场") < html.index('id="dc2"') < html.index("不进九场的 1 场")
+    assert html.index("不进九场的 1 场") < html.index('id="dc1"')
+    two = two[:two.index("</article>")]
+    assert 'aria-label="选 客胜"' in two and "排主胜 50.0、平 30.0" in two
+    # 不进九场的画终审胜负彩的面，不画旁车默认的 31
+    assert "不进九场" in one and 'aria-label="选 平、客胜"' in one and "排主胜 50.0" in one
+    assert "按终审任九定稿分组" in html and "黑格是默认选的面" not in html
+
+
+def test_several_final_nines_group_by_the_first_and_say_which():
+    html, _, _ = _split(_final_packet("26189", [{"label": "主票", "faces": {"2": "310"}},
+                                                {"label": "补票", "faces": {"1": "3"}}]))
+    assert "任九定稿有 2 张，这里按第一张「主票」分组" in html
+    assert html.index('id="dc2"') < html.index('id="dc1"')
+
+
+def test_earlier_issues_and_packets_without_a_final_nine_keep_the_default_split():
+    ticket = [{"label": "甲票", "faces": {"2": "0"}}]
+    old = _split(_final_packet("26188", ticket))[0]
+    bare = {k: v for k, v in _final_packet("26189", ticket).items() if k != "final"}
+    empty = _final_packet("26189", [])
+    assert old == _split(bare)[0] == _split(empty)[0]
+    assert "黑格是默认选的面" in old and old.index('id="dc1"') < old.index('id="dc2"')

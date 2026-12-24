@@ -11,6 +11,10 @@
                  "later": 停售前还能等到什么}，两队并成一句，每行不超过 LINE_MAX 字。
 没写 `card` 的场，四行从旁车已有的字段拼（一致性 / 锚方与洞 / 翻车面 / 赛前看谁与首发时间）；
 没写 `decisions` 的期，按三条机械规则列出边界场（差一条的单、分家、边线场），不代写看法。
+
+`FINAL_SPLIT_FROM` 起，旁车有终审任九定稿时，「进九场 / 不进九场」按终审第一张任九票分，
+黑格画终审的面；没有定稿的包照旧按机器默认动作分
+（2026-12-25：26189 的字典九场和定稿差两场，会被当成票面看）。
 """
 from __future__ import annotations
 
@@ -20,6 +24,8 @@ LINES = (("power", "强弱"), ("gaps", "缺口"), ("flip", "怎么翻"), ("later
 LINE_MAX = 90
 """每行的字数上限：超了就不是提炼了。`packet_doc.load_packet` 按它报错。"""
 FACE_NAME = {"3": "主胜", "1": "平", "0": "客胜"}
+FINAL_SPLIT_FROM = 26189
+"""这一期起每场四行按终审定稿分组；更早的期重出页面要和当时一样。"""
 ORDINAL = "一二三四五六七八九十"
 MISSING = "旁车没写"
 
@@ -58,6 +64,29 @@ def _excluded(row: dict) -> str:
     if cover.get("drop") in FACE_NAME and isinstance(cover.get("drop_p"), (int, float)):
         return f"排{FACE_NAME[cover['drop']]} {cover['drop_p']:g}"
     return str(row.get("dead") or "")
+
+
+def final_faces(packet: dict) -> tuple[dict, dict, list[str]] | None:
+    """终审定稿 → (第一张任九的面, 胜负彩的面, 各张任九的名字)。
+
+    早于期号门，或没有任九定稿，返回 None。"""
+    issue, final = str(packet.get("issue") or ""), packet.get("final")
+    if not issue.isdigit() or int(issue) < FINAL_SPLIT_FROM or not isinstance(final, dict):
+        return None
+    tickets = (final.get("renjiu") or {}).get("tickets") or []
+    if not tickets or not tickets[0].get("faces"):
+        return None
+    nine = {str(no): str(f) for no, f in tickets[0]["faces"].items()}
+    sfc = {str(no): str(f) for no, f in ((final.get("sfc") or {}).get("faces") or {}).items()}
+    return nine, sfc, [str(t.get("label") or f"第 {i} 张") for i, t in enumerate(tickets, 1)]
+
+
+def _final_excluded(faces: str | None, p) -> str:
+    """终审的面没盖住的那几面，各带市场价。"""
+    if not _is_faces(faces) or not p:
+        return ""
+    lost = [f"{FACE_NAME[f]} {p[i]:.1f}" for i, f in enumerate("310") if f not in faces]
+    return "排" + "、".join(lost) if lost else ""
 
 
 def _tier(row: dict) -> str:
@@ -167,14 +196,17 @@ def _decision(i: int, d: dict, *, auto: bool) -> str:
             + (f'<ul class="dcopts">{options}</ul>' if options else "") + view + "</article>")
 
 
-def _match(row: dict, info: dict, tags: list[str]) -> str:
+def _match(row: dict, info: dict, tags: list[str], final: tuple | None = None) -> str:
     p = info.get("p")
     price = (f'<span class="dcp"><b>{p[0]:.1f}</b> / <b>{p[1]:.1f}</b> / <b>{p[2]:.1f}</b></span>'
              if p else '<span class="dcp">市场价：缺</span>')
     default, sfc = row.get("default"), row.get("sfc_default")
+    excl = _excluded(row)
+    if final:
+        default, sfc = final[0].get(str(row["no"])), final[1].get(str(row["no"]))
+        excl = _final_excluded(default or sfc, p)
     sfc_html = (f'<span class="dcsfc">胜负彩 {boxes(sfc)}</span>'
                 if _is_faces(sfc) and not _is_faces(default) else "")
-    excl = _excluded(row)
     tag_html = "".join(f'<span class="dctag">{e(t)}</span>' for t in tags)
     if info.get("look"):                 # 14 场看法稿的标记（2026-12-14）
         tag_html += f'<span class="dclook">看法 {e(str(info["look"]))}</span>'
@@ -214,20 +246,30 @@ def render(packet: dict, match_of) -> str:
                "照默认做就行。</p>" if not auto else
                "<h2>边界场</h2><p class=\"lead\">这一期没有写要你定的事，"
                "机器按规则也没有标出边界场。</p>")
-    kept = [r for r in rows if _is_faces(r.get("default"))]
-    dropped = [r for r in rows if not _is_faces(r.get("default"))]
+    final = final_faces(packet)
+    face_of = (lambda r: final[0].get(str(r["no"]))) if final else (lambda r: r.get("default"))
+    kept = [r for r in rows if _is_faces(face_of(r))]
+    dropped = [r for r in rows if not _is_faces(face_of(r))]
+    kept_note, dropped_note = "黑格是默认选的面。", "任九不选；黑格是胜负彩的默认。"
+    if final:
+        kept_note = "按终审任九定稿分组，黑格是定稿选的面。"
+        dropped_note = "终审任九定稿不选；黑格是终审胜负彩定稿的面。"
+        if len(final[2]) > 1:
+            kept_note = (f"任九定稿有 {len(final[2])} 张，这里按第一张「{e(final[2][0])}」分组，"
+                         "黑格是这一张选的面。")
+            dropped_note = "第一张任九定稿不选；黑格是终审胜负彩定稿的面。"
 
     def group(title: str, note: str, part: list[dict]) -> str:
         if not part:
             return ""
         return (f"<h3 class=\"dcgroup\">{title}</h3><p class=\"lead\">{note}</p>"
-                + "".join(_match(r, match_of(r["no"]), tags.get(r["no"], [])) for r in part))
+                + "".join(_match(r, match_of(r["no"]), tags.get(r["no"], []), final) for r in part))
 
     return ('<section id="dc" class="dc">' + ask
             + "<h2>每场四行</h2>"
-            + group(f"进九场的 {len(kept)} 场", "黑格是默认选的面。四行依次是：谁强、谁缺人、"
+            + group(f"进九场的 {len(kept)} 场", kept_note + "四行依次是：谁强、谁缺人、"
                     "冷门从哪来、停售前还能等到什么。点场名跳到这一场的完整卡。", kept)
-            + group(f"不进九场的 {len(dropped)} 场", "任九不选；黑格是胜负彩的默认。", dropped)
+            + group(f"不进九场的 {len(dropped)} 场", dropped_note, dropped)
             + "</section>")
 
 
