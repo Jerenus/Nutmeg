@@ -17,7 +17,7 @@
   <section id="intake" class="bridge intake" aria-labelledby="intake-h" hidden></section>
   <section id="slip500" class="bridge slip500" aria-labelledby="slip500-h" hidden></section>
 </main>
-{% for no, figure in shapes.items() %}<template id="shape-{{ no }}">{{ figure|safe }}</template>
+{% for no, figure in (shapes or {}).items() %}<template id="shape-{{ no }}">{{ figure|safe }}</template>
 {% endfor %}<script src="/static/decision/ask.js?v={{ asset_v }}"></script>
 <script src="/static/decision/issue.js?v={{ asset_v }}"></script>
 {% endblock %}

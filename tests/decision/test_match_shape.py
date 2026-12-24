@@ -358,3 +358,15 @@ def test_published_day_page_shows_the_chart_at_the_end_of_each_card(tmp_path, mo
 
     monkeypatch.setattr(ms, "lookup", boom)
     assert publish().count(chart.MISSING) == 2
+
+
+def test_issue_template_renders_in_a_process_that_does_not_know_the_chart_yet():
+    """模板即时重载、Python 要重启才换：落地到重启之间，旧进程不给 `shapes`，期页不能 500。"""
+    from pathlib import Path
+
+    from jinja2 import Environment, FileSystemLoader
+
+    folder = Path(chart.__file__).parents[1] / "interfaces/web/templates"
+    page = Environment(loader=FileSystemLoader(str(folder)), autoescape=True).get_template("decision/issue.html").render(
+        title="期 26189", issue="26189", asset_v="0")
+    assert 'id="issue"' in page and "<template" not in page
