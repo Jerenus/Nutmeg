@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +27,7 @@ AUTH_FAILURE_MARKERS = (
     "OAuth session expired",
     "Invalid API key",
     "Please run /login",
+    "disabled Claude subscription access",      # 12-14 08:00 五场因此被记成永久拒绝
 )
 
 
@@ -35,16 +37,21 @@ def is_auth_failure(text: str) -> bool:
 
 # 额度用尽（与登录失效分开：等额度回来即可，不用重写凭据）。真实样本只有一条
 # （2026-11-07/08：「You've reached your Fable limit … manage usage credits to continue.」）；
+# 2026-12-24 按 CLI 程序里的字样补 hit your …limit / out of extra usage。
 # 措辞变了会落进 'error'——照样计入预算，只是不降级。见到新措辞就补进来。
+# 只拿失败的输出来问（调用方先看退出码）：正常的研究正文里也可能出现这些字。
 LIMIT_MARKERS = (
     "You've reached your",
     "usage limit",
     "manage usage credits",
 )
+_LIMIT_PATTERN = re.compile(
+    r"hit your (?:\S*[^\s,;:.!?] ){0,5}limits?\b|out of extra usage", re.IGNORECASE)
 
 
 def is_limit_failure(text: str) -> bool:
-    return any(marker in (text or "") for marker in LIMIT_MARKERS)
+    text = (text or "").replace("’", "'")
+    return any(marker in text for marker in LIMIT_MARKERS) or bool(_LIMIT_PATTERN.search(text))
 
 
 STDERR_TAIL = 800
@@ -78,11 +85,12 @@ class CallResult:
 
 def classify_failure(code: int, stdout: str, stderr: str, meta: dict, text: str) -> str | None:
     blob = f"{stdout or ''}\n{stderr or ''}"
-    if is_auth_failure(blob):
-        return "auth"
     bad = code != 0 or bool(meta.get("is_error"))
-    # 模型的正常回答里也可能出现「usage limit」字样：只在失败或输出不是 JSON 时才认额度用尽
-    if is_limit_failure(blob) and (bad or not (text or "").lstrip().startswith("{")):
+    # 模型的正常回答里也可能出现「usage limit」这类字样：只在失败或输出不是 JSON 时才认停摆
+    suspect = bad or not (text or "").lstrip().startswith("{")
+    if suspect and is_auth_failure(blob):
+        return "auth"
+    if suspect and is_limit_failure(blob):
         return "limit"
     return "error" if bad else None
 

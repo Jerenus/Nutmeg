@@ -14,6 +14,7 @@ from uuid import uuid4
 
 from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.claude_models import (
+    MAX_TURNS_MARKERS,
     is_auth_failure,
     is_limit_failure,
     is_outage,
@@ -93,6 +94,18 @@ SOURCE_KEYS = ("urls_cited", "sites_cited", "probe_ok", "converged", "stop_reaso
 # 不重试、不记拒绝、不占预算。
 # 2026-11-17：额度用尽（Fable limit）同样是环境停摆——同一套「停、退还、不记拒绝」
 _is_auth_failure = is_outage
+EXIT_ERROR = "claude 退出码"
+
+
+def _outage_error(error: str) -> bool:
+    """`attempt_errors` 里的一条是不是停摆：只认退出码非 0 的，格式不合的那条带着研究正文。"""
+    return EXIT_ERROR in error.split("\n", 1)[0] and is_outage(error)
+
+
+def _hit_max_turns(text: str) -> bool:
+    return any(marker in text for marker in MAX_TURNS_MARKERS)
+
+
 Fulfill = Callable[[list[str]], tuple[int, str]]
 Profile = Callable[[str], dict]
 Now = Callable[[], datetime]
@@ -330,6 +343,7 @@ def _research_one(
     attempts = 0
     error_signatures: list[str] = []
     permanent = False
+    same_exit_error = False
     telemetry: dict = {}
     for _attempt in range(1, max_attempts + 1):
         if not claim_attempt():
@@ -354,7 +368,7 @@ def _research_one(
         except Exception as exc:  # noqa: BLE001
             last_error = str(exc)
             error_signatures.append(f"{last_error}\n{last_text.strip()}")
-            if "Reached max turns" in last_text:
+            if _hit_max_turns(last_text):
                 if RETRY_MARKER in brief:
                     # 带标记的重试仍撞 max turns → 永久
                     permanent = True
@@ -365,9 +379,10 @@ def _research_one(
             if (
                 len(error_signatures) >= 2
                 and error_signatures[-1] == error_signatures[-2]
-                and "claude 退出码" in last_error
+                and EXIT_ERROR in last_error
             ):
-                permanent = True
+                # 断网、账号、服务端这类环境问题：只退避，不记永久（2026-12-24）
+                same_exit_error = True
                 break
             continue
         return {
@@ -385,6 +400,9 @@ def _research_one(
         "error": last_error,
         "seconds": round(time.monotonic() - started, 1),
         "attempts": attempts,
+        # 计入当天每场次数上限的次数：隔几秒连撞两次同样的退出码报错只算一次，
+        # 否则三次上限两轮就用完，环境恢复后这场当天也不再试
+        "counted_attempts": 1 if same_exit_error else attempts,
         "permanent": permanent,
         "attempt_errors": error_signatures,
         "telemetry": telemetry,
@@ -412,20 +430,17 @@ def _load_rejected(path: Path) -> dict:
         last_attempt = last_attempt.replace(tzinfo=BJ)
     permanent = bool(document.get("permanent", False))
     attempt_errors = list(document.get("attempt_errors") or [])
-    auth_only = bool(attempt_errors) and all(_is_auth_failure(e) for e in attempt_errors)
+    auth_only = bool(attempt_errors) and all(_outage_error(e) for e in attempt_errors)
     if auth_only:
         # 修复前把认证失败记成了拒绝：按没试过处理
         permanent = False
-    elif "Reached max turns" in str(document.get("raw_output", "")):
+    elif _hit_max_turns(str(document.get("raw_output", ""))):
         # 旧记录里 attempts_total == 1 的 max-turns 拒绝仍允许带标记重试一次
         if attempts_total >= 2:
             permanent = True
-    elif (
-        len(attempt_errors) >= 2
-        and attempt_errors[-1] == attempt_errors[-2]
-        and "claude 退出码" in attempt_errors[-1]
-    ):
-        permanent = True
+    else:
+        # 2026-12-24 前「两次同样的退出码报错」也记永久；现在只有撞轮数上限才永久
+        permanent = False
     next_retry = (None if permanent or auth_only
                   else _retry_after(last_attempt, attempts_total))
     normalized = {
@@ -901,7 +916,7 @@ def run_day(
             document = research
         elif result["status"] == "rejected":
             last_attempt_at = current_time()
-            attempts_total = previous_attempts + result["attempts"]
+            attempts_total = previous_attempts + result["counted_attempts"]
             rejected_path = entry["rejected"]
             previous_errors: list[str] = []
             auth_refund = _auth_refund(rejected_path)
@@ -911,14 +926,10 @@ def run_day(
                 )
                 previous_errors = [
                     error for error in previous_document.get("attempt_errors") or []
-                    if not _is_auth_failure(error)
+                    if not _outage_error(error)
                 ]
             attempt_errors = previous_errors + result["attempt_errors"]
-            permanent = bool(result["permanent"]) or (
-                len(attempt_errors) >= 2
-                and attempt_errors[-1] == attempt_errors[-2]
-                and "claude 退出码" in attempt_errors[-1]
-            )
+            permanent = bool(result["permanent"])
             next_retry_after = (
                 None
                 if permanent

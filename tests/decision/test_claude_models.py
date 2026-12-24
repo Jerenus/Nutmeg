@@ -269,6 +269,24 @@ def test_limit_messages_are_outages_but_not_auth():
     assert not is_outage("claude 退出码 1")
 
 
+def test_account_level_wordings_are_recognised_with_either_apostrophe():
+    """2026-12-24 复查：CLI 还有几种账号级报错认不出，整批比赛被记成永久拒绝（12-14 五场）。"""
+    from nutmeg.decision.claude_models import is_auth_failure, is_limit_failure
+
+    for text in ("You've hit your limit · resets 5pm", "You’ve hit your limit · resets 5pm",
+                 "You've hit your session limit", "You've hit your weekly limit",
+                 "You’ve hit your Opus 5.6 limit", "You've hit your org's monthly usage limit",
+                 "You're out of extra usage", "You’re out of extra usage · resets 3am",
+                 "You’ve reached your Fable limit"):
+        assert is_limit_failure(text) and not is_auth_failure(text), text
+    disabled = ("Your organization has disabled Claude subscription access for Claude Code · "
+                "Use an Anthropic API key instead")
+    assert is_auth_failure(disabled) and not is_limit_failure(disabled)
+    for text in ("claude 退出码 1", "they hit your nerves; the squad has no limit",
+                 "API Error: Request blocked (HTTP 403)"):
+        assert not is_limit_failure(text) and not is_auth_failure(text), text
+
+
 # —— 闭合调用（S5，2026-11-17）：S4 run_claude_checked 的薄包装 ——————————————————
 def test_closed_argv_has_no_tools_no_customizations_and_a_budget(token_file, monkeypatch):
     import json

@@ -395,28 +395,117 @@ def test_varying_cli_exit_failures_are_not_marked_permanent(tmp_path):
     assert second["matches"][0]["status"] == "skipped_backoff"
 
 
-def test_identical_cli_exit_failures_are_permanent_with_explicit_evidence(tmp_path):
+def _run_at(root, tmp_path, claude, at):
+    return run_day(day="2026-09-19", jczq_dir=root, data_dir=tmp_path, claude=claude,
+                   fulfill=lambda argv: (0, ""), profile=lambda match_id: {}, budget=100,
+                   concurrency=1, now=lambda: at)
+
+
+def test_identical_cli_exit_failures_back_off_and_are_never_permanent(tmp_path):
+    """2026-12-24：两次同样的退出码报错多半是断网、账号这类环境问题，只退避、不记永久；
+    同一轮连试两次只算一次，三轮（开头、+1 小时、+4 小时）之后当天不再试。"""
     root = _board(tmp_path, n=1)
+    path = root / "daily" / "2026-09-19" / "research-周五001.rejected.json"
+    calls = []
 
-    report = run_day(
-        day="2026-09-19",
-        jczq_dir=root,
-        data_dir=tmp_path,
-        claude=lambda system, brief: (1, "provider rejected"),
-        fulfill=lambda argv: (0, ""),
-        profile=lambda match_id: {},
-        budget=10,
-    )
+    def down(system, brief):
+        calls.append(brief)
+        return 1, "API Error: Request blocked (HTTP 403)"
 
-    assert report["matches"][0]["status"] == "rejected"
-    rejected = json.loads(
-        (
-            root / "daily" / "2026-09-19" / "research-周五001.rejected.json"
-        ).read_text(encoding="utf-8")
-    )
-    assert rejected["permanent"] is True
-    assert len(rejected["attempt_errors"]) == 2
-    assert rejected["attempt_errors"][0] == rejected["attempt_errors"][1]
+    t0 = datetime(2026, 9, 19, 1, 0, tzinfo=BJ)
+    seen = []
+    for hours in (0, 0.5, 1, 4, 5, 6, 9):
+        report = _run_at(root, tmp_path, down, t0 + timedelta(hours=hours))
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        assert doc["permanent"] is False
+        seen.append((report["matches"][0]["status"], doc["attempts_total"]))
+    assert seen == [("rejected", 1), ("skipped_backoff", 1), ("rejected", 2),
+                    ("skipped_backoff", 2), ("rejected", 3), ("skipped_retry_limit", 3),
+                    ("skipped_retry_limit", 3)]
+    assert len(calls) == 5                       # 2 + 2 + 1：上限仍在，不会无限重试
+
+
+def test_a_transient_outage_does_not_lose_the_match_for_the_day(tmp_path):
+    root = _board(tmp_path, n=1)
+    t0 = datetime(2026, 9, 19, 1, 0, tzinfo=BJ)
+    down = lambda system, brief: (1, "provider rejected")  # noqa: E731
+    for hours in (0, 1):
+        _run_at(root, tmp_path, down, t0 + timedelta(hours=hours))
+    back = _run_at(root, tmp_path, lambda system, brief: (0, GOOD), t0 + timedelta(hours=5))
+    assert back["matches"][0]["status"] == "done"
+
+
+def test_a_permanent_mark_left_by_the_old_identical_error_rule_is_reread(tmp_path):
+    """旧规则写下的永久拒绝不用手改：重读时按现行规则退避；撞轮数上限的照旧永久。"""
+    root = _board(tmp_path, n=1)
+    path = root / "daily" / "2026-09-19" / "research-周五001.rejected.json"
+    t0 = datetime(2026, 9, 19, 1, 0, tzinfo=BJ)
+    old = {"code": "周五001", "attempts": 2, "attempts_total": 2, "permanent": True,
+           "last_attempt_at": t0.isoformat(timespec="seconds"), "next_retry_after": None,
+           "error": "claude 退出码 1"}
+    good = lambda system, brief: (0, GOOD)  # noqa: E731
+    path.write_text(json.dumps({**old, "raw_output": "Error: Reached max turns (36)",
+                                "attempt_errors": ["claude 退出码 1\nError: Reached max turns (36)"]
+                                * 2}), encoding="utf-8")
+    assert _run_at(root, tmp_path, good, t0 + timedelta(hours=5)
+                   )["matches"][0]["status"] == "skipped_permanent"
+    path.write_text(json.dumps({**old, "raw_output": "provider rejected", "attempt_errors":
+                                ["claude 退出码 1\nprovider rejected"] * 2}), encoding="utf-8")
+    assert _run_at(root, tmp_path, good, t0 + timedelta(hours=1)
+                   )["matches"][0]["status"] == "skipped_backoff"
+    assert _run_at(root, tmp_path, good, t0 + timedelta(hours=5)
+                   )["matches"][0]["status"] == "done"
+
+
+def test_max_turns_in_the_json_envelope_is_still_the_matchs_own_problem(tmp_path):
+    """json 输出时撞轮数上限的字样在 subtype 里（`error_max_turns`），同样带标记重试一次后永久。"""
+    root = _board(tmp_path, n=1)
+    calls = []
+    raw = json.dumps({"type": "result", "subtype": "error_max_turns", "is_error": True})
+    report = _run_at(root, tmp_path, lambda system, brief: (calls.append(brief), (1, raw))[1],
+                     datetime(2026, 9, 19, 1, 0, tzinfo=BJ))
+    doc = json.loads((root / "daily" / "2026-09-19" / "research-周五001.rejected.json")
+                     .read_text(encoding="utf-8"))
+    assert report["matches"][0]["status"] == "rejected" and len(calls) == 2
+    assert doc["permanent"] is True and doc["attempts_total"] == 2
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("You've hit your limit · resets 5pm", "limit"),
+    ("You’ve hit your session limit", "limit"),
+    ("You’re out of extra usage", "limit"),
+    ("Your organization has disabled Claude subscription access for Claude Code", "auth"),
+])
+def test_account_level_errors_stop_the_run_and_are_refunded(tmp_path, text, kind):
+    root = _board(tmp_path, n=2)
+    report = _run_at(root, tmp_path, lambda system, brief: (1, text),
+                     datetime(2026, 9, 19, 1, 0, tzinfo=BJ))
+    assert report["outage"] == [kind] and report["used_attempts"] == 0
+    assert not list((root / "daily" / "2026-09-19").glob("*.rejected.json"))
+
+
+def test_primary_limit_in_the_new_wording_falls_back_to_opus(monkeypatch):
+    from nutmeg.decision import research_runner as rr
+
+    seen = []
+    monkeypatch.setattr(rr, "_primary_down_until", [0.0])
+    monkeypatch.setattr(rr, "research_model", lambda: "fable-x")
+    monkeypatch.setattr(rr, "research_fallback_model", lambda: "opus-x")
+    monkeypatch.setattr(rr, "run_claude_json", lambda prompt, brief, *, model, **kw: (
+        seen.append(model) or ((1, "You’ve hit your limit", {}) if model == "fable-x"
+                               else (0, GOOD, {}))))
+    assert rr._claude_cli("sys", "brief")[0] == 0 and seen == ["fable-x", "opus-x"]
+
+
+def test_research_text_that_mentions_a_limit_is_not_read_as_an_outage(tmp_path):
+    """退出码 0 的正文里出现同样的字样：格式不合照常拒收、照常计次，不当成停摆。"""
+    root = _board(tmp_path, n=1)
+    t0 = datetime(2026, 9, 19, 1, 0, tzinfo=BJ)
+    body = "The striker said: you've hit your limit. Out of extra usage of subs."
+    report = _run_at(root, tmp_path, lambda system, brief: (0, body), t0)
+    assert report["matches"][0]["status"] == "rejected" and report["outage"] == []
+    again = _run_at(root, tmp_path, lambda system, brief: (0, GOOD), t0 + timedelta(hours=1))
+    assert again["matches"][0]["status"] == "skipped_backoff"      # 没被当成「没试过」
 
 
 def test_legacy_cli_exit_without_attempt_evidence_stays_retryable(tmp_path):

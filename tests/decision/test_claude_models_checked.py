@@ -73,6 +73,12 @@ def test_a_reply_that_merely_mentions_usage_limits_is_not_a_failure(monkeypatch)
     assert run_claude_checked("SYS", "in", model="sonnet").failure is None
 
 
+def test_a_reply_that_merely_quotes_a_login_error_is_not_a_failure(monkeypatch):
+    _fake(monkeypatch, stdout=_envelope(
+        result='{"items": [{"reply": "disabled Claude subscription access 是什么意思"}]}'))
+    assert run_claude_checked("SYS", "in", model="sonnet").failure is None
+
+
 def test_timeout_never_leaks_argv_or_system_prompt(monkeypatch):
     exc = subprocess.TimeoutExpired(cmd=["claude", "-p", "--system-prompt", "SECRET-SYSTEM"],
                                     timeout=120)

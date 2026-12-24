@@ -453,8 +453,8 @@ def apply_team(store, team_id: str, product: dict, *, today: date | None = None)
 
 # ── 一支队的会话 ───────────────────────────────────────────────────────────────
 
-_RATE_LIMITED = re.compile(r"hit your (?:\w+ )?limit|rate[ _-]?limit|\b429\b", re.IGNORECASE)
-"""限速的措辞，只在会话失败时认；用量上限另有 `is_limit_failure`。"""
+_RATE_LIMITED = re.compile(r"rate[ _-]?limit|\b429\b", re.IGNORECASE)
+"""限速的措辞，只在会话失败时认；用量上限的措辞都在 `is_limit_failure`。"""
 
 
 def _parse_doc(text: str) -> dict:
