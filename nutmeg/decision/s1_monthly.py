@@ -267,6 +267,9 @@ def build_card(research_path: Path, *, data_dir: Path, model_dir: Path | None, n
     # 亮着的分队标记说的是哪一队、依据哪一句（2026-12-22，只展示，不进打分与训练）
     from nutmeg.decision.situ_basis import basis_of
     doc["tag_basis"] = basis_of(v, research, doc["situations"])
+    # 卡上显示哪几条（2026-12-24 收紧后的条件；`situations` / `on` 仍是 v4 旧条件，训练只读它们）
+    from nutmeg.decision.situ_show import show
+    doc["show"] = show(v, research, doc["situations"])
     if ext_model_dir is not None:
         from nutmeg.decision import s1_calib_ext as sx
 

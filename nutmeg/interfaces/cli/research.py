@@ -910,7 +910,7 @@ def situations_cmd(day: str | None = typer.Option(None, "--day"),
     研究原件与 `s1-` 类型卡不动；不进 belief、不改档位与许可。"""
     from nutmeg.decision import s1_monthly as sm
     from nutmeg.decision.bj_time import BJ
-    from nutmeg.decision.situ_basis import label
+    from nutmeg.decision.situ_show import line
 
     paths = _supplement_paths(day=day, issue=issue, data_dir=data_dir)
     if day:  # 当天截止的足彩期一并出（并集池：足彩独有场的研究在 zucai/）
@@ -937,7 +937,7 @@ def situations_cmd(day: str | None = typer.Option(None, "--day"),
         if doc.get("skipped"):
             typer.echo(f"  {path.name}：没有价，只记局面缺失")
             continue
-        on = "、".join(label(k, doc.get("tag_basis")) for k in doc["on"]) or "—"
+        on = line(doc) or "—"
         pr = doc.get("predictions") or {}
         extra = ""
         if pr:

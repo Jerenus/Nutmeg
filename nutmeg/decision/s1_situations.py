@@ -27,6 +27,12 @@ v4（2026-12-21，Jun「修（交 worker）」）：标签表不变，改赛事�
 清单与变化场数见 `docs/superpowers/evidence/2026-12-21-competition-kind-v4.md`。
 v3 规则原样保留（`KIND_RULES["v3"]`）：`fatigue_upset` 认「上一场是不是欧战 / 杯赛」仍按 v3
 （翻车两步属 F27 的核心警示，F27 钉 v3，读数口径不能变）。
+
+2026-12-24（Jun 看过名单「照做」）：**只改名字**，编号、条目、顺序、亮灯条件与
+`VIEW_VERSION` 都不动。
+旧名 → 编号在 `FORMER`。名字带「（旧条件）」的五条，局面卡上另按收紧后的条件显示（`situ_show`），
+训练、样本库、周报数的仍是这里的旧条件；带「（旧记录没分）」的三条等研究加了新字段再拆。
+盘点与名单：`docs/superpowers/evidence/2026-12-24-situation-tag-names.md`。
 """
 from __future__ import annotations
 
@@ -371,38 +377,63 @@ SITUATIONS: tuple[Situation, ...] = (
     Situation("national", "国家队", lambda v: _kind(v, "national")),
     Situation("fav_short_rest", "热门短休",
               lambda v: _le(_load(v.load_fav, "rest_days"), SHORT_REST)),
-    Situation("fav_less_rest", "热门少休", lambda v: _le(_rest_gap(v), LESS_REST)),
+    Situation("fav_less_rest", "热门少休（旧条件）", lambda v: _le(_rest_gap(v), LESS_REST)),
     Situation("fav_next_soon", "热门马上还有比赛",
               lambda v: _le(_load(v.load_fav, "next_days"), NEXT_SOON)),
-    Situation("long_break", "长歇后",
+    Situation("long_break", "有一队歇了 12 天以上（旧条件）",
               lambda v: _any_of(_load(v.load_fav, "long_break"), _load(v.load_dog, "long_break"))),
-    Situation("anchor_fail", "锚方 fail", lambda v: _eq(_rs(v, "anchor_integrity"), "fail")),
-    Situation("hole_fav", "洞在热门", _hole_fav),
+    Situation("anchor_fail", "强队骨架缺人", lambda v: _eq(_rs(v, "anchor_integrity"), "fail")),
+    Situation("hole_fav", "洞在热门（旧条件）", _hole_fav),
     Situation("fav_absence", "热门有缺阵", lambda v: _side_yes(v, "F_absence_", v.fav_side)),
     Situation("dog_absence", "弱方有缺阵", lambda v: _side_yes(v, "F_absence_", v.dog_side)),
-    Situation("spine_gap", "中轴不完整",
+    Situation("spine_gap", "强队中轴缺人（旧条件）",
               lambda v: _any_of(_eq(_ans(v, "S_spine_intact"), "no"),
                                 _is(_lq(v, "q1_spine"), False))),
-    Situation("fav_overpriced", "研究说热门高估",
+    Situation("fav_overpriced", "研究觉得热门偏贵",
               lambda v: _any_of(_eq(_rs(v, "market_read"), "overpriced"),
                                 _eq(_ans(v, "M_market_read"), "overpriced_fav"))),
-    Situation("turmoil", "更衣室动荡", lambda v: _flag(v, "dressing_room_turmoil")),
-    Situation("two_way", "两头不稳", lambda v: _flag(v, "two_way_instability")),
-    Situation("dog_route_real", "弱方路线真实", _label_real),
-    Situation("crash_candidate", "崩塌候选", lambda v: _eq(_ans(v, "S_crash_candidate"), "yes")),
-    Situation("context_flag", "有情境旗", lambda v: _is(_lq(v, "q4_no_context_flag"), False)),
+    Situation("turmoil", "帅位或队内有事（旧记录没分）",
+              lambda v: _flag(v, "dressing_room_turmoil")),
+    Situation("two_way", "攻防有缺人（旧记录没分哪头）", lambda v: _flag(v, "two_way_instability")),
+    Situation("dog_route_real", "弱方说得出打法（旧记录没分能不能赢球）", _label_real),
+    Situation("crash_candidate", "强队隐患占两条",
+              lambda v: _eq(_ans(v, "S_crash_candidate"), "yes")),
+    Situation("context_flag", "有别的变数（旧条件）",
+              lambda v: _is(_lq(v, "q4_no_context_flag"), False)),
     # ---- v2（2026-12-15）----
-    Situation("hole_fav_unpriced", "洞在热门·未价", _hole_unpriced),
-    Situation("hole_gate2", "洞在热门 ≥2 级（弱方能进球）", lambda v: _hole_gate(v, 2)),
-    Situation("hole_gate3", "洞在热门 3 级（且翻车标真实）", lambda v: _hole_gate(v, 3)),
+    Situation("hole_fav_unpriced", "洞在热门，没见盘口反应", _hole_unpriced),
+    Situation("hole_gate2", "洞在热门，对手进得了球", lambda v: _hole_gate(v, 2)),
+    Situation("hole_gate3", "洞在热门，对手有具体打法", lambda v: _hole_gate(v, 3)),
     Situation("warn2", "否决项预警 ≥2", _warn2),
-    Situation("fav_fatigue_high", "热门疲劳高（翻车两步第一步）",
+    Situation("fav_fatigue_high", "热门负担重",
               lambda v: _fatigue(v, "fav_high")),
-    Situation("fatigue_two_step", "翻车两步成立", lambda v: _fatigue(v, "two_step")),
+    Situation("fatigue_two_step", "热门负担重，对手有办法打", lambda v: _fatigue(v, "two_step")),
     Situation("fav_obs_open", "热门有开着的赛后观察项", lambda v: _extra(v, "fav_obs_open")),
     Situation("fav_profile_stale", "热门画像没有当前有效的时效笔记",
               lambda v: _extra(v, "fav_profile_stale")),
 )
+
+
+FORMER = {
+    "热门少休": "fav_less_rest",
+    "长歇后": "long_break",
+    "锚方 fail": "anchor_fail",
+    "洞在热门": "hole_fav",
+    "中轴不完整": "spine_gap",
+    "研究说热门高估": "fav_overpriced",
+    "更衣室动荡": "turmoil",
+    "两头不稳": "two_way",
+    "弱方路线真实": "dog_route_real",
+    "崩塌候选": "crash_candidate",
+    "有情境旗": "context_flag",
+    "洞在热门·未价": "hole_fav_unpriced",
+    "洞在热门 ≥2 级（弱方能进球）": "hole_gate2",
+    "洞在热门 3 级（且翻车标真实）": "hole_gate3",
+    "热门疲劳高（翻车两步第一步）": "fav_fatigue_high",
+    "翻车两步成立": "fatigue_two_step",
+}
+"""2026-12-24 以前的显示名 → 编号。已写出的报告留着旧名，照这张表读；
+「洞在热门」「热门少休」两个名字没换，换的是卡上的条件。"""
 
 
 FINAL_CANDIDATES: tuple[tuple[str, str, Callable[[dict], "bool | None"]], ...] = (

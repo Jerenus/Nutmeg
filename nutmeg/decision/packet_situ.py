@@ -13,6 +13,9 @@ P-8b642a9f 的「展示」一半 Jun 2026-12-15 已同意（原话「四块都�
 
 分队的标记带队名与一句依据（`situ_basis`，2026-12-22）：侧车里有 `tag_basis` 就用；旧侧车没有时按同一份研究
 现读（不写盘），取不到写「缺」。
+
+2026-12-24 起显示哪几条、叫什么由 `situ_show` 定（新名带旧名，五条按收紧后的条件），侧车多记一格 `show`；
+`situations` 仍是 v4 旧条件。表里「各自贡献」按模型用的旧条件写，名字带「（旧条件）」。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素）
 from __future__ import annotations
@@ -55,31 +58,36 @@ def _card_for(research_path: Path, data_dir: Path, deadline_day: str) -> dict | 
     return {**doc, "_source": f"现算（{why}；往后攒的两条信号记缺）"}
 
 
-def _tag_basis(card: dict, research_path: Path, data_dir: Path) -> dict:
-    """卡上分队标记的队与依据。侧车没记（2026-12-22 以前写的）→ 按同一版研究现读，只读不写；
-    研究在写卡之后改过版、或读不出来 → 空（页面写「缺」）。"""
-    got = card.get("tag_basis")
-    if isinstance(got, dict):
+def _reread(card: dict, research_path: Path, data_dir: Path) -> dict:
+    """卡上分队标记的队与依据（`tag_basis`）、要显示哪几条（`show`）。侧车没记（分别是 2026-12-22、
+    12-24 以前写的）→ 按同一版研究现读，只读不写；研究在写卡之后改过版、或读不出来 → 依据空
+    （页面写「缺」）、按旧条件显示并注明。"""
+    got = {k: card[k] for k in ("tag_basis", "show") if isinstance(card.get(k), dict)}
+    if len(got) == 2:
         return got
     import dataclasses
 
     from nutmeg.decision import s1_monthly as sm
     from nutmeg.decision.s1_situations import view_from_live
     from nutmeg.decision.situ_basis import basis_of
+    from nutmeg.decision.situ_show import show
 
+    miss = {"tag_basis": {}, "show": show(None, None, card.get("situations")), **got}
     try:
         research = read_json(research_path, {}) or {}
         if research.get("captured_at") != card.get("research_captured_at"):
-            return {}
+            return miss
         ctx = sm.live_context(research_path, data_dir)
         v = view_from_live(key=str(card.get("key")), kickoff=card.get("kickoff"), fair=card.get("fair"),
                            price_src=str(card.get("price_src")), competition=card.get("competition"),
                            research_raw=research, load_row=ctx["load_row"])
         if v is None:
-            return {}
-        return basis_of(dataclasses.replace(v, extra=card.get("forward")), research, card.get("situations"))
+            return miss
+        v = dataclasses.replace(v, extra=card.get("forward"))
+        return {"tag_basis": basis_of(v, research, card.get("situations")),
+                "show": show(v, research, card.get("situations")), **got}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return {}      # 形状不合的旧研究：标记照旧显示，队与依据写「缺」
+        return miss    # 形状不合的旧研究：标记照旧条件显示，队与依据写「缺」
 
 
 def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
@@ -120,7 +128,7 @@ def load(data_dir: Path | str, studies: dict[str, dict], deadline_day: str, *,
             if q is not None:
                 before = min(q.day, deadline_day) if deadline_day else q.day
                 near = sl.nearest(q, [c for c in library if c.day < before])
-        out[no] = {"card": {**card, "tag_basis": _tag_basis(card, Path(path), data_dir)}, "near": near,
+        out[no] = {"card": {**card, **_reread(card, Path(path), data_dir)}, "near": near,
                    "reads": reads, "teams": (teams or {}).get(no)}
     return out
 
@@ -184,18 +192,23 @@ def adjusted(entry: dict) -> list[str]:
 
 
 def _lit(card: dict) -> list[str]:
-    """亮着的局面，按标签表顺序（卡里 `on` 只列模型认识的标签，旧模型不含 v2 的几条，所以读 `situations`）。"""
-    from nutmeg.decision.s1_situations import SITUATIONS
+    """要显示的局面，按标签表顺序：旧条件亮着的里面，过了收紧后条件的（`situ_show`）。"""
+    return list(_show(card)["on"])
 
-    got = card.get("situations") or {}
-    return [x.id for x in SITUATIONS if got.get(x.id)]
+
+def _show(card: dict) -> dict:
+    from nutmeg.decision.situ_show import show
+
+    got = card.get("show")
+    return got if isinstance(got, dict) else show(None, None, card.get("situations"))
 
 
 def _shared(ids: list[str]) -> str:
     from nutmeg.decision.s1_library import WARN
     from nutmeg.decision.s1_situations import NAMES
 
-    strong = [NAMES.get(k, k) for k in WARN if k in ids]
+    # 表格列窄：「（旧记录没分…）」上面的清单已写，这里只留短名
+    strong = [NAMES.get(k, k).partition("（")[0] for k in WARN if k in ids]
     rest = len(ids) - len(strong)
     return ("、".join(strong) or "无") + (f"（+{rest}）" if rest else "")
 
@@ -215,13 +228,16 @@ def board_tag(entry: dict | None) -> str:
     return f'<span class="tag" title="{e(title)}">{e(text)}</span>'
 
 
-def _lit_html(on: list[str], warn: list[str], basis: dict, teams: tuple | None) -> str:
+def _lit_html(shown: dict, warn: list[str], basis: dict, teams: tuple | None) -> str:
     """亮着的局面：整场的一行；分队的逐条写队与依据（队、依据都相同的几条并成一行）。"""
-    from nutmeg.decision.s1_situations import NAMES
     from nutmeg.decision.situ_basis import WHOLE, clip, team
+    from nutmeg.decision.situ_show import card_name
+
+    on, basis = shown["on"], {**basis, **(shown.get("basis") or {})}
 
     def name(k: str) -> str:
-        return f"<b>{e(NAMES.get(k, k))}</b>" if k in warn else e(NAMES.get(k, k))
+        text = e(card_name(k, shown.get("notes")))
+        return f"<b>{text}</b>" if k in warn else text
 
     rows: dict[tuple, list[str]] = {}
     for k in on:
@@ -235,7 +251,8 @@ def _lit_html(on: list[str], warn: list[str], basis: dict, teams: tuple | None) 
         for (side, text, src), ks in rows.items())
     whole = "、".join(name(k) for k in on if k in WHOLE) or "—"
     return (f"<p>亮着的局面（粗体＝信号）。整场的：{whole}</p>"
-            + (f"<p>分队的：</p><ul class='situ'>{items}</ul>" if items else ""))
+            + (f"<p>分队的：</p><ul class='situ'>{items}</ul>" if items else "")
+            + (f"<p class='sub'>缺数据：{e('；'.join(shown['gaps']))}</p>" if shown.get("gaps") else ""))
 
 
 def render_item(entry: dict | None) -> str:
@@ -252,7 +269,7 @@ def render_item(entry: dict | None) -> str:
     model = card.get("model") or {}
     head = (f"影子 · 只展示，不当第二个证据｜{e(str(card.get('_source', '')))}｜模型 "
             + (f"{e(str(model.get('dir')))}（截止 {e(str(model.get('cutoff')))}）" if model else "无（只记局面）"))
-    lit = _lit_html(on, warn, card.get("tag_basis") or {}, entry.get("teams"))
+    lit = _lit_html(_show(card), warn, card.get("tag_basis") or {}, entry.get("teams"))
     preds = card.get("predictions") or {}
     trs = []
     for tid in (*_PROB, *_SHAPES):

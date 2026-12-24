@@ -134,7 +134,7 @@ def test_cli_fit_situations_monthly(tmp_path):
     r = run(app, ["research", "situations", "--day", "2026-11-30", "--now", NOW,
                   "--data-dir", str(tmp_path)])
     assert r.exit_code == 0, r.output
-    assert "锚方 fail" in r.output
+    assert "强队骨架缺人" in r.output
     r = run(app, ["research", "s1-monthly", "--month", "2026-10", "--samples", str(p),
                   "--scores", str(s), "--data-dir", str(tmp_path)])
     assert r.exit_code == 0, r.output

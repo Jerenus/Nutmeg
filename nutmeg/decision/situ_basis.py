@@ -104,11 +104,11 @@ def _one(tag: str, v: MatchView, research: dict) -> dict:
         side = path.get("side") if path.get("side") in _SIDES else dog
         routes = path.get("routes") if isinstance(path.get("routes"), list) else []
         return _mark(side, "；".join(str(x) for x in routes[:2]), "研究弱方路线")
-    if tag == "warn2":
-        lit = [NAMES["anchor_fail"]] if research.get("anchor_integrity") == "fail" else []
+    if tag == "warn2":       # 三项照许可栏（`packet_doc.licence_warnings`）的叫法写
+        lit = ["锚方 fail"] if research.get("anchor_integrity") == "fail" else []
         if _dict(_dict(_dict(research.get("rubric")).get("items")).get("S_crash_candidate")).get(
                 "answer") == "yes":
-            lit.append(NAMES["crash_candidate"])
+            lit.append("崩塌候选")
         if _dict(research.get("license_questions")).get("q5_no_rotation_window") is False:
             lit.append("轮换窗口")
         return _mark(anchor, "、".join(lit), "研究预警项")
@@ -160,9 +160,10 @@ def team(side: str | None, teams: tuple | None = None) -> str:
     return f"{names[side]}（{SIDE_CN[side]}）" if names.get(side) else f"{SIDE_CN[side]}队"
 
 
-def label(tag: str, basis: dict | None, teams: tuple | None = None) -> str:
-    """标记名带队（一行里用）：整场的只写名字。"""
-    name = NAMES.get(tag, tag)
+def label(tag: str, basis: dict | None, teams: tuple | None = None,
+          name: str | None = None) -> str:
+    """标记名带队（一行里用）：整场的只写名字。`name` 不给就用标签表里的名字。"""
+    name = name or NAMES.get(tag, tag)
     if tag in WHOLE or tag not in _RULE:
         return name
     return f"{name}〔{team(_dict(_dict(basis).get(tag)).get('side'), teams)}〕"

@@ -127,6 +127,8 @@ Nutmeg 是 Jun 的足球投注研究系统。系统一是一个「快速分类�
   （打分时读画像写进侧车 `forward`；训练只取开球前写下的侧车，`s1_monthly.forward_from_sidecars`）。
 - **样本库**：`decision/s1_library.py`（规则写死；k=10、赛事类型加分 0.25 没回测过）；分析包逐场卡第 13 格
   （`packet_situ.py`）展示局面卡与最像的 k 场，默认折叠、标「影子 / 只展示，不当第二个证据」。
+- **名字与显示**（2026-12-24）：标签只改名，条件与版本不动，本文件里的旧名照 `s1_situations.FORMER` 对编号；
+  局面卡显示哪几条由 `decision/situ_show.py` 定（五条按收紧后的条件）。周报、模型里带「（旧条件）」的名字数的是旧条件。
 - 读数：`docs/superpowers/evidence/2026-12-15-s1-weekly-curve.md`。
 
 ## 七之五、每期正确工作：自检、开球前补齐、每期对照（2026-12-15，影子）

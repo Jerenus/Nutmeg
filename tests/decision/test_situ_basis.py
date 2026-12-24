@@ -13,6 +13,7 @@ from nutmeg.decision.research_intake import intake
 
 FAIR = {"3": 0.48, "1": 0.23, "0": 0.29}
 TEAMS = ("莱比锡红牛", "多特")
+TURMOIL = "帅位或队内有事（旧名：更衣室动荡；旧记录没分）"
 EVENT = "莱比锡帅位承压，但 kicker 称输球也不换帅、Bild 称一月定去留"
 
 
@@ -43,7 +44,7 @@ def test_every_situation_is_classified_and_whole_match_ones_carry_no_side():
     assert sb.WHOLE <= set(ss.NAMES) and len(ss.NAMES) == 32 and len(sb.WHOLE) == 10
     got = _basis(_research())
     assert not sb.WHOLE & set(got)
-    assert sb.label("context_flag", got, TEAMS) == "有情境旗"
+    assert sb.label("context_flag", got, TEAMS) == "有别的变数（旧条件）"
 
 
 def test_old_research_turmoil_reads_the_event_that_names_the_coach_seat():
@@ -113,10 +114,11 @@ def test_new_sidecar_records_basis_without_touching_situations(tmp_path):
     assert doc["tag_basis"]["turmoil"]["side"] == "home"
     assert set(doc["tag_basis"]) == set(doc["on"]) - sb.WHOLE
     html, tag = _render(tmp_path, path)
-    assert f"<b>更衣室动荡</b>｜莱比锡红牛（主）｜依据（研究事件清单）：{EVENT}" in html
-    assert "<b>两头不稳</b>｜哪队缺｜依据：缺" in html
-    assert "整场的：" in html and "有情境旗" in html
-    assert "更衣室动荡〔莱比锡红牛（主）〕" in tag and "两头不稳〔哪队缺〕" in tag
+    assert f"<b>{TURMOIL}</b>｜莱比锡红牛（主）｜依据（研究事件清单）：{EVENT}" in html
+    assert "<b>攻防有缺人（旧名：两头不稳；旧记录没分哪头）</b>｜哪队缺｜依据：缺" in html
+    assert "整场的：" in html and "有别的变数" not in html      # 只有这两面旗，不重复亮
+    assert "帅位或队内有事（旧记录没分）〔莱比锡红牛（主）〕" in tag
+    assert "攻防有缺人（旧记录没分哪头）〔哪队缺〕" in tag
 
 
 def test_old_sidecar_is_read_not_rewritten_and_revised_research_reads_missing(tmp_path):
@@ -127,11 +129,11 @@ def test_old_sidecar_is_read_not_rewritten_and_revised_research_reads_missing(tm
     del old["tag_basis"]
     side.write_text(json.dumps(old, ensure_ascii=False), encoding="utf-8")
     before = side.read_bytes()
-    assert "更衣室动荡</b>｜莱比锡红牛（主）" in _render(tmp_path, path)[0]
+    assert f"{TURMOIL}</b>｜莱比锡红牛（主）" in _render(tmp_path, path)[0]
     assert side.read_bytes() == before
     path.write_text(json.dumps(_research(captured_at="2026-12-19T18:00:00+08:00")), encoding="utf-8")
     html, _ = _render(tmp_path, path)
-    assert "更衣室动荡</b>｜哪队缺｜依据：缺" in html
+    assert f"{TURMOIL}</b>｜哪队缺｜依据：缺" in html
 
 
 def test_research_text_is_escaped(tmp_path):

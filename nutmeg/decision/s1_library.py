@@ -62,7 +62,8 @@ WARN = ("anchor_fail", "warn2", "fatigue_two_step", "hole_fav_unpriced", "crash_
 """「信号亮了」认这些标签：对热门不利、且在前瞻样本里出现率不到三成的研究判断与结构（锚方 fail、否决项
 预警 ≥2、翻车两步成立、洞在热门且未价、崩塌候选、研究说热门高估、更衣室动荡、两头不稳、热门有开着的
 观察项）。出现率过三成的（洞在热门 1–3 级、弱方路线真实、两边缺阵、中轴不完整、有情境旗）几乎场场亮，
-不当「亮」，但仍进相似度。价格档位、赛事类型、赛程负荷不算信号。"""
+不当「亮」，但仍进相似度。价格档位、赛事类型、赛程负荷不算信号。
+（这里用的是 2026-12-24 以前的名字，新名对照见 `s1_situations.FORMER`；「翻车两步」现在的出现率已近四成。）"""
 _NOT_SIGNAL = {"band_A", "band_B", "band_b", "band_C", "cup", "continental", "national"}
 TAGS = {"signal_upset": "信号亮·热门没打出", "signal_held": "信号亮·热门打出",
         "slip_death": "实票致死", "research_death": "研究票形死"}
