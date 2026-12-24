@@ -1,0 +1,414 @@
+{
+ "after_main": true,
+ "candidates": {
+  "bu": {
+   "a_alive": 39,
+   "a_expect": 39.59714889453349,
+   "b_alive": 41,
+   "b_expect": 38.28495478244055,
+   "detectable": 27.987212070517185,
+   "hi": 25.840111466783814,
+   "lo": -13.341265760772718,
+   "n": 53,
+   "read": "看不出（不够读，要 ≥60 格）",
+   "value": 6.249422853005548
+  },
+  "cut": {
+   "by_channel": {
+    "rj": {
+     "actual": 0,
+     "expected": -0.0869,
+     "moved": 4
+    },
+    "sfc": {
+     "actual": -8,
+     "expected": -1.1558513116885132,
+     "moved": 56
+    }
+   },
+   "hi": 0.008343816643958158,
+   "lo": -0.5232224660273047,
+   "n": 25,
+   "read": "看不出",
+   "value": -0.27028994753245944
+  },
+  "dan": {
+   "a_alive": 53,
+   "a_expect": 50.9798,
+   "b_alive": 47,
+   "b_expect": 40.8179,
+   "detectable": 13.893458766435709,
+   "hi": 16.90093216149327,
+   "lo": -2.5495528511484435,
+   "n": 58,
+   "read": "看不出（不够读，要 ≥60 格）",
+   "value": 7.175689655172413
+  },
+  "gates": {
+   "read": "算不了",
+   "why": "回放没有跑四道门，契约也不改票面"
+  },
+  "second": {
+   "a_alive": 59,
+   "a_expect": 63.710286125907594,
+   "b_alive": 63,
+   "b_expect": 62.02723048442549,
+   "detectable": 16.738949506639948,
+   "hi": 18.48259186991872,
+   "lo": -4.95150700924704,
+   "n": 84,
+   "read": "看不出",
+   "value": 6.76554243033584
+  }
+ },
+ "draws": {
+  "rj": {
+   "by_size": {
+    "三选": {
+     "cells": 20,
+     "cover": 20,
+     "cover_expect": 5.388603136930032,
+     "cover_open": 5,
+     "note": "不到 30 格，只列数",
+     "uncover_expect": 0,
+     "uncover_open": 0
+    },
+    "单选": {
+     "cells": 46,
+     "cover": 0,
+     "cover_expect": 0,
+     "cover_open": 0,
+     "note": "",
+     "uncover_expect": 7.0346,
+     "uncover_open": 3
+    },
+    "双选": {
+     "cells": 157,
+     "cover": 89,
+     "cover_expect": 21.255472249214723,
+     "cover_open": 25,
+     "note": "",
+     "uncover_expect": 16.912084318220842,
+     "uncover_open": 9
+    }
+   },
+   "cells": 225,
+   "cover_diff_vs_price_only": {
+    "hi": 0.04,
+    "lo": -1.32,
+    "value": -0.64
+   },
+   "cover_diff_vs_same_size": {
+    "hi": 0.52,
+    "lo": -0.4,
+    "value": 0.04
+   },
+   "covered": {
+    "final": 109,
+    "price_only": 125,
+    "same_size_price": 108
+   },
+   "covered_excess_per100": 3.078829920968116,
+   "expected_draws": {
+    "all_final_cells": 51.115359704365595,
+    "all_price_only_cells": 50.18033767181538,
+    "in_final_covered": 26.644075386144753,
+    "in_price_only_covered": 32.3501097590241,
+    "in_same_size_covered": 25.984954333057544
+   },
+   "issues": 25,
+   "miss_contrast_per100": {
+    "hi": -5.27721685864832,
+    "lo": -21.6908115614644,
+    "value": -13.558377568530258
+   },
+   "opened_draws": {
+    "final_hit": 30,
+    "on_final_cells": 42,
+    "on_price_only_cells": 43,
+    "price_only_hit": 30,
+    "same_size_hit": 27
+   },
+   "read": "没盖平的场开平反而偏少，省平没有吃亏",
+   "uncovered_excess_per100": -10.479547647562143,
+   "void": 2,
+   "wrote": "看不出多写少写"
+  },
+  "sfc": {
+   "by_size": {
+    "三选": {
+     "cells": 7,
+     "cover": 7,
+     "cover_expect": 1.9261591759175918,
+     "cover_open": 2,
+     "note": "不到 30 格，只列数",
+     "uncover_expect": 0,
+     "uncover_open": 0
+    },
+    "单选": {
+     "cells": 156,
+     "cover": 0,
+     "cover_expect": 0,
+     "cover_open": 0,
+     "note": "",
+     "uncover_expect": 31.12250485584605,
+     "uncover_open": 27
+    },
+    "双选": {
+     "cells": 185,
+     "cover": 90,
+     "cover_expect": 23.785180379564803,
+     "cover_open": 26,
+     "note": "",
+     "uncover_expect": 24.34015204636552,
+     "uncover_open": 19
+    }
+   },
+   "cells": 350,
+   "cover_diff_vs_price_only": {
+    "hi": -0.4,
+    "lo": -1.44,
+    "value": -0.92
+   },
+   "cover_diff_vs_same_size": {
+    "hi": 1.52,
+    "lo": 0.48,
+    "value": 1.0
+   },
+   "covered": {
+    "final": 97,
+    "price_only": 120,
+    "same_size_price": 72
+   },
+   "covered_excess_per100": 2.359443757234644,
+   "expected_draws": {
+    "all_final_cells": 81.69859645769397,
+    "all_price_only_cells": 81.69859645769397,
+    "in_final_covered": 25.711339555482397,
+    "in_price_only_covered": 32.43462528768225,
+    "in_same_size_covered": 18.555533240911334
+   },
+   "issues": 25,
+   "miss_contrast_per100": {
+    "hi": 2.4697029133277653,
+    "lo": -15.758008212554664,
+    "value": -6.1294265868010065
+   },
+   "opened_draws": {
+    "final_hit": 28,
+    "on_final_cells": 74,
+    "on_price_only_cells": 74,
+    "price_only_hit": 28,
+    "same_size_hit": 20
+   },
+   "read": "看不出少写平局",
+   "uncovered_excess_per100": -3.769982829566362,
+   "void": 2,
+   "wrote": "多写"
+  }
+ },
+ "experiments": {
+  "F23": {
+   "ci_high_pp": 17.122366770153654,
+   "ci_low_pp": 0.08763322984633426,
+   "detectable": 12.167890306368,
+   "expected": 66.3298,
+   "hits": 77,
+   "metric_pp": 8.604999999999995,
+   "n": 124,
+   "read": "同一批期重算，不算预筛",
+   "sub": {
+    "control": {
+     "ci_high_pp": 7.191002729881173,
+     "ci_low_pp": -5.533285834904001,
+     "expected": 118.1848,
+     "hits": 120,
+     "metric_pp": 0.8288584474885865,
+     "n": 219,
+     "variance": 50.5357911
+    }
+   }
+  },
+  "F24": {
+   "ci_high_pp": 18.58530214477301,
+   "ci_low_pp": -6.576880006315397,
+   "detectable": 17.973317372933263,
+   "expected": 30.397473358462715,
+   "hits": 34,
+   "metric_pp": 6.004211069228807,
+   "n": 60,
+   "read": "同一批期重算，不算预筛",
+   "sub": {
+    "control": {
+     "ci_high_pp": 5.742096423420127,
+     "ci_low_pp": -14.912367603047304,
+     "expected": 44.080770674934094,
+     "hits": 40,
+     "metric_pp": -4.585135589813588,
+     "n": 89,
+     "variance": 21.991339972195902
+    }
+   }
+  },
+  "F25b": {
+   "ci_high_pp": 9.754818151404969,
+   "ci_low_pp": -6.533334172811127,
+   "detectable": 11.634608214182778,
+   "expected_a": 115.19678041250185,
+   "expected_b": 125.63570064951975,
+   "hits_a": 112,
+   "hits_b": 125,
+   "metric_pp": 1.6107419892969204,
+   "n": 159,
+   "read": "看不出",
+   "sub": {
+    "groups": {
+     "adv.left": {
+      "ci_high_pp": 6.45740941128975,
+      "ci_low_pp": -15.402618771795034,
+      "expected_a": 51.88101575997365,
+      "expected_b": 65.32492136376818,
+      "hits_a": 55,
+      "hits_b": 65,
+      "metric_pp": -4.472604680252641,
+      "n": 77,
+      "variance": 18.438547446796946
+     },
+     "adv.taken": {
+      "ci_high_pp": 17.54306290515662,
+      "ci_low_pp": -40.90616608217955,
+      "expected_a": 9.030526274368361,
+      "expected_b": 10.432312464989737,
+      "hits_a": 9,
+      "hits_b": 9,
+      "metric_pp": -11.681551588511468,
+      "n": 12,
+      "variance": 3.201576512780835
+     },
+     "r2.left": {
+      "ci_high_pp": 18.517565342452325,
+      "ci_low_pp": -5.968490767971577,
+      "expected_a": 55.944111920805575,
+      "expected_b": 54.3009543282477,
+      "hits_a": 51,
+      "hits_b": 54,
+      "metric_pp": 6.274537287240374,
+      "n": 74,
+      "variance": 21.36706838428826
+     },
+     "r2.taken": {
+      "ci_high_pp": 48.8575016166172,
+      "ci_low_pp": -28.05954063813272,
+      "expected_a": 7.766174205102012,
+      "expected_b": 7.726276156177788,
+      "hits_a": 8,
+      "hits_b": 9,
+      "metric_pp": 10.398980489242238,
+      "n": 10,
+      "variance": 3.850250368437507
+     }
+    }
+   }
+  },
+  "F26": {
+   "ci_high_pp": 3.1804910560358355,
+   "ci_low_pp": -13.686403021818249,
+   "detectable": 12.048002774028358,
+   "expected": 49.988369820495976,
+   "hits": 44,
+   "metric_pp": -5.252955982891207,
+   "n": 114,
+   "read": "看不出",
+   "sub": {
+    "draw": {
+     "ci_high_pp": 8.988822793224683,
+     "ci_low_pp": -6.410806559748755,
+     "expected": 26.53053074691872,
+     "hits": 28,
+     "metric_pp": 1.2890081167379637,
+     "n": 114,
+     "variance": 20.05737335485863
+    },
+    "pair": {
+     "ci_high_pp": 20.552994695952847,
+     "ci_low_pp": -4.868680590469456,
+     "metric_pp": 7.842157052741696,
+     "n": 114,
+     "raw_pp": -14.912280701754385,
+     "top2_expected": 89.95168921962956,
+     "top2_hits": 87,
+     "wd_expected": 64.01163017950402,
+     "wd_hits": 70
+    },
+    "strata": {
+     "away": {
+      "ci_high_pp": 2.3457662109975796,
+      "ci_low_pp": -22.850570779999757,
+      "expected": 27.433773210785578,
+      "hits": 22,
+      "metric_pp": -10.25240228450109,
+      "n": 53,
+      "variance": 11.605674220552627
+     },
+     "dog": {
+      "ci_high_pp": 3.8046826883412335,
+      "ci_low_pp": -18.488213456115446,
+      "expected": 39.212653422559846,
+      "hits": 34,
+      "metric_pp": -7.341765383887107,
+      "n": 71,
+      "variance": 16.30397507763553
+     },
+     "fav": {
+      "ci_high_pp": 10.891305575761136,
+      "ci_low_pp": -14.499288821975684,
+      "expected": 10.775716397936128,
+      "hits": 10,
+      "metric_pp": -1.8039916231072737,
+      "n": 43,
+      "variance": 7.75758364016503
+     },
+     "home": {
+      "ci_high_pp": 10.430629163713146,
+      "ci_low_pp": -12.248978703747238,
+      "expected": 22.554596609710398,
+      "hits": 22,
+      "metric_pp": -0.9091747700170455,
+      "n": 61,
+      "variance": 12.455884497247933
+     }
+    }
+   }
+  }
+ },
+ "freeze_sha256": "224febeec83d90f157a97466246be703b172bfdefbbd8436b0618bbdf8c77bae",
+ "in_sample": true,
+ "issues": [
+  "26152",
+  "26153",
+  "26154",
+  "26155",
+  "26156",
+  "26157",
+  "26158",
+  "26159",
+  "26160",
+  "26161",
+  "26163",
+  "26164",
+  "26165",
+  "26166",
+  "26167",
+  "26168",
+  "26172",
+  "26175",
+  "26178",
+  "26179",
+  "26181",
+  "26182",
+  "26183",
+  "26185",
+  "26186"
+ ],
+ "reading": "supplement-1"
+}
