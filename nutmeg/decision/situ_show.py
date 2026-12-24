@@ -9,6 +9,10 @@
 - 热门少休：热门自己只歇 ≤5 天、对手歇 ≤30 天、少 2 天以上。
 - 强队中轴缺人：研究认定了哪边是强队才显示。
 
+研究填了三样新提问（`situ_fields`，26189 停售后上线）的场，三条过渡名换成分开的标记：更衣室动荡 →
+帅位不稳 / 刚换帅或临时带队 / 队内闹矛盾；弱方路线真实 → 弱方有具体打法（不当信号）与
+弱方有赢球的路；两头不稳 → 同一队攻防都缺人。旧研究、或两队没答全又一条都没亮的，留过渡名。
+
 研究或台账在写卡之后变过、新条件核不了的，照旧条件显示并注明「旧条件」，不猜。
 """
 from __future__ import annotations
@@ -20,13 +24,22 @@ from nutmeg.decision.s1_situations import (
     MatchView,
     competition_kind,
 )
-from nutmeg.decision.situ_basis import FLAG_OF, SIDE_CN, clip, label
+from nutmeg.decision.situ_basis import FLAG_OF, SIDE_CN, clip, label, team
+from nutmeg.decision.situ_fields import KEY, MISSING, SIDES
+from nutmeg.decision.situ_fields import read as read_notes
 
 LONG, GAP, FAV_SHORT = 12, 30, 5
 TITLES = {**NAMES, "hole_fav": "洞在热门", "fav_less_rest": "热门少休",
           "long_break": "有一队歇了 12 天以上", "spine_gap": "强队中轴缺人",
           "context_flag": "有别的变数"}
 TIGHT = tuple(k for k in TITLES if TITLES[k] != NAMES[k])
+NEW = {"bench_pressure": "帅位不稳", "bench_new": "刚换帅或临时带队", "team_conflict": "队内闹矛盾",
+       "dog_can_win": "弱方有赢球的路", "both_ends": "同一队攻防都缺人"}
+"""只在显示层有的标记：不是标签表里的编号，不进训练、样本库与任何登记实验。"""
+NEW_SIGNAL = ("bench_pressure", "bench_new", "team_conflict", "both_ends")
+_SPLIT_FROM = {"bench_pressure": "更衣室动荡", "bench_new": "更衣室动荡",
+               "team_conflict": "更衣室动荡", "both_ends": "两头不稳"}
+_ROUTE = "弱方有具体打法"
 _HINT = {"crash_candidate": "缺人、赛程密、没动力里占两条",
          "fav_fatigue_high": "赛程、缺人占两条"}
 _LEVELS = ("hole_gate3", "hole_gate2", "hole_fav")
@@ -71,8 +84,50 @@ def _rests(got: list) -> str:
     return "；".join(f"{SIDE_CN[s]}：休 {d} 天" for s, d in got)
 
 
+def _sided(got: dict[str, str]) -> dict:
+    """{哪一方: 依据} → 一条 {side, basis, src}。"""
+    text = ("；".join(f"{SIDE_CN[s]}：{x or '缺'}" for s, x in got.items()) if len(got) == 2
+            else next(iter(got.values())))
+    return {"side": "both" if len(got) == 2 else next(iter(got)), "basis": text or None,
+            "src": "研究写明" if text else None}
+
+
+def _split(v: MatchView, research: dict, situations: dict) -> dict[str, dict | None]:
+    """三样新提问 → {过渡标记: 换成的 {新标记: 依据}}；没答、答不全又没亮的不列（留过渡名）。"""
+    notes, out = read_notes(research), {}
+    bench: dict[str, dict] = {}
+    ends: dict[str, str] = {}
+    for side in SIDES:
+        x = notes[side]
+        for tag, lit in (("bench_pressure", x["bench"] == "pressure"),
+                         ("bench_new", x["bench"] in ("new", "caretaker")),
+                         ("team_conflict", x["conflict"] == "yes")):
+            if lit:
+                bench.setdefault(tag, {})[side] = x["basis"]
+        attack, defence = x["missing_attack"], x["missing_defence"]
+        if MISSING not in (attack, defence) and attack and defence:
+            ends[side] = f"进攻端缺 {'、'.join(attack)}；防守端缺 {'、'.join(defence)}"
+    if bench or all(MISSING not in (notes[s]["bench"], notes[s]["conflict"]) for s in SIDES):
+        out["turmoil"] = {k: _sided(bench[k]) for k in NEW if k in bench}
+    if ends or all(MISSING not in (notes[s]["missing_attack"], notes[s]["missing_defence"])
+                   for s in SIDES):
+        out["two_way"] = {"both_ends": _sided(ends)} if ends else {}
+    if notes["leads_to"] != MISSING:
+        path = _dict(_dict(research.get("strength_balance")).get("underdog_path"))
+        can = (notes["leads_to"] == "win" and path.get("exists") is not False
+               and not situations.get("close_match"))
+        routes = path.get("routes") if isinstance(path.get("routes"), list) else []
+        text = "；".join(str(r) for r in routes[:2])
+        side = path.get("side") if path.get("side") in SIDES else v.dog_side
+        out["dog_route_real"] = ({"dog_can_win": {"side": side, "basis": text or None,
+                                                  "src": "研究弱方路线" if text else None}}
+                                 if can else {})
+    return out
+
+
 def show(v: MatchView | None, research: dict | None, situations: dict | None) -> dict:
-    """{on: 要显示的编号, notes: {编号: 补一句}, basis: {编号: 换掉的队与依据}, gaps: [缺数据]}。
+    """{on: 要显示的编号, notes: {编号: 补一句}, basis: {编号: 换掉的队与依据}, gaps: [缺数据],
+    titles: {编号: 换掉的名字}}。
     `v` 为 None＝核不了新条件（研究改过版等），按旧条件显示。"""
     situations, research = situations or {}, _dict(research)
     on = [s.id for s in SITUATIONS if situations.get(s.id)]
@@ -116,14 +171,31 @@ def show(v: MatchView | None, research: dict | None, situations: dict | None) ->
             notes.pop(tag, None)
     top = next((k for k in _LEVELS if k in on and k not in drop), None)
     drop |= {k for k in _LEVELS if k != top}
-    return {"on": [k for k in on if k not in drop],
-            "notes": {k: x for k, x in notes.items() if k not in drop},
-            "basis": basis, "gaps": gaps}
+    titles: dict[str, str] = {}
+    split = _split(v, research, situations) if v is not None and KEY in research else {}
+    shown: list[str] = []
+    for tag in (s.id for s in SITUATIONS):
+        lit = tag in on and tag not in drop
+        if tag == "dog_route_real" and tag in split and lit:      # 旧条件留作小字，不当信号
+            titles[tag] = _ROUTE
+            if read_notes(research)["leads_to"] == "draw":
+                notes[tag] = "研究说主要通向平局"
+            shown.append(tag)
+        elif lit and tag not in split:
+            shown.append(tag)
+        shown += split.get(tag) or {}
+        basis.update(split.get(tag) or {})
+    return {"on": shown, "notes": {k: x for k, x in notes.items() if k in shown},
+            "basis": basis, "gaps": gaps, "titles": titles}
 
 
-def card_name(tag: str, notes: dict | None = None) -> str:
+def title(tag: str, shown: dict | None = None) -> str:
+    return _dict(_dict(shown).get("titles")).get(tag) or NEW.get(tag) or TITLES.get(tag, tag)
+
+
+def card_name(tag: str, notes: dict | None = None, titles: dict | None = None) -> str:
     """局面卡上的写法：新名，括号里带旧名与该注明的话。"""
-    name, former = TITLES.get(tag, tag), _FORMER.get(tag)
+    name, former = title(tag, {"titles": titles}), _FORMER.get(tag) or _SPLIT_FROM.get(tag)
     said = []
     if former and former != name:
         said.append(f"旧名：{former}")
@@ -139,13 +211,20 @@ def card_name(tag: str, notes: dict | None = None) -> str:
     return name + (f"（{'；'.join(said)}）" if said else "") + (f"：{extra}" if which else "")
 
 
+def with_team(tag: str, shown: dict, basis: dict | None, teams: tuple | None = None) -> str:
+    """一个标记带队（一行里用），不带旧名。"""
+    basis = {**_dict(basis), **_dict(shown.get("basis"))}
+    if tag in NEW:
+        return f"{NEW[tag]}〔{team(_dict(basis.get(tag)).get('side'), teams)}〕"
+    return label(tag, basis, teams, name=title(tag, shown))
+
+
 def line(doc: dict, teams: tuple | None = None) -> str:
     """一行里列出要显示的标记（命令行回执）：新名带队，不带旧名。"""
     got = _dict(doc.get("show")) or show(None, None, doc.get("situations"))
-    basis = {**_dict(doc.get("tag_basis")), **_dict(got.get("basis"))}
     out = []
     for tag in got["on"]:
         note = _dict(got.get("notes")).get(tag)
-        text = label(tag, basis, teams, name=TITLES.get(tag, tag))
+        text = with_team(tag, got, doc.get("tag_basis"), teams)
         out.append(text + (f"（{note}）" if note else ""))
     return "、".join(out)

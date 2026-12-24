@@ -178,8 +178,10 @@ def _oof(read: dict) -> str:
 
 def _warn_on(card: dict) -> list[str]:
     from nutmeg.decision.s1_library import WARN
+    from nutmeg.decision.situ_show import NEW_SIGNAL
 
-    return [k for k in WARN if (card.get("situations") or {}).get(k)]
+    on = _lit(card)
+    return [k for k in (*WARN, *NEW_SIGNAL) if k in on]
 
 
 def adjusted(entry: dict) -> list[str]:
@@ -217,13 +219,13 @@ def board_tag(entry: dict | None) -> str:
     """14 场一览的小标签：亮了几条信号；有非照市场的修正就加「修正」。"""
     if not entry:
         return ""
-    from nutmeg.decision.situ_basis import label
+    from nutmeg.decision.situ_show import with_team
 
     warn = _warn_on(entry["card"])
     adj = adjusted(entry)
     if not warn and not adj:
         return ""
-    title = "系统一局面（影子）：" + ("、".join(label(k, entry["card"].get("tag_basis"), entry.get("teams")) for k in warn) or "无信号")
+    title = "系统一局面（影子）：" + ("、".join(with_team(k, _show(entry["card"]), entry["card"].get("tag_basis"), entry.get("teams")) for k in warn) or "无信号")
     text = f"局面 {len(warn)}" + (" · 局面修正" if adj else "")
     return f'<span class="tag" title="{e(title)}">{e(text)}</span>'
 
@@ -236,7 +238,7 @@ def _lit_html(shown: dict, warn: list[str], basis: dict, teams: tuple | None) ->
     on, basis = shown["on"], {**basis, **(shown.get("basis") or {})}
 
     def name(k: str) -> str:
-        text = e(card_name(k, shown.get("notes")))
+        text = e(card_name(k, shown.get("notes"), shown.get("titles")))
         return f"<b>{text}</b>" if k in warn else text
 
     rows: dict[tuple, list[str]] = {}

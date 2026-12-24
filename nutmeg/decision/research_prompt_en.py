@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 from nutmeg.decision.research_runner import FIRST_MAX_TURNS, RETRY_MARKER
+from nutmeg.decision.situ_fields import CONTRACT_EN
 
 # 与 nutmeg.decision.glossary.TERMS 是同一批英文词（那边管回译，这边管分析员怎么写）；
 # 两边不一致时 test_research_prompt_en 的词表守卫会红。这里多的是分组与给分析员的解释。
@@ -51,7 +52,7 @@ def vocabulary_lines() -> str:
                      for term, gloss in FIXED_VOCABULARY)
 
 
-RESEARCH_JSON_CONTRACT_EN = ("""
+CONTRACT_BASE_EN = ("""
 ## Output contract (hard constraint)
 Output JSON only, with no text before or after it. The fields are exactly those of the Zucai
 research JSON, plus "lang" and "names_en":
@@ -195,6 +196,8 @@ overturning it; when unsure, leave it out. confirms_coach goes only on a head-co
 (coach_<date>): the coach in the profile is still in charge → the coach's name;
 a different coach → false; unclear → leave it out.
 """).strip()
+# 2026-12-24 新提问单独接在最后；上面旧字段的文字一字不动
+RESEARCH_JSON_CONTRACT_EN = f"{CONTRACT_BASE_EN}\n{CONTRACT_EN}"
 
 
 RETRY_NOTE_EN = (

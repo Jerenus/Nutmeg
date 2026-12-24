@@ -5,13 +5,16 @@
 import hashlib
 
 from nutmeg.decision.research_prompt import (
+    CONTRACT_BASE,
     RESEARCH_JSON_CONTRACT,
     render_brief,
     rubric_contract,
     system_prompt,
 )
+from nutmeg.decision.research_prompt_en import CONTRACT_BASE_EN, RESEARCH_JSON_CONTRACT_EN
 from nutmeg.decision.research_runner import RETRY_NOTE
 from nutmeg.decision.rubric_items import items_markdown, question_table
+from nutmeg.decision.situ_fields import CONTRACT_EN, CONTRACT_ZH
 
 # 2026-12-15 改过一次（Jun「让研究每场必答轮换和上一场」）：契约 `schedule` 写出四个固定键
 # home_prev / away_prev / home_rotation / away_rotation 并加「赛程必答两项」一段，
@@ -24,8 +27,11 @@ from nutmeg.decision.rubric_items import items_markdown, question_table
 # rubric、问题表、brief、重试提示没动。
 # 2026-12-22：契约加 `flag_sides`（更衣室动荡 / 两头不稳两面旗说的是哪一队、一句依据；只加记录，
 # 不改挂旗标准）；rubric、问题表、brief、重试提示没动。
-SYSTEM_PROMPT_SHA = "c52ebf1f6cb56a7b55dc1fe9056d112f9cd0f0e1ceae71bb18d77fb8689db593"
+# 2026-12-24（Jun「研究加三样新提问，等 26189 停售后再上」）：契约末尾接一段 `situation_notes`；
+# 旧契约原文搬进 CONTRACT_BASE，一个字节没变（CONTRACT_SHA 还是 12-22 的值），英文同样锁住。
+SYSTEM_PROMPT_SHA = "ee778ad7481c631d9d928c65ddec27a143f798c82d6ef49809b8f7c212cdfe9a"
 RUBRIC_CONTRACT_SHA = "8e43863efdaed81853ed034f5f82bc9efee7fbfdccff3ebc28bdbbd62b91eab3"
+CONTRACT_BASE_EN_SHA = "e043d928bee08ae9765087fb8e4298165389b21ed2ed6f95939a021ef7995c85"
 CONTRACT_SHA = "707baf63b351356b9c62227fea35b109aa018c55955918c03ec65dbc0325fb3e"
 QUESTION_TABLE_SHA = "41d91d14f2cac1a6a9f776d9c243bc09ca8acb19324c6ac05a693e857ab5dc47"
 ITEMS_MARKDOWN_SHA = "a88a53cda30381a2d57f7ab0ff1898538a5c8eb9cf18dc8f42b2734ba125d4cd"
@@ -66,7 +72,15 @@ def _sha(text: str) -> str:
 
 def test_default_system_prompt_is_byte_identical_to_the_chinese_golden():
     assert _sha(system_prompt()) == SYSTEM_PROMPT_SHA
-    assert _sha(RESEARCH_JSON_CONTRACT) == CONTRACT_SHA
+    assert _sha(CONTRACT_BASE) == CONTRACT_SHA
+
+
+def test_situation_notes_are_appended_and_the_old_wording_is_untouched_in_both_languages():
+    """旧字段的定义改一个字都会悄悄改掉 F20、F27、F21/F22 的分组；新提问只许接在后面。"""
+    assert _sha(CONTRACT_BASE) == CONTRACT_SHA
+    assert _sha(CONTRACT_BASE_EN) == CONTRACT_BASE_EN_SHA
+    assert RESEARCH_JSON_CONTRACT == f"{CONTRACT_BASE}\n{CONTRACT_ZH}"
+    assert RESEARCH_JSON_CONTRACT_EN == f"{CONTRACT_BASE_EN}\n{CONTRACT_EN}"
 
 
 def test_default_rubric_contract_and_question_table_are_byte_identical_to_the_golden():

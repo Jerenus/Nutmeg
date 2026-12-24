@@ -953,6 +953,21 @@ def situations_cmd(day: str | None = typer.Option(None, "--day"),
     typer.echo(f"局面卡 {len(paths) - late} 份（影子）；模型 {used}{also}{after}")
 
 
+@research_app.command("flag-rate")
+def flag_rate_cmd(since: str = typer.Option(..., "--since", help="提示词上线日 YYYY-MM-DD"),
+                  days: int = typer.Option(14, "--days", min=1),
+                  data_dir: Path = _DATA_DIR) -> None:
+    """旧旗挂旗率：研究提示词上线前后各两周并排（只读，不看赛果）。"""
+    from nutmeg.decision import flag_rate
+
+    try:
+        got = flag_rate.compare(data_dir, since, days=days)
+    except ValueError as exc:
+        typer.echo(f"--since 要写成 YYYY-MM-DD：{exc}")
+        raise typer.Exit(2) from exc
+    typer.echo(flag_rate.render(got))
+
+
 @research_app.command("s1-check")
 def s1_check_cmd(issue: str | None = typer.Option(None, "--issue"),
                  day: str | None = typer.Option(None, "--day"),

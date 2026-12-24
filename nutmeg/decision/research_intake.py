@@ -41,6 +41,7 @@ from nutmeg.decision.legs_audit import (
 )
 from nutmeg.decision.read_builder import NONDIRECTIONAL_LEXICON
 from nutmeg.decision.research_lang import lang_of
+from nutmeg.decision.situ_fields import read as read_situation_notes
 
 FACE_KEYS = ("home", "draw", "away")
 LICENSE_KEYS = (
@@ -763,6 +764,8 @@ def intake(research: dict, leg: dict, *, match_no: int | None = None) -> IntakeR
         "nondirectional_flags": ndflags,
         # 两面分队的无方向旗说的是哪一队、依据哪一句（2026-12-22，只记录；旧研究是 None）
         "flag_sides": research.get("flag_sides"),
+        # 三样新提问（2026-12-24，只给局面卡显示）：没填的格子记「缺」，不标、不拦
+        "situation_notes": read_situation_notes(research),
         "crash_markers": crash,
         "tracking_tags": tracking,
         "team_tags": team_tags,

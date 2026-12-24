@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from nutmeg.decision.research_lang import check_lang
+from nutmeg.decision.situ_fields import CONTRACT_ZH
 
 _AGENTS_DIR = Path(__file__).resolve().parents[2] / ".claude" / "agents"
 _AGENT_MD = _AGENTS_DIR / "jczq-match-analyst.md"
@@ -14,7 +15,7 @@ _AGENT_MD_EN = _AGENTS_DIR / "jczq-match-analyst-en.md"
 # 英文定义文件顶上给 Jun 看的那行草稿标记：只留在文件里，不进发给模型的提示词
 _DRAFT_MARK = "Draft for Jun's review"
 
-RESEARCH_JSON_CONTRACT = """
+CONTRACT_BASE = """
 ## 输出契约（硬约束）
 只输出 JSON，不要任何前后缀文字。字段与足彩研究 JSON 完全一致：
 {"name": str, "summary": str, "confidence": 1-5, "anchor_side": "home|away|none",
@@ -105,6 +106,8 @@ supersedes（选填）：新建的 key 推翻了画像里哪几条旧笔记，�
 confirms_coach 只在主帅记录（coach_<日期>）上写：仍是画像里那位主帅写主帅名，
 已换人写 false，说不清就不写。
 """.strip()
+# 2026-12-24 新提问单独接在最后；上面旧字段的文字一字不动（F20、F27 等登记实验读它们）
+RESEARCH_JSON_CONTRACT = f"{CONTRACT_BASE}\n{CONTRACT_ZH}"
 
 
 def rubric_contract(lang: str = "zh") -> str:
