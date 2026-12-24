@@ -144,9 +144,14 @@ def test_concluded_verdicts_are_classified_and_new_ones_listed_once(tmp_path: Pa
     assert collected.notes == ["判决已出（观察型，作为正样本）：F17 → survived（结算 n=120）"]
 
 
+def _declared_not_registered(path: Path) -> bool:
+    return bool(json.loads(path.read_text(encoding="utf-8")).get("not_registered"))
+
+
 def test_every_registered_experiment_is_graded_or_explained():
     """2026-10-19：F18 有适配器却不在清单（10-15 开窗后 n=0）、F10/F11 漏结账三天——
-    每个登记原件必须落在 结账 / 不结账（有原因）/ 已关闭 三处之一，结账的必须有适配器。"""
+    每个登记原件必须落在 结账 / 不结账（有原因）/ 已关闭 三处之一，结账的必须有适配器。
+    原件写明 `not_registered`（定了不登记）的不算登记实验，见下一条测试。"""
     from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS
     from nutmeg.decision.rsi_loop import CLOSED, GRADED_EXPERIMENTS, MONITORS, UNGRADED
     from nutmeg.decision.rsi_prereg import base_exp_id, registry_role
@@ -156,13 +161,39 @@ def test_every_registered_experiment_is_graded_or_explained():
     reg_dir = root / "experiments" / "registry"
     registered = {base_exp_id(p.stem) for p in reg_dir.glob("*.json")
                   if not p.stem.startswith("_")
-                  and registry_role(reg_dir, p.stem) != "display_only"}
+                  and registry_role(reg_dir, p.stem) != "display_only"
+                  and not _declared_not_registered(p)}
     crowd = {e for e in registered if e.startswith("CR")}
     placed = set(GRADED_EXPERIMENTS) | set(UNGRADED) | set(CLOSED) | crowd
     assert registered - placed == set(), f"未落位的登记实验：{sorted(registered - placed)}"
     assert not set(GRADED_EXPERIMENTS) & (set(UNGRADED) | set(CLOSED))
     assert set(GRADED_EXPERIMENTS) <= set(PROSPECTIVE_ADAPTERS)
     assert set(MONITORS) <= set(GRADED_EXPERIMENTS)
+
+
+def test_experiments_declared_not_registered_stay_out_of_the_daily_loop():
+    """2026-12-22 至 12-24：F28 定了不登记却留在清单里，内核答「未登记」，结账整步连败三天。
+    依据是原件的 `not_registered`；登记状态本身在本机内核库，这里读不到。"""
+    from nutmeg.decision.rsi_loop import graded_experiments
+
+    root = Path(__file__).resolve().parents[2]
+    declined = {p.stem for p in (root / "experiments" / "registry").glob("*.json")
+                if _declared_not_registered(p)}
+    assert "F28" in declined
+    assert declined & set(graded_experiments(root)) == set()
+
+
+def test_unregistered_experiment_still_fails_the_grade_step(tmp_path):
+    """真漏登记的实验要继续报失败，不许被当成「未到期」吞掉。"""
+    from nutmeg.decision.rsi_loop import _run_step
+
+    def runner(cmd):
+        return subprocess.CompletedProcess(cmd, 1, "", "rsi error: F99 未登记")
+
+    ctx = LoopContext(root=tmp_path, data_dir=tmp_path, date="2026-12-24", runner=runner)
+    for name, verb in (("grade_prospective", "grade"), ("verdict_due", "verdict")):
+        step = _run_step(ctx, name, [["uv", "run", "nutmeg", "rsi", verb, "--exp", "F99"]])
+        assert step.status == "failed"
 
 
 def _registry(root: Path, exp: str, exits: dict | None) -> None:
