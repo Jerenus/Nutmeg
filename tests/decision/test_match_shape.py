@@ -368,5 +368,5 @@ def test_issue_template_renders_in_a_process_that_does_not_know_the_chart_yet():
 
     folder = Path(chart.__file__).parents[1] / "interfaces/web/templates"
     page = Environment(loader=FileSystemLoader(str(folder)), autoescape=True).get_template("decision/issue.html").render(
-        title="期 26189", issue="26189", asset_v="0")
+        title="期 26189", issue="26189", asset_v="0", shell=lambda: {"issues": []})
     assert 'id="issue"' in page and "<template" not in page
