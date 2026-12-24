@@ -44,6 +44,7 @@ from nutmeg.decision import (
     draft_d0,
     draw_read,
     fatigue_upset,
+    final_reconcile,
     final_review,
     flip_form,
     match_shape,
@@ -203,6 +204,8 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "results": _results(zdir, issue, nos, sidecar),
             "draft": draft_doc, "view_draft": view_draft.of_draft(draft_doc),
             "brake": _brake(data_dir, issue),
+            # 终审定稿按本期实际的帽核（刹车与常设定额取更严；26189 起，以前的期照旧）
+            "caps": final_reconcile.caps(data_dir, issue) if final_reconcile.required(issue) else None,
             "jq1": packet_final.jq1_ticket(data_dir, packet.get("final")),
             "shapes": _shapes(data_dir, issue, issue_doc, packet.get("final")),
             # 初稿 D0 读只写一次的 `<期>-draft-d0.json`（没有退回 draft.json）；两版不同时页面并排给最新版

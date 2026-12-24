@@ -125,18 +125,23 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _fav_combos_warning(data_dir, issue, draft)
     _double_basis_warning(data_dir, issue, draft)
     _shape_basis_warning(data_dir, issue, draft)
+    _final_reconcile_warning(data_dir, issue, draft)
     if not out["ready"]:
         raise _cli.typer.Exit(code=1)
 
 
 def _adv_face_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
     """26189 起反方条目要带 `adv_face`（反方原件结论行；前瞻实验 F25b 计数用，Jun 2026-12-21）：
-    缺的、写得不合格式的各报一行。只报不拦，不改 packet-check 的退出码。"""
+    缺的、写得不合格式的，和反方、第二读其余会被 F25b 记缺的各报一行。
+    只报不拦，不改 packet-check 的退出码。"""
     from nutmeg.decision import dissent_b
+    from nutmeg.decision.files import read_json
     from nutmeg.decision.packet_doc import load_packet
 
     try:
-        lines = dissent_b.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
+        base = read_json(Path(data_dir) / "zucai" / f"{issue}-legs-base.json", {}) or {}
+        lines = dissent_b.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue,
+                                      legs=base.get("legs") or {})
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 反方结论（adv_face）没查出来：{exc!r}"[:300])
         return
@@ -149,10 +154,14 @@ def _collapse_teams_warning(data_dir: Path, issue: str, draft: Path | None) -> N
     前瞻实验 F26 计数用，Jun 2026-12-21「加」）：缺的、写得不合格式的各报一行。
     只报不拦，不改 packet-check 的退出码。"""
     from nutmeg.decision import collapse_team
+    from nutmeg.decision.files import read_json
     from nutmeg.decision.packet_doc import load_packet
 
     try:
-        lines = collapse_team.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
+        teams = collapse_team.fixtures(
+            read_json(Path(data_dir) / "zucai" / f"{issue}-issue.json", {}))
+        lines = collapse_team.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue,
+                                          teams=teams)
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 被说崩塌的队（collapse_teams）没查出来：{exc!r}"[:300])
         return
@@ -212,6 +221,25 @@ def _shape_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> None
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
 
 
+def _final_reconcile_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26189 起终审定稿的对账（Jun 2026-12-24）：超过本期实际的帽、全对概率与票面对不上、
+    票面与 T3 / 裁决不同又没有收成单的行，各报一行。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import final_reconcile
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        base = read_json(Path(data_dir) / "zucai" / f"{issue}-legs-base.json", {}) or {}
+        lines = final_reconcile.check_lines(
+            load_packet(Path(data_dir), issue, overlay=draft), issue,
+            data_dir=data_dir, legs=base.get("legs") or {})
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 终审定稿对账没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
 @judgment_app.command("final-scan")
 def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
                as_json: bool = _cli.typer.Option(False, "--json",
@@ -221,7 +249,7 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
     翻车面原→规则、§1d 差、初稿 D0 留丢，加机械冲突清单与票面金额核算。只读，不写旁车。"""
     import json
 
-    from nutmeg.decision import draft_d0, match_shape
+    from nutmeg.decision import draft_d0, final_reconcile, match_shape
     from nutmeg.decision import final_review as fr
     from nutmeg.decision.files import read_json
     from nutmeg.decision.packet_doc import load_packet
@@ -301,6 +329,11 @@ def final_scan(issue: str = _cli.typer.Option(..., "--issue"),
             cost = fr.renjiu_cost((t or {}).get("faces"))
             _cli.typer.echo(f"任九第 {i} 张：{cost or '面写坏/缺'}")
         _cli.typer.echo(f"任九合计帽 ¥{fr.RENJIU_CAP_YUAN}；进球彩只出分析、不出票")
+        if final_reconcile.required(issue):
+            cap = final_reconcile.caps(data_dir, issue)
+            _cli.typer.echo(f"本期实际的帽：{final_reconcile.caps_text(cap)}")
+            for line in final_reconcile.cap_lines(final, cap):
+                _cli.typer.echo(f"⚠ {line}（只报不拦）")
 
 
 @judgment_app.command("final-retro")

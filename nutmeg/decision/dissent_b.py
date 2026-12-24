@@ -198,8 +198,21 @@ def tallies(issue: str, packet: dict, legs: dict, results: list[str], *, source:
     return out
 
 
-def check_lines(packet: dict, issue: str) -> list[str]:
-    """`packet-check` 的提示（只报不拦）：`FROM` 起，反方条目没写 `adv_face` 或写得不合格式的，各一行。"""
+def _gap_reason(c: dict, src: str, reason: str) -> str:
+    """`cells` 记缺的原因 → 说清缺哪一格、场号写成了什么。"""
+    if reason.startswith("落不到一场"):
+        return f"场号写成「{c.get('no') if c.get('no') is not None else ''}」，落不到一场（no 要写 1–14 里的一个数，两场拆成两条）"
+    if "没写" in reason:
+        names = ("a_face",) if src == "adv" else ("a_face", "b_face")
+        bad = "、".join(f"{k}（现为 {c.get(k)!r}）" for k in names if dissent.face_set(c.get(k)) is None)
+        return f"场 {dissent.match_no(c)} 缺 {bad}"
+    return reason
+
+
+def check_lines(packet: dict, issue: str, *, legs: dict | None = None) -> list[str]:
+    """`packet-check` 的提示（只报不拦）：`FROM` 起，反方条目没写 `adv_face` 或写得不合格式的，各一行；
+    其余 `cells` 会记进缺的条目（反方、第二读：场号写错、面没写全、同来源同场重复、没价）也各一行。
+    `legs` 没给时不报「没价」（分不清是真缺还是没读）。"""
     if not str(issue).isdigit() or int(issue) < FROM:
         return []
     final = packet.get("final") if isinstance(packet.get("final"), dict) else {}
@@ -212,6 +225,17 @@ def check_lines(packet: dict, issue: str) -> list[str]:
             out.append(f"反方条目 {c.get('key')} 没写 {FIELD}（反方原件结论行：一组面 / {AGREE} / {SILENT}；F25b 计数用）")
         elif kind == "bad":
             out.append(f"反方条目 {c.get('key')} 的 {FIELD}「{raw}」不是一组面、{AGREE}或{SILENT}")
+    if not final:
+        return out
+    # 开奖串只用来过「作废」这一关，不看开出：给一串占位，逐条走同一份口径
+    for gap in cells(packet, legs or {}, ["3"] * 14)["gap"]:
+        head, _, tail = gap.partition("（")
+        reason = tail.removesuffix("）")
+        if FIELD in reason or reason.startswith("反方结论写成") or (legs is None and reason.endswith("没价")):
+            continue                                        # 前两种上面报过
+        c = next((x for x in final.get("conflicts") or [] if isinstance(x, dict)
+                  and (s := dissent.which_source(x)) and f"{SOURCES[s]} {x.get('key')}" == head), {})
+        out.append(f"{head} 进不了 F25b 计数：{_gap_reason(c, dissent.which_source(c), reason)}")
     return out
 
 

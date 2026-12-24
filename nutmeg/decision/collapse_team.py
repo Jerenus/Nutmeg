@@ -103,13 +103,38 @@ def _t4(packet: dict) -> dict[str, dict]:
             if isinstance(r, dict) and str(r.get("no", "")).isdigit()}
 
 
-def check_lines(packet: dict, issue: str) -> list[str]:
-    """`packet-check` 的提示（只报不拦）：`FROM` 起，t4 每行缺 `collapse_teams` 或写得不合格式的，各一行。"""
+def fixtures(issue_doc: dict | None) -> dict[str, tuple[str, str]]:
+    """`<期>-issue.json` → {场: (主队, 客队)}。"""
+    return {str(m["match_no"]): (str(m["home_team"]).strip(), str(m["away_team"]).strip())
+            for m in (issue_doc or {}).get("matches") or []
+            if isinstance(m, dict) and m.get("match_no") is not None and m.get("home_team") and m.get("away_team")}
+
+
+def team_side(team: str, home: str, away: str) -> str | None:
+    """队名是这场的主还是客：同名，或一个是另一个的简称（官方名常截成三字）；两边都像或都不像 → None。"""
+    hits = [side for side, name in (("主", home), ("客", away)) if team == name]
+    hits = hits or [side for side, name in (("主", home), ("客", away))
+                    if min(len(team), len(name)) >= 2 and (team in name or name in team)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def check_lines(packet: dict, issue: str, *, teams: dict[str, tuple[str, str]] | None = None) -> list[str]:
+    """`packet-check` 的提示（只报不拦）：`FROM` 起，t4 每行缺 `collapse_teams` 或写得不合格式的，各一行。
+    给了 `teams`（当期对阵，`fixtures`）时另核队名与 `side`：对不上报一行，队名认不出报一行、不猜。"""
     if not str(issue).isdigit() or int(issue) < FROM or not isinstance(packet.get("final"), dict):
         return []
     out = []
     for no, row in sorted(_t4(packet).items(), key=lambda kv: int(kv[0])):
-        _, problems = parse(row)
+        ok, problems = parse(row)
+        for e in ok or []:
+            if not teams:
+                break
+            home, away = teams.get(no) or ("", "")
+            side = team_side(e["team"], home, away) if home else None
+            if side is None:
+                problems.append(f"{FIELD} 队名「{e['team']}」认不出（本场对阵 {home or '缺'}–{away or '缺'}），主客没核")
+            elif side != e["side"]:
+                problems.append(f"{FIELD} 写「{e['team']}」是{e['side']}队，本场对阵 {home}–{away}，它是{side}队")
         out += [f"final.t4 场 {no} {p}（F26 计数用）" for p in problems]
     return out
 

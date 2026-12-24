@@ -32,6 +32,8 @@
 """
 from __future__ import annotations
 
+import re
+
 from nutmeg.decision.zucai_official import VOID
 
 FROM = 26188
@@ -117,14 +119,17 @@ def adopted(conflict: dict, rulings: dict, sale_deadline) -> bool:
     return conflict.get("lean") == "b"
 
 
+_STAMP = re.compile(r"\s*(\d{4}-\d{2}-\d{2})[T\s]\s*"
+                    r"(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s?(?:Z|[+-]\d{2}:?\d{2})?)")
+
+
 def _stamp(value):
-    """`revised_at` 可能带说明文字：取开头的时刻。"""
+    """`revised_at` 可能带说明文字：取开头的时刻（日期与时间之间写 T 或空格都行）。
+    只有日期、没有时刻 → None：不当成当天 00:00，免得停售后的修改混进赛前计数。"""
     from nutmeg.decision.bj_time import parse_bj
 
-    s = str(value or "").strip()
-    for stop in ("（", "(", " "):
-        s = s.split(stop)[0]
-    return parse_bj(s)
+    got = _STAMP.match(str(value or ""))
+    return parse_bj("T".join(got.groups()).replace(" ", "")) if got else None
 
 
 def late(packet: dict, sale_deadline) -> str | None:

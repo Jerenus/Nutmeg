@@ -36,7 +36,7 @@
 **机器序只展示、只计数，不用它定票面。** 帽逼单不再逐条排进人裁清单最前面（Jun 2026-12-19 那句改写，
 2026-12-22），改在页面「收单顺序」小表里标明。
 
-**核对**（`check_lines`）：`packet-check` 26189 起逐条报——票面上的双缺这组字段、字段不合格式、收单顺序缺格或
+**核对**（`check_lines`）：`packet-check` 26189 起逐条报——票面上的双缺这组字段、判断是双而票面是单却没写行、字段不合格式、收单顺序缺格或
 没按第二面最不活的排前、收成单的格不是顺序的前几格、「没有具体依据」的格不在人裁清单里（或缺理由、洞面，
 或被代裁）——**只报不拦**，退出码不变。
 
@@ -167,6 +167,49 @@ def order_of(final: dict, tid: str) -> list[str]:
     return [_no(x) for x in got] if isinstance(got, list) else []
 
 
+def ruled(final: dict, tid: str, no: str) -> list[dict]:
+    """这张票这一场最近一次裁决选的面 → [{key, face, faces（两种读法的面）}]；没裁或条目没写面 → []。
+    `nb:<票>:<场>` 只管那张票；同一场多条裁决取时刻最晚的（有一条没写时刻就都算）。"""
+    from nutmeg.decision.bj_time import parse_bj
+    from nutmeg.decision.dissent import face_set, match_no
+
+    rulings = final.get("rulings") if isinstance(final.get("rulings"), dict) else {}
+    got = []
+    for c in final.get("conflicts") or []:
+        if not isinstance(c, dict) or match_no(c) != no:
+            continue
+        key = str(c.get("key"))
+        if key.startswith(f"{KEY_PREFIX}:") and key != conflict_key(tid, no):
+            continue
+        r = rulings.get(key)
+        pick = r.get("pick") if isinstance(r, dict) else None
+        faces = {k: face_set(c.get(f"{k}_face")) for k in fr.LEANS}
+        if pick in fr.LEANS and faces[pick]:
+            got.append({"key": key, "face": faces[pick], "faces": set(faces.values()) - {None},
+                        "at": parse_bj(r.get("at"))})
+    if got and all(g["at"] for g in got):
+        last = max(g["at"] for g in got)
+        got = [g for g in got if g["at"] == last]
+    return got
+
+
+def judged_double(final: dict, row: dict, tid: str, no: str) -> tuple[str, str] | None:
+    """这一场终审的判断是不是双 → (面, 出处)；不是双 → None。依次看裁决、T3 `choice`、
+    T1 直接单或 T2 读成单（算单）、现行默认动作。"""
+    choice = _canon((fr._by_no(final.get("t3")).get(no) or {}).get("choice"))
+    faces = [r["face"] for r in ruled(final, tid, no)]
+    if faces:
+        face, src = min(faces, key=len), "裁决"
+    elif choice:
+        face, src = choice, "T3"
+    elif ((fr._by_no(final.get("t1")).get(no) or {}).get("direct")
+          or (fr._by_no(final.get("t2")).get(no) or {}).get("jun_read") == "单"):
+        return None
+    else:
+        face, src = _canon(row.get("default")) or _canon(row.get("sfc_default")), "默认动作"
+    return (face, src) if face and len(face) == 2 else None
+
+
 def check_lines(packet: dict, issue) -> list[str]:
     """packet-check（`FROM` 起；只报不拦）：票面双缺字段、字段格式、收单顺序、「没有具体依据」进人裁清单。"""
     if not required(issue):
@@ -188,8 +231,14 @@ def check_lines(packet: dict, issue) -> list[str]:
             out.append(f"{tag}：同一张票同一场写了两行")
         seen.add((tid, no))
         out += [f"{tag} {x}" for x in row_errors(r, faces[tid][no])]
+    by_no = {_no(r.get("no")): r for r in packet.get("rows") or [] if isinstance(r, dict)}
     for tid, tf in faces.items():
         for no, face in sorted(tf.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 99):
+            if len(face) == 1 and (tid, no) not in seen:
+                got = judged_double(final, by_no.get(no) or {}, tid, no)
+                if got:
+                    out.append(f"final.doubles 缺 {ticket_label(tid)} 场 {no}：判断是 {got[0]}（{got[1]}），票面是单 {face}，"
+                               "没写收成单的行（cut 写 true，cut_order 也要排上）")
             if len(face) == 2 and (tid, no) not in seen:
                 out.append(f"final.doubles 缺 {ticket_label(tid)} 场 {no}（{face}）：排掉的面依据与第二面活不活")
     for tid, rs in by_t.items():

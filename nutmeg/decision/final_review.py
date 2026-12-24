@@ -445,7 +445,7 @@ def sample_marks(packet: dict, no, *, legs: dict | None = None, deadline=None) -
     fav_side = {"3": "主", "0": "客"}.get(fav or "")
     hole_fav = (None if side not in HOLE_SIDES or fav_side is None
                 else side in (fav_side, "两边"))
-    basis = [b for b in t1.get("quit_basis") or [] if str(b).strip()]
+    basis = basis_items(t1.get("quit_basis"))
     choice = str(t3.get("choice") or "")
     combo = next((c for c in COMBOS if fav and combo_faces(c, fav) == choice), None)
     built, closes = parse_bj(packet.get("built_at")), parse_bj(deadline)
@@ -529,7 +529,7 @@ def mechanical_conflicts(final: dict | None, packet: dict, legs: dict, *,
         d1 = row.get("d1") if isinstance(row.get("d1"), dict) else {}
         if isinstance(d1.get("diff"), (int, float)) and abs(d1["diff"]) >= D1_FLAG_PP:
             add("d1", no, f"§1d 同格热门开 {d1.get('hot_pct')}% 对市场 {d1.get('p1')}%，差 {d1['diff']:+}pp")
-        basis = [b for b in mine.get("quit_basis") or [] if str(b).strip()]
+        basis = basis_items(mine.get("quit_basis"))
         if mine.get("quit") and len(basis) < QUIT_MIN_BASIS:
             add("quit", no, f"「有一方会放弃」只有 {len(basis)} 条依据（要 ≥{QUIT_MIN_BASIS} 条才直接定单）")
     if final and d0_kept and _skeleton_gap(final, d0_kept):
@@ -577,6 +577,12 @@ def _skeleton_gap(final: dict, d0_kept: dict[int, bool]) -> str | None:
     return f"初稿 D0 九场与字典九场差 {gap} 场：选场骨架用哪套"
 
 
+def basis_items(value) -> list:
+    """依据字段里有几条：列表逐条数（空的不算）；写成一句字符串只算 1 条，不按字数。"""
+    items = value if isinstance(value, list | tuple) else [value]
+    return [b for b in items if b is not None and str(b).strip()]
+
+
 # —— 契约核对（packet-check 26187 起） ———————————————————————————————————
 
 def _need(row: dict, keys: tuple[str, ...]) -> list[str]:
@@ -610,7 +616,7 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
         for key in ("dog_big_hole", "quit"):
             if not isinstance(r.get(key), bool):
                 errors.append(f"final.t1 场 {no} {key} 要写 true/false")
-        basis = [b for b in r.get("quit_basis") or [] if str(b).strip()]
+        basis = basis_items(r.get("quit_basis"))
         if r.get("direct") and r.get("quit") and not r.get("dog_big_hole") and len(basis) < QUIT_MIN_BASIS:
             errors.append(f"final.t1 场 {no} 只凭「会放弃」直接定单要 ≥{QUIT_MIN_BASIS} 条独立依据（现 {len(basis)} 条）")
 
@@ -622,7 +628,7 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
         if r.get("jun_read") not in JUN_READS:
             errors.append(f"final.t2 场 {no} jun_read 只能是 {'/'.join(JUN_READS)}")
         k = passed(rows.get(no) or {})
-        basis = [b for b in r.get("override_basis") or [] if str(b).strip()]
+        basis = basis_items(r.get("override_basis"))
         if k is not None and k >= JUN_SINGLE_MIN and r.get("jun_read") != "单" and len(basis) < OVERRIDE_MIN_BASIS:
             errors.append(f"final.t2 场 {no} 条件 {k}/5 按 Jun 读法是单，推翻要 ≥{OVERRIDE_MIN_BASIS} 条独立依据（现 {len(basis)} 条）")
 

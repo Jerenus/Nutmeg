@@ -127,6 +127,15 @@ def _jqc(jqc, jq1: dict | None, shapes: list[dict] | None = None) -> str:
     return f'<h3>进球彩（只出分析）</h3>{body}'
 
 
+def _caps_line(final: dict, caps: dict) -> str:
+    """本期实际的帽与原因；超了逐条写（26189 起，只显示不拦）。"""
+    from nutmeg.decision import final_reconcile as rc
+
+    over = "".join(f'<br><span class="fn-unruled">⚠ {e(x)}</span>' for x in rc.cap_lines(final, caps))
+    return (f'<p class="fn-line" id="caps">本期实际的帽：<b>{e(rc.caps_text(caps))}</b>；'
+            f'定稿合计 ¥{sum(p for _, p in rc.costs(final)):,}。{over}</p>')
+
+
 def render_front(view: dict) -> str | None:
     """终审定稿 + 人裁清单两块。没有 `final` → None（照旧排推荐票）。"""
     final = view["packet"].get("final")
@@ -135,9 +144,11 @@ def render_front(view: dict) -> str | None:
     if not isinstance(final, dict):
         return '<section id="final" class="front"><h2>终审定稿</h2><div class="pk-missing">final 不是对象。</div></section>'
     rows = view["packet"]["rows"]
+    caps = view.get("caps")                  # 本期实际的帽（`final_reconcile.caps`，26189 起；以前的期没有）
+    slip_cap = caps["slip_yuan"] if caps else None
     sfc = final.get("sfc") if isinstance(final.get("sfc"), dict) else {}
     parts = [_ticket("胜负彩定稿（14 场）", sfc.get("faces") or {}, rows, fr.sfc_cost(sfc.get("faces")),
-                     sfc.get("p"), sfc.get("why"), fr.SFC_CAP_YUAN)]
+                     sfc.get("p"), sfc.get("why"), min(fr.SFC_CAP_YUAN, slip_cap or fr.SFC_CAP_YUAN))]
     rj = final.get("renjiu") if isinstance(final.get("renjiu"), dict) else {}
     total = 0
     for i, t in enumerate(rj.get("tickets") or [], 1):
@@ -146,11 +157,13 @@ def render_front(view: dict) -> str | None:
         cost = fr.renjiu_cost(t.get("faces"))
         total += cost["price"] if cost else 0
         parts.append(_ticket(f"任九定稿 {i}：{t.get('label') or ''}", t.get("faces") or {}, rows, cost,
-                             t.get("p"), t.get("why"), fr.RENJIU_CAP_YUAN))
+                             t.get("p"), t.get("why"), min(fr.RENJIU_CAP_YUAN, slip_cap or fr.RENJIU_CAP_YUAN)))
     sk = rj.get("skeleton")
     parts.append(f'<p class="fn-line">任九选场骨架：<b>{e(str(sk or "缺"))}</b>'
                  f'（{"初稿 D0 九场" if sk == "D0" else "字典九场" if sk == "字典" else "未写"}）；'
                  f'任九合计 ¥{total:,}（帽 ¥{fr.RENJIU_CAP_YUAN}）。{e(str(rj.get("why") or ""))}</p>')
+    if caps:
+        parts.append(_caps_line(final, caps))
     parts.append(render_gates(final))
     parts.append(_jqc(final.get("jqc"), view.get("jq1"), (view.get("shapes") or {}).get("jqc")))
     adv = final.get("adversary") if isinstance(final.get("adversary"), dict) else {}

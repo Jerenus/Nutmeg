@@ -29,7 +29,13 @@ def _row(ticket, no, *, kind="具体", live="一般", cut=False):
 def _full():
     """胜负彩：判断是 31 的场 6–14（场 6 帽逼成单 3）；任九第 1 张 4–9 写 31。场 7 胜负彩排客没有具体依据。"""
     rows = _rows()
-    final = _covered(_final(rows), rows)
+    for r in rows[:3]:
+        r["default"] = "3"
+    final = _final(rows)
+    for r in final["t3"]:
+        if r["no"] in "345":
+            r["choice"] = "3"                              # 胜负彩场 1–5 写单 3，判断也是单，不是帽逼的
+    final = _covered(final, rows)
     final["doubles"] = ([_row("sfc", 6, live="不活", cut=True), _row("sfc", 7, kind="无具体")]
                         + [_row("sfc", n, live="活" if n >= 12 else "一般") for n in range(8, 15)]
                         + [_row("rj1", n) for n in range(4, 10)])
