@@ -559,14 +559,18 @@ def decision_profile_postmatch(
     day: str = _cli.typer.Option("", "--day", help="竞彩板面日 YYYY-MM-DD（90' 赛果已封存）"),
     today: str = _cli.typer.Option("", "--today", help="判窗口到期用的日子；缺省北京今天"),
     no_fetch: bool = _cli.typer.Option(
-        False, "--no-fetch", help="不拉 football-data 当季 CSV，只用本地已有的"),
+        False, "--no-fetch", help="不拉 football-data 当季 CSV 与 ESPN，只用本地已有的"),
     dry_run: bool = _cli.typer.Option(
         False, "--dry-run", help="只列要写的赛后笔记与联赛读数（观察项按现有 store 预演）"),
+    fill_only: bool = _cli.typer.Option(
+        False, "--fill-only", help="回填旧期：只给已有的赛后笔记补空栏，不新建笔记、不动观察项、"
+                                   "联赛读数与计数账"),
     ledger: Path = _POSTMATCH_LEDGER_OPTION,
     verbose: bool = _cli.typer.Option(False, "--verbose", "-v", help="逐条打印笔记正文"),
 ) -> None:
     """赛后表现记录（复盘阶段，2026-12-15）：两队各写一条 `postmatch_<日>` 时效笔记（比分、
-    热门是否打出、xG、射门、角球、牌、赛前休息；缺的写 unknown），按封闭类型表开 / 结观察项，
+    热门是否打出、xG、射门、角球、牌、赛前休息、进球、轮换；football-data 没有的用 ESPN 补，
+    都没有的写 unknown），按封闭类型表开 / 结观察项，
     写联赛近 14 天读数，结案的观察项记 `watch.*` 计数。可重复跑（第二次写入 0 条）。
     football-data 当季 CSV 拉到 `.nutmeg-data/external/football-data-live/`（不动预筛冻结副本）。"""
     from nutmeg.decision.postmatch import VERDICT_ZH, run_postmatch
@@ -579,7 +583,7 @@ def decision_profile_postmatch(
     as_of = date.fromisoformat(today) if today else date.fromisoformat(str(today_bj())[:10])
     report = run_postmatch(Path(data_dir), store, issue=issue or None, day=day or None,
                            today=as_of, fetch=not no_fetch, dry_run=dry_run,
-                           ledger=None if dry_run else ledger)
+                           ledger=None if dry_run else ledger, fill_only=fill_only)
     if not report["fixtures"]:
         _cli.typer.echo(f"{report['run']}：没有已结算的场（官方彩果未出或赛果未封存），未写")
         raise _cli.typer.Exit(code=1)
@@ -590,6 +594,15 @@ def decision_profile_postmatch(
     if report["fd_latest"]:
         _cli.typer.echo("  各级别最新一场：" + "、".join(
             f"{div} {d[5:]}" for div, d in report["fd_latest"].items()))
+    got = report["espn"]
+    _cli.typer.echo(
+        f"ESPN：对上 {got['matched']}/{report['fixtures']} 场"
+        + "".join(f"、{why} {n}" for why, n in sorted(got["why"].items()))
+        + f"；请求 {got['requests']}、缓存 {got['cached']}、失败 {got['failed']}"
+        + (f"（{got['stopped']}，本轮停用）" if got["stopped"] else "")
+        + f"；两源不同 {len(got['diffs'])} 处")
+    for line in [*got["missed"], *got["diffs"]] if verbose else []:
+        _cli.typer.echo(f"  · {line}")
     verb = "将写" if dry_run else "新写"
     _cli.typer.echo(
         f"赛后记录 {report['run']}：{report['fixtures']} 场（有比分 {report['with_score']}、"

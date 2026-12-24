@@ -269,7 +269,7 @@ def test_settle_runs_postmatch_last_and_a_failure_only_marks_the_job(tmp_path: P
     _postmatch_sources(ctx)
     calls: list[tuple] = []
 
-    def fake(data_dir, store, *, issue=None, day=None, today, fetch, ledger):
+    def fake(data_dir, store, *, issue=None, day=None, today, fetch, ledger, espn):
         calls.append((issue, day, fetch, ledger))
         if issue:
             raise RuntimeError("store 写锁超时")

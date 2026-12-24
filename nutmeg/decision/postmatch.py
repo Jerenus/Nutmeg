@@ -6,8 +6,9 @@ Jun 原话要点：「每支球队和联赛的画像，要在每一场新比赛�
 
 1. **赛后表现**（`postmatch_<日>`，时效族 `postmatch`）：比赛结算后给两队各写一条——比分与半场、
    结果相对赛前市场（热门打出 / 平 / 冷）、xG、射门 / 射正、角球、黄红牌、赛前休息天数与 14 天
-   场数；进球方式、场上伤退、轮换本地没有来源，写 `unknown`（不编）。结构化事实放在笔记的
-   `facts` 里，字段名见 `FACT_FIELDS`（翻车两步以后读疲劳类事实用同一组名字）。
+   场数、进球时间与写明的方式、吃牌的球员、轮换（与上一场首发比换了几人）；场上伤退没有来源，
+   写 `unknown`（不编）。结构化事实放在笔记的 `facts` 里，字段名见 `FACT_FIELDS`（翻车两步以后
+   读疲劳类事实用同一组名字）。
 2. **观察项**（`obs_<类型>_<日>`，时效族 `observation`）：类型只有 `WATCH_TYPES` 这张小表，开项
    条件、观察窗口、成立判据都写死在代码里；还开着的观察项随画像进研究提示与前提卡，研究可以在
    `premise_corrections` 里以 field=<观察项 key> 写「成立：」/「不成立：」，记进该项的
@@ -21,7 +22,10 @@ Jun 原话要点：「每支球队和联赛的画像，要在每一场新比赛�
 `zucai/official-results.json`、各期 / 各日 legs-base 的去水价、损耗台账（休息天数）、football-data
 当季 CSV（xG、射门、角球、牌）。football-data 当季文件拉到 `external/football-data-live/`，
 **不动** 预筛冻结用的 `external/football-data/`。拉不到、联赛不在覆盖表里（杯赛、欧战、日职……）
-的场，这些字段写 `unknown`。
+的场由第二来源 ESPN 补（2026-12-24，`data/espn_match.py`）：football-data 有的一律以它为准，缺的
+才用 ESPN，两边不同的记进 `source_diff`；两队、开球时刻、90 分钟比分有一样对不上就整场不用。
+ESPN 补的字段名记在 `espn_fields`：**观察项开项 / 结案看不见这些字段**（`_history` 遮掉），
+`watch.*` 计数与系统一读的「开着的观察项」口径和补数之前一样。都没有的写 `unknown`。
 
 默认值（观察窗口、门槛、近期天数）是 2026-12-15 机器定的，没有回测，等 Jun 定。
 """
@@ -31,6 +35,7 @@ import csv
 import io
 import json
 import time
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -78,14 +83,26 @@ FACT_FIELDS = (
     "xg_for", "xg_against", "shots_for", "shots_against", "sot_for", "sot_against",
     "corners_for", "corners_against", "yellow", "red",
     "rest_days", "matches_14d",
-    "goal_methods", "in_match_injuries", "new_suspensions", "rotation",
+    "goal_methods", "in_match_injuries", "new_suspensions", "rotation", "booked", "xi",
 )
 """赛后事实的字段名（球队视角：for＝本队，against＝对手）。缺的一律是字符串 `unknown`。
 - `venue` home|away；`result` W|D|L；`favourite` self|opponent|draw（赛前去水价最高的面）；
 - `market_verdict` favourite_won（热门打出）| draw（平，且平不是热门）| upset（冷）；
 - 疲劳类：`rest_days`（赛前休息天数）、`matches_14d`（赛前 14 天场数），取自损耗台账；
-- `goal_methods` / `in_match_injuries` / `rotation` 本地无来源，恒为 unknown（要补需 agent 联网，
-  默认关，见 RUNBOOK B10）；`new_suspensions` 只从红牌推「下一场停赛待核」。"""
+- `goal_methods`（进球时间与 ESPN 写明的方式，没写明的只写时间并注「方式缺」；乌龙记在得分方）、
+  `rotation`（与该队上一场首发比换了几人，写明上一场）、`booked`（吃牌球员名，含加时）、
+  `xi`（首发 11 人）只有 ESPN 有；
+- `in_match_injuries` 两边都没有字段，恒为 unknown（不拿早换人推伤退）；
+- `new_suspensions` 只从红牌推「下一场停赛待核」；黄牌累计不推（各赛事规则与逐场累计没有来源）。
+对上 ESPN 的场另有 `espn_event`（赛事号）、`espn_fields`（值来自 ESPN 的字段名）、`source_diff`
+（{字段: [采用值, ESPN 值]}）；没对上的场没有这三个键。"""
+
+ESPN_FILL = ("goals_for", "goals_against", "ht_for", "ht_against", "shots_for", "shots_against",
+             "sot_for", "sot_against", "corners_for", "corners_against", "yellow", "red")
+"""football-data / 竞彩赛果缺了才用 ESPN 的字段；两边都有就比对。"""
+ESPN_META = ("espn_event", "espn_fields", "source_diff")
+KICKOFF_TOLERANCE = timedelta(hours=3)
+"""认场时开球时刻最多差这么久（改时间的场）；更远的当另一场。"""
 
 
 # ── football-data ────────────────────────────────────────────────────────────
@@ -232,6 +249,7 @@ class Fixture:
     fair: dict | None = None
     load: dict = field(default_factory=dict)
     evidence: list[str] = field(default_factory=list)
+    kickoff: str = ""            # 北京开球时刻（有的话），ESPN 认场用
 
 
 def _read(path: Path, default=None):
@@ -297,6 +315,7 @@ def day_fixtures(data_dir: Path, day: str, table: dict | None = None) -> list[Fi
             home_id=home_id, away_id=away_id, outcome=result["outcome_90"],
             score=(result["goals_h"], result["goals_a"]), half=half,
             fair=leg.get("fair") or None, load=_loads(loads.get(code)),
+            kickoff=str(leg.get("kickoff_bj") or ""),
             evidence=[f"竞彩赛果 jc-results {day} {code}", f"去水价 jczq-legs-base {day}"]))
     return out
 
@@ -348,6 +367,7 @@ def issue_fixtures(data_dir: Path, issue: str, table: dict | None = None) -> lis
             competition=str(match.get("competition") or ""), home=home, away=away,
             home_id=home_id, away_id=away_id, outcome=outcome,
             fair=(legs.get(str(no)) or {}).get("fair") or None, load=_loads(loads.get(str(no))),
+            kickoff=str(match.get("kickoff_bj") or ""),
             evidence=[f"官方彩果 {issue} 第{no}场", f"去水价 {issue}-legs-base"])
         if day not in scores:
             scores[day] = _jczq_scores(Path(data_dir), day, table)
@@ -363,13 +383,167 @@ def issue_fixtures(data_dir: Path, issue: str, table: dict | None = None) -> lis
     return out
 
 
+# ── ESPN 第二来源 ─────────────────────────────────────────────────────────────
+
+def _team_hit(names: list[str], team_id: str | None, english: set[str], table: dict) -> bool:
+    """ESPN 队名是不是这支队：别名表解析到同一个 id 最可信；解析到别的 id 就不是；解析不出来的
+    才用英文名比对（`jqc_intl.en_hit`）。"""
+    from nutmeg.decision.entities import resolve_team
+    from nutmeg.decision.jqc_intl import en_hit
+
+    ids = {t for t in (resolve_team(n, table) for n in names) if t}
+    if team_id and ids:
+        return team_id in ids
+    plain = [n.replace("æ", "ae").replace("Æ", "Ae") for n in names]
+    return any(en_hit(name, plain) for name in english)
+
+
+def espn_match(fx: Fixture, espn, table: dict, english: Callable) -> tuple[dict | None, str]:
+    """一场 → (ESPN 赛事详情, "") 或 (None, 为什么不用)。两队都对、开球时刻对、90 分钟比分对。"""
+    from nutmeg.decision.bj_time import BJ, aware
+    from nutmeg.decision.match_results import outcome_90
+
+    try:
+        kickoff = aware(fx.kickoff) if len(fx.kickoff) > 10 else None
+    except ValueError:
+        kickoff = None
+    boards = [espn.board(d) for d in (fx.day - timedelta(days=1), fx.day)]
+    if all(b is None for b in boards):
+        return None, "没取到日板"
+    found: dict[str, dict] = {}
+    names = {side: english(getattr(fx, f"{side}_id"), getattr(fx, side))
+             for side in ("home", "away")}
+    for ev in (e for board in boards for e in board or []):
+        at = datetime.fromisoformat(ev["kickoff"]).astimezone(BJ)
+        if (abs(at - kickoff) > KICKOFF_TOLERANCE if kickoff else at.date() != fx.day):
+            continue
+        if all(_team_hit(ev[s], getattr(fx, f"{s}_id"), names[s], table)
+               for s in ("home", "away")):
+            found[ev["event_id"]] = ev
+    if not found:
+        return None, "没对上两队"
+    if len(found) > 1 and kickoff:         # 同日男女足双赛：开球时刻一致的那一场
+        exact = {i: e for i, e in found.items()
+                 if abs(datetime.fromisoformat(e["kickoff"]) - kickoff) <= timedelta(minutes=10)}
+        found = exact or found
+    if len(found) > 1:
+        return None, "同时对上不止一场"
+    event = next(iter(found.values()))
+    if not event["completed"]:
+        return None, "ESPN 未完场"
+    doc = espn.summary(event["event_id"])
+    if doc is None:
+        return None, "没取到详情"
+    if ".w." in f".{doc['league']}.":
+        return None, "对上的是女足"
+    score = doc["score_90"]
+    if not doc["completed"] or score is None:
+        return None, "没有 90 分钟比分"
+    if (tuple(score) != tuple(fx.score) if fx.score
+            else outcome_90(*score) != fx.outcome):
+        return None, "90 分钟比分对不上"
+    return doc, ""
+
+
+def _goal_text(doc: dict, side: str) -> str:
+    if doc["goals"] is None:
+        return UNKNOWN
+    parts = []
+    for who, label in ((side, "本队"), ("away" if side == "home" else "home", "对手")):
+        mine = [f"{g['minute']}{g['kind'] or ''}" for g in doc["goals"] if g["side"] == who]
+        if mine:
+            parts.append(label + " " + "、".join(mine))
+    bare = "（只写时间的＝方式缺）" if any(not g["kind"] for g in doc["goals"]) else ""
+    return "；".join(parts) + bare if parts else "无进球"
+
+
+def _booked_text(doc: dict, side: str) -> str:
+    if doc["cards"] is None:
+        return UNKNOWN
+    mine = [c for c in doc["cards"] if c["side"] == side]
+    if any(not c["player"] for c in mine):
+        return UNKNOWN
+    red = list(dict.fromkeys(c["player"] for c in mine if c["card"] == "red"))
+    yellow = list(dict.fromkeys(c["player"] for c in mine
+                                if c["card"] == "yellow" and c["player"] not in red))
+    parts = [f"{label} {'、'.join(who)}" for label, who in (("黄", yellow), ("红", red)) if who]
+    return "；".join(parts) or "无"
+
+
+def _rotation_text(doc: dict, side: str, espn, rest_days) -> str:
+    """与该队上一场首发比换了几人。上一场取 ESPN 近五场里开球前最近的一场；它的名单拿不到，或与
+    损耗台账的休息天数差一天以上（中间可能漏了一场）→ unknown。"""
+    from nutmeg.decision.bj_time import BJ
+
+    prior, mine = doc["prior"][side], doc["xi"][side]
+    if prior is None or not mine:
+        return UNKNOWN
+    then = datetime.fromisoformat(prior["kickoff"]).astimezone(BJ).date()
+    now = datetime.fromisoformat(doc["kickoff"]).astimezone(BJ).date()
+    if _is_num(rest_days) and abs((now - then).days - rest_days) > 1:
+        return UNKNOWN
+    before = espn.summary(prior["event_id"])
+    if before is None:
+        return UNKNOWN
+    where = next((s for s in ("home", "away")
+                  if before["team_ids"][s] == doc["team_ids"][side]), None)
+    if where is None or not before["xi"][where]:
+        return UNKNOWN
+    changed = len({pid for pid, _ in mine} - {pid for pid, _ in before["xi"][where]})
+    label = " ".join(x for x in (prior["competition"], prior["opponent"]) if x)
+    return f"较上一场（{then.isoformat()[5:]} {label}）首发换 {changed} 人"
+
+
+def espn_side(doc: dict, side: str, espn, rest_days) -> dict:
+    """一侧球队能从 ESPN 拿到的事实（球队视角，字段名同 `FACT_FIELDS`）。"""
+    other = "away" if side == "home" else "home"
+    idx = 0 if side == "home" else 1
+    out: dict = {"goals_for": doc["score_90"][idx], "goals_against": doc["score_90"][1 - idx]}
+    if doc["half"]:
+        out |= {"ht_for": doc["half"][idx], "ht_against": doc["half"][1 - idx]}
+    for name in ("shots", "sot", "corners"):
+        out |= {f"{name}_for": doc["stats"][side][name],
+                f"{name}_against": doc["stats"][other][name]}
+    out |= {"yellow": doc["stats"][side]["yellow"], "red": doc["stats"][side]["red"]}
+    out = {k: UNKNOWN if v is None else v for k, v in out.items()}
+    xi = doc["xi"][side]
+    out |= {"goal_methods": _goal_text(doc, side), "booked": _booked_text(doc, side),
+            "rotation": _rotation_text(doc, side, espn, rest_days),
+            "xi": [name for _, name in xi] if xi else UNKNOWN, "espn_event": doc["event_id"],
+            "sent_off": len({c["player"] for c in doc["cards"] or []
+                             if c["side"] == side and c["card"] == "red"})}
+    return out
+
+
+def _apply_espn(facts: dict, extra: dict) -> None:
+    """就地并入：已有的值不动，缺的才补并记下来自 ESPN，不同的记差异。"""
+    filled, diff = [], {}
+    for key in ESPN_FILL:
+        value = extra.get(key, UNKNOWN)
+        if value == UNKNOWN:
+            continue
+        if facts[key] == UNKNOWN:
+            facts[key] = value
+            filled.append(key)
+        elif facts[key] != value:
+            diff[key] = [facts[key], value]
+    for key in ("goal_methods", "booked", "rotation", "xi"):
+        facts[key] = extra[key]
+    facts |= {"espn_event": extra["espn_event"], "espn_fields": filled, "source_diff": diff}
+
+
+def _suspension_text(red, sent_off: int = 0) -> str:
+    count = max(red if isinstance(red, int) else 0, sent_off)
+    return f"红牌 {count} 张，下一场停赛待核" if count else UNKNOWN
+
+
 # ── 赛后事实与笔记 ───────────────────────────────────────────────────────────
 
 _FACE = {"3": "home", "1": "draw", "0": "away"}
 
 
-def team_facts(fx: Fixture, side: str, fd: FdRow | None) -> dict:
-    """一场 → 一侧球队的赛后事实（字段见 `FACT_FIELDS`）。"""
+def team_facts(fx: Fixture, side: str, fd: FdRow | None, extra: dict | None = None) -> dict:
+    """一场 → 一侧球队的赛后事实（字段见 `FACT_FIELDS`）；`extra`＝`espn_side`。"""
     other = "away" if side == "home" else "home"
     h, a = ("H", "A")
     mine, theirs = (h, a) if side == "home" else (a, h)
@@ -427,12 +601,11 @@ def team_facts(fx: Fixture, side: str, fd: FdRow | None) -> dict:
     for key in ("rest_days", "matches_14d"):
         value = load.get(key)
         facts[key] = value if isinstance(value, (int, float)) else UNKNOWN
-    facts["goal_methods"] = UNKNOWN
-    facts["in_match_injuries"] = UNKNOWN
-    facts["rotation"] = UNKNOWN
-    red = facts["red"]
-    facts["new_suspensions"] = (f"红牌 {red} 张，下一场停赛待核" if isinstance(red, int) and red
-                                else UNKNOWN)
+    for key in ("goal_methods", "in_match_injuries", "rotation", "booked", "xi"):
+        facts[key] = UNKNOWN
+    if extra:
+        _apply_espn(facts, extra)
+    facts["new_suspensions"] = _suspension_text(facts["red"], (extra or {}).get("sent_off", 0))
     return facts
 
 
@@ -470,17 +643,22 @@ def render_facts(facts: dict) -> str:
     stats = (f"xG {_pair(facts, 'xg')}｜射门 {_pair(facts, 'shots')}（射正 {_pair(facts, 'sot')}）"
              f"｜角球 {_pair(facts, 'corners')}｜黄/红 {facts['yellow']}/{facts['red']}")
     load = f"赛前休 {facts['rest_days']} 天、14 天内 {facts['matches_14d']} 场"
+    booked = facts.get("booked", UNKNOWN)
     tail = (f"进球方式 {facts['goal_methods']}｜场上伤退 {facts['in_match_injuries']}"
-            f"｜停赛新增 {facts['new_suspensions']}｜轮换 {facts['rotation']}")
+            f"｜停赛新增 {facts['new_suspensions']}"
+            + (f"｜吃牌 {booked}" if booked != UNKNOWN else "")
+            + f"｜轮换 {facts['rotation']}")
     return "｜".join([head, market, stats, load, tail])
 
 
-def postmatch_note(fx: Fixture, side: str, fd: FdRow | None) -> dict:
-    facts = team_facts(fx, side, fd)
+def postmatch_note(fx: Fixture, side: str, fd: FdRow | None, extra: dict | None = None) -> dict:
+    facts = team_facts(fx, side, fd, extra)
     evidence = list(fx.evidence)
     if fd is not None:
         evidence.append(f"football-data.co.uk {fd.source} {fd.day.isoformat()} "
                         f"{fd.row.get('HomeTeam')}-{fd.row.get('AwayTeam')}")
+    if extra:
+        evidence.append(f"ESPN 赛事 {extra['espn_event']}")
     return {"key": f"postmatch_{fx.day.isoformat().replace('-', '_')}",
             "note": render_facts(facts), "evidence": "；".join(evidence),
             "at": fx.day.isoformat(), "kind": "timely", "family": "postmatch",
@@ -489,20 +667,45 @@ def postmatch_note(fx: Fixture, side: str, fd: FdRow | None) -> dict:
 
 def merge_postmatch(existing: dict | None, incoming: dict) -> dict | None:
     """同一场两条渠道（足彩期、竞彩日）都会写：先写的为准，后写的只补 unknown 的字段
-    （如 football-data 后来才有 xG）。没有可补的 → None（不写）。"""
+    （如 football-data 后来才有 xG）。此前用 ESPN 垫的字段，football-data 后来有了就换成它的，
+    不同的记进 `source_diff`。没有可补的 → None（不写）。"""
     if existing is None or existing.get("retired"):
         return None if existing is not None else incoming
+    if "goals_for" not in (existing.get("facts") or {}):
+        return None                        # 研究占了同名 key 的手写笔记，没有结构化事实：不碰
     old = dict(existing.get("facts") or {})
     new = incoming.get("facts") or {}
     changed = False
+    borrowed, new_borrowed = list(old.get("espn_fields") or []), new.get("espn_fields") or []
+    diff = dict(old.get("source_diff") or {})
     for key, value in new.items():
-        if old.get(key, UNKNOWN) == UNKNOWN and value != UNKNOWN:
+        if key in ESPN_META or value == UNKNOWN:
+            continue
+        if old.get(key, UNKNOWN) == UNKNOWN:
             old[key] = value
+            if key in new_borrowed:
+                borrowed.append(key)
             changed = True
+        elif key in borrowed and key not in new_borrowed:
+            if old[key] != value:
+                diff[key] = [value, old[key]]
+                if key == "red":
+                    old["new_suspensions"] = new.get("new_suspensions", UNKNOWN)
+            old[key] = value
+            borrowed.remove(key)
+            changed = True
+    if new.get("espn_event"):
+        diff = {**(new.get("source_diff") or {}), **diff}
+        diff = {k: v for k, v in diff.items() if old.get(k) == v[0]}
+        meta = {"espn_event": new["espn_event"], "espn_fields": borrowed, "source_diff": diff}
+        changed = changed or any(old.get(k) != v for k, v in meta.items())
+        old |= meta
+    elif "espn_event" in old:
+        old |= {"espn_fields": borrowed, "source_diff": diff}
     if not changed:
         return None
-    if old.get("new_suspensions") == UNKNOWN and isinstance(old.get("red"), int) and old["red"]:
-        old["new_suspensions"] = f"红牌 {old['red']} 张，下一场停赛待核"
+    if old.get("new_suspensions") == UNKNOWN:
+        old["new_suspensions"] = _suspension_text(old.get("red"))
     evidence = str(existing.get("evidence") or "")
     extra = [e for e in str(incoming.get("evidence") or "").split("；") if e not in evidence]
     return {**existing, "facts": old, "note": render_facts(old),
@@ -615,7 +818,8 @@ VERDICT_ZH = {"held": "成立", "not_held": "不成立", "insufficient": "数据
 
 def _history(notes: list[dict], *, upto: date | None = None,
              after: date | None = None) -> list[dict]:
-    """一支队存着的赛后事实（含被新一场取代的；人工退役的不算），按日期升序。"""
+    """一支队存着的赛后事实（含被新一场取代的；人工退役的不算），按日期升序。
+    ESPN 补的字段在这里遮成 unknown：观察项与 `watch.*` 计数的口径不因补数改变。"""
     out = []
     for note in notes:
         if not isinstance(note, dict) or note.get("retired") or note.get("family") != "postmatch":
@@ -626,7 +830,9 @@ def _history(notes: list[dict], *, upto: date | None = None,
         day = date.fromisoformat(facts["date"])
         if (upto is not None and day > upto) or (after is not None and day <= after):
             continue
-        out.append(facts)
+        borrowed = facts.get("espn_fields") or ()
+        out.append({k: UNKNOWN if k in borrowed else v for k, v in facts.items()}
+                   if borrowed else facts)
     return sorted(out, key=lambda f: f["date"])
 
 
@@ -854,7 +1060,8 @@ def league_recent_notes(rows: list[FdRow], ref_day: date, *,
 # ── 一次跑 ────────────────────────────────────────────────────────────────────
 
 @writes
-def _write_postmatch(store, team_id: str, note: dict, *, dry_run: bool) -> int:
+def _write_postmatch(store, team_id: str, note: dict, *, dry_run: bool,
+                     fill_only: bool = False) -> int:
     from nutmeg.decision.ontology import Team
     from nutmeg.decision.profile_notes import write_entity_notes
 
@@ -863,6 +1070,8 @@ def _write_postmatch(store, team_id: str, note: dict, *, dry_run: bool) -> int:
         return 0
     existing = next((n for n in entity.profile_notes
                      if isinstance(n, dict) and n.get("key") == note["key"]), None)
+    if existing is None and fill_only:
+        return 0
     merged = merge_postmatch(existing, note)
     if merged is None:
         return 0
@@ -947,9 +1156,13 @@ def watch_tallies(store, run: str) -> list[dict]:
 
 def run_postmatch(data_dir: Path, store, *, issue: str | None = None, day: str | None = None,
                   today: date, fetch: bool = True, dry_run: bool = False,
-                  ledger: Path | None = None, fetcher=None, table: dict | None = None) -> dict:
-    """赛后记录一次跑：football-data 刷新 → 场次 → 两队赛后笔记 → 观察项结案 / 开项 →
-    联赛近期读数 → 计数账。整轮持画像写锁（与研究回写同一把）。"""
+                  ledger: Path | None = None, fetcher=None, table: dict | None = None,
+                  espn=None, fill_only: bool = False) -> dict:
+    """赛后记录一次跑：football-data 刷新 → 场次 → ESPN 对场 → 两队赛后笔记 → 观察项结案 / 开项 →
+    联赛近期读数 → 计数账。写库整轮持画像写锁（与研究回写同一把），联网都在拿锁之前。
+    `espn`＝`EspnMatches`（多个目标共用一个，缓存与断路连着算）；缺省自建，`fetch=False` 只读缓存。
+    `fill_only`＝回填旧期用：只给 store 里已有的赛后笔记补空栏，不新建笔记、不开也不结观察项、
+    不写联赛读数、不碰计数账（旧期照常重跑会补开观察项，改掉 `watch.*` 的读数）。"""
     import fcntl
 
     from nutmeg.decision.entities import load_team_alias_table
@@ -964,7 +1177,7 @@ def run_postmatch(data_dir: Path, store, *, issue: str | None = None, day: str |
     report: dict = {"run": run, "fixtures": len(fixtures), "with_score": 0, "with_fd": 0,
                     "notes_written": 0, "notes": [], "opened": [], "closed": [],
                     "league_written": 0, "league": [], "tallies": [], "skipped": [],
-                    "fetch": None, "fd_latest": {}}
+                    "fetch": None, "fd_latest": {}, "espn": None}
     if not fixtures:
         return report
     seasons = sorted({season_of(fx.day) for fx in fixtures})
@@ -976,13 +1189,19 @@ def run_postmatch(data_dir: Path, store, *, issue: str | None = None, day: str |
         days = [r.day for r in fd_rows if r.div == div]
         if days:
             report["fd_latest"][div] = max(days).isoformat()
+    if espn is None:
+        from nutmeg.data.espn_match import EspnMatches
+
+        espn = EspnMatches(data_dir, online=fetch and fetcher is None)
+    extras, report["espn"] = collect_espn(fixtures, espn, table)
     Path(store.base).mkdir(parents=True, exist_ok=True)
     lock_path = Path(store.base) / ".profile-writeback.lock"
     with lock_path.open("w") as handle:
         if not dry_run:
             fcntl.flock(handle, fcntl.LOCK_EX)
-        _run_locked(store, fixtures, fd_rows, report, today=today, run=run, dry_run=dry_run)
-        if not dry_run:
+        _run_locked(store, fixtures, fd_rows, extras, report, today=today, run=run,
+                    dry_run=dry_run, fill_only=fill_only)
+        if not dry_run and not fill_only:
             tallies = watch_tallies(store, run)
             report["tallies"] = tallies
             if ledger is not None:
@@ -993,6 +1212,46 @@ def run_postmatch(data_dir: Path, store, *, issue: str | None = None, day: str |
                                   for r in load(ledger)):
                     replace_mechanical(ledger, run, tallies, prefixes=("watch.",))
     return report
+
+
+def _english_names() -> Callable[[str | None, str], set[str]]:
+    """(team_id, 中文名) → 种子与别名表里的英文名。"""
+    from nutmeg.data.team_aliases import load_team_aliases
+    from nutmeg.decision.entities import load_seed_entities
+    from nutmeg.decision.jqc_intl import english_names
+
+    seeds = {t.id: t for t in load_seed_entities()[0]}
+    aliases = load_team_aliases()
+
+    def lookup(team_id: str | None, name: str) -> set[str]:
+        team = seeds.get(team_id or "")
+        own = [team.name_en, *team.aliases] if team else []
+        return ({n for n in [*own, name] if n and n.isascii()}
+                | english_names(name, [team.name_zh] if team and team.name_zh else [], aliases))
+
+    return lookup
+
+
+def collect_espn(fixtures: list[Fixture], espn, table: dict) -> tuple[dict, dict]:
+    """每场对 ESPN：({ref: {home, away}}, 报告)。一场出错只记原因，这场照旧写 unknown。"""
+    english = _english_names()
+    extras: dict[str, dict] = {}
+    why: Counter = Counter()
+    missed: list[str] = []
+    for fx in fixtures:
+        try:
+            doc, reason = espn_match(fx, espn, table, english)
+            if doc is not None:
+                extras[fx.ref] = {side: espn_side(doc, side, espn,
+                                                  (fx.load.get(side) or {}).get("rest_days"))
+                                  for side in ("home", "away")}
+        except Exception as exc:  # noqa: BLE001 —— 第二来源出什么错都不能挡住赛后记录
+            reason = f"出错 {type(exc).__name__}"
+        if reason:
+            why[reason] += 1
+            missed.append(f"{fx.ref} {fx.home}-{fx.away}: {reason}")
+    return extras, {"matched": len(extras), "why": dict(why), "missed": missed, "diffs": [],
+                    **espn.stats}
 
 
 def _why_no_team(name: str, team_id: str | None) -> str:
@@ -1012,7 +1271,8 @@ def _why_no_team(name: str, team_id: str | None) -> str:
     return "store 无此队（认不出：别名表没有这个名字）"
 
 
-def _run_locked(store, fixtures, fd_rows, report, *, today, run, dry_run) -> None:
+def _run_locked(store, fixtures, fd_rows, extras, report, *, today, run, dry_run,
+                fill_only=False) -> None:
     from nutmeg.decision.ontology import League, Team
     from nutmeg.decision.profile_notes import write_entity_notes
 
@@ -1028,11 +1288,16 @@ def _run_locked(store, fixtures, fd_rows, report, *, today, run, dry_run) -> Non
             if not team_id or store.get(Team, team_id) is None:
                 report["skipped"].append(f"{fx.ref} {name}: {_why_no_team(name, team_id)}")
                 continue
-            note = postmatch_note(fx, side, fd)
-            written = _write_postmatch(store, team_id, note, dry_run=dry_run)
+            note = postmatch_note(fx, side, fd, (extras.get(fx.ref) or {}).get(side))
+            for key, (used, other) in (note["facts"].get("source_diff") or {}).items():
+                report["espn"]["diffs"].append(f"{fx.ref} {name} {key}: 采用 {used}，ESPN {other}")
+            written = _write_postmatch(store, team_id, note, dry_run=dry_run,
+                                       fill_only=fill_only)
             report["notes_written"] += written
             report["notes"].append((team_id, note["key"], written, note["note"]))
             touched.setdefault(team_id, set()).add(fx.day)
+    if fill_only:
+        return
     for team_id, days in sorted(touched.items()):
         # 先结案（这一轮新写的赛后事实可能正好走完某个窗口），再按这一轮的场开新项
         report["closed"] += close_watches(store, team_id, today=today, run=run, dry_run=dry_run)

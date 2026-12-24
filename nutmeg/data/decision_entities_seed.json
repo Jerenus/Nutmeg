@@ -79949,7 +79949,8 @@
    "name_zh": "汉坎",
    "name_en": "Ham-Kam",
    "aliases": [
-    "Ham-Kam"
+    "Ham-Kam",
+    "Hamarkameratene"
    ],
    "competition_ids": [
     "nor-eliteserien"
@@ -81161,7 +81162,8 @@
    "name_zh": "克里特",
    "name_en": "OFI",
    "aliases": [
-    "OFI"
+    "OFI",
+    "OFI Crete"
    ],
    "competition_ids": [
     "gre-super-league"
@@ -81220,7 +81222,8 @@
    "aliases": [
     "奥林匹",
     "奥林匹亚",
-    "Olympiakos Piraeus"
+    "Olympiakos Piraeus",
+    "Olympiacos"
    ],
    "competition_ids": [
     "gre-super-league"

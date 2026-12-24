@@ -1,0 +1,498 @@
+{
+ "header": {
+  "id": "401915511",
+  "league": {
+   "slug": "uefa.europa"
+  },
+  "competitions": [
+   {
+    "date": "2026-12-10T17:45Z",
+    "status": {
+     "type": {
+      "name": "STATUS_FULL_TIME",
+      "completed": true
+     }
+    },
+    "competitors": [
+     {
+      "homeAway": "home",
+      "score": "1",
+      "linescores": [
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "1"
+       }
+      ],
+      "team": {
+       "id": "441",
+       "displayName": "Anderlecht",
+       "shortDisplayName": "Anderlecht",
+       "name": "Anderlecht",
+       "location": "Anderlecht"
+      }
+     },
+     {
+      "homeAway": "away",
+      "score": "4",
+      "linescores": [
+       {
+        "displayValue": "3"
+       },
+       {
+        "displayValue": "1"
+       }
+      ],
+      "team": {
+       "id": "7911",
+       "displayName": "TSG Hoffenheim",
+       "shortDisplayName": "Hoffenheim",
+       "name": "TSG Hoffenheim",
+       "location": "TSG Hoffenheim"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "teams": [
+   {
+    "homeAway": "home",
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "5"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "12"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "2"
+     }
+    ]
+   },
+   {
+    "homeAway": "away",
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "1"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "7"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "25"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "15"
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Koki Machida (Hoffenheim) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "1'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "7911"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Koki Machida"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Anderlecht 0, Hoffenheim 1. Adam Hlozek (Hoffenheim) left footed shot from the centre of the box to the bottom left corner. Assisted by Fisnik Asllani.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "22'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "7911"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Adam Hlozek"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Fisnik Asllani"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Anderlecht 0, Hoffenheim 2. Fisnik Asllani (Hoffenheim) left footed shot from the centre of the box to the centre of the goal. Assisted by Adam Hlozek.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "29'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "7911"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Fisnik Asllani"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Adam Hlozek"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Anderlecht 0, Hoffenheim 3. Fisnik Asllani (Hoffenheim) right footed shot from outside the box to the top right corner. Assisted by Alexander Prass.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "43'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "7911"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Fisnik Asllani"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Alexander Prass"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Anderlecht 0, Hoffenheim 4. Fisnik Asllani (Hoffenheim) left footed shot from the centre of the box to the centre of the goal. Assisted by Alexander Prass following a fast break.Goal awarded following VAR Review.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "55'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "7911"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Fisnik Asllani"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Alexander Prass"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Anderlecht 1, Hoffenheim 4. Ali Maamar (Anderlecht) right footed shot from the right side of the box to the high centre of the goal. Assisted by Marco Kana with a through ball.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "90'+2'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "441"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Ali Maamar"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Marco Kana"
+     }
+    }
+   ]
+  }
+ ],
+ "rosters": [
+  {
+   "homeAway": "home",
+   "roster": [
+    {
+     "starter": true,
+     "athlete": {
+      "id": "152749",
+      "displayName": "Colin Coosemans"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "231780",
+      "displayName": "Léo Pétrot"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "283681",
+      "displayName": "Giulian Biancone"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "192475",
+      "displayName": "Ludwig Augustinsson"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "395942",
+      "displayName": "Ali Maamar"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "312187",
+      "displayName": "Mario Stroeykens"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "307477",
+      "displayName": "Thelo Aasgaard"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "351860",
+      "displayName": "Lukás Ambros"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "288490",
+      "displayName": "Danylo Sikan"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "319271",
+      "displayName": "Marten Winkler"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "369978",
+      "displayName": "Mihajlo Cvetkovic"
+     }
+    }
+   ]
+  },
+  {
+   "homeAway": "away",
+   "roster": [
+    {
+     "starter": true,
+     "athlete": {
+      "id": "138213",
+      "displayName": "Oliver Baumann"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "238025",
+      "displayName": "Koki Machida"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "266565",
+      "displayName": "Ozan Kabak"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "362590",
+      "displayName": "Leon Avdullahu"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "359744",
+      "displayName": "Mats Rots"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "191209",
+      "displayName": "Vladimír Coufal"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "320939",
+      "displayName": "Alexander Prass"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "338854",
+      "displayName": "Adam Daghim"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "336355",
+      "displayName": "Bambasé Conté"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "331057",
+      "displayName": "Fisnik Asllani"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "292169",
+      "displayName": "Adam Hlozek"
+     }
+    }
+   ]
+  }
+ ],
+ "lastFiveGames": [
+  {
+   "team": {
+    "id": "441"
+   },
+   "events": [
+    {
+     "id": "401915503",
+     "gameDate": "2026-11-26T20:00Z",
+     "leagueName": "UEFA Europa League",
+     "opponent": {
+      "displayName": "OFI Crete"
+     }
+    },
+    {
+     "id": "401878928",
+     "gameDate": "2026-11-29T15:00Z",
+     "leagueName": "Belgian Pro League",
+     "opponent": {
+      "displayName": "Antwerp"
+     }
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": "7911"
+   },
+   "events": [
+    {
+     "id": "401884725",
+     "gameDate": "2026-11-29T16:30Z",
+     "leagueName": "German Bundesliga",
+     "opponent": {
+      "displayName": "FC Augsburg"
+     }
+    },
+    {
+     "id": "401884715",
+     "gameDate": "2026-12-05T14:30Z",
+     "leagueName": "German Bundesliga",
+     "opponent": {
+      "displayName": "SC Freiburg"
+     }
+    }
+   ]
+  }
+ ]
+}

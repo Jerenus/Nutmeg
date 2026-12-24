@@ -1,0 +1,109 @@
+{
+ "events": [
+  {
+   "id": "401915511",
+   "date": "2026-12-10T17:45Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "completed": true
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "441",
+        "displayName": "Anderlecht",
+        "shortDisplayName": "Anderlecht",
+        "name": "Anderlecht",
+        "location": "Anderlecht"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "7911",
+        "displayName": "TSG Hoffenheim",
+        "shortDisplayName": "Hoffenheim",
+        "name": "TSG Hoffenheim",
+        "location": "TSG Hoffenheim"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401915493",
+   "date": "2026-12-10T20:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "completed": true
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "103",
+        "displayName": "AC Milan",
+        "shortDisplayName": "Milan",
+        "name": "AC Milan",
+        "location": "AC Milan"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "366",
+        "displayName": "Sunderland",
+        "shortDisplayName": "Sunderland",
+        "name": "Sunderland",
+        "location": "Sunderland"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401915491",
+   "date": "2026-12-10T20:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "completed": true
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "1929",
+        "displayName": "Benfica",
+        "shortDisplayName": "Benfica",
+        "name": "Benfica",
+        "location": "Benfica"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "1010",
+        "displayName": "OFI Crete",
+        "shortDisplayName": "OFI Crete",
+        "name": "OFI Crete",
+        "location": "OFI Crete"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

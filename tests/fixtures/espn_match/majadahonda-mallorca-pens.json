@@ -1,0 +1,587 @@
+{
+ "header": {
+  "id": "401936421",
+  "league": {
+   "slug": "esp.copa_del_rey"
+  },
+  "competitions": [
+   {
+    "date": "2026-12-02T20:00Z",
+    "status": {
+     "type": {
+      "name": "STATUS_FINAL_PEN",
+      "completed": true
+     }
+    },
+    "competitors": [
+     {
+      "homeAway": "home",
+      "score": "1",
+      "linescores": [
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "1"
+       },
+       {
+        "displayValue": "4"
+       }
+      ],
+      "team": {
+       "id": "9028",
+       "displayName": "Rayo Majadahonda",
+       "shortDisplayName": "Rayo Majadahonda",
+       "name": "Rayo Majadahonda",
+       "location": "Rayo Majadahonda"
+      }
+     },
+     {
+      "homeAway": "away",
+      "score": "1",
+      "linescores": [
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "1"
+       },
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "3"
+       }
+      ],
+      "team": {
+       "id": "84",
+       "displayName": "Mallorca",
+       "shortDisplayName": "Mallorca",
+       "name": "Mallorca",
+       "location": "Mallorca"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "teams": [
+   {
+    "homeAway": "home",
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "3"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "0"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "0"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "0"
+     }
+    ]
+   },
+   {
+    "homeAway": "away",
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "5"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "0"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "0"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "0"
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Arnau Puigmal (Mallorca) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "23'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "84"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Arnau Puigmal"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Jandro García (Mallorca) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "41'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "84"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Jandro García"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Rubén Quintanilla (Rayo Majadahonda) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "47'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "9028"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Rubén Quintanilla"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Antonio Raíllo (Mallorca) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "50'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "84"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Antonio Raíllo"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Gonzalo Calçada (Rayo Majadahonda) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "59'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "9028"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Gonzalo Calçada"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Óscar Mesa (Rayo Majadahonda) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "9028"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Óscar Mesa"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Rayo Majadahonda 0, Mallorca 1. Adam Buksa (Mallorca) right footed shot from the centre of the box to the high centre of the goal.",
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "displayValue": "92'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "84"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Adam Buksa"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Adam Buksa (Mallorca) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "displayValue": "108'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "84"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Adam Buksa"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Álex Sala (Mallorca) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "displayValue": "110'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "84"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Álex Sala"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Rayo Majadahonda 1, Mallorca 1. Óscar Mesa (Rayo Majadahonda) right footed shot from outside the box to the high centre of the goal.",
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "displayValue": "117'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "9028"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Óscar Mesa"
+     }
+    }
+   ]
+  }
+ ],
+ "rosters": [
+  {
+   "homeAway": "home",
+   "roster": [
+    {
+     "starter": true,
+     "athlete": {
+      "id": "291957",
+      "displayName": "Toni Fuidias"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "395235",
+      "displayName": "Bema Sina"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "231813",
+      "displayName": "Daniel Ramos"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "145336",
+      "displayName": "Óscar Mesa"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "376212",
+      "displayName": "Juan Jesús Morales Silva"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "362904",
+      "displayName": "Rubén Quintanilla"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "279667",
+      "displayName": "David Del Pozo"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "377555",
+      "displayName": "Neco Celorio"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "403295",
+      "displayName": "Ismael Álvarez Martín"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "311932",
+      "displayName": "Yuya Yoshimura"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "331589",
+      "displayName": "Gonzalo Calçada"
+     }
+    }
+   ]
+  },
+  {
+   "homeAway": "away",
+   "roster": [
+    {
+     "starter": true,
+     "athlete": {
+      "id": "296406",
+      "displayName": "Lucas Bergstrom"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "381633",
+      "displayName": "Aboubaka Soumahoro"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "371688",
+      "displayName": "David López"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "172998",
+      "displayName": "Alberto Moreno"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "291437",
+      "displayName": "Arnau Puigmal"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "388286",
+      "displayName": "Guille Fernández"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "415866",
+      "displayName": "Jandro García"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "190569",
+      "displayName": "Luis Orejuela"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "361266",
+      "displayName": "Justin-Noel Kalumba"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "257211",
+      "displayName": "Adam Buksa"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "155935",
+      "displayName": "Abdón Prats"
+     }
+    }
+   ]
+  }
+ ],
+ "lastFiveGames": [
+  {
+   "team": {
+    "id": "9028"
+   },
+   "events": [
+    {
+     "id": "401912538",
+     "gameDate": "2026-08-22T09:00Z",
+     "leagueName": "Club Friendly",
+     "opponent": {
+      "displayName": "Gimnastica Segoviana"
+     }
+    },
+    {
+     "id": "401928534",
+     "gameDate": "2026-10-27T19:00Z",
+     "leagueName": "Spanish Copa del Rey",
+     "opponent": {
+      "displayName": "Ciudad De Lucena"
+     }
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": "84"
+   },
+   "events": [
+    {
+     "id": "401883107",
+     "gameDate": "2026-11-21T20:00Z",
+     "leagueName": "Spanish LALIGA 2",
+     "opponent": {
+      "displayName": "Tenerife"
+     }
+    },
+    {
+     "id": "401882295",
+     "gameDate": "2026-11-29T15:15Z",
+     "leagueName": "Spanish LALIGA 2",
+     "opponent": {
+      "displayName": "Castellón"
+     }
+    }
+   ]
+  }
+ ]
+}

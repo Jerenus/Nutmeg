@@ -128,6 +128,7 @@ def postmatch_targets(data_dir: Path, date: str) -> list[tuple[str, str]]:
 def _postmatch(ctx: DayContext) -> tuple[str, dict | None]:
     """赛后画像：竞彩日与刚开奖的足彩期逐个跑 `postmatch.run_postmatch`（进程内，只留痕不抛）。
     出错的目标记进运行记录的 commands（exit=1）与摘要；结算前面几步不受影响。"""
+    from nutmeg.data.espn_match import EspnMatches
     from nutmeg.decision.store import DecisionStore
 
     if ctx.postmatch is not None:
@@ -145,21 +146,27 @@ def _postmatch(ctx: DayContext) -> tuple[str, dict | None]:
     store = DecisionStore(ctx.data_dir / "jczq" / "decision")
     today = ctx.now().date()
     ledger = ctx.root / "experiments" / "issue-tallies.jsonl"
+    espn = EspnMatches(ctx.data_dir)      # 几个目标共用：同一场只下载一次，断路与时限连着算
     parts, failed, fetched = [], [], False
     for kind, key in targets:
         try:
             report = run_postmatch(ctx.data_dir, store, issue=key if kind == "issue" else None,
                                    day=key if kind == "day" else None, today=today,
-                                   fetch=not fetched, ledger=ledger)
+                                   fetch=not fetched, ledger=ledger, espn=espn)
             fetched = fetched or bool(report.get("fetch"))
             for season, got in (report.get("fetch") or {}).items():
                 if got.get("failed"):
                     parts.append(f"football-data {season} 失败 {'、'.join(got['failed'])}")
             parts.append(f"{report['run']} 笔记 {report['notes_written']}·开 "
                          f"{len(report['opened'])}·结 {len(report['closed'])}·联赛 "
-                         f"{report['league_written']}")
+                         f"{report['league_written']}"
+                         + (f"·ESPN 对上 {got['matched']}/{report['fixtures']}"
+                            if (got := report.get("espn")) else ""))
         except Exception as exc:  # noqa: BLE001 — 一个目标失败不挡其余，也不挡结算
             failed.append(f"{key}: {exc!r}"[:200])
+    if espn.stats["failed"]:
+        parts.append(f"ESPN 取数失败 {espn.stats['failed']} 次"
+                     + (f"（{espn.stats['stopped']}，本轮停用）" if espn.stats["stopped"] else ""))
     summary = "｜赛后画像 " + "；".join(parts) if parts else "｜赛后画像"
     if failed:
         summary += "｜赛后画像失败 " + "；".join(failed)

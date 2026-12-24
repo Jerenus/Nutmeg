@@ -1,0 +1,483 @@
+{
+ "header": {
+  "id": "401884715",
+  "league": {
+   "slug": "ger.1"
+  },
+  "competitions": [
+   {
+    "date": "2026-12-05T14:30Z",
+    "status": {
+     "type": {
+      "name": "STATUS_FULL_TIME",
+      "completed": true
+     }
+    },
+    "competitors": [
+     {
+      "homeAway": "home",
+      "score": "1",
+      "linescores": [
+       {
+        "displayValue": "1"
+       },
+       {
+        "displayValue": "0"
+       }
+      ],
+      "team": {
+       "id": "126",
+       "displayName": "SC Freiburg",
+       "shortDisplayName": "Freiburg",
+       "name": "SC Freiburg",
+       "location": "SC Freiburg"
+      }
+     },
+     {
+      "homeAway": "away",
+      "score": "1",
+      "linescores": [
+       {
+        "displayValue": "1"
+       },
+       {
+        "displayValue": "0"
+       }
+      ],
+      "team": {
+       "id": "7911",
+       "displayName": "TSG Hoffenheim",
+       "shortDisplayName": "Hoffenheim",
+       "name": "TSG Hoffenheim",
+       "location": "TSG Hoffenheim"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "teams": [
+   {
+    "homeAway": "home",
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "3"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "3"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "14"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "7"
+     }
+    ]
+   },
+   {
+    "homeAway": "away",
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "1"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "5"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "12"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "2"
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Freiburg 1, Hoffenheim 0. Vincenzo Grifo (Freiburg) right footed shot from very close range to the centre of the goal. Assisted by Cyriaque Irié.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "26'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "126"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Vincenzo Grifo"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Cyriaque Irié"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Freiburg 1, Hoffenheim 1. Adam Daghim (Hoffenheim) left footed shot from very close range to the bottom left corner. Assisted by Fisnik Asllani with a cross.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "37'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "7911"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Adam Daghim"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Fisnik Asllani"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Vladimír Coufal (Hoffenheim) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "52'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "7911"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Vladimír Coufal"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Philipp Lienhart (Freiburg) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "63'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "126"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Philipp Lienhart"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Rihito Yamamoto (Freiburg) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "73'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "126"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Rihito Yamamoto"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Igor Matanovic (Freiburg) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "displayValue": "77'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "126"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Igor Matanovic"
+     }
+    }
+   ]
+  }
+ ],
+ "rosters": [
+  {
+   "homeAway": "home",
+   "roster": [
+    {
+     "starter": true,
+     "athlete": {
+      "id": "338852",
+      "displayName": "Mio Backhaus"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "219316",
+      "displayName": "Philipp Lienhart"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "170209",
+      "displayName": "Matthias Ginter"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "367558",
+      "displayName": "Jordy Makengo"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "364596",
+      "displayName": "Philipp Treu"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "303031",
+      "displayName": "Yuito Suzuki"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "337079",
+      "displayName": "Yannick Engelhardt"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "214203",
+      "displayName": "Maximilian Eggestein"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "310883",
+      "displayName": "Igor Matanovic"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "179571",
+      "displayName": "Vincenzo Grifo"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "390031",
+      "displayName": "Cyriaque Irié"
+     }
+    }
+   ]
+  },
+  {
+   "homeAway": "away",
+   "roster": [
+    {
+     "starter": true,
+     "athlete": {
+      "id": "138213",
+      "displayName": "Oliver Baumann"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "238025",
+      "displayName": "Koki Machida"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "218980",
+      "displayName": "Bernardo"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "191209",
+      "displayName": "Vladimír Coufal"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "320939",
+      "displayName": "Alexander Prass"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "362590",
+      "displayName": "Leon Avdullahu"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "300095",
+      "displayName": "Patrick Wimmer"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "338854",
+      "displayName": "Adam Daghim"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "292169",
+      "displayName": "Adam Hlozek"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "331057",
+      "displayName": "Fisnik Asllani"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "139520",
+      "displayName": "Andrej Kramaric"
+     }
+    }
+   ]
+  }
+ ],
+ "lastFiveGames": [
+  {
+   "team": {
+    "id": "126"
+   },
+   "events": [
+    {
+     "id": "401884724",
+     "gameDate": "2026-11-29T14:30Z",
+     "leagueName": "German Bundesliga",
+     "opponent": {
+      "displayName": "RB Leipzig"
+     }
+    },
+    {
+     "id": "401932917",
+     "gameDate": "2026-12-02T17:00Z",
+     "leagueName": "German Cup",
+     "opponent": {
+      "displayName": "Kaiserslautern"
+     }
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": "7911"
+   },
+   "events": [
+    {
+     "id": "401915515",
+     "gameDate": "2026-11-26T20:00Z",
+     "leagueName": "UEFA Europa League",
+     "opponent": {
+      "displayName": "SK Sturm Graz"
+     }
+    },
+    {
+     "id": "401884725",
+     "gameDate": "2026-11-29T16:30Z",
+     "leagueName": "German Bundesliga",
+     "opponent": {
+      "displayName": "FC Augsburg"
+     }
+    }
+   ]
+  }
+ ]
+}

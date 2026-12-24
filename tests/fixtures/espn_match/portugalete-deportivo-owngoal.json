@@ -1,0 +1,531 @@
+{
+ "header": {
+  "id": "401936415",
+  "league": {
+   "slug": "esp.copa_del_rey"
+  },
+  "competitions": [
+   {
+    "date": "2026-12-02T18:00Z",
+    "status": {
+     "type": {
+      "name": "STATUS_FULL_TIME",
+      "completed": true
+     }
+    },
+    "competitors": [
+     {
+      "homeAway": "home",
+      "score": "2",
+      "linescores": [
+       {
+        "displayValue": "2"
+       },
+       {
+        "displayValue": "0"
+       }
+      ],
+      "team": {
+       "id": "5464",
+       "displayName": "Portugalete",
+       "shortDisplayName": "Portugalete",
+       "name": "Portugalete",
+       "location": "Portugalete"
+      }
+     },
+     {
+      "homeAway": "away",
+      "score": "3",
+      "linescores": [
+       {
+        "displayValue": "3"
+       },
+       {
+        "displayValue": "0"
+       }
+      ],
+      "team": {
+       "id": "90",
+       "displayName": "Deportivo",
+       "shortDisplayName": "Deportivo",
+       "name": "Deportivo",
+       "location": "Deportivo"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "teams": [
+   {
+    "homeAway": "home",
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "2"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "8"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "16"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "5"
+     }
+    ]
+   },
+   {
+    "homeAway": "away",
+    "statistics": [
+     {
+      "name": "yellowCards",
+      "displayValue": "1"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "2"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "10"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "4"
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Portugalete 0, Deportivo de A Coruña 1. Riki Rodríguez (Deportivo de A Coruña) right footed shot from the right side of the box to the bottom right corner. Assisted by Ximo Navarro.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "2'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "90"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Riki Rodríguez"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Ximo Navarro"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal"
+   },
+   "text": "Goal! Portugalete 1, Deportivo de A Coruña 1. Aimar Barrera (Portugalete) left footed shot from the right side of the box to the bottom right corner.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "3'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "5464"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Aimar Barrera"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Own Goal"
+   },
+   "text": "Own Goal by Lucas Noubi, Deportivo de A Coruña. Portugalete 2, Deportivo de A Coruña 1.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "14'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "5464"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Lucas Noubi"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Imanol Aránburu (Portugalete) is shown the yellow card for a bad foul.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "21'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "5464"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Imanol Aranburu"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Goal - Volley"
+   },
+   "text": "Goal! Portugalete 2, Deportivo de A Coruña 2. Angeliño (Deportivo de A Coruña) left footed shot from the left side of the box to the top left corner. Assisted by Zakaria Eddahchouri.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "36'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "90"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Angeliño"
+     }
+    },
+    {
+     "athlete": {
+      "displayName": "Zakaria Eddahchouri"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Adama Traoré (Deportivo de A Coruña) is shown the yellow card.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "41'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "90"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Adama Traoré"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Yellow Card"
+   },
+   "text": "Unai Lechosa (Portugalete) is shown the yellow card.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "45'+5'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "5464"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Unai Lechosa Alonso"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "text": "Penalty - Scored"
+   },
+   "text": "Goal! Portugalete 2, Deportivo de A Coruña 3. Zakaria Eddahchouri (Deportivo de A Coruña) converts the penalty with a right footed shot to the centre of the goal.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "displayValue": "45'+7'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "90"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "displayName": "Zakaria Eddahchouri"
+     }
+    }
+   ]
+  }
+ ],
+ "rosters": [
+  {
+   "homeAway": "home",
+   "roster": [
+    {
+     "starter": true,
+     "athlete": {
+      "id": "411968",
+      "displayName": "Ibón González"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "413338",
+      "displayName": "Ander González"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "413339",
+      "displayName": "Gorka Tapiador"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "3133729",
+      "displayName": "Unai Lechosa Alonso"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "320770",
+      "displayName": "Iñaki Recio"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "3133548",
+      "displayName": "Anartz Amilibia Santa Cruz"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "413345",
+      "displayName": "Llamazares"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "3134699",
+      "displayName": "Oier Erdozia Arkaia"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "411986",
+      "displayName": "Gorka Crespo"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "411967",
+      "displayName": "Aimar Barrera"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "413341",
+      "displayName": "Imanol Aranburu"
+     }
+    }
+   ]
+  },
+  {
+   "homeAway": "away",
+   "roster": [
+    {
+     "starter": true,
+     "athlete": {
+      "id": "96060",
+      "displayName": "Álvaro Fernández"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "300333",
+      "displayName": "Arnau Comas"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "321112",
+      "displayName": "Lucas Noubi"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "214319",
+      "displayName": "Angeliño"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "157568",
+      "displayName": "Ximo Navarro"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "331742",
+      "displayName": "Diego Villares"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "279609",
+      "displayName": "Riki Rodríguez"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "384414",
+      "displayName": "Jonathan Asp Jensen"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "220626",
+      "displayName": "Adama Traoré"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "286769",
+      "displayName": "Zakaria Eddahchouri"
+     }
+    },
+    {
+     "starter": true,
+     "athlete": {
+      "id": "324166",
+      "displayName": "Luismi Cruz"
+     }
+    }
+   ]
+  }
+ ],
+ "lastFiveGames": [
+  {
+   "team": {
+    "id": "5464"
+   },
+   "events": [
+    {
+     "id": "401908950",
+     "gameDate": "2026-08-14T15:30Z",
+     "leagueName": "Club Friendly",
+     "opponent": {
+      "displayName": "Barakaldo"
+     }
+    },
+    {
+     "id": "401928518",
+     "gameDate": "2026-11-18T18:00Z",
+     "leagueName": "Spanish Copa del Rey",
+     "opponent": {
+      "displayName": "Real Unión Irun"
+     }
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": "90"
+   },
+   "events": [
+    {
+     "id": "401882806",
+     "gameDate": "2026-11-21T13:00Z",
+     "leagueName": "Spanish LALIGA",
+     "opponent": {
+      "displayName": "Alavés"
+     }
+    },
+    {
+     "id": "401882794",
+     "gameDate": "2026-11-29T15:15Z",
+     "leagueName": "Spanish LALIGA",
+     "opponent": {
+      "displayName": "Barcelona"
+     }
+    }
+   ]
+  }
+ ]
+}
