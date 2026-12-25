@@ -26,7 +26,9 @@ import logging
 import re
 from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
+from functools import lru_cache
 
+from nutmeg.data.team_aliases import load_club_team_aliases
 from nutmeg.data.titan007 import Titan007BoardRow, Titan007BookQuote
 
 logger = logging.getLogger(__name__)
@@ -42,8 +44,22 @@ def _norm(value: str) -> str:
     return (value or "").strip()
 
 
+@lru_cache(maxsize=1)
+def _club_aliases() -> dict[str, str]:
+    return load_club_team_aliases()
+
+
+def _same_alias(a: str, b: str) -> bool:
+    """两个写法在俱乐部别名表里都有整名条目，且指向同一个英文名。"""
+    table = _club_aliases()
+    return a in table and table[a] == table.get(b)
+
+
 def _name_hit(needle: str, names: Iterable[str]) -> bool:
-    """足彩缩写与 titan007 某组名字变体是否指同一队（双向子串）。"""
+    """足彩缩写与 titan007 某组名字变体是否指同一队（双向子串，或别名表同一英文名）。
+
+    别名表补的是字面够不着的写法：``雷克斯`` / ``雷克瑟姆``（26189 场 11）。
+    """
     target = _norm(needle)
     if not target:
         return False
@@ -51,7 +67,7 @@ def _name_hit(needle: str, names: Iterable[str]) -> bool:
         other = _norm(name)
         if not other:
             continue
-        if target == other or target in other or other in target:
+        if target in other or other in target or _same_alias(target, other):
             return True
     return False
 
@@ -86,7 +102,7 @@ def _schedule_candidates(match: dict, rows: list[Titan007BoardRow]) -> list[Tita
     - 青年/女足行先剔除（除非足彩名本身就是）——同刻的「意大利U21」不许顶包「意大利」。
     - 任一边强命中即入围；两边都只弱命中也入围（``萨堡``→``萨普斯堡`` 这种两字缩写
       单独太松）。译名常只差一边：赫塔费/赫塔菲、托林斯/杜连斯。
-    - 多个入围 → 只留两边都中的；仍不唯一由调用方丢场。
+    - 多个入围 → 只留两边都中的；一个都没有就原样交回，由调用方按多解丢场并报出。
     """
     home, away = match.get("home_team") or "", match.get("away_team") or ""
     youth_ok = bool(_YOUTH.search(home + away))
@@ -98,7 +114,7 @@ def _schedule_candidates(match: dict, rows: list[Titan007BoardRow]) -> list[Tita
         if h == 2 or a == 2 or (h and a):
             scored.append((row, bool(h and a)))
     if len(scored) > 1:
-        scored = [pair for pair in scored if pair[1]]
+        scored = [pair for pair in scored if pair[1]] or scored
     return [row for row, _both in scored]
 
 
@@ -138,10 +154,14 @@ def align_zucai_to_titan007(
             match, [row for row in candidates if not row.match_no]
         )
         if len(candidates) != 1:
-            logger.info(
-                "zucai-titan007 skip 场%s (%s vs %s @ %s): 候选 %d 个——非唯一即丢",
+            # 一名多中要看得见（默认日志级别只显示 WARNING）；一个都没对上照旧记 INFO。
+            logger.log(
+                logging.WARNING if candidates else logging.INFO,
+                "zucai-titan007 skip 场%s (%s vs %s @ %s): 候选 %d 个——非唯一即丢 %s",
                 match.get("match_no"), match.get("home_team"),
                 match.get("away_team"), raw_kickoff, len(candidates),
+                "；".join(f"{'/'.join(row.home_names)} vs {'/'.join(row.away_names)}"
+                         f"（{row.match_id}）" for row in candidates),
             )
             continue
         out[int(match["match_no"])] = candidates[0]

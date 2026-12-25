@@ -196,11 +196,11 @@ def test_schedule_two_char_abbreviation_needs_the_other_side_too():
     from nutmeg.services.zucai_titan007_odds import align_zucai_to_titan007
 
     rows = [
-        _row("", "1", "2026-09-19T01:00", ("萨普斯堡",), ("KFUM奥斯陆",)),
+        _row("", "1", "2026-09-19T01:00", ("弗雷德堡",), ("KFUM奥斯陆",)),   # 不在别名表
         _row("", "2", "2026-09-19T01:00", ("吉达国民",), ("利雅得胜利",)),
     ]
     matches = [
-        _match(14, "萨堡", "奥斯KF", "2026-09-19 01:00"),     # 两字按序 + 另一边不中 → 丢
+        _match(14, "弗堡", "奥斯KF", "2026-09-19 01:00"),     # 两字按序 + 另一边不中 → 丢
         _match(11, "吉国民", "利胜利", "2026-09-19 01:00"),   # 三字按序 → 认
     ]
     aligned = align_zucai_to_titan007(matches, rows)
@@ -240,3 +240,33 @@ def test_collect_survives_a_failed_jczq_board_when_the_schedule_works():
         ],
     )
     assert set(out) == {10}
+
+
+def test_schedule_uses_the_club_alias_table_when_names_do_not_nest():
+    """26189 场 11：500 写「斯托克 / 雷克斯」，titan007 写「斯托克城 / 雷克瑟姆」。
+
+    「雷克斯」不能按序嵌进「雷克瑟姆」，字面规则只中主队；「斯托克」又同时中了同刻的
+    「贝辛斯托克」，两行都只中一边 → 旧版整场丢掉。别名表里两个写法是同一个英文名。
+    """
+    basingstoke = _row("", "3053264", "2026-12-26 23:00", ("贝辛斯托克",), ("温伯尼镇",))
+    stoke = _row("", "3008426", "2026-12-26 23:00", ("斯托克城",), ("雷克瑟姆",))
+    stockport = _row("", "3007271", "2026-12-26 23:00", ("布拉德福德",), ("斯托克港",))
+
+    matches = [_match(11, "斯托克", "雷克斯", "2026-12-26 23:00")]
+
+    for board in ([basingstoke, stoke, stockport], [stockport, stoke, basingstoke]):
+        assert align_zucai_to_titan007(matches, board)[11].match_id == "3008426"
+
+
+def test_one_name_hitting_several_rows_is_dropped_and_reported(caplog):
+    """客队认不出、「斯托克」一名多中：不许猜一个，要报出是哪几行。"""
+    basingstoke = _row("", "3053264", "2026-12-26 23:00", ("贝辛斯托克",), ("温伯尼镇",))
+    stoke = _row("", "3008426", "2026-12-26 23:00", ("斯托克城",), ("雷克瑟姆",))
+
+    with caplog.at_level("WARNING"):
+        got = align_zucai_to_titan007(
+            [_match(11, "斯托克", "某某队", "2026-12-26 23:00")], [basingstoke, stoke])
+
+    assert got == {}
+    assert "场11" in caplog.text
+    assert "贝辛斯托克" in caplog.text and "斯托克城" in caplog.text
