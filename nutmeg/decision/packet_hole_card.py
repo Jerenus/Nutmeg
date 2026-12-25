@@ -14,6 +14,8 @@ from __future__ import annotations
 import html
 import re
 
+from nutmeg.decision import packet_swaps
+
 e = html.escape
 
 _FACE_WORD = {"3": "主胜", "1": "平", "0": "客胜"}
@@ -171,7 +173,7 @@ def _so(r: dict, p: list[float] | None) -> tuple[str, str | None]:
     return text, card_reading(r, p)
 
 
-def _row(r: dict, m: dict, fatigue: dict | None = None) -> tuple[str, dict]:
+def _row(r: dict, m: dict, fatigue: dict | None = None, final=None) -> tuple[str, dict]:
     no = r["no"]
     p = m.get("p")
     home, _, away = m["name"].partition("-")
@@ -220,13 +222,15 @@ def _row(r: dict, m: dict, fatigue: dict | None = None) -> tuple[str, dict]:
     tags = "".join(f'<span class="tag">{e(f)}</span>' for f in flags if f.startswith("热门带"))
     so_html = f'<b>{e(so)}</b>{tags}' + (
         f'<div class="hc-un">洞卡读法：双 {e(alt)}（与默认分家，Jun 定）</div>' if alt else "")
+    cmp_cell = packet_swaps.compare_cell(final, r)
+    cmp_html = f'<td data-l="和终审一致吗">{cmp_cell}</td>' if cmp_cell is not None else ""
     cls = "drop" if r.get("default") == "丢" else ""
     cls += " un" if priced == "未价" else ""
     html_row = (f'<tr class="{cls.strip()}"><td class="hc-no" data-l="场">{e(no)}</td>'
                 f'<td data-l="对阵 · 档 · 最大面"><a href="#m{e(no)}">{e(home)} <i>对</i> {e(away)}</a>'
                 f'<div class="sub">{e(tier)} 档 · {e(_top_face(p))}</div></td>'
                 f'<td data-l="谁有洞、洞在哪">{holes}</td><td data-l="价">{price}</td>'
-                f'<td data-l="冷门路径指向">{path}</td><td data-l="所以">{so_html}</td></tr>')
+                f'<td data-l="冷门路径指向">{path}</td><td data-l="所以">{so_html}</td>{cmp_html}</tr>')
     return html_row, {"priced": priced, "side": hp["side"], "alt": alt,
                       "label": f"{no} {(away if anchor == 'away' else home) if anchor else m['name']}"}
 
@@ -242,7 +246,10 @@ def render_card(view: dict, matches: dict[str, dict]) -> str:
     from nutmeg.decision.fatigue_upset import of_view
     from nutmeg.decision.packet_merged import fav_face
 
-    built = [_row(r, matches[r["no"]], of_view(view, r, fav_face(matches[r["no"]].get("p"))))
+    final = view["packet"].get("final")
+    cmp_line = packet_swaps.compare_line(final, rows)      # 26189 起；没写对照的期这一列不出
+    cmp_head = "<th>和终审是否一致</th>" if cmp_line else ""
+    built = [_row(r, matches[r["no"]], of_view(view, r, fav_face(matches[r["no"]].get("p"))), final)
              for r in rows]
     info = [x for _, x in built]
     none = sum(1 for x in info if x["side"] == "无洞")         # 每场只归一类：无洞优先
@@ -269,8 +276,8 @@ def render_card(view: dict, matches: dict[str, dict]) -> str:
     return f'''<section id="hole" class="hole"><h2>洞卡：谁有洞、洞在哪</h2>
 <div class="hc-verdict"><p><b>规则 a：本期许可单 {licensed} 条。</b>{e(str(default.get("reason") or ""))}</p><p>{e(count)}{e(alt_line)}</p></div>
 <h3 class="hc-h">归纳</h3><ol class="hc-rules">{rules}</ol>
-<h3 class="hc-h">逐场</h3>
-<table class="hc"><thead><tr><th>场</th><th>对阵 · 档 · 最大面</th><th>谁有洞、洞在哪</th><th>价</th><th>冷门路径指向</th><th>所以</th></tr></thead>
+<h3 class="hc-h">逐场</h3>{cmp_line}
+<table class="hc"><thead><tr><th>场</th><th>对阵 · 档 · 最大面</th><th>谁有洞、洞在哪</th><th>价</th><th>冷门路径指向</th><th>所以</th>{cmp_head}</tr></thead>
 <tbody>{"".join(h for h, _ in built)}</tbody></table>
 <p class="sub">全部取自 {e(view["issue"])}-packet.json 的决策表行（hole、card.gaps、flip、market、tier、default、k/n、flags）；缺的格写「缺」，本节不算概率、不改默认动作。完整分析包在下面，原样保留作底稿。</p>
 </section>'''

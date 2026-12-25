@@ -44,6 +44,8 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
   条目）——页面标「代裁」，不进 `final.ruling` 与复盘「Jun 裁决对」，另记 `final.ruling_delegated`、复盘并排一行。
 - `pending`（可选，26188 起）：停售前还要看的 {`at`, `rule`, `rows`: [{`no`, `what`, `when`, `before_close`
   （true/false/"部分"）, `veto`, `found`}]}；页首排在人裁清单之后、洞卡之前（`pending_errors` 核结构）。
+- `swaps`、`hole_compare`（可选，26189 起，Jun 2026-12-25）：首发变动时的换法表、洞卡和终审对照；契约、核结构与排版在
+  `packet_swaps.py`。
 - `gates`（可选，2026-12-20 Jun「预审四道门缩成一行」）：两张一起过预审的结果 {`at`, `brake`（刹车帽生效没有，
   布尔）, `source`（preview-set 的输出文件，相对 `<期>-tools/`）, `rows`: [{`gate`（`GATES` 四个各一行）, `pass`
   （布尔）, `where`（不过时破在哪一格，一句短话）}]}；照会话当时跑的 preview-set 抄，页面只照它渲染
@@ -70,6 +72,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from nutmeg.decision import packet_swaps
 from nutmeg.decision.betslip import BetslipError, parse_faces, zucai_note_count
 
 FINAL_FROM = 26187
@@ -696,6 +699,7 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
                               f"（不写＝Jun 亲裁），现为 {r.get('by')!r}")
 
     errors += pending_errors(final.get("pending"))
+    errors += packet_swaps.errors(final)
     errors += gates_errors(final.get("gates"), zucai_dir=zucai_dir, issue=issue)
 
     adv = final.get("adversary")

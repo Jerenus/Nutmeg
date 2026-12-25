@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from html import escape as e
 
+from nutmeg.decision import packet_swaps
+
 LINES = (("power", "强弱"), ("gaps", "缺口"), ("flip", "怎么翻"), ("later", "还能等到"))
 LINE_MAX = 90
 """每行的字数上限：超了就不是提炼了。`packet_doc.load_packet` 按它报错。"""
@@ -184,12 +186,12 @@ def validate(doc: dict, nos: set[str]) -> tuple[list | None, list[str]]:
     return decisions, errors
 
 
-def _decision(i: int, d: dict, *, auto: bool) -> str:
+def _decision(i: int, d: dict, *, auto: bool, label: str | None = None) -> str:
     options = "".join(f"<li><b>{e(str(o.get('label') or ''))}</b>"
                       f"<span>{e(str(o.get('effect') or ''))}</span></li>"
                       for o in d.get("options") or [] if isinstance(o, dict))
     view = "" if auto or not d.get("view") else f'<p class="dcview">{e(str(d["view"]))}</p>'
-    label = "边界" if auto else f"决定{ORDINAL[i] if i < len(ORDINAL) else i + 1}"
+    label = label or ("边界" if auto else f"决定{ORDINAL[i] if i < len(ORDINAL) else i + 1}")
     return (f'<article class="dcq"><header><span class="dctag">{label}</span>'
             f'<h3>{e(str(d.get("q") or ""))}</h3></header>'
             + (f"<p>{e(str(d['why']))}</p>" if d.get("why") else "")
@@ -246,6 +248,14 @@ def render(packet: dict, match_of) -> str:
                "照默认做就行。</p>" if not auto else
                "<h2>边界场</h2><p class=\"lead\">这一期没有写要你定的事，"
                "机器按规则也没有标出边界场。</p>")
+    asks = packet_swaps.ask_decisions(packet.get("final"))   # 换法表里「先问 Jun」的行
+    if asks:
+        if not decisions and not auto:
+            ask = "<h2>要你定的事</h2>"
+        ask += (f'<p class="lead"><b>有 {len(asks)} 件，触发时才要你定</b>：条件出现先问你，不照'
+                '<a href="#swaps">换法表</a>自动换；没触发就照原票。</p>'
+                + "".join(_decision(i, d, auto=False, label="触发时定")
+                          for i, d in enumerate(asks)))
     final = final_faces(packet)
     face_of = (lambda r: final[0].get(str(r["no"]))) if final else (lambda r: r.get("default"))
     kept = [r for r in rows if _is_faces(face_of(r))]

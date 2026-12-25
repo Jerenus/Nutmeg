@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from nutmeg.decision import final_review as fr
-from nutmeg.decision import match_shape
+from nutmeg.decision import match_shape, packet_swaps
 
 e = html.escape
 
@@ -165,6 +165,7 @@ def render_front(view: dict) -> str | None:
     if caps:
         parts.append(_caps_line(final, caps))
     parts.append(render_gates(final))
+    parts.append(packet_swaps.render_swaps(final))      # 首发变动时怎么换（26189 起；没写的期空串）
     parts.append(_jqc(final.get("jqc"), view.get("jq1"), (view.get("shapes") or {}).get("jqc")))
     adv = final.get("adversary") if isinstance(final.get("adversary"), dict) else {}
     head = (f'<p class="sub">终审由写包模型按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '

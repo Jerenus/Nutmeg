@@ -56,6 +56,7 @@ from nutmeg.decision import (
     packet_merged,
     packet_pick,
     packet_situ,
+    packet_swaps,
     view_draft,
 )
 from nutmeg.decision.board_difficulty import reference as difficulty_reference
@@ -1187,7 +1188,8 @@ def render(view: dict, *, now: str = "") -> str:
         front_nav = [("difficulty", "难度"), ("pick", "推荐票"), ("hole", "洞卡"), ("shapes", "票形")]
         second = packet_pick.render(view, matches)
     else:                           # 26187 起：终审定稿 → 人裁清单接替推荐票的位置（2026-12-19）
-        front_nav = [("difficulty", "难度"), ("final", "终审"), ("rulings", "人裁"), ("hole", "洞卡"),
+        front_nav = [("difficulty", "难度"), ("final", "终审"),
+                     *([("swaps", "换法")] if 'id="swaps"' in final_html else []), ("rulings", "人裁"), ("hole", "洞卡"),
                      ("shapes", "票形")]
         second = final_html
     links = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in [*front_nav, *nav])
@@ -1201,7 +1203,7 @@ def render(view: dict, *, now: str = "") -> str:
 <title>足彩 {e(issue)} 分析包</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}{double_basis.CSS}</style></head><body>
+<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}{double_basis.CSS}{packet_swaps.css(view["packet"].get("final"))}</style></head><body>
 <header class="top"><div>{f'<div class="eyebrow">{e(tail)}</div>' if tail else ""}
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>
