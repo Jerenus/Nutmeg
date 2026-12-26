@@ -23,6 +23,7 @@ from statistics import median
 from nutmeg.data.prices import devig
 from nutmeg.decision.dcfit import fit_match, goal_cells, matrix, ttg_bands
 from nutmeg.decision.files import read_json
+from nutmeg.decision.zucai_identity import latest_prep_path
 
 CELLS = ("0", "1", "2", "3+")
 BINS = ("0", "1", "2", "3", "4", "5", "6", "7+")
@@ -34,7 +35,6 @@ JOINT_NOTE = "「主·客」组合从联合比分矩阵折出，不能两队各�
 # ——一列看起来精确的错数比一个「—」更糟（2026-11-20 主会话审差异时改）。
 NO_TOTALS_WHY = "无总进球盘口：只凭胜平负定不了进球总量，不显示"
 SOURCE_LABEL = {"sporttery": "体彩盘口", "matrix_ttg": "按矩阵（体彩盘口作形状约束）"}
-_PREP_SLOTS = ("revision", "afternoon", "morning")       # 同 `zucai_identity._prep_records`
 
 
 def _ttg_odds(pool) -> list[float] | None:
@@ -105,13 +105,13 @@ def _view(scope: str, ident: str, rows: list[dict], errors: list[str], source: s
 
 
 def issue_view(data_dir, issue: str) -> dict:
-    """足彩一期 14 场：读最新一份备料（revision → afternoon → morning）里的 λ。只读。"""
+    """足彩一期 14 场：读最新一份备料（`zucai_identity.latest_prep_path`）里的 λ。只读。"""
     zdir = Path(data_dir) / "zucai"
-    for slot in _PREP_SLOTS:
-        path = zdir / f"{issue}-prep-{slot}.json"
-        if path.exists():
-            break
-    else:
+    try:
+        path = latest_prep_path(issue, zdir)
+    except Exception as exc:  # noqa: BLE001 —— 读坏要看得见，不能读成「没有场」
+        return _view("issue", str(issue), [], [f"备料读取失败：{exc!r}"[:200]])
+    if path is None:
         return _view("issue", str(issue), [], [f"{issue} 还没有备料（先跑 zucai-prep）"])
     try:
         records = (read_json(path, {}) or {}).get("records") or {}

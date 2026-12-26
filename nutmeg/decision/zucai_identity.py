@@ -54,14 +54,28 @@ def closing_issues(zucai_dir, day: str) -> list[tuple[str, dict]]:
     return out
 
 
-def _prep_records(issue: str, zucai_dir) -> dict:
-    """优先读 revision（18:30 位移复核后的盘），其次 afternoon，最后 morning（11:00 早刷新）。"""
-    zdir = Path(zucai_dir)
-    for slot in ("revision", "afternoon", "morning"):
-        path = zdir / f"{issue}-prep-{slot}.json"
+PREP_SLOTS = ("morning", "afternoon", "revision")
+
+
+def latest_prep_path(issue: str, zucai_dir) -> Path | None:
+    """最新一份备料：先比 `run_date`（备料日），同一天再按档 revision > afternoon > morning。
+
+    只按档名排会选到旧价：26189 在截止日前一天手动跑过 afternoon，截止日 11:00 的 morning
+    被它压住，store-ids / legs-base 重写了却仍是前一天的价（2026-12-26）。
+    没写 `run_date` 的按最旧算。"""
+    found = []
+    for rank, slot in enumerate(PREP_SLOTS):
+        path = Path(zucai_dir) / f"{issue}-prep-{slot}.json"
         if path.exists():
-            return json.loads(path.read_text("utf-8")).get("records") or {}
-    return {}
+            doc = json.loads(path.read_text("utf-8"))
+            found.append((str(doc.get("run_date") or ""), rank, path))
+    return max(found)[2] if found else None
+
+
+def _prep_records(issue: str, zucai_dir) -> dict:
+    """最新一份备料的逐场记录（选哪份见 `latest_prep_path`）。"""
+    path = latest_prep_path(issue, zucai_dir)
+    return (json.loads(path.read_text("utf-8")).get("records") or {}) if path else {}
 
 
 def build_store_ids(issue: str, zucai_dir, kernel) -> dict:

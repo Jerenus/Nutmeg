@@ -7,6 +7,7 @@ import pytest
 from nutmeg.decision.zucai_identity import (
     build_store_ids,
     closing_issues,
+    latest_prep_path,
     load_channel_map,
     write_store_ids,
 )
@@ -105,6 +106,35 @@ def test_revision_prep_wins_over_afternoon(prep, monkeypatch):
     _patch(monkeypatch, {}, {})
     ids = build_store_ids("26122", prep, _FakeKernel())
     assert set(ids) == {"1"} and ids["1"]["name"] == "改过-对阵"
+
+
+def test_closing_day_morning_prep_beats_the_previous_days_afternoon(tmp_path, monkeypatch):
+    """26189：前一天手动跑过 afternoon，截止日 11:00 的 morning 才是最新价；当天 14:00 再换过去。"""
+    def write(slot, run_date, home):
+        (tmp_path / f"26189-prep-{slot}.json").write_text(json.dumps({
+            "run_date": run_date, "records": {"1": {
+                "name": "埃弗顿-桑德兰", "match_date": "2026-12-26",
+                "fair_had": {"home": home, "draw": 0.28, "away": 0.22}}}},
+            ensure_ascii=False), encoding="utf-8")
+
+    _patch(monkeypatch, {}, {})
+    write("afternoon", "2026-12-25", 0.5057)
+    write("morning", "2026-12-26", 0.5017)
+    assert build_store_ids("26189", tmp_path, _FakeKernel())["1"]["fair"]["home"] == 0.5017
+    write("afternoon", "2026-12-26", 0.5)
+    assert build_store_ids("26189", tmp_path, _FakeKernel())["1"]["fair"]["home"] == 0.5
+
+
+@pytest.mark.parametrize("slots, want", [
+    (("morning", "afternoon", "revision"), "revision"), (("morning", "afternoon"), "afternoon"),
+    (("morning",), "morning"), (("afternoon",), "afternoon"), (("revision",), "revision"),
+    ((), None)])
+def test_same_day_preps_keep_the_slot_order_and_a_lone_slot_is_used(tmp_path, slots, want):
+    for slot in slots:
+        (tmp_path / f"26190-prep-{slot}.json").write_text(
+            json.dumps({"run_date": "2026-12-28", "records": {}}), encoding="utf-8")
+    got = latest_prep_path("26190", tmp_path)
+    assert (got.name if got else None) == (f"26190-prep-{want}.json" if want else None)
 
 
 def test_morning_only_prep_still_yields_store_ids(tmp_path, monkeypatch):

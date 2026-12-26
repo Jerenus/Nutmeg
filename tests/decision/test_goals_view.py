@@ -91,6 +91,24 @@ def test_issue_view_rebuilds_the_matrix_from_the_latest_prep_and_never_invents_a
     assert view["overround"] is None                 # 备料里不存体彩八档原价：不写抽水
 
 
+def test_issue_view_prefers_the_closing_day_morning_over_an_earlier_days_afternoon(tmp_path):
+    """与 store-ids 同一个取档函数：前一天手动跑的 afternoon 不压住当天的 morning（26189）。"""
+    for slot, run_date in (("afternoon", "2000-01-01"), ("morning", DAY)):
+        _write(tmp_path / "zucai" / f"26999-prep-{slot}.json", {
+            "run_date": run_date, "records": {"1": {"name": slot, "lambda": [1.0, 1.0, -0.06]}}})
+    view = goals_view.issue_view(tmp_path, "26999")
+    assert view["source"].endswith("26999-prep-morning.json")
+    assert view["rows"][0]["name"] == "morning"
+
+
+def test_issue_view_unreadable_prep_says_so(tmp_path):
+    path = tmp_path / "zucai" / "26999-prep-morning.json"
+    path.parent.mkdir(parents=True)
+    path.write_text("{", encoding="utf-8")
+    view = goals_view.issue_view(tmp_path, "26999")
+    assert view["rows"] == [] and "备料读取失败" in view["errors"][0]
+
+
 def test_issue_view_without_any_prep_says_so(tmp_path):
     view = goals_view.issue_view(tmp_path, "26999")
     assert view["rows"] == [] and "备料" in view["errors"][0]
