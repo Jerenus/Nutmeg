@@ -183,6 +183,21 @@ def test_the_d0_slot_switches_to_the_brake_draft_when_the_brake_is_on(tmp_path):
     assert packet_front.five_shapes(view)[1]["shape"]["src"] == "draft.json「刹车档」"
 
 
+def test_the_standing_cap_of_512_is_not_a_brake(tmp_path):
+    """26188、26189 有 Jun 的另裁、没有减半，页面仍写「刹车生效」：26190 起单票上限
+    低于 ¥512 才算刹车；旧期重出不变。"""
+    from nutmeg.decision import packet_front
+
+    view = pp.load(_page_root(tmp_path), ISSUE)
+    view["brake"] = {"slip_yuan": 512, "issue_yuan": 1024, "reason": "另裁"}
+    assert packet_front.five_shapes(view)[1]["shape"]["src"] == "draft.json「初稿」"
+    assert "刹车生效，初稿取刹车档" not in packet_front.render_shapes(view)
+    view["brake"]["slip_yuan"] = 400
+    assert "刹车生效，初稿取刹车档" in packet_front.render_shapes(view)
+    view["issue"], view["brake"]["slip_yuan"] = "26189", 512
+    assert packet_front._braked(view)
+
+
 def test_board_decision_card_and_ticket_carry_the_view_marks(tmp_path):
     root = _page_root(tmp_path)
     page = pp.render(pp.load(root, ISSUE))

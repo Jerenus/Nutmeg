@@ -55,7 +55,8 @@ def judgment_brief(
     issue: str | None = _ISSUE,
     data_dir: Path = _DATA_DIR,
     write: bool = _BRIEF_WRITE,
-    cap: int = _cli.typer.Option(800, "--cap", help="足彩初稿注金帽（元）"),
+    cap: int | None = _cli.typer.Option(
+        None, "--cap", help="足彩初稿注金帽（元）；不给按期号取（26190 起 512）"),
 ) -> None:
     """初判与解读（2026-10-01 定位）：每场一行，市场/判断/表态/种类/大热/旗。竞彩不出票；
     足彩附机器初稿（Jun：传统足彩的初稿不能省略），`--write` 同时落 draft 文件。"""
@@ -80,7 +81,9 @@ def judgment_brief(
         _cli.typer.echo(f"→ {target}")
 
 
-_CAP = _cli.typer.Option(800, "--cap", help="初稿注金帽（元）；刹车档自动取一半")
+_CAP = _cli.typer.Option(
+    None, "--cap", help="初稿注金帽（元）；不给按期号取（26190 起 512，以前 800）；"
+    "刹车档自动取一半")
 
 
 @judgment_app.command("tier-edges")
@@ -448,7 +451,7 @@ def _s1_warning(data_dir: Path, issue: str) -> None:
         _cli.typer.echo("  分析包页首已自动写明这几场与原因（`judgment packet-page` 重出即可）。")
 
 
-def _draft_text(data_dir: Path, issue: str, cap: int, write: bool) -> str:
+def _draft_text(data_dir: Path, issue: str, cap: int | None, write: bool) -> str:
     from nutmeg.decision.zucai_draft import (
         build_draft,
         render_draft,

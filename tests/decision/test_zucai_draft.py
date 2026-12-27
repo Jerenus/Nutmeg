@@ -6,6 +6,7 @@ from typer.testing import CliRunner
 from nutmeg.decision.workbench import read_events
 from nutmeg.decision.zucai_draft import (
     build_draft,
+    default_cap,
     load_board,
     maxp_reference,
     prescription_point,
@@ -231,3 +232,29 @@ def test_rebuilding_the_draft_keeps_the_crowd_map_section_and_never_stacks_it(tm
     assert final.count("## 人群地图") == 1
     assert "场 7 主胜 fade" in final and "平局 cover" not in final
     assert with_crowd_section("# 初稿\n正文\n", "") == "# 初稿\n正文\n"
+
+
+def test_draft_cap_is_512_from_26190_and_800_before(tmp_path: Path) -> None:
+    """2026-12-24 Jun 同意：初稿帽 800 → 512（现行一张上限），26190 起；旧期重出仍按当时的 800。"""
+    assert [default_cap(i) for i in ("26189", 26190, "26191", "27001")] == [800, 512, 512, 512]
+    data = _data(tmp_path)
+    zdir = data / "zucai"
+    for name in ("legs-base", "judgment-v1", "issue"):
+        (zdir / f"26190-{name}.json").write_text(
+            (zdir / f"{ISSUE}-{name}.json").read_text("utf-8"), encoding="utf-8")
+    assert build_draft(data, ISSUE, write=False)["cap_yuan"] == 800
+    doc = build_draft(data, "26190", write=False)
+    caps = {(c["channel"], c["label"]): c["cap_yuan"] for c in doc["candidates"]}
+    assert doc["cap_yuan"] == 512
+    assert caps[("renjiu", "初稿")] == caps[("shengfucai", "初稿")] == 512
+    assert caps[("renjiu", "刹车档")] == caps[("shengfucai", "刹车档")] == 256
+    assert all(c["stake_yuan"] <= c["cap_yuan"] for c in doc["candidates"] if c.get("faces"))
+
+
+def test_cli_draft_takes_the_cap_of_the_issue_unless_given(tmp_path: Path) -> None:
+    data = _data(tmp_path)
+    run = CliRunner().invoke(app, ["judgment", "draft", "--issue", ISSUE, "--data-dir", str(data)])
+    assert run.exit_code == 0 and "帽 ¥800，规则" in run.output
+    run = CliRunner().invoke(app, ["judgment", "draft", "--issue", ISSUE, "--cap", "512",
+                                   "--data-dir", str(data)])
+    assert run.exit_code == 0 and "帽 ¥512，规则" in run.output

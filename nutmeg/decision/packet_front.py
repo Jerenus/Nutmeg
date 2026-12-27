@@ -143,13 +143,14 @@ def render_fine(fine: dict | None, ref: dict | None, issue=None) -> str:
               f'{caps_text(issue)}</p>')
 
 
-DRAFT_CAP = 800                     # 初稿原价的帽（zucai_draft.DEFAULT_CAP）；刹车单票低于它＝刹车生效
-
-
 def _braked(view: dict) -> bool:
+    """单票上限低于这一期初稿原价的帽＝刹车生效。帽按期号取（26190 起 ¥512，以前 ¥800），所以
+    Jun 另裁「不减半、照 ¥512」的期不再被当成刹车；26189 及以前的页面照旧。"""
+    from nutmeg.decision.zucai_draft import default_cap
+
     brake = view.get("brake")
     return isinstance(brake, dict) and isinstance(brake.get("slip_yuan"), (int, float)) \
-        and brake["slip_yuan"] < DRAFT_CAP
+        and brake["slip_yuan"] < default_cap(view["issue"])
 
 
 def _channel(s: dict) -> str:
@@ -171,7 +172,7 @@ def _from_draft(view: dict, channel: str, label: str, key: str = "draft") -> dic
 
 
 def _draft_slot(view: dict, listed: list[dict], channel: str) -> dict | None:
-    """初稿 D0（任九）/ 胜负彩初稿：默认原价，刹车生效（单票帽 <¥800）换刹车档。旁车列了对应那一版
+    """初稿 D0（任九）/ 胜负彩初稿：默认原价，刹车生效（单票帽低于初稿原价的帽）换刹车档。旁车列了对应那一版
     （标签带不带「刹车」）就用旁车的（出包时的预审数）；没列从 draft.json 取对应那一版（任九从只写一次的
     `<期>-draft-d0.json` 取，没有才退回 draft.json，2026-12-19）；都没有才退到旁车里同通道的另一版。"""
     braked = _braked(view)

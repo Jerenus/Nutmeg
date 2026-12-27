@@ -9,7 +9,8 @@ B 泳道：机器出**首版票面初稿** → Jun 改 → 机器审票（V1/V2/
 3. 同为最少降档的组合里取 P(全对) 最高，再取更便宜的；
 4. 期望回报用奖金模型（`review.zucai_return`）：市场口径 × 判断溢价——钱只该押在判断与市场
    不同的面上，全包面的溢价恒为 1；
-5. 初稿自己过审票；附刹车档（帽减半）与帽内 max-P 参考点（只作对照）。
+5. 初稿自己过审票；帽按期号取（`default_cap`：26190 起 ¥512，以前 ¥800）；附刹车档（同一个帽减半：
+   26190 起 ¥256，以前 ¥400）与帽内 max-P 参考点（只作对照）。
 
 产物：`<期>-draft.json` / `<期>-draft.md` / `<期>-legs-draft-<channel>.json`（可直接给
 `betslip preview --legs-file`），并作为 `draft@<hash>` 候选进工作台时间线（幂等）。
@@ -31,8 +32,16 @@ from nutmeg.decision.white_line import reference as white_line_reference
 
 RENJIU_PICK = 9
 PRICE_PER_NOTE = 2
-DEFAULT_CAP = 800        # 足彩单票复式基准（2026-10-12 Jun 400→800；bankroll.ZUCAI_SLIP_CAP_YUAN）
+# 这一期起初稿帽＝现行一张票的上限（Jun 2026-12-19 定额，12-24 同意初稿跟着改）
+DRAFT_CAP_FROM = 26190
+DRAFT_CAP_YUAN = 512     # 胜负彩一张 ≤¥512；任九 1–2 张合计 ≤¥512
+LEGACY_CAP_YUAN = 800    # 26189 及以前（2026-10-12 Jun 400→800）；旧期重出仍按当时的帽
 CHANNEL_CN = {"renjiu": "任九", "shengfucai": "胜负彩"}
+
+
+def default_cap(issue: str | int) -> int:
+    """这一期机器初稿的帽（元）。刹车档一律取它的一半（`build_draft`）。"""
+    return DRAFT_CAP_YUAN if int(issue) >= DRAFT_CAP_FROM else LEGACY_CAP_YUAN
 
 
 def load_board(data_dir: Path, issue: str) -> dict:
@@ -211,12 +220,13 @@ def _prescription_summary(legs: dict[str, dict]) -> dict:
             "sfc_stake_yuan": sfc_notes * PRICE_PER_NOTE}
 
 
-def build_draft(data_dir: Path, issue: str, *, cap_yuan: int = DEFAULT_CAP,
+def build_draft(data_dir: Path, issue: str, *, cap_yuan: int | None = None,
                 channels: tuple[str, ...] = ZUCAI_CHANNELS, write: bool = True,
                 placed_at: str = "") -> dict:
     from nutmeg.decision.review import prize_model
 
     data_dir = Path(data_dir)
+    cap_yuan = default_cap(issue) if cap_yuan is None else cap_yuan
     legs = load_board(data_dir, issue)
     legs_raw = {no: leg["raw"] for no, leg in legs.items()}
     market = {no: leg["market"] for no, leg in legs.items()}
