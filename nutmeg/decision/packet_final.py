@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from pathlib import Path
 
 from nutmeg.decision import final_review as fr
@@ -83,12 +84,23 @@ def _dist(xs) -> str:
     return " ".join(f"{lab}:{x * 100:.0f}%" for lab, x in zip(labels, xs, strict=False))
 
 
+def _jq1_match(m: dict, priced: list[dict]) -> dict | None:
+    """进球彩一场 → JQ1 纸面票里同一场（主客同向、队名同名 / 简称 / 别名表同一支队）。对不上 → None，
+    页面写缺，不按位置顶上（Jun 2026-12-24 同意；此前按第几行取，场次换了顺序会接到别的场）。"""
+    from nutmeg.decision.packet_crosscheck import same_team, team_resolver
+
+    home, away = str(m.get("home") or "").strip(), str(m.get("away") or "").strip()
+    if not home or not away or not priced:
+        return None
+    resolve = team_resolver()
+    hits = [x for x in priced if same_team(home, str(x.get("home") or ""), resolve)
+            and same_team(away, str(x.get("away") or ""), resolve)]
+    return hits[0] if len(hits) == 1 else None
+
+
 def _jqc(jqc, jq1: dict | None, shapes: list[dict] | None = None) -> str:
     """进球彩节（Jun 2026-12-19「只出分析，不出票」）：四场的进球判断 + 市场隐含分布 + JQ1 纸面票并排。"""
-    by_pos = {}
-    for i, m in enumerate((jq1 or {}).get("matches") or []):
-        if isinstance(m, dict):
-            by_pos[i] = _marginals(m.get("table"))
+    priced = [m for m in (jq1 or {}).get("matches") or [] if isinstance(m, dict)]
     if not isinstance(jqc, dict):
         body = '<div class="pk-missing">缺：final.jqc（进球彩节）。</div>'
     elif str(jqc.get("missing") or "").strip():
@@ -98,7 +110,7 @@ def _jqc(jqc, jq1: dict | None, shapes: list[dict] | None = None) -> str:
         for i, m in enumerate(jqc.get("matches") or []):
             if not isinstance(m, dict):
                 continue
-            got = by_pos.get(i)
+            got = _marginals((_jq1_match(m, priced) or {}).get("table"))
             home = m.get("home_dist") or (got[0] if got else None)
             away = m.get("away_dist") or (got[1] if got else None)
             leans = ""
@@ -224,7 +236,37 @@ def render_pending(final: dict) -> str:
     return (f'<section id="pending" class="front"><h2>停售前还要看的</h2>{head}'
             '<div class="fn-wrap"><table class="fn"><thead><tr><th>场</th><th>看什么</th><th>几点能知道</th>'
             f'<th>停售前能知道</th><th>哪种结果否决哪一格</th><th>已查到</th></tr></thead><tbody>{trs}</tbody>'
-            '</table></div></section>')
+            f'</table></div>{_pending_extra(pend)}</section>')
+
+
+def _at(text) -> str:
+    """裁决时刻「2026-12-25T00:15+08:00」→「12-25 00:15」；认不出格式的照原样。"""
+    s = str(text or "").strip()
+    hit = re.match(r"\d{4}-(\d\d-\d\d)[T ](\d\d:\d\d)", s)
+    return e(f"{hit.group(1)} {hit.group(2)}" if hit else s)
+
+
+def _pending_extra(pend: dict) -> str:
+    """`final.pending` 里另外两格：`missing`（缺什么、为什么）与 `k1_fill`（补查的弱方战绩）；没写不出。"""
+    from nutmeg.decision.packet_page import inline_md
+
+    def table(heads: list[str], keys: list[str], rows: list[dict]) -> str:
+        return ('<div class="fn-wrap"><table class="fn"><thead><tr>' + "".join(f"<th>{h}</th>" for h in heads)
+                + "</tr></thead><tbody>" + "".join(
+                    "<tr>" + "".join(f"<td>{inline_md(r.get(k)) or '—'}</td>" for k in keys) + "</tr>"
+                    for r in rows) + "</tbody></table></div>")
+
+    out = ""
+    if missing := [r for r in pend.get("missing") or [] if isinstance(r, dict)]:
+        out += "<h3>缺的信息</h3>" + table(["缺什么", "状态", "为什么"], ["what", "state", "why"], missing)
+    k1 = pend.get("k1_fill") if isinstance(pend.get("k1_fill"), dict) else {}
+    if rows := [r for r in k1.get("rows") or [] if isinstance(r, dict)]:
+        head = "；".join(x for x in (_at(k1.get("at")), e(str(k1.get("source") or ""))) if x)
+        out += (f'<h3>弱方战绩补查</h3><p class="sub">{head}</p>'
+                + table(["场", "弱方", "主场或客场", "联赛近 6", "各项近 6", "K1", "影响"],
+                        ["no", "dog", "venue", "league6", "all6", "k1", "effect"], rows)
+                + (f'<p class="sub">{inline_md(k1["note"])}</p>' if k1.get("note") else ""))
+    return out
 
 
 def render_rulings(view: dict) -> str:
@@ -245,6 +287,8 @@ def render_rulings(view: dict) -> str:
         who = "代裁" if c.get("delegated") else "Jun 裁"
         state = (f'{who} <b>{e(c["pick"])}</b>' + (f'：{e(str(c["ruling_note"]))}' if c.get("ruling_note") else "")
                  if c["ruled"] else unruled)
+        if c["ruled"] and (at := _at(c.get("ruling_at"))):
+            state += f'<div class="sub">{at}</div>'
         # 清单只留三类（2026-12-20 Jun「再收：26188 留 8 条」）：未裁、亲裁、代裁换了面（pick≠lean；条目没写
         # lean 的也留）；其余代裁——含写了两种票面但按倾向裁的、结构题——一律进附录
         swapped = c.get("lean") not in fr.LEANS or c["pick"] != c.get("lean")
@@ -298,6 +342,30 @@ MISSING_NOTE = (f"缺：旁车没有 final（终审）。{fr.FINAL_FROM} 起分�
                 "补上之前首页照旧排推荐票。")
 
 
+def _notes(items: list[tuple[str, object]]) -> list[str]:
+    """写了的说明一条一行（终审必填或契约里有、以前页面不显示的格，Jun 2026-12-24 同意补上）；没写不出。"""
+    return [f'<span class="fn-catch">{e(label)}：{e(str(text).strip())}</span>'
+            for label, text in items if isinstance(text, str) and text.strip()]
+
+
+def _sources(combos: dict) -> str:
+    """正平 / 正反 / 平反各自的依据来源（`sources`）连成一行。"""
+    parts = []
+    for name in fr.COMBOS:
+        got = (combos.get(name) or {}).get("sources") if isinstance(combos.get(name), dict) else None
+        got = [got] if isinstance(got, str) else got if isinstance(got, list) else []
+        if text := "、".join(str(x) for x in got if str(x).strip()):
+            parts.append(f"{name}＝{text}")
+    return "；".join(parts)
+
+
+def _collapse_text(t4: dict) -> str:
+    """`t4.collapse_teams`（F26 同一读法）：写了队才出；空列表、没写不出。"""
+    from nutmeg.decision.collapse_team import parse
+
+    return "；".join(f"{x['team']}（{x['side']}）·{x['verdict']}" for x in parse(t4)[0] or [])
+
+
 def card_line(view: dict, r: dict) -> str:
     """逐场卡卡头一行（26187 起，或写了 final 的包）：T1 标记、对手能抓与规则翻车面、T3 三组合强度与终审选面。"""
     final = view["packet"].get("final")
@@ -340,6 +408,12 @@ def card_line(view: dict, r: dict) -> str:
             cs.append(f"{name}{f'({faces})' if faces else ''} {c.get('strength') or '缺'}")
         extra = f"；崩塌故事，买入候选 {t3['collapse_buy']}" if t3.get("collapse") and t3.get("collapse_buy") else ""
         bits.append("<b>补面</b> " + e(" · ".join(cs) + f"；终审选 {t3.get('choice') or '缺'}{extra}"))
+        bits += _notes([("洞", t3.get("hole")), ("三格依据", _sources(combos)), ("§1d 差", t3.get("d1_note"))])
+    fav3 = fr._by_no((final or {}).get("fav_combos")).get(no)
+    if fav3 and any(fav3.get(n) != ((t3 or {}).get("combos") or {}).get(n) for n in fr.COMBOS):
+        cells = {n: fav3[n] if isinstance(fav3.get(n), dict) else {} for n in fr.COMBOS}
+        bits.append("<b>三格强弱</b> " + e(" · ".join(f"{n} {c.get('strength') or '缺'}" for n, c in cells.items())))
+        bits += _notes([("三格依据", _sources(cells))])
     sig = fr.model_combos(((view.get("situ") or {}).get(no) or {}).get("card"),
                           ((view.get("situ") or {}).get(no) or {}).get("near"), r)
     if sig is not None:
@@ -360,6 +434,9 @@ def card_line(view: dict, r: dict) -> str:
     if t2:
         bits.append("<b>胆表</b> " + e(f"Jun 读法 {t2.get('jun_read') or '缺'}（条件 {fr.passed(r) if fr.passed(r) is not None else '?'}/5）"
                                      f" · 机器许可 {'可单' if fr.machine_single(r, leg) else '不可单'}"))
+        bits += _notes([("胆表说明", t2.get("note"))])
+    t4 = fr._by_no((final or {}).get("t4")).get(no) or {}
+    bits += _notes([("叙事", t4.get("story")), ("被说崩塌的队", _collapse_text(t4))])
     face = ((final or {}).get("sfc") or {}).get("faces", {}).get(no) if isinstance((final or {}).get("sfc"), dict) else None
     if face:
         bits.append("<b>胜负彩定稿</b> " + e(str(face)))

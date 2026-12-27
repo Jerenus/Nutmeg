@@ -36,6 +36,7 @@ from nutmeg.decision.tier_edge import TIER_LINE
 FAV_MIN = TIER_LINE["C"]          # 热门价 ≥45%（Jun 2026-12-21「热门 ≥45% 的场」）
 HOT_MIN = TIER_LINE["b"]          # 研究「明显强」对应的价（热门线 b 57%，Jun 2026-12-21）
 COMBOS_FROM = 26189               # 这一期起热门 ≥45% 的场都要有三格强弱（`final.fav_combos`；C/D 档写在 t3 也算）
+SHOW_FROM = 26189                 # 表本身从这一期起出；以前的期页面照发布时的样子，不多这张表（Jun 2026-12-24）
 STRENGTHS = ("强", "中", "弱", "缺")
 COMBOS = ("正平", "正反", "平反")
 T3_MISSING = "final.t3（终审只给 C/D 档写）"
@@ -304,6 +305,11 @@ def render_html(rows: list[dict]) -> str:
         note += f'<p class="sub">缺的字段：{e("；".join(gaps))}。</p>'
     return (f'<div class="banker">{head}<div class="scroll"><table class="hc bk"><thead><tr>{th}</tr></thead>'
             f"<tbody>{body}</tbody></table></div>{note}</div>")
+
+
+def shown(issue: object) -> bool:
+    """这一期的页面与旁车出不出胆分析表。"""
+    return str(issue).isdigit() and int(str(issue)) >= SHOW_FROM
 
 
 def split_after_table(body: str) -> tuple[str, str]:

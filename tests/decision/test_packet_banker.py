@@ -180,3 +180,22 @@ def test_the_collapse_cell_reads_collapse_teams_first_and_falls_back_to_t3():
     one, three = pb.rows_of(_packet(old), legs, ISSUE_DOC, {})
     assert one["cells"]["系统一·崩塌故事"].endswith("t3 缺；t4 故事已进价")
     assert three["cells"]["系统一·崩塌故事"].endswith("t3 有崩塌故事（买入候选 1）；t4 故事未进价")
+
+
+def test_issues_before_26189_have_no_table_no_link_and_no_write(tmp_path):
+    root = _issue(tmp_path)
+    z = root / "zucai"
+    (z / f"{ISSUE}-legs-base.json").write_text(json.dumps(
+        {"legs": {"1": _leg(0.70, 0.18, 0.12, "home_clear")}}), encoding="utf-8")
+    view = pp.load(root, ISSUE)
+    old = pp.render({**view, "issue": "26188"})
+    assert 'id="banker"' not in old and "胆分析" not in old
+    assert 'id="banker"' in pp.render({**view, "issue": "26189"})
+    for path in z.glob(f"{ISSUE}-*"):
+        path.rename(z / path.name.replace(ISSUE, "26188"))
+    before = (z / "26188-packet.json").read_bytes()
+    args = ["judgment", "banker", "--issue", "26188", "--data-dir", str(root)]
+    run = CliRunner().invoke(app, [*args, "--write"])
+    assert run.exit_code == 1 and "旧期不写" in run.output
+    assert (z / "26188-packet.json").read_bytes() == before
+    assert CliRunner().invoke(app, args).exit_code == 0

@@ -126,6 +126,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _double_basis_warning(data_dir, issue, draft)
     _shape_basis_warning(data_dir, issue, draft)
     _final_reconcile_warning(data_dir, issue, draft)
+    _crosscheck_warning(data_dir, issue, draft)
     if not out["ready"]:
         raise _cli.typer.Exit(code=1)
 
@@ -235,6 +236,25 @@ def _final_reconcile_warning(data_dir: Path, issue: str, draft: Path | None) -> 
             data_dir=data_dir, legs=base.get("legs") or {})
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 终审定稿对账没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _crosscheck_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26190 起对两样（Jun 2026-12-24）：研究文件、旁车各行、正文卡标题的队名是不是这一场；
+    旁车与 legs-base 两份价的热门是否不同、同一面是否差 ≥5 个百分点。只报不拦，不改退出码。"""
+    from nutmeg.decision import packet_crosscheck
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        base = read_json(Path(data_dir) / "zucai" / f"{issue}-legs-base.json", {}) or {}
+        lines = packet_crosscheck.check_lines(
+            Path(data_dir), load_packet(Path(data_dir), issue, overlay=draft), issue,
+            base.get("legs") or {})
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 队名与两份价没查出来：{exc!r}"[:300])
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
@@ -499,8 +519,12 @@ def banker_cmd(issue: str = _cli.typer.Option(..., "--issue"),
 
     from nutmeg.decision.bj_time import BJ
     from nutmeg.decision.files import read_json, write_text_atomic
-    from nutmeg.decision.packet_banker import load, md_with_block, render_md
+    from nutmeg.decision.packet_banker import SHOW_FROM, load, md_with_block, render_md, shown
 
+    if write and not shown(issue):
+        _cli.typer.echo(f"{issue}：胆分析表 {SHOW_FROM} 起才写进旁车与正文，旧期不写"
+                        "（不带 --write 可看）")
+        raise _cli.typer.Exit(code=1)
     rows = load(data_dir, issue)
     if as_json:
         _cli.typer.echo(json.dumps(rows, ensure_ascii=False, indent=1))
@@ -671,7 +695,7 @@ def judgment_bridge(
 @judgment_app.command("draft")
 def judgment_draft(
     issue: str = _cli.typer.Option(..., "--issue", help="足彩期号 如 26135"),
-    cap: int = _CAP,
+    cap: int | None = _CAP,
     data_dir: Path = _DATA_DIR,
     write: bool = _WRITE,
 ) -> None:

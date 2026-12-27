@@ -47,6 +47,8 @@
   许可条件（**26169 起五条 n=5**：①–⑤，原六条件的 ⑥「不与其他票共享」移出计数、由审票 V2 管，
   2026-11-23 Jun 批；26168 及以前 n=6），C 档五条件（n=5），A 档七项（n=7）。**D 档 `k`/`n` 为
   `null`**（表里是「—」），只有 D 档可缺。
+- `match` `"主-客"`（可选，2026-12-27；26190 起请写）——这一行是哪两队，照当期名单抄；写了
+  `packet-check` 就核它与场号对不对得上（`packet_crosscheck`），不写就没核。
 - `marks` {条件号 str: `"✓"|"✗"|"?"`}——条件逐条的机读标记（26169 起 B/b/C 档必填，
   `check_delivery` 查）：键要写满 `"1"`…`"n"`，✓ 的条数要等于 `k`；「?」在许可里算不成立。
   复盘的逐条账（`retro tally auto`）与 F21 监测只读这个字段，旧包才退到解析 `cond` 文字。
@@ -534,7 +536,7 @@ def check_delivery(data_dir: Path, issue: str, *, overlay: Path | None = None) -
         errors.append("缺机器默认及理由")
     shape = packet.get("main_shape")
     if not shape:
-        errors.append("缺字典主形（默认空仓也应展示参考）")
+        errors.append("缺字典主形（规则 a 不出票也应展示参考）")
     for candidate in ([shape] if shape else []) + packet["alternatives"]:
         faces = candidate.get("faces") or {}
         if len(faces) not in (9, 14) or not set(faces) <= expected:

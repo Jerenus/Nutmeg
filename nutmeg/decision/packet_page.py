@@ -1088,7 +1088,9 @@ def _split_table(body: str) -> tuple[str, str]:
 
 
 def _banker(view: dict) -> str:
-    """胆分析表（`packet_banker`，热门价 ≥45% 的场每场一行；只展示）。"""
+    """胆分析表（`packet_banker`，热门价 ≥45% 的场每场一行；只展示；26189 起，以前的期空串）。"""
+    if not packet_banker.shown(view["issue"]):
+        return ""
     return packet_banker.render_html(packet_banker.rows_of(
         view["packet"], view.get("legs") or {}, view.get("issue_doc") or {}, view.get("s1") or {}))
 
@@ -1113,6 +1115,7 @@ def render(view: dict, *, now: str = "") -> str:
     parts = split_packet(view["md"])
     view = {**view, "cards": {}}
     issue = view["issue"]
+    banker = packet_banker.shown(issue)          # 26189 起才有胆分析表
     sections, cards_intro = [], ""
     for sec in parts["sections"]:
         if sec["heading"].startswith("逐场卡"):
@@ -1142,10 +1145,10 @@ def render(view: dict, *, now: str = "") -> str:
             nav += [("s1", "一览"), ("s1x", "系统一"), ("fi", "第一印象"), ("draw", "平局")]
         elif sid == "s2":
             # 胆分析表（2026-12-21）放在现有胆表（§2 第一张表）下面；正文里有标记块就占那个位置
-            lead, rest = packet_banker.split_after_table(body)
+            lead, rest = packet_banker.split_after_table(body) if banker else (body, "")
             blocks.append(f'<section id="s2"><h2>{e(head)}</h2>{_ticket(view, body)}{_prose(lead)}'
                           f'{_banker(view)}{_cut_order(view)}{_prose(rest)}</section>')
-            nav += [("s2", "票"), ("banker", "胆分析")]
+            nav += [("s2", "票")] + [("banker", "胆分析")] * banker
         else:
             blocks.append(f'<section id="{sid}"><h2>{e(head)}</h2>{_prose(body) or "<p class=sub>（空）</p>"}</section>')
             if sid in ("s3", "s4", "s5"):
@@ -1173,7 +1176,7 @@ def render(view: dict, *, now: str = "") -> str:
                       f'<section id="s1"><h2>14 场一览</h2>'
                       f"{_board(view)}</section>{_s1_section(view)}{_fi_section(view)}{_draw_section(view)}"
                       f'<section id="s2">{_banker(view)}{_cut_order(view)}</section>')
-        nav += [("dc", "决策卡"), ("draw", "平局"), ("banker", "胆分析")]
+        nav += [("dc", "决策卡"), ("draw", "平局")] + [("banker", "胆分析")] * banker
     title, _, tail = parts["title"].partition(" · ")
     deadline = str(view["issue_doc"].get("sale_deadline") or "")
     end = deadline.replace(" ", "T") + ":00+08:00" if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", deadline) else ""

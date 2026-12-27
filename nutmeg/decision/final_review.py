@@ -290,6 +290,19 @@ def _faces(faces) -> dict[str, str] | None:
     return out
 
 
+def match_no_error(faces, *, full: bool) -> str | None:
+    """票面的场号：只能是 1–14（不补零）；`full`（胜负彩）要 14 场各一格。对 → None。
+    「01」「15」按数量也是 14 格，算钱看不出来，页面那一格却是空的（Jun 2026-12-24 同意加这一条）。"""
+    want = {str(i) for i in range(1, 15)}
+    have = {str(no) for no in faces}
+    bad = sorted(have - want)
+    miss = sorted(want - have, key=int) if full else []
+    if not bad and not miss:
+        return None
+    return "场号要写 1–14（" + "；".join(
+        [f"认不出 {'、'.join(bad)}"] * bool(bad) + [f"缺 {'、'.join(miss)}"] * bool(miss)) + "）"
+
+
 def sfc_cost(faces) -> dict | None:
     got = _faces(faces)
     if got is None or len(got) != 14:
@@ -714,6 +727,8 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
         errors.append("final.sfc.faces 要写 14 场、310 顺序的面")
     elif cost["price"] > SFC_CAP_YUAN:
         errors.append(f"胜负彩定稿 ¥{cost['price']} 超过每期 ¥{SFC_CAP_YUAN}")
+    if cost is not None and (bad := match_no_error(sfc["faces"], full=True)):
+        errors.append(f"final.sfc.faces {bad}")
     if sfc is not None:
         if not isinstance(sfc.get("p"), (int, float)):
             errors.append("final.sfc.p 要写数（照抄 betslip preview-set）")
@@ -732,6 +747,8 @@ def validate(final, packet: dict, issue, *, legs: dict | None = None,
             errors.append(f"final.renjiu 第 {i} 张 faces 要写至少 9 场、310 顺序的面")
             continue
         total += c["price"]
+        if bad := match_no_error(t["faces"], full=False):
+            errors.append(f"final.renjiu 第 {i} 张 faces {bad}")
         if not isinstance(t.get("p"), (int, float)):
             errors.append(f"final.renjiu 第 {i} 张 p 要写数（照抄 betslip preview-set）")
     if total > RENJIU_CAP_YUAN:
@@ -842,7 +859,7 @@ def rulings_applied(final: dict) -> list[dict]:
         pick = (r or {}).get("pick") if (r or {}).get("pick") in LEANS else c.get("lean")
         ruled = r is not None and r.get("pick") in LEANS
         out.append({**c, "ruled": ruled, "delegated": ruled and delegated(r), "pick": pick,
-                    "ruling_note": (r or {}).get("note")})
+                    "ruling_note": (r or {}).get("note"), "ruling_at": (r or {}).get("at")})
     return out
 
 

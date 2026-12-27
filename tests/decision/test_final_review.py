@@ -61,6 +61,25 @@ def _covered(final, rows, legs=None):
     return final
 
 
+def test_ticket_match_numbers_must_be_1_to_14(tmp_path):
+    """场号写「01」「15」，按数量也是 14 格：以前算得出价、不报错，页面那一格是空的。"""
+    rows = _rows()
+
+    def errors(edit):
+        final = _final(rows)
+        edit(final)
+        return [e for e in fr.validate(_covered(final, rows), _packet(rows, final), "26190") if "1–14" in e]
+
+    def rename(faces, old, new):
+        faces[new] = faces.pop(old)
+
+    assert errors(lambda f: None) == []
+    (e,) = errors(lambda f: rename(f["sfc"]["faces"], "1", "01"))
+    assert "final.sfc.faces" in e and "认不出 01" in e and "缺 1）" in e
+    (e,) = errors(lambda f: rename(f["renjiu"]["tickets"][0]["faces"], "9", "15"))
+    assert "final.renjiu 第 1 张" in e and "认不出 15" in e and "缺" not in e
+
+
 def test_final_is_required_from_26187_and_old_issues_are_not_chased():
     rows = _rows()
     assert fr.validate(None, {"rows": rows}, "26186") == []
@@ -266,7 +285,7 @@ def test_jqc_page_shows_each_team_lean_against_the_market():
     from nutmeg.decision import packet_final as pf
 
     table = [[0.10, 0.08, 0.04, 0.01], [0.12, 0.10, 0.05, 0.02], [0.09, 0.08, 0.04, 0.02], [0.08, 0.10, 0.04, 0.03]]
-    jq1 = {"issue": "26265", "notes": 16, "stake_yuan": 32, "matches": [{"table": table}] * 4}
+    jq1 = {"issue": "26265", "notes": 16, "stake_yuan": 32, "matches": [{"home": "丙", "away": "丁"}, {"home": "甲", "away": "乙", "table": table}]}
     jqc = {"issue": "26265", "matches": [{"no": 1, "home": "甲", "away": "乙", "read": "闷", "script": "闷局",
                                            "home_lean": "1", "away_lean": "0",
                                            "home_basis": {"attack": "低产", "defense": "缺", "lineup": "缺"},
@@ -274,3 +293,66 @@ def test_jqc_page_shows_each_team_lean_against_the_market():
     html = pf._jqc(jqc, jq1)
     assert "这场：闷局" in html and "主队 倾向 1 球：市场 29%" in html and "客队 倾向 0 球：市场 39%" in html
     assert "进攻 低产" in html and "JQ1 纸面票" in html
+
+
+def test_jqc_market_is_matched_by_team_names_not_by_position():
+    """场次换了顺序：按队名（简称、别名都认）对上同一场；对不上写缺，不拿同一行的别的场顶上。"""
+    from nutmeg.decision import packet_final as pf
+
+    low = [[0.7, 0.1, 0.0, 0.0], [0.1, 0.1, 0.0, 0.0], [0.0] * 4, [0.0] * 4]
+    high = [[0.0] * 4, [0.0] * 4, [0.0, 0.0, 0.1, 0.1], [0.0, 0.0, 0.1, 0.7]]
+    jq1 = {"issue": "26269", "notes": 16, "stake_yuan": 32, "matches": [
+        {"home": "热刺", "away": "伯恩茅", "table": low},
+        {"home": "纽卡斯", "away": "曼彻斯特城", "table": high}]}
+
+    def cells(home, away):
+        html = pf._jqc({"issue": "26269", "matches": [
+            {"no": 1, "home": home, "away": away, "read": "x"}]}, jq1)
+        return html[html.index("<tbody>"):html.index("</tbody>")]
+
+    assert pf._dist(pf._marginals(high)[0]) in cells("纽卡斯尔", "曼城")
+    assert pf._dist(pf._marginals(low)[0]) in cells("热刺", "伯恩茅斯")
+    for pair in (("曼城", "纽卡斯尔"), ("埃弗顿", "桑德兰"), ("", "")):
+        assert "主 缺<br>客 缺" in cells(*pair)
+
+
+def test_reasons_written_in_the_final_are_shown_on_the_page():
+    """packet-check 要求写、以前页面上找不到的几格（Jun 2026-12-24 同意补显示）。"""
+    from nutmeg.decision import packet_final as pf
+
+    rows = _rows()
+    final = _final(rows)
+    c_no = next(r["no"] for r in rows if r["tier"] == "C")
+    b_no = next(r["no"] for r in rows if r["tier"] in fr.T2_TIERS)
+    t3 = next(r for r in final["t3"] if r["no"] == c_no)
+    t3 |= {"hole": "主队缺后腰", "d1_note": "不是档分错"}
+    t3["combos"]["正平"]["sources"] = ["研究双 31", "价格法"]
+    next(r for r in final["t2"] if r["no"] == b_no)["note"] = "按读法规避"
+    t4 = next(r for r in final["t4"] if r["no"] == c_no)
+    t4 |= {"story": "六轮<不胜>", "collapse_teams": [{"team": "甲", "side": "主", "verdict": "故事已进价"}]}
+    final["fav_combos"] = [{"no": b_no, "正平": {"strength": "强", "sources": ["守得住"]},
+                            "正反": {"strength": "弱", "sources": []}, "平反": {"strength": "缺"}},
+                           {"no": c_no, **t3["combos"]}]
+    view = {"issue": "26190", "packet": {"rows": rows, "final": final}, "legs": {}}
+    line = {r["no"]: pf.card_line(view, r) for r in rows}
+    for text in ("洞：主队缺后腰", "正平＝研究双 31、价格法", "§1d 差：不是档分错", "叙事：六轮&lt;不胜&gt;",
+                 "被说崩塌的队：甲（主）·故事已进价"):
+        assert text in line[c_no], text
+    assert "三格强弱" not in line[c_no]                       # 与补面相同就不重复
+    assert "胆表说明：按读法规避" in line[b_no]
+    assert "正平 强 · 正反 弱 · 平反 缺" in line[b_no] and "正平＝守得住" in line[b_no]
+
+
+def test_ruling_time_and_the_missing_list_are_shown():
+    from nutmeg.decision import packet_final as pf
+
+    final = {"conflicts": [{"key": "k", "no": "1", "kind": "x", "a": "3", "b": "31", "lean": "a"}],
+             "rulings": {"k": {"pick": "b", "by": "jun", "at": "2026-12-25T00:15+08:00"}}}
+    assert "12-25 00:15" in pf.render_rulings({"packet": {"rows": [], "final": final}, "legs": {}})
+    html = pf.render_pending({"pending": {
+        "rows": [{"no": "1", "what": "首发", "when": "22:00", "before_close": True, "veto": "单"}],
+        "missing": [{"what": "投注比例", "state": "缺", "why": "不公布"}],
+        "k1_fill": {"at": "12-19 16:25", "source": "赛程接口",
+                    "rows": [{"no": "2", "dog": "水晶宫（客）", "k1": "✗"}], "note": "算术"}}})
+    for text in ("投注比例", "不公布", "水晶宫（客）", "赛程接口", "12-19 16:25", "算术"):
+        assert text in html
