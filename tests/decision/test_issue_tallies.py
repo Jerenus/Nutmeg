@@ -457,3 +457,17 @@ def test_upset_shape_hand_records_survive_recompute_and_only_backfill(tmp_path):
     runner.invoke(app, ["retro", "tally", "auto", "--issue", "26999", "--zucai-dir",
                         str(tmp_path), "--ledger", str(ledger), "--only", "upset_shape."])
     assert len([r for r in it.load(ledger) if r["counter"] == "upset_shape.all"]) == 1
+
+
+def test_every_family_the_machine_counts_is_cleared_on_a_recount(tmp_path):
+    """`dropbasis.` / `cutorder.` / `quad.` 以前不在前缀表里：重算后不再出现的格会留着旧记录。"""
+    from nutmeg.decision import double_basis, match_shape
+
+    for key in (*double_basis.COUNTERS, *match_shape.COUNTERS):
+        assert key.startswith(it.MECHANICAL_PREFIXES), key
+    ledger = tmp_path / "t.jsonl"
+    for key in ("dropbasis.none", "cutorder.cut", "quad.gap"):
+        it.upsert(ledger, it.record("26190", key, hits=1, total=1, note="旧", source="x"))
+        it.upsert(ledger, it.record("26189", key, hits=1, total=1, note="别的期", source="x"))
+    it.replace_mechanical(ledger, "26190", [])
+    assert {r["issue"] for r in it.load(ledger)} == {"26189"} and len(it.load(ledger)) == 3

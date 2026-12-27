@@ -74,8 +74,11 @@ def tally_auto(issue: str = _T_ISSUE, zucai_dir: Path = _ZUCAI_DIR,
                    None, "--only", help="只重算并替换这一族（键前缀，如 view.；回填用）")) -> None:
     """机械重算并排形 9/9、B/b 档条件分档、条件逐条与底部警告格、14 场看法稿（view.*）、
     翻车形状（upset_shape.*，26161 起），整期替换进计数账（官方开奖后跑）。丢光 C 档形
-    2026-12-14 起不再记，历史行保留；手记过的 AUTO_KEYS 不覆盖。"""
+    2026-12-14 起不再记，历史行保留；手记过的 AUTO_KEYS 不覆盖。
+
+    计数前先拿旁车与停售指纹比对（26190 起），对不上只提醒，不改数。"""
     from nutmeg.decision import issue_tallies as it
+    from nutmeg.decision.packet_seal import check_lines
 
     records = it.mechanical(zucai_dir, issue)
     prefixes = (only,) if only else it.MECHANICAL_PREFIXES
@@ -89,6 +92,7 @@ def tally_auto(issue: str = _T_ISSUE, zucai_dir: Path = _ZUCAI_DIR,
     if not records:
         typer.echo(f"{issue}：官方开奖串未出或缺机读包，没有可重算的计数")
         raise typer.Exit(code=1)
+    typer.echo("\n".join(check_lines(zucai_dir, issue)))
     it.replace_mechanical(ledger, issue, records, prefixes=prefixes)
     typer.echo(it.render(records, issue=issue, gate_rows=it.load(ledger)))
 

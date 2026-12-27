@@ -363,6 +363,24 @@ def _s1_refresh(data_dir, *, now, dry_run: bool) -> None:
             _cli.typer.echo(f"  {line}")
 
 
+def _seal_packets(data_dir: _cli.Path, report: dict, *, dry_run: bool) -> None:
+    """停售后第一次巡检给分析包旁车留指纹（2026-12-24，26190 起）；出错只写一行，不挡播报。"""
+    from datetime import datetime
+
+    from nutmeg.decision.packet_seal import seal
+
+    if dry_run:
+        return
+    now = datetime.fromisoformat(report["now"])
+    for iss in report["issues"]:
+        try:
+            line = seal(data_dir / "zucai", iss, now=now)
+        except (OSError, ValueError) as exc:
+            line = f"{iss} 旁车指纹没留成：{exc}"
+        if line:
+            _cli.typer.echo(line)
+
+
 @_cli.app.command("zucai-lineup-watch")
 def zucai_lineup_watch(
     issue: str | None = _LW_ISSUE_OPTION,
@@ -379,6 +397,7 @@ def zucai_lineup_watch(
 
     report = watch(_cli.Path(data_dir), issue=issue, dry_run=dry_run,
                    now=aware(now) if now else None, void_watch=True)
+    _seal_packets(_cli.Path(data_dir), report, dry_run=dry_run)
     _s1_refresh(_cli.Path(data_dir), now=aware(now) if now else None, dry_run=dry_run)
     if not report["issues"]:
         _cli.typer.echo(f"{report['now']} lineup-watch: 无未踢完的期")

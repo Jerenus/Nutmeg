@@ -306,7 +306,9 @@ def upsert(path: Path, *records: dict) -> None:
 MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "veto.", "gates2.",
                        "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.",
                        "hole_fav.", "catch_draw.", "undiscussed.", dissent.PREFIX,
-                       dissent_b.PREFIX, collapse_team.PREFIX)
+                       dissent_b.PREFIX, collapse_team.PREFIX,
+                       *dict.fromkeys(f"{k.split('.')[0]}." for k in (*double_basis.COUNTERS,
+                                                                      *match_shape.COUNTERS)))
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
              "upset_shape.real")
 """机械算、但也可能手记过的计数项：`source` 以 AUTO_SOURCE 开头的是机械记录，重算时替换；
