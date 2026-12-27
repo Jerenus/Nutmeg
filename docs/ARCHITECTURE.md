@@ -52,7 +52,7 @@ Nutmeg 是中国体彩**竞彩足球（JCZQ）**与**传统足彩（胜负彩 / 
 | 角色 | 由谁担任 | 做什么 |
 |---|---|---|
 | 风控官 | 机器 | 审票：只否决有实证的坏结构（V1 期望回报 < 0.5、V2 与已购票共享裸单），其余只警告与给数字 |
-| 账房 | 机器 | 诚实账本：月净值 vs 空仓、止损线 −¥8,000、偏离初稿按理由结账（开球后才写的理由单列）、审票否决仍买、主指标「实际 vs 规则 v3 vs 空仓」（gym 回放本月竞彩）与足彩「实际 vs 机器初稿 vs 空仓」、判断力指标 |
+| 账房 | 机器 | 诚实账本：月净值 vs 不买、止损线 −¥8,000、偏离初稿按理由结账（开球后才写的理由单列）、审票否决仍买、主指标「实际 vs 规则 v3 vs 不买」（gym 回放本月竞彩）与足彩「实际 vs 机器初稿 vs 不买」、判断力指标 |
 | 实验员 | 机器 | 预登记实验、逐项结账、证伪；探索预算 ≤¥30/日只给预登记实验 |
 | 研究员 | 机器 | 每天对样本池逐场深研，按固定问题表（rubric r1）作答，出初判包；足彩另出**机器初稿** |
 | 下注者 | Jun | 出当日方案、改初稿、买票、登记 |
@@ -98,7 +98,7 @@ flowchart TB
   end
   subgraph ACC["⑦ 结算与账务"]
     direction LR
-    T3["day settle<br/>结算 · 写入记分牌"] --> T4["account month<br/>净值 vs 空仓"]
+    T3["day settle<br/>结算 · 写入记分牌"] --> T4["account month<br/>净值 vs 不买"]
   end
   subgraph EXP["⑧ 实验层"]
     direction LR
@@ -135,7 +135,7 @@ flowchart TB
 | 面板 | `day_brief.py` `day_session.py` `day_publish.py` `verdict_page.py` `judgment_brief.py` `zucai_draft.py` `signals.py` | `daily/<日>/brief.md` `session.md`、`site/`、`verdict.html`、`<期>-draft.md` |
 | Polymarket 关注度（2026-10-09，只展示） | `data/polymarket.py`（只读公开接口）、`crowd_polymarket.py`（`nutmeg crowd polymarket [--flow]` / `polymarket-backfill`；备料链与入板旁支；`--flow` 2026-10-18：分市场量 + data-api 逐笔 → `money_to`/`lopsided`） | `zucai/<期>-polymarket.json`、`jczq/daily/<日>/polymarket.json` → 初判包「关注度」列、人群 DSL `pm_volume_k`/`pm_rank`、语料行 `polymarket` → F17 结账；CR2 用 `pm_rank` |
 | 损耗台账（2026-10-09，只展示） | `team_load.py`（`nutmeg load ledger`；`research refresh` 旁支自动写） | `jczq/daily/<日>/team-load.json`、`zucai/<期>-team-load.json` → 初判包「损耗」列（只列事实，机器旗标 2026-11-13 起不显示）、语料行 `team_load`；F16 已退役、逐场义务 2026-11-13 停，`rsi team-load` 随之删除 |
-| 审票与账务 | `review.py` `review_runner.py` `betslip.py` `betslip_diagnosis.py` `slip_group.py` `bankroll.py` `account.py` `compare_ledger.py`（对照账 `nutmeg account compare`，2026-12-02：同一批足彩期次并排实际 / 听审票 / 听钱的纪律 / 只听止损 / 两样都听 / 听机器默认 / 空仓，只读，「少亏了多少」的读数，可以是负数） `retro_encoder.py` `white_line.py` | `betslips.jsonl` `scoreboard.json` `analytics/account/<月>.md` |
+| 审票与账务 | `review.py` `review_runner.py` `betslip.py` `betslip_diagnosis.py` `slip_group.py` `bankroll.py` `account.py` `compare_ledger.py`（对照账 `nutmeg account compare`，2026-12-02：同一批足彩期次并排实际 / 听审票 / 听钱的纪律 / 只听止损 / 两样都听 / 听机器默认 / 不买，只读，「少亏了多少」的读数，可以是负数） `retro_encoder.py` `white_line.py` | `betslips.jsonl` `scoreboard.json` `analytics/account/<月>.md` |
 | 实验 | `rsi_loop.py` `rsi_grading.py` `rsi_samples.py` `rsi_status.py`（`rsi status` 的一屏文字，命令行与判决页共用）`rsi_duties.py`（排期与结账的取数、两侧身份对号、台账读数；2026-11-23 从命令行层搬来）`iteration_loop.py`（`retro loop`，回路状态只读）`issue_tallies.py`（期计数账）`crowd_model.py` `experiments/*.py` `nutmeg/gym/` | 内核 rsi_* 表、`experiments/corpus-v2.json` `rsi-samples.json` `factors.json` `registry/`（含 `CR*.json`）`candidates/`、`analytics/rsi-loop/` |
 | 运行 | `day_runner.py` `day_decisions.py` `day_broadcast.py` `day_ops.py` `day_runs.py` `ops_status.py`（launchd / plist / 日程只在这里解析一次）、`nutmeg/notifications/notify.py` | `daily/<日>/timeline.json` `decisions.json` `broadcasts.jsonl` `previews.jsonl`、`notifications/ledger.jsonl` |
 | 事件层与线程（类 Super-agent，2026-11-17，§2.4） | `nutmeg/agent/`：事件账、十个接缝、内核桥、线程状态卡、路由、看门狗、钱包对账；慢路径分诊与分析包起草员（`workers/`）默认关闭 | `agent/events.db`、`agent/heartbeat.json`、`zucai/drafts/<期>/` |
@@ -230,7 +230,7 @@ gantt
 
 | 任务 | 出身 | 设计 | 现状 |
 |---|---|---|---|
-| 截止播报（每 10 分） | 26130 等裁决等到停售，全天工作变空仓 | 扫「待人决定」，截止前 30 / 10 分钟各发一条，同截止合并，已发不重发 | 2026-10-02 换内容：只提醒「足彩停售前仍无登记实票」与「竞彩预审过方案却未登记」，每次播报现算 |
+| 截止播报（每 10 分） | 26130 等裁决等到停售，全天工作变成没买 | 扫「待人决定」，截止前 30 / 10 分钟各发一条，同截止合并，已发不重发 | 2026-10-02 换内容：只提醒「足彩停售前仍无登记实票」与「竞彩预审过方案却未登记」，每次播报现算 |
 | RSI 义务巡检（每小时） | 每场观察义务必须在开球前完成；17:15 加场的比赛固定时刻作业覆盖不到 | 跑到期义务的观察仪，过期不回补 | 必须保留；空跑成本几秒 |
 | 让球线观察（每 15 分） | F2 预注册：每期最早开球前一个窗口内录让球线 | 运行时判断窗口 | 已退役：冻结窗口内主档样本到不了 n_min，26131 起观察单为空 |
 
@@ -265,7 +265,7 @@ sequenceDiagram
 | 事件账 | `nutmeg/agent/events.py` → `.nutmeg-data/agent/events.db` | 一件发生了的事一行（`topic` 必须登记，`nutmeg agent topics`）；去重键让同一件事只记一次；消费者各记游标。写入是旁路：失败只在 stderr 打一行，不影响主任务 |
 | 十个接缝 | `nutmeg/agent/emitters.py`（调用处各一行） | ops-run 每段、足彩备料落盘、研究落盘、承重事实核验、审票预审、实票登记、提案账、官方奖金新出、官方赛果、Telegram 推送 |
 | 内核桥 | `nutmeg/agent/bridge.py` | 内核 outbox 只读转入实验结账 / 判决 / 部署、判读写入、赛果写入；不走工作单元、不跑迁移、不回灌历史、不转历史回放 |
-| 线程状态卡 | `nutmeg/agent/cards.py` | 从权威文件推出（不从事件账推）：足彩期次（备料→研究→核验→分析包→停售→赛果→官方奖金→结账→复盘，带「谁在等」；「结账」2026-11-20 加：记分牌里有这一期的票行且每张实购票都有派奖数字，空仓期编码后算已结，`cards.zucai_settled` 卡与看门狗共用）、竞彩日（截止＝当日最后一场开球；判决页 ✓＝页面不早于最新一份研究原件）、待签、钱包、运维；2026-11-19 补齐设计里的另外三类——实票 `slip:<id>`、实验 `exp:<id>`、竞赛 `arena:<日>`，`agent brief` 里实票与实验各聚合成一张（`slips`、`exps`）；`cards.brief` 是 CLI、总台页、分诊共用的一处；读卡全程只读 |
+| 线程状态卡 | `nutmeg/agent/cards.py` | 从权威文件推出（不从事件账推）：足彩期次（备料→研究→核验→分析包→停售→赛果→官方奖金→结账→复盘，带「谁在等」；「结账」2026-11-20 加：记分牌里有这一期的票行且每张实购票都有派奖数字，没买的期编码后算已结，`cards.zucai_settled` 卡与看门狗共用）、竞彩日（截止＝当日最后一场开球；判决页 ✓＝页面不早于最新一份研究原件）、待签、钱包、运维；2026-11-19 补齐设计里的另外三类——实票 `slip:<id>`、实验 `exp:<id>`、竞赛 `arena:<日>`，`agent brief` 里实票与实验各聚合成一张（`slips`、`exps`）；`cards.brief` 是 CLI、总台页、分诊共用的一处；读卡全程只读 |
 
 线程键：`zucai:<期>`、`jczq:<日>`、`exp:<实验>`、`match:<内核 match_id>`、`wallet:<月>`、`inbox`、`ops`、`notify`、`chat`（Jun 的自由文本，S4）。命令：`nutmeg agent brief`（所有在跑的线程）、`agent card <线程> [--json]`、`agent timeline <线程>`、`agent sync`、`agent topics`。
 
@@ -462,7 +462,7 @@ flowchart TB
   PRE -->|"可出（人定）"| C["500 app 下单"]
   subgraph POST["买之后"]
     direction LR
-    D["betslip register<br/>偏离理由 + 预测"] --> E[("betslips.jsonl<br/>登记簿")] --> F["day settle<br/>09:45 / 15:45"] --> G[("scoreboard.json<br/>单一事实源")] --> H["account month<br/>净值 vs 空仓"]
+    D["betslip register<br/>偏离理由 + 预测"] --> E[("betslips.jsonl<br/>登记簿")] --> F["day settle<br/>09:45 / 15:45"] --> G[("scoreboard.json<br/>单一事实源")] --> H["account month<br/>净值 vs 不买"]
   end
   C --> POST
 
@@ -481,7 +481,7 @@ flowchart TB
 | 规则 | 内容 | 出处 |
 |---|---|---|
 | 审票否决 | 只有 V1、V2 两条；人坚持原票可登记 | RULEBOOK「八」，`review.py` |
-| 月度止损 | 本月净值 ≤ −¥8,000 → 空仓到月底（触发后预审否决、退出码 1；登记不受限，登记是事实） | 宪法 §4，`bankroll.py` |
+| 月度止损 | 本月净值 ≤ −¥8,000 → 停买到月底（触发后预审否决、退出码 1；登记不受限，登记是事实） | 宪法 §4，`bankroll.py` |
 | 探索预算 | ≤¥30/日、只给预登记实验，票面 `--note "EXP:<号>"` | 宪法 §4，`account.py` |
 | 偏离登记 | 票面与机器初稿有差异时带理由（自判事实 / 价格直觉 / 资金分配 / 结构偏好 / 其他）+ 一句可证伪预测 | RULEBOOK「九」，`betslip_diagnosis.vs_draft` |
 | 行内追问（decision-web，2026-11-02） | 期页 / 竞彩板抽屉、账房逐期行、三页页头的「问」→ 底部面板：线程、快捷问法（要防平吗 / 钱往哪边 / 和哪场死法像 / 要补跑吗 / 只能单选呢）、答案里的纠正草稿就地确认；`POST /action/ask` 记问并唤醒后台作答线程，`GET /api/ask?obj=` 读线程（含纠正草稿此刻状态）；给应答员的「这一行」取自页面自己的 payload | `asks.py`、`decision_web_asks.py`、`ask.js` |
@@ -658,7 +658,7 @@ flowchart TB
 *图 10　回放 gym：所有输入都是已落盘的日文件，任何规则都能在历史板面上按时间顺序重放。*
 
 - **Dream 退役（2026-10-04）**：常设批准下 5 个夜晚只录到 1 个影子世界、对照账只有 1 行，30 个世界的就绪门在 10-31 前不可达；影子世界的输入本来就是已落盘的日文件，gym 能直接回放。代码、`day.dream` 定时器与 `discovery` 命令已删；`policy_*` / `discovery_*` 表留作空表。
-- **规则 v3**（`gym/policies/jczq.py: jczq_rule_v3`，原 `dream_compare.decision_rule_v3`）：期望回报 < 0.5 否决，过线里取最高，最高 < 1 则规则最优＝空仓。`nutmeg gym run --policy jczq_rule_v3 --belief read` 就是当年 Dream 的「研究判断 × 体彩价」口径；`--belief read` 只收 `reads.json` 里开球前写下的 had 判断。
+- **规则 v3**（`gym/policies/jczq.py: jczq_rule_v3`，原 `dream_compare.decision_rule_v3`）：期望回报 < 0.5 否决，过线里取最高，最高 < 1 则规则最优＝不出票。`nutmeg gym run --policy jczq_rule_v3 --belief read` 就是当年 Dream 的「研究判断 × 体彩价」口径；`--belief read` 只收 `reads.json` 里开球前写下的 had 判断。
 - **回放 gym**（`nutmeg/gym/`）：17:00 体彩快照板 + 上赛季 SP 历史板 + 官方奖金缓存，精确结算，按时间顺序带月度刹车；`gym verify` 复现记分牌（9 月 −4,721 精确吻合）。
 
 ---
@@ -843,7 +843,7 @@ flowchart TB
 | legs-base | 一天或一期的腿基表：面、判断、标签、face_status |
 | store-ids | 足彩场次到内核 match_id 与 fair 的映射 |
 | 空盘 | 体彩一场都没开售（假期、停赛、尚未开售），记为合法、不报失败 |
-| 月度止损 | 本月净值 ≤ −¥8,000 即空仓到月底 |
+| 月度止损 | 本月净值 ≤ −¥8,000 即停买到月底 |
 | EXP 探索票 | 只给预登记实验、每日 ≤¥30 的小额票 |
 | 人群层 | 从官方任九奖金反推全国人群相对市场多买/少买哪类面（3.4） |
 | CR 假说 / γ | 人群偏离假说（RSI 实验，`CR` 前缀）/ 每多开一个触发面任九奖金的变化（负＝人群多买） |
@@ -936,6 +936,9 @@ flowchart TB
 | v1.89 | 2026-12-24 | 研究加三样新提问（Jun 2026-12-24「等 26189 停售后再上」）：契约（中英）末尾接一段 `situation_notes`（`decision/situ_fields.py`）——每队主帅状态与有无公开冲突、每队进攻端与防守端各缺谁、弱方那条路通向赢球还是只够拖平。旧契约原文搬进 `CONTRACT_BASE` / `CONTRACT_BASE_EN`，一字不动，指纹测试锁住。没填、填错的记「缺」，不标、不挡入库；不进研究正文（F30 读的六节）、研究块、样本表与训练。`situ_show` 对答了的场把三条过渡名换成「帅位不稳 / 刚换帅或临时带队 / 队内闹矛盾」「弱方有具体打法 + 弱方有赢球的路」「同一队攻防都缺人」，都只在显示层，不是标签编号。只读检查 `research flag-rate --since <上线日>`：旧旗挂旗率前后各 14 天并排，不看赛果 |
 | v1.90 | 2026-12-24 | 赛后记录加 ESPN 第二来源（Jun 2026-12-24「现在开始，26189 停售后落地并推送」）：新模块 `data/espn_match.py`（单日日板 + 赛事详情，裁剪后存 `external/espn-match/`，同一场只下载一次；单次 8 秒、最多两次、连续三次失败或满 180 秒本轮停用）；`postmatch.espn_match` 认场（两队、开球时刻、90 分钟比分都对才用），`FACT_FIELDS` 加 `booked`、`xi`，`goal_methods`、`rotation` 有了来源。football-data 优先，差异记 `source_diff`，后到时换回。**ESPN 补的字段对观察项不可见**，`watch.*` 计数与系统一的「热门有开着的赛后观察项」口径不变。`decision-profile-postmatch --fill-only` 供旧期回填。**板面外的场**（同日 Jun「每场比赛后都要补纪录更新最新状态」）：`decision/postmatch_rest.py` 每次结算最后跑，回看 5 天，有完整画像的俱乐部踢完的正式比赛各写一条 `postmatch_<日>`（`facts.offboard`，对观察项、计数账、系统一往后攒的信号不可见）；`decision/profile_alerts.py` 读取时标两种待核——赛程笔记的「下一场」已踢完、伤停笔记与之后的首发矛盾。别名：俱乐部表加 9 个中文简称，种子加 3 个 ESPN 英文写法 |
 | v1.91 | 2026-12-26 | 足彩备料按日期取最新一档：`zucai_identity.latest_prep_path` 先比备料的 `run_date`，同一天再按 revision → afternoon → morning；store-ids（legs-base、Read 的价由它来）与 `goals_view` 共用。此前只按档名取，26189 截止日前一天手动跑的 afternoon 压住了截止日 11:00 的 morning，14:00 之前 `judgment recheck`、`tier-edges`、`packet-check` 读的是前一天的价。同一天内的取档不变；已落盘的 87 期选中的档都不变 |
+| v1.92 | 2026-12-27 | 三路复查第二批·旁车与页面（Jun 2026-12-24 同意，26189 停售后改）：①新模块 `decision/packet_seal.py`——26190 起停售后第一次巡检（`zucai-lineup-watch`）给旁车逐格留指纹 `<期>-packet-seal.json`（只写一次，`results` 不进指纹），`retro tally auto` 计数前比对，对不上写明哪几格、不改数，旧期只标「无指纹」；②新模块 `decision/packet_crosscheck.py`——26190 起 `packet-check` 多核队名（研究文件、旁车行 `match`、卡标题）与两份价（热门不同或同一面差 ≥5pp），只报不拦；③终审票面场号核在 1–14 之内；④进球彩的 JQ1 分布按队名对，对不上写「缺」；⑤终审写了而页面没显示的依据补上（洞、三格依据、§1d 差、胆表说明、叙事、裁决时刻、缺的清单）；⑥胆分析表 26189 起才显示与写入；⑦`issue_tallies.MECHANICAL_PREFIXES` 补 `dropbasis.` `cutorder.` `quad.` |
+| v1.93 | 2026-12-27 | 球队两种译名（同上）：`entities.pair_key`——2026-12-28 起开球的场按球队 id 去重（系统一样本视图与样本库），更早的场仍按写的队名，旧读数不动；研究提示里的画像按球队 id 查；F30 结账用全表赛果索引（`match_prospective.load_index`），同一场的任一 match_id 都取得到赛果 |
+| v1.94 | 2026-12-27 | 日报、网页与文档不再用「空仓」（Jun 2026-12-15 的规则）：没登记写「未登记＝不买」，规则 a 写「不出票」，止损写「停买到月底」。旁车 `default.action` 的取值、已落盘的理由、正文标记「机器默认空仓」、宪法与已签规则原文不动。SOP 旧数字更新到 12-19 定额，复盘一节写明「停售后旁车只补 `results`」 |
 | v1.58 | 2026-12-18 | 按翻车形式盖的口径放宽与读数门槛（Jun 2026-12-18 同日再定）：`flip_form` 从实际双选格放宽到所有有热门的场，每场按价格法与翻车形式法各记一次——`flip_form.cover|price`（两法不同格）加 `flip_form.same`（两法相同格）；逐场卡单、丢的场也写两法各盖哪面；第一次读数攒满 100 个两法不同格（`issue_tallies.READ_AT_N` / `READ_GATE_BY` / `BLIND_PREFIXES`），之前 `retro tally show` 只写进度、`retro loop` 第 2 节加进度行（`iteration_loop.counters_progress`），不出胜负 |
 | v1.57 | 2026-12-18 | 按翻车形式盖双（Jun 2026-12-18「先验证，两步都做」；只展示、只计数，双选仍排价格最小面）：①回测 `experiments/flip_form_backtest.py`（报告 `.nutmeg-data/reports/2026-12-18-flip-form-backtest.md`）——26152–26185 实际双选两法不同 34 格，B−A＝−3 [−9.5, +3.5]；②`decision/flip_form.py`：逐场卡卡头默认动作下并排写「按翻车形式盖」的双与全对影响（`packet_page._flip_form`）；期计数账 `flip_form.cover|price` 由 `retro tally auto` 机械算，26187 起记。票形对照与初稿 D0 不动 |
 | v1.56 | 2026-12-15 | 建库里没有的队（Jun 2026-12-15「先修同步再建那些队」）：`experiments/entity_backfill.py` 列出近两个月足彩期次 / 体彩板面里台账认得出、画像库没有的俱乐部，按中文来源赛事名（只见过洲际赛的退到日程联赛名）定所属联赛，逐队给一场同场作证；种子追加 152 队、20 个联赛，只写身份字段（id、中英文名、别名、competition_ids），画像留空。同名队（哈茨、葡国民、萨巴赫）、找不到同场作证的 7 队不建；埃夫斯堡种子里已有（swe-elfsborg），补「埃夫斯堡」「IF Elfsborg」两个别名。沙盒：同步预演只有新增（172 实体 + 已有实体 37 个别名，会改 0、冲突 0），真跑后再预演 0；赛后画像预演「库里没有这支队」25 → 1（葡国民），157 场回看与 schedule-check、台账读数不变（只是队键从 `name:` 换成种子 id）。生产库等 26185 出完再跑。 |
