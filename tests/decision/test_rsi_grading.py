@@ -328,6 +328,29 @@ def test_s2_compares_matches_the_draft_kept_against_the_ones_it_dropped():
     assert empty.n_cum == 3 and empty.metric_value_pp == 0.0   # 只有留下的一组时不算差值
 
 
+def test_s2_stops_at_26189_and_s2b_starts_at_26190():
+    """Jun 2026-12-27「S2 停在 26189，照例另登一版从 26190 起重新计」：同一份语料，一期只进一版。"""
+    from nutmeg.decision.rsi_grading import (
+        PROSPECTIVE_ADAPTERS,
+        grade_s2_prospective,
+        grade_s2b_prospective,
+    )
+
+    rows = [_draft_row("26189", 1, "3", True, day="2026-12-27"),
+            _draft_row("26189", 2, "1", False, day="2026-12-27"),
+            _draft_row("26190", 1, "1", True, day="2026-12-29"),
+            _draft_row("26190", 2, "3", True, day="2026-12-29"),
+            _draft_row("26190", 3, "3", False, day="2026-12-29")]
+    old = grade_s2_prospective(rows, window={"date_from": "2026-11-24"}, boots=50)
+    new = grade_s2b_prospective(rows, window={"date_from": "2026-12-27", "issue_from": "26190"},
+                                boots=50)
+    assert set(old.selected_keys) == {"26189-1", "26189-2"} and old.n_cum == 1
+    assert set(new.selected_keys) == {"26190-1", "26190-2", "26190-3"} and new.n_cum == 2
+    assert abs(new.metric_value_pp - ((-0.6 + 0.4) / 2 - 0.4) * 100) < 1e-9
+    assert new.computed_by.endswith("grade_s2b_prospective")
+    assert PROSPECTIVE_ADAPTERS["S2b"] is grade_s2b_prospective
+
+
 def test_f21_compares_the_all_conditions_failed_cell_against_the_rest_of_the_tier():
     """F21（2026-11-23 登记）：B/b 档许可条件 ①–⑤ 全不成立的场 vs 同档其余场，模态残差之差。"""
     from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS, grade_f21_prospective

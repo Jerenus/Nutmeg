@@ -125,7 +125,15 @@ def test_all_registry_docs_load_and_keep_their_original_registration_dates():
                          "F5",
                          "F8", "F9",
                          "G1", "JQ1",
-                         "K1", "K2", "N0", "R0", "R1", "S2"}
+                         "K1", "K2", "N0", "R0", "R1", "S2", "S2b"}
+    # 2026-12-27：S2b（Jun「S2 停在 26189，照例另登一版从 26190 起重新计」）：只换窗口与初稿规则
+    old, new = docs["S2"], docs["S2b"]
+    for key in ("claim", "tier", "layer", "population", "min_tier", "falsifier", "quota_slot",
+                "buckets", "rule_ids", "exits"):
+        assert new[key] == old[key], key
+    assert new["window"] == {"date_from": "2026-12-27", "n_min": 270, "date_to": "2027-05-24",
+                             "issue_from": "26190"}
+    assert new["supersedes"] == "S2" and "zucai_draft.default_cap" in new["stop_rule"]
     assert [docs[e]["window"] for e in ("F20", "S2")] == [
         {"date_from": "2026-11-24", "n_min": 120, "date_to": "2027-05-24"},
         {"date_from": "2026-11-24", "n_min": 270, "date_to": "2027-05-24"}]

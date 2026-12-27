@@ -162,7 +162,9 @@ def test_the_board_comes_from_the_sidecar_not_from_the_text_table(tmp_path):
     assert 'class="seg keep" style="flex:70.2"' in board
     assert 'class="seg cut" style="flex:12.2"' in board
     assert 'class="dot on">③' in board and 'class="dot ask">④' in board and ">1/5<" in board
-    assert "乙·弱·价内·定位球 → 1(18)" in board and "初稿留" in board and "热门带 F10" in board
+    assert "乙·弱·价内·定位球 → 1(18)" in board \
+        and "热门带 F10" in board
+    assert "初稿留（旧版已证伪，新版 26190 起另计；仅供选场参考）" in board
     assert "首发 21:30 · 停售前可见" in board and "首发 00:30 · 停售后才出" in board
     assert "排 0（12%）" in board
 

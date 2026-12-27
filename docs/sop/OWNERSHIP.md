@@ -83,7 +83,7 @@
 
 | 条目 | 现值 | 类 | 出处 | 代码 | 备注 |
 |---|---|---|---|---|---|
-| 足彩初稿必出 | 处方忠实：只丢场不降档 | 甲 | Jun 2026-10-01 补正「初稿不能省略」 | `zucai_draft.build_draft` | 留丢是否有信息：S2 已证伪；Jun 2026-12-22 定了留「初稿留丢」列并标「已证伪，仅供选场参考」，`retro loop` 不再催（`lab.KEPT_FALSIFIED_COLUMNS`） |
+| 足彩初稿必出 | 处方忠实：只丢场不降档 | 甲 | Jun 2026-10-01 补正「初稿不能省略」 | `zucai_draft.build_draft` | 留丢是否有信息：S2 已证伪；Jun 2026-12-22 定了留「初稿留丢」列并标「已证伪，仅供选场参考」，`retro loop` 不再催（`lab.KEPT_FALSIFIED_COLUMNS`）；S2 停在 26189，26190 起帽改 ¥512、另登 S2b 重新计（Jun 2026-12-27，登记原件 `experiments/registry/S2b.json`） |
 | 初稿 D0 只写一次（2026-12-19） | 研究齐后第一次落盘的那版另存 `<期>-draft-d0.json` / `.md`，独占创建、任何重建都不覆盖；`draft.json` 照旧滚动；终审 / final-scan / final-retro / 包 ② 读 D0（没有退回 draft.json），两版任九初稿不同时并排显示最新版并多一条机械冲突 `m:draft_versions:-` | 甲 | Jun 2026-12-19「初稿 D0 要一直保留，重跑不得覆盖原初稿文件」；「研究齐后第一次」与方案 B 由协调者 2026-12-19 定 | `draft_d0.py`、`zucai_draft._write_outputs`、`final_review.mechanical_conflicts`、`packet_front.latest_companion` | S2 `draft_kept`、`shape.d0`、选择账机器默认、gym 仍读 draft.json（停售前最后一版）；任九骨架默认用哪版、计数两版并记、历史回填等 Jun 定 |
 | 票形字典 | 包是唯一稳定亏损装置；默认 2单7双；≥2 包的形退役 | 乙 | 102 期回测 `evidence/2026-10-12-renjiu-shape-backtest.md`、`scripts/renjiu_shape_backtest.py`；Jun 2026-10-12 定 | 只在文档层 | 只避坏装置，不选形追回报 |
 | 帽内 max-P | 只作对照 | 乙 | 403 天回放 −58% | `structure_space.py` | |

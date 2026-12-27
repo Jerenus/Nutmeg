@@ -1,0 +1,41 @@
+{
+ "exp_id": "S2b",
+ "claim": "机器初稿（处方忠实的任九：面取研究处方，14 选 9 只丢场不降档，留事前全对概率最高的九场）留下的九场，市场模态面的残差（开出 − 市场 P）高于它丢掉的五场。只展示（决策表「初稿留／丢」一列），不改票形字典、不改默认动作。",
+ "mechanism": "来历：S2（2026-11-23 登记）的后续版本。S2 登记原文写着「期间不改初稿规则；改了就开新 epoch」。Jun 2026-12-24 同意机器初稿的帽跟着现行定额改（26190 起 ¥800 → ¥512，刹车档随之 ¥400 → ¥256），初稿规则因此变了；Jun 2026-12-27 定：「落；S2 停在 26189，照例另登一版从 26190 起重新计」。改帽的影响：拿 55 个旧期按新旧两个帽重算，有 10 期的九场里换了一场，其余不变（只比选场，没看赛果差别）。主张、指标、证伪线、n_min、分层、到期日、出口都照抄 S2，不重定；只有两处不同：初稿的帽按期号取（nutmeg/decision/zucai_draft.py 的 default_cap），窗口从 26190 期起。不带旧样本：S2 登记时的 34 期回放是提名块，S2 的前瞻样本（26169–26189）按旧帽选场，都不计入本实验，也不回填。S2 已于 2026-12-07 按冻结判据判为证伪（序贯看点提前止损，n=97）；那是旧版的结论，本实验从 0 起算、单独判。机制仍未明，照 S2：初稿留的是事前覆盖率最高的九格。主张被证伪＝初稿的选场不比它丢掉的场好。",
+ "tier": "observation",
+ "layer": "structural",
+ "population": "zucai",
+ "min_tier": "deep_research",
+ "window": {
+  "date_from": "2026-12-27",
+  "n_min": 270,
+  "date_to": "2027-05-24",
+  "issue_from": "26190"
+ },
+ "falsifier": {
+  "metric": "draft_keep_minus_drop_pp",
+  "stratum": "zucai",
+  "n_min": 270,
+  "bound": "ci_lower",
+  "threshold_pp": 0.0,
+  "direction": "lt_means_falsified"
+ },
+ "stop_rule": "留下的场累计 270 场（约 30 期）结账；留下组残差 − 丢掉组残差的 CI 下界 < 0 即证伪。定义冻结：初稿＝`<期>-draft.json` 里 label「初稿」、channel renjiu、恰好九场的那一张；只认 built_at 早于该期停售时刻的初稿（赛后重建的不算），取停售前最后一次落盘；市场 P＝语料行 fair 的最大面，残差＝该面开出记 1、否则 0，减市场 P；作废场不计；CI 按期整簇重抽。初稿规则＝prescription_faithful，帽按期号取 zucai_draft.default_cap（26190 起 ¥512；「初稿」一张用整帽，不是刹车档）。期间不改初稿规则（含帽的取法）；改了就开新 epoch。起算：26190 期起，26189 及以前不计（归 S2）；2027-05-24 到期。",
+ "quota_slot": false,
+ "buckets": [],
+ "rule_ids": [],
+ "source_doc": ".nutmeg-data/zucai/26168-packet.md",
+ "registered_at": "2026-12-27",
+ "exits": {
+  "on_survived": "packet_column:初稿留丢",
+  "on_falsified": "display_only",
+  "on_expired": "none"
+ },
+ "authorization": {
+  "by": "Jun",
+  "date": "2026-12-27",
+  "words": "落；S2 停在 26189，照例另登一版从 26190 起重新计",
+  "choice": "事项 349：初稿帽 26190 起改 ¥512 会碰到 S2 登记的「期间不改初稿规则」，要不要落、S2 要不要开新 epoch。先例 F25 → F25b（2026-12-21）"
+ },
+ "supersedes": "S2"
+}

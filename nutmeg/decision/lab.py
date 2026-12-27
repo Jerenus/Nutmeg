@@ -30,6 +30,20 @@ KEPT_FALSIFIED_COLUMNS = {
 """已证伪、Jun 定了留的分析包列（同一句）：列照常出，列头或例外提示标「已证伪，仅供选场参考」；
 `retro loop` 不再催。"""
 
+KEPT_COLUMN_SUCCESSOR = {
+    "初稿留丢": ("S2", "S2b", 26190),
+}
+"""留着的列换了新一版实验：(旧版, 新版, 新版起算的期)（Jun 2026-12-27「S2 停在 26189，照例另登一版
+从 26190 起重新计」）。旧版的证伪结论不写成新版的；新版的读数看 `rsi columns`。"""
+
+
+def kept_column_note(col: str, issue: str) -> tuple[str, str]:
+    """分析包里这一列的标签：(归哪条实验, 说明)。26189 及以前照旧文。"""
+    old, new, start = KEPT_COLUMN_SUCCESSOR[col]
+    if str(issue).isdigit() and int(issue) >= start:
+        return new, f"旧版已证伪，新版 {start} 起另计；仅供选场参考"
+    return old, KEPT_FALSIFIED_COLUMNS[col]
+
 
 def shown_columns(columns) -> list[str]:
     """登记出口里的分析包列去掉已撤的列（`WITHDRAWN_COLUMNS`）。"""
@@ -162,7 +176,13 @@ def columns_line(board: dict) -> str:
     if not by_column:
         return "列实证：（没有登记出口指向分析包的实验）"
 
+    known = {row["exp_id"] for row in rows}
+
     def head(col: str) -> str:
+        old, new, start = KEPT_COLUMN_SUCCESSOR.get(col, (None, None, 0))
+        if new in known:
+            return (f"{col}（仅供选场参考；旧版 {old} 已证伪、停在 {start - 1}，"
+                    f"新版 {new} 自 {start} 起另计）")
         return f"{col}（{KEPT_FALSIFIED_COLUMNS[col]}）" if col in KEPT_FALSIFIED_COLUMNS else col
 
     cells = (f"{head(col)} {'·'.join(v)}" for col, v in sorted(by_column.items()))

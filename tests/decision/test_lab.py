@@ -123,6 +123,25 @@ def test_withdrawn_and_kept_falsified_columns():
     assert "初稿留丢（已证伪，仅供选场参考） S2 已证伪（提前止损）" in text and "关注度" not in text
 
 
+def test_the_kept_column_names_both_versions_once_s2b_is_registered():
+    """S2 的证伪结论不写成 S2b 的：新一版在册后，列头分开说（Jun 2026-12-27）。"""
+    from nutmeg.decision.lab import columns_line as line
+
+    old = {"exp_id": "S2", "label": "退役", "columns": ["初稿留丢"]}
+    new = {"exp_id": "S2b", "label": "监测 0/270", "columns": ["初稿留丢"]}
+    text = line({"live": [new], "settled": [old], "errors": []})
+    assert ("初稿留丢（仅供选场参考；旧版 S2 已证伪、停在 26189，新版 S2b 自 26190 起另计）"
+            " S2 退役·S2b 监测 0/270") in text
+
+
+def test_the_kept_column_tag_by_issue():
+    from nutmeg.decision.lab import kept_column_note
+
+    assert kept_column_note("初稿留丢", "26189") == ("S2", "已证伪，仅供选场参考")
+    exp, note = kept_column_note("初稿留丢", "26190")
+    assert exp == "S2b" and note == "旧版已证伪，新版 26190 起另计；仅供选场参考"
+
+
 def test_rsi_columns_output_unchanged_by_the_move(tmp_path):
     data, reg = _sandbox(tmp_path)
     r = CliRunner().invoke(app, ["rsi", "columns", "--data-dir", str(data),

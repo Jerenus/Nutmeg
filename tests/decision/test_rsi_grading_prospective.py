@@ -63,12 +63,13 @@ def test_adapter_registry_names_match_experiments():
     # 2026-12-21：F27 / F28（核心警示 ≥3、国家队热门被低估；读样本表视图，经 rsi grade 的专门分支）
     # 2026-12-21：F29（类型卡五类外部逐类再校准；读外部当季表与样本表视图，经 rsi grade 的专门分支）
     # 2026-12-22：F30（盲看第一印象；读第一印象侧车与样本表视图，经 rsi grade 的专门分支）
+    # 2026-12-27：S2b（S2 的后续版本，初稿帽按期号取；26190 起）
     assert set(PROSPECTIVE_ADAPTERS) == {"F5", "F9", "F10", "F11", "F13", "F14", "F14b", "F15",
                                          "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23",
                                          "F24", "F25", "F25b", "F26", "F27", "F28", "F29", "F30",
                                          "G1",
                                          "JQ1", "K1", "K2",
-                                         "N0", "S2"}
+                                         "N0", "S2", "S2b"}
 
 
 def test_k1_pools_item_pairs_and_scores_full_agreement_as_100():

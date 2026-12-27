@@ -883,13 +883,37 @@ def grade_f20_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
                             computed_by="nutmeg.decision.rsi_grading.grade_f20_prospective")
 
 
+S2_LAST_ISSUE = 26189
+"""S2 停在这一期（Jun 2026-12-27「S2 停在 26189，照例另登一版从 26190 起重新计」）：26190 起初稿帽从
+¥800 改成 ¥512，登记原文「改了就开新 epoch」；之后的期归 S2b。退役早晚都不会把新口径的期记进 S2。"""
+
+
 def grade_s2_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
                          boots: int = 4000) -> GradeResult:
     """S2「机器初稿的选场」（2026-11-23 登记 experiments/registry/S2.json）。
 
     窗内足彩行、初稿停售前落盘（语料行 `draft_kept` 非空）：留下的九场 vs 丢掉的五场，
     指标＝留下组市场模态面『开出 − 市场 P』− 丢掉组的同一残差（pp，主张为正）；CI 按期整簇重抽。
-    n_cum 记留下的场数（每期 9），丢掉组残差放 cost_axis_pp。选场事实来自 `draft_selection`。"""
+    n_cum 记留下的场数（每期 9），丢掉组残差放 cost_axis_pp。选场事实来自 `draft_selection`。
+    只收到 `S2_LAST_ISSUE`，之后的期归 S2b。"""
+    return _grade_draft_kept(
+        [r for r in rows if r.get("issue") and int(r["issue"]) <= S2_LAST_ISSUE],
+        window=window, seed=seed, boots=boots,
+        computed_by="nutmeg.decision.rsi_grading.grade_s2_prospective")
+
+
+def grade_s2b_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
+                          boots: int = 4000) -> GradeResult:
+    """S2b＝S2 的后续版本（2026-12-27 登记 experiments/registry/S2b.json）：算法与 S2 同一份，
+    只收窗口 `issue_from`（26190）起的期——初稿帽按期号取 `zucai_draft.default_cap`。"""
+    return _grade_draft_kept(
+        [r for r in rows if r.get("issue") and int(r["issue"]) >= int(window["issue_from"])],
+        window=window, seed=seed, boots=boots,
+        computed_by="nutmeg.decision.rsi_grading.grade_s2b_prospective")
+
+
+def _grade_draft_kept(rows: Sequence[dict], *, window: dict, seed: int, boots: int,
+                      computed_by: str) -> GradeResult:
     kept: list[dict] = []
     dropped: list[dict] = []
     for r in _priced(rows):
@@ -898,7 +922,7 @@ def grade_s2_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
         (kept if r["draft_kept"] else dropped).append(r)
     return _two_group_grade(kept, dropped, cluster="issue", stratum="zucai",
                             target_minus_rest=True, cost_of="rest", seed=seed, boots=boots,
-                            computed_by="nutmeg.decision.rsi_grading.grade_s2_prospective")
+                            computed_by=computed_by)
 
 
 def grade_f21_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
@@ -921,7 +945,7 @@ def grade_f21_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
 
 
 PROSPECTIVE_ADAPTERS.update({"F20": grade_f20_prospective, "S2": grade_s2_prospective,
-                             "F21": grade_f21_prospective})
+                             "S2b": grade_s2b_prospective, "F21": grade_f21_prospective})
 
 
 def grade_f22_prospective(rows: Sequence[dict], *, window: dict, seed: int = 7,
