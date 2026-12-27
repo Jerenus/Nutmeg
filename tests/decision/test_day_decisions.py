@@ -52,7 +52,7 @@ def test_build_decisions_lists_register_rsi_and_failures_but_no_read_approvals(t
     z = by_id["register:zucai:26132"]
     assert z["kind"] == "register_zucai" and z["status"] == "open"
     assert z["deadline"] == "2026-09-23T21:00:00+08:00"
-    assert z["default_action"] == "未登记＝空仓（不买）"
+    assert z["default_action"] == "未登记＝不买"
     assert "register:jczq:2026-09-23" not in by_id                 # 没预审过 → 不提醒
     assert by_id["rsi:RSI-c11"]["subject"] == "因子 C11：propose_zero（积压 1 天，自 2026-09-22）"
     assert "rsi:0" not in by_id                    # 收件箱之前按位置编号的旧分支已删
@@ -201,9 +201,9 @@ def test_pass_marks_register_deadlines_done_until_a_real_slip_exists(tmp_path: P
                 reason="不打", at="2026-09-23T11:43:00+08:00")
     by_id = {r["id"]: r for r in live_register_decisions(tmp_path, "2026-09-23", now=NOW)}
     z, j = by_id["register:zucai:26132"], by_id["register:jczq:2026-09-23"]
-    assert z["status"] == "done" and z["subject"] == "足彩 26132 空仓·已登记 11:42"
+    assert z["status"] == "done" and z["subject"] == "足彩 26132 不买·已登记 11:42"
     assert z["pass"]["reason"] == "同意机器默认空仓"
-    assert j["status"] == "done" and j["subject"] == "竞彩 2026-09-23 空仓·已登记 11:43"
+    assert j["status"] == "done" and j["subject"] == "竞彩 2026-09-23 不买·已登记 11:43"
     # 另一天的 pass 不算
     other = {r["id"]: r for r in live_register_decisions(tmp_path, "2026-09-24", now=NOW)}
     assert "pass" not in other["register:zucai:26132"]
@@ -212,4 +212,4 @@ def test_pass_marks_register_deadlines_done_until_a_real_slip_exists(tmp_path: P
                                     faces={str(i): "3" for i in range(1, 10)}))
     z = {r["id"]: r for r in live_register_decisions(tmp_path, "2026-09-23", now=NOW)}[
         "register:zucai:26132"]
-    assert z["status"] == "done" and "pass" not in z and "空仓" not in z["subject"]
+    assert z["status"] == "done" and "pass" not in z and "不买" not in z["subject"]

@@ -57,8 +57,8 @@ def test_a_registered_pass_clears_the_ticket_wait(tmp_path, monkeypatch):
     append_pass(tmp_path, "2026-11-17", channel="zucai", target="26999", reason="无许可单",
                 at="2026-11-17T14:00:00+08:00")
     card = cards.zucai_card(tmp_path, "26999", now=NOW)
-    assert not any(w.startswith("Jun：出票或空仓") for w in card.waiting)
-    assert "空仓已登记" in _steps(card)["停售"][1]
+    assert not any(w.startswith("Jun：出票或登记不买") for w in card.waiting)
+    assert "已登记不买" in _steps(card)["停售"][1]
 
 
 def test_void_matches_count_as_settled(tmp_path):
@@ -181,7 +181,7 @@ def test_zucai_card_has_a_settle_step_between_prizes_and_the_retro(tmp_path):
     _scoreboard(tmp_path, {"draw": "3 3", "slips": [], "stake": 0, "payout": None, "net": None,
                            "prize_per_note": None, "encoded_at": "2026-11-17T10:00:00+08:00"})
     assert _steps(cards.zucai_card(tmp_path, "26999", now=NOW))["结账"] == (
-        True, "空仓期，已编码 2026-11-17")
+        True, "没买的期，已编码 2026-11-17")
     # 只有散文、没有结构化票行的旧式条目不算
     _scoreboard(tmp_path, {"note": "手写的一段"})
     assert not _steps(cards.zucai_card(tmp_path, "26999", now=NOW))["结账"][0]

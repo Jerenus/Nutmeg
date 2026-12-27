@@ -180,7 +180,7 @@ def test_countdown_only_without_ticket_and_dedupes(tmp_path: Path):
     rec = Recorder()
     t30 = DEADLINE - timedelta(minutes=28)
     assert run_countdown(tmp_path, ISSUE, now=t30, notify_fn=rec)[0]["status"] == "pushed"
-    assert "停售前 28 分" in rec.sent[0][2] and "机器默认空仓" in rec.sent[0][2]
+    assert "停售前 28 分" in rec.sent[0][2] and "规则 a 不出票" in rec.sent[0][2]
     assert run_countdown(tmp_path, ISSUE, now=t30 + timedelta(minutes=5),
                          notify_fn=rec)[0]["status"] == "already_pushed"
     t10 = DEADLINE - timedelta(minutes=9)

@@ -87,7 +87,7 @@ project-level operator and command window opened at `~/Projects/Nutmeg`.
 ## /today 会话入口（Codex 同规）
 
 对话前先读 `.nutmeg-data/daily/<日>/session.md` 与 `decisions.json`；不重跑已完成作业；从待人决定开始；
-每轮末尾报最近截止与剩余分钟并写出默认动作（最后 10 分钟写明「现在不定＝空仓」）；讨论用 `nutmeg day note` 落盘。全文见 `.claude/commands/today.md`。
+每轮末尾报最近截止与剩余分钟并写出默认动作（最后 10 分钟写明「现在不定＝不买」）；讨论用 `nutmeg day note` 落盘。全文见 `.claude/commands/today.md`。
 
 ### 知识层
 

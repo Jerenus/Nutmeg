@@ -40,7 +40,7 @@ def test_month_report_splits_channels_and_counts_exploration(tmp_path: Path, mon
     assert report["exploration"]["stake"] == 6.0 and len(report["exploration"]["slips"]) == 1
     assert report["verdicts"] == {"not_due": 1, "falsified": 1}
     text = render_month(report)
-    assert "净值 vs 空仓**：+180" in text and "竞彩 -120 / 足彩 +300" in text
+    assert "净值 vs 不买**：+180" in text and "竞彩 -120 / 足彩 +300" in text
     assert "| F14b（主） | judgment | 12 / 120 | +4.2 | [-1.0, +9.4] | 未到期 |" in text
     assert "| F14（次） | judgment | 77 / 60 | +5.2 | [-3.6, +14.0] | falsified |" in text
     assert ("**实验判决**：成立 0 · 证伪 1——区间排除了 ≥10pp 效应的 0，"
@@ -226,7 +226,7 @@ def test_draft_board_replays_the_month_issues_without_the_stop_loss(tmp_path: Pa
     monkeypatch.setattr("nutmeg.decision.account.rule_v3_board", lambda _d, _m: {})
     text = account.render_month(account.month_report(data, "2026-10"))
     assert "| 机器初稿 | 1 | 1 | 324 | -324 | -100.0% |" in text
-    assert "足彩：实际出票 vs 机器初稿 vs 空仓" in text
+    assert "足彩：实际出票 vs 机器初稿 vs 不买" in text
 
 
 def test_unreadable_ledger_is_reported_absent_not_zero(tmp_path: Path, monkeypatch) -> None:
@@ -283,7 +283,7 @@ def test_pending_tickets_are_charged_against_the_effective_room(tmp_path: Path,
     assert "effective_room" not in report and "effective_tripped" not in report
     text = render_month(report)
     assert "余 ¥78" not in text                       # 已结账口径的余量不再出现
-    assert "止损线 −8,000｜⛔实质已越线 ¥690，空仓到月底" in text
+    assert "止损线 −8,000｜⛔实质已越线 ¥690，本月停买到月底" in text
     assert "**实质余量（含待结票）**：待结 3 张 ¥768 按全损计" in text and "→ 实质 -8,690" in text
 
 

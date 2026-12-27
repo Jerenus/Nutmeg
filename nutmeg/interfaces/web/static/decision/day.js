@@ -95,14 +95,14 @@ window.Day = (function () {
     var p = state.passOpen;
     if (!p || p.where !== where) return null;
     var box = el("div", "pass-form");
-    var label = el("label", "label", (p.channel === "zucai" ? "期 " : "竞彩 ") + p.target + " 空仓理由");
+    var label = el("label", "label", (p.channel === "zucai" ? "期 " : "竞彩 ") + p.target + " 不买的理由");
     label.htmlFor = "day-pass-reason";
     var input = el("input", "input"); input.id = "day-pass-reason"; input.value = state.passReason;
-    input.placeholder = "留空记「同意机器默认空仓」";
+    input.placeholder = "留空记默认理由";
     input.oninput = function () { state.passReason = input.value; };
     input.onkeydown = function (e) { if (e.key === "Enter") submitPass(); if (e.key === "Escape") closePass(); };
     var row = add(el("div", "pass-actions"),
-      button("btn primary", state.busy ? "登记中…" : "确认登记空仓", submitPass),
+      button("btn primary", state.busy ? "登记中…" : "确认登记不买", submitPass),
       button("btn", "取消", closePass));
     add(box, label, input, row);
     if (state.passError) add(box, el("p", "pass-error", state.passError));
@@ -146,7 +146,7 @@ window.Day = (function () {
     });
     targets.forEach(function (d) {
       var t = d.pass_target, open = sameTarget(state.passOpen, t) && state.passOpen.where === "brake";
-      acts.appendChild(button("btn veto-fill", targets.length > 1 ? "登记 " + t.target + " 空仓" : "登记本期空仓",
+      acts.appendChild(button("btn veto-fill", targets.length > 1 ? "登记 " + t.target + " 不买" : "登记本期不买",
         function () { if (open) closePass(); else openPass(t, "brake"); }));
     });
     acts.appendChild(link("/ledger", "btn veto-line", "看账房"));
@@ -223,7 +223,7 @@ window.Day = (function () {
       if (d.href) acts.appendChild(link(d.href, d.status === "open" ? "btn primary" : "btn", OPEN_LABEL[d.kind] || "打开"));
       if (d.pass_target) {
         var isOpen = sameTarget(state.passOpen, d.pass_target) && state.passOpen.where === key;
-        acts.appendChild(button("btn", "同意空仓并登记", function () {
+        acts.appendChild(button("btn", "同意不买并登记", function () {
           if (isOpen) closePass(); else openPass(d.pass_target, key);
         }));
       }

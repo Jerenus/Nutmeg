@@ -5,7 +5,7 @@
 {% endblock %}
 {% block body %}
 <h1>当日报告 · {{ v.date }}</h1>
-<p class="mute">生成 {{ v.generated_at }} · 竞彩 {{ v.counts.matches }} 场（深研 {{ v.counts.deep_research }}）· 待人决定 {{ v.decisions.open }}/{{ v.decisions.total }} · 默认动作：空仓</p>
+<p class="mute">生成 {{ v.generated_at }} · 竞彩 {{ v.counts.matches }} 场（深研 {{ v.counts.deep_research }}）· 待人决定 {{ v.decisions.open }}/{{ v.decisions.total }} · 未登记＝不买</p>
 {% if v.account %}<p class="mute">账房：{{ v.account }}</p>{% endif %}
 <h2>竞彩</h2>
 {% if v.jczq_brief %}<p>初判包：研究/改判 {{ v.jczq_brief.researched }} · ≥0.70 大热 {{ v.jczq_brief.favs }} · 开单关 {{ v.jczq_brief.singles_open }}（竞彩不出票，方案由人出，机器审票）</p>{% endif %}
@@ -17,7 +17,7 @@
 {% if not v.matches %}<p class="mute">今日无板面</p>{% endif %}
 {% for s in v.jczq_slips %}<div class="card"><strong>已登记 {{ s.slip_id }}</strong>{% if not s.purchased %}<span class="badge">试玩</span>{% endif %} ¥{{ s.stake_yuan }}{% if s.ratio is not none %} · 期望回报 {{ "%.2f"|format(s.ratio) }}{% endif %} · 审票 {{ "⛔否决" if s.vetoed else "可出" }}<br><span class="mute">{{ s.text }}</span></div>{% endfor %}
 <h2>传统足彩 {{ v.zucai.issue or "" }}</h2>
-{% if v.zucai.issue %}<p>截止 {{ v.zucai.sale_deadline }}{% if v.zucai.brief %} · 初判 {{ v.zucai.brief.n }} 场 · 大热 {{ v.zucai.brief.favs }} · 表态 {{ v.zucai.brief.stanced }}{% endif %} · {{ v.zucai.plan_status }}（未登记＝空仓）</p>
+{% if v.zucai.issue %}<p>截止 {{ v.zucai.sale_deadline }}{% if v.zucai.brief %} · 初判 {{ v.zucai.brief.n }} 场 · 大热 {{ v.zucai.brief.favs }} · 表态 {{ v.zucai.brief.stanced }}{% endif %} · {{ v.zucai.plan_status }}（未登记＝不买）</p>
 {% for d in v.zucai.draft %}<div class="card"><strong>{{ d.label }}·{{ {"renjiu":"任九","shengfucai":"胜负彩"}[d.channel] }}</strong> ¥{{ d.stake_yuan }}（{{ d.notes }} 注）· P(全对) {{ "%.1f"|format(d.p_all*100) }}%{% if d.ratio is not none %} · 期望回报 {{ "%.2f"|format(d.ratio) }}{% endif %} · 审票 {{ "⛔否决" if d.vetoed else "可出" }}<br><span class="mute">{{ d.faces }}</span></div>{% endfor %}
 {% if not v.zucai.draft %}<p class="mute">初稿未出</p>{% endif %}
 {% for s in v.zucai.slips %}<div class="card"><strong>已登记 {{ s.slip_id }}</strong>{% if not s.purchased %}<span class="badge">试玩</span>{% endif %} ¥{{ s.stake_yuan }}{% if s.ratio is not none %} · 期望回报 {{ "%.2f"|format(s.ratio) }}{% endif %} · 审票 {{ "⛔否决" if s.vetoed else "可出" }}<br><span class="mute">{{ s.text }}</span></div>{% endfor %}

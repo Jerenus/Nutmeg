@@ -232,7 +232,7 @@ def _pass_error(data_dir: Path, channel: str, target: str, now: datetime) -> str
         doc = issue_doc(data_dir, target) or {}
         deadline = parse_bj(doc.get("sale_deadline") or doc.get("sale_stop"))
         if deadline is not None and deadline <= now:
-            return f"期 {target} 已停售（{deadline.strftime('%H:%M')}），空仓登记要在停售前"
+            return f"期 {target} 已停售（{deadline.strftime('%H:%M')}），登记不买要在停售前"
         return None
     if channel == "jczq":
         try:
@@ -241,7 +241,7 @@ def _pass_error(data_dir: Path, channel: str, target: str, now: datetime) -> str
                 return None
         except ValueError:
             pass
-        return "竞彩空仓的目标须为 YYYY-MM-DD"
+        return "竞彩登记不买的目标须为 YYYY-MM-DD"
     return "channel 须为 zucai 或 jczq"
 
 

@@ -79,7 +79,7 @@ def test_render_flat_machine_row_shows_zero_money_and_form():
               "hits": None, "source": "重建"}
     row = issue_row("26144", jun=jun, machine=machine, drop_c=drop_c, flat=True)
     md = render_choices({"start": "26144", "end": None, "rows": [row]})
-    expected = ("| 26144 | 2 张 ¥640 / P 0.13 / 中 0 / -640 | 空仓（1单8双 ¥512×0） | 0 "
+    expected = ("| 26144 | 2 张 ¥640 / P 0.13 / 中 0 / -640 | 规则 a 不出票（1单8双 ¥512×0） | 0 "
                 "| 18.0% | — | 0 | 5单4包·重建 ×1 | 162 | 8.6% | 待 | 待 |")
     assert expected in md
     assert "机器默认 0 期出票" in md and "退役形 1 期" in md

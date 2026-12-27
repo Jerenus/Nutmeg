@@ -438,7 +438,7 @@ JOBS: dict[str, JobSpec] = {
         "截止播报", "system", "截止前 30 分、10 分提醒", _timeline_runs("broadcast"),
         since=_TIMELINE_SINCE),
     "com.nutmeg.account.month": JobSpec(
-        "月初账房", "system", "每月 1 日出上个月的账：净值 vs 空仓、止损、偏离、判断力指标",
+        "月初账房", "system", "每月 1 日出上个月的账：净值 vs 不买、止损、偏离、判断力指标",
         lambda data_dir, day: _account_runs(data_dir, day),
         since=lambda _data_dir: "2026-10-02"),
     "com.nutmeg.s1.monthly": JobSpec(

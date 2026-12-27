@@ -213,11 +213,11 @@ def test_monthly_job_is_planned_only_on_its_day_and_reads_the_report_as_evidence
         == ["10:45"]
     report = tmp_path / "analytics" / "account" / "2026-10.md"
     report.parent.mkdir(parents=True)
-    report.write_text("# 账房 · 2026-10\n\n**净值 vs 空仓**：+180\n", encoding="utf-8")
+    report.write_text("# 账房 · 2026-10\n\n**净值 vs 不买**：+180\n", encoding="utf-8")
     stamp = _dt(2026, 11, 1, 16, 11, tzinfo=BJ).timestamp()   # 北京时间，不随机器时区
     os.utime(report, (stamp, stamp))
     [run] = _account_runs(tmp_path, "2026-11-01")
-    assert run.at == "16:11" and run.summary.startswith("**净值 vs 空仓**：+180")
+    assert run.at == "16:11" and run.summary.startswith("**净值 vs 不买**：+180")
     assert _account_runs(tmp_path, "2026-11-02") == []
 
 

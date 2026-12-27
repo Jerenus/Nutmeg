@@ -104,7 +104,7 @@ def status_line(state: dict) -> str:
                f"{state['effective_net']:+,.0f}" if pend.get("n") else "")
             + f"）／止损线 −{state['stop_loss']:,}")
     if state["tripped"]:
-        return f"⛔{base} → 已触发，宪法 §4：空仓到月底"
+        return f"⛔{base} → 本月已越止损线，按宪法 §4 停买到月底；要买须 Jun 另立裁决"
     line = f"{base} → 还有 ¥{state['room']:,.0f} 空间"
     if state.get("unknown"):
         line += f"（{len(state['unknown'])} 条无法归月未计）"

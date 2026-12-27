@@ -521,7 +521,8 @@ def default_action(data_dir: Path, issue: str) -> str:
     sec = text.split("## §2", 1)
     body = sec[1] if len(sec) == 2 else text
     m = re.search(r"机器默认[^*。；\n|]{0,30}", body)
-    return m.group(0).strip() if m else ""
+    # 正文里的原话照认，推出去的话换成页面现在的写法（不再用「空仓」，2026-12-24）
+    return m.group(0).strip().replace("机器默认空仓", "规则 a 不出票") if m else ""
 
 
 def run_countdown(data_dir: Path, issue: str, *, now: datetime, notify_fn: Notify,

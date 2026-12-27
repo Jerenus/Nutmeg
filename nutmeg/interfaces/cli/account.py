@@ -5,7 +5,7 @@ from pathlib import Path
 
 import nutmeg.interfaces.cli as _cli
 
-account_app = _cli.typer.Typer(help="账房：月净值 vs 空仓、探索预算、判断力指标、实验判决")
+account_app = _cli.typer.Typer(help="账房：月净值 vs 不买、探索预算、判断力指标、实验判决")
 _cli.app.add_typer(account_app, name="account")
 _MONTH = _cli.typer.Option(None, "--month", help="YYYY-MM，默认本月")
 _DATA_DIR = _cli.typer.Option(Path(".nutmeg-data"), "--data-dir")
@@ -17,7 +17,7 @@ _PREVIOUS = _cli.typer.Option(False, "--previous",
 @account_app.command("month")
 def account_month(month: str | None = _MONTH, data_dir: Path = _DATA_DIR,
                   write: bool = _WRITE, previous: bool = _PREVIOUS) -> None:
-    """本月账：净值 vs 空仓（分渠道）、止损余量、探索预算、F14/G1/F15/F10/F9 最新结账、判决计数。"""
+    """本月账：净值 vs 不买（分渠道）、止损余量、探索预算、F14/G1/F15/F10/F9 最新结账、判决计数。"""
     from nutmeg.decision.account import current_month, month_report, previous_month, render_month
 
     if month and previous:
@@ -89,7 +89,7 @@ def account_choices(start: str = _FROM, end: str | None = _TO,
 @account_app.command("compare")
 def account_compare(start: str = _FROM, end: str | None = _TO,
                     data_dir: Path = _DATA_DIR) -> None:
-    """对照账：同一批足彩期次，实际 vs 听审票 vs 听钱的纪律 vs 听机器默认 vs 空仓。只读。"""
+    """对照账：同一批足彩期次，实际 vs 听审票 vs 听钱的纪律 vs 听机器默认 vs 不买。只读。"""
     from nutmeg.decision.compare_ledger import build_compare, render_compare
 
     _cli.typer.echo(render_compare(build_compare(data_dir, start=start, end=end)))

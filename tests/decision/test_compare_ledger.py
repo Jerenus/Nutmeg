@@ -46,5 +46,5 @@ def test_render_shows_the_gap_to_actual_and_says_what_was_left_out():
                              "machine": 0.0}]}
     text = render_compare(report)
     assert "| 实际 | 2 | 3 | 500 | 900 | +400 | — | 26152 |" in text
-    assert "| 空仓 | 1 | 1 | 100 | 0 | -100 | -500 | — |" in text
+    assert "| 不买 | 1 | 1 | 100 | 0 | -100 | -500 | — |" in text
     assert "没存审票结论的票 2 张" in text and "26169" in text

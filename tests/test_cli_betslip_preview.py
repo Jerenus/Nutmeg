@@ -112,9 +112,9 @@ def test_tripped_stop_loss_vetoes_the_preview_but_never_the_registration(tmp_pat
     args = ["--channel", "jczq", "--placed-at", "2026-10-06", "--legs-file", str(legs),
             "--combo", "2", "--data-dir", str(data)]
     pre = runner.invoke(app, ["betslip", "preview", *args])
-    assert pre.exit_code == 1 and "已触发" in pre.output, pre.output
+    assert pre.exit_code == 1 and "已越止损线" in pre.output, pre.output
     reg = runner.invoke(app, ["betslip", "register", "--slip-id", "J9", *args])
-    assert reg.exit_code == 0 and "已触发" in reg.output, reg.output
+    assert reg.exit_code == 0 and "已越止损线" in reg.output, reg.output
     [row] = [json.loads(x) for x in (data / "betslips.jsonl").read_text("utf-8").splitlines()]
     assert row["slip_id"] == "J9" and row["registered_at"] and "review" in row["diagnosis"]
 

@@ -174,7 +174,7 @@ def _form_cells(col: dict) -> str:
     if col.get("shape") is None:
         return "无 | | | | "
     if col.get("flat"):
-        return (f"空仓（{col['shape']} ¥{col['form_stake']:,.0f}×0） | 0 | "
+        return (f"规则 a 不出票（{col['shape']} ¥{col['form_stake']:,.0f}×0） | 0 | "
                 f"{_pct(col.get('p'))} | — | 0")
     hits = "待" if col.get("payout") is None else str(col.get("hits") or 0)
     src = "" if col.get("source") == "draft.json" else f"·{col.get('source')}"
@@ -196,7 +196,7 @@ def render_choices(report: dict) -> str:
     for r in rows:
         j, m, d = r["jun"], r["machine"], r["drop_c"]
         if j["n"] == 0:
-            jun_cell = "空仓"
+            jun_cell = "没买"
         else:
             p_sum = f"{j['p_sum']:.2f}" + (f"（{j['p_missing']} 张无 P）" if j["p_missing"] else "")
             hits = "待" if j["pending"] else str(j["hits"])
@@ -232,10 +232,10 @@ def render_choices(report: dict) -> str:
               f"P 之和 {tot['d_p']:.2f}、中 {tot['d_hits']} 注、净 {tot['d_net']:+,.0f}",
               "",
               "口径：Jun 列＝登记簿实购任九/胜负彩 × 记分牌派奖（官方单注奖金）；"
-              "机器默认＝当期 draft.json「初稿」任九候选，分析包写「机器默认空仓」的期记 0；"
+              "机器默认＝当期 draft.json「初稿」任九候选，分析包写规则 a 不出票的期记 0；"
               "退役形＝丢光 C 档形（draft.json drop_c 候选，没有的期从 legs-base 赛前 belief "
               "重建，标「重建」）；形列按 Jun 当期投入等额买（×k 倍，不足一注按一注，"
-              "Jun 空仓期 ×1 作参考）；净值待官方奖金的期标「待」不计入合计。"]
+              "Jun 没买的期 ×1 作参考）；净值待官方奖金的期标「待」不计入合计。"]
     if notes:
         lines += ["", "算不出的格：" + "；".join(notes)]
     return "\n".join(lines)

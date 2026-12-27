@@ -167,15 +167,13 @@ def decide_shapes(board: dict, rows: list[dict], *, budget_yuan: int) -> dict:
     main = _shape(board, rows, singles, label)
     if len(licensed) < least:
         action, reason = "空仓", (f"许可证层：许可单 {len(licensed)} 条，{name}板最少 {least} 条"
-                                  "（规则 a）；机器默认空仓")
+                                  "（规则 a）")
     elif main is None:
-        action, reason = "空仓", "凑不齐 9 场：机器默认空仓"
+        action, reason = "空仓", "凑不齐 9 场（规则 a 不出票）"
     elif main["price"] > cap:
-        action, reason = "空仓", (f"降形价 ¥{main['price']} 超{name}板价帽 ¥{cap}（规则 a）；"
-                                  "机器默认空仓")
+        action, reason = "空仓", (f"降形价 ¥{main['price']} 超{name}板价帽 ¥{cap}（规则 a）")
     elif main["price"] > budget_yuan:
-        action, reason = "空仓", (f"刹车档/期前定额单票 ≤¥{budget_yuan}，主形 ¥{main['price']}；"
-                                  "机器默认空仓")
+        action, reason = "空仓", (f"刹车档/期前定额单票 ≤¥{budget_yuan}，主形 ¥{main['price']}")
     else:
         action, reason = "出票", f"{name}板 · 许可单 {len(licensed)} 条 · 主形 {label}"
     alternatives = []

@@ -118,8 +118,8 @@
       add(wrap, kpi("净值", "—", "", "月报读不出（见上方错误）"));
       return [wrap];
     }
-    add(wrap, kpi("净值 vs 空仓", signed(r.net), tone(r.net),
-      "空仓 ＝ 0 · " + plain(r.entries) + " 条入账" + (r.tripped ? " · 实质已越止损线 " + negLine(r.stop_loss) : "")));
+    add(wrap, kpi("净值 vs 不买", signed(r.net), tone(r.net),
+      "不买 ＝ 0 · " + plain(r.entries) + " 条入账" + (r.tripped ? " · 实质已越止损线 " + negLine(r.stop_loss) : "")));
 
     var pay = v.payout;
     var paySub;
@@ -331,17 +331,17 @@
   }
 
   function renderCurve(v) {
-    var sec = card("净值、空仓与止损线", "阶梯＝服务端逐日累计点；止损线每次挪动都标在图上");
+    var sec = card("净值、不买与止损线", "阶梯＝服务端逐日累计点；止损线每次挪动都标在图上");
     var curve = v.curve;
     if (!curve) { add(sec, el("p", "lg-error", "曲线读不出（见上方错误）")); return sec; }
     var legend = add(el("div", "lg-legend"),
       add(el("span", "lg-key"), el("i", "k-net"), el("span", null, "实际净值")),
-      add(el("span", "lg-key"), el("i", "k-flat"), el("span", null, "空仓 0")),
+      add(el("span", "lg-key"), el("i", "k-flat"), el("span", null, "不买 0")),
       add(el("span", "lg-key"), el("i", "k-line"), el("span", null, "止损线")));
     if (curve.effective) add(legend, add(el("span", "lg-key"), el("i", "k-eff"), el("span", null, "实质（待结票按全损）")));
     add(sec, legend);
     legendBox = legend;
-    if (!(curve.points || []).length && !curve.effective) add(sec, el("p", "lg-note", "本月无入账（空仓）。"));
+    if (!(curve.points || []).length && !curve.effective) add(sec, el("p", "lg-note", "本月无入账（没买）。"));
     chartBox = put(sec, el("div", "lg-chart"));
     var moves = curve.moves || [];
     if (moves.length) {
@@ -385,7 +385,7 @@
         td("num", plain(it.slips)),
         td("num", plain(it.stake)),
         td("num", plain(it.payout)),
-        td("num strong", flat ? el("span", "lg-muted", "空仓") : money(null, it.net)),
+        td("num strong", flat ? el("span", "lg-muted", "没买") : money(null, it.net)),
         td("lg-bar-cell", bar)));
     });
     return add(sec, t.wrap);
@@ -485,7 +485,7 @@
   }
 
   // ---- 初稿账（懒加载 gym 回放） ----
-  var DRAFT_ROWS = [["real", "实际出票"], ["zucai_draft", "机器初稿"], ["flat", "空仓"]];
+  var DRAFT_ROWS = [["real", "实际出票"], ["zucai_draft", "机器初稿"], ["flat", "不买"]];
 
   function overlayDraft(data) {   // 初稿账到了：反事实线进图例并重画（_error / 无 curve 不画）
     if (!data || data._error || !(data.curve || []).length || !legendBox) return;
@@ -516,7 +516,7 @@
   }
 
   function renderDraft() {
-    var sec = card("初稿账", "实际出票 vs 机器初稿 vs 空仓（gym 回放）");
+    var sec = card("初稿账", "实际出票 vs 机器初稿 vs 不买（gym 回放）");
     var box = put(sec, el("div", null));
     add(box, el("p", "lg-wait", "回放中…"));
     function load() {
@@ -538,7 +538,7 @@
       return box;
     }
     if (col.flat) {
-      add(box, el("span", null, "空仓（" + col.shape + " " + yuan(col.form_stake) + "×0）"),
+      add(box, el("span", null, "规则 a 不出票（" + col.shape + " " + yuan(col.form_stake) + "×0）"),
         el("span", "lg-small", "P " + pct(col.p)));
       return box;
     }
@@ -561,7 +561,7 @@
     rows.forEach(function (r) {
       var j = r.jun || {};
       var jun = el("div", "lg-form");
-      if (!j.n) add(jun, el("span", "lg-muted", "空仓"));
+      if (!j.n) add(jun, el("span", "lg-muted", "没买"));
       else {
         add(jun, el("span", null, j.n + " 张 · " + yuan(j.stake)),
           el("span", "lg-small", "P 和 " + (isNum(j.p_sum) ? j.p_sum.toFixed(2) : "—") +
@@ -576,7 +576,7 @@
         td(null, formCell(r.drop_c)), td("num strong", formNet(r.drop_c))));
     });
     add(sec, t.wrap);
-    add(sec, el("p", "lg-note", "机器默认写了「空仓」的期按 0 计（括号里是当期的初稿形）；「待」＝赛果或官方奖金未到。"));
+    add(sec, el("p", "lg-note", "规则 a 不出票的期按 0 计（括号里是当期的初稿形）；「待」＝赛果或官方奖金未到。"));
     return sec;
   }
 

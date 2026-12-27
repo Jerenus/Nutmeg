@@ -54,7 +54,7 @@ def test_brake_trips_at_the_stop_loss_and_prints_room_otherwise(tmp_path: Path):
     assert "还有 ¥6,931 空间" in status_line(calm) and "2 条无法归月" in status_line(calm)
     tripped = brake_state(data, date(2026, 10, 5))
     assert tripped["net"] == -8100.0 and tripped["tripped"] is True
-    assert status_line(tripped).startswith("⛔") and "空仓到月底" in status_line(tripped)
+    assert status_line(tripped).startswith("⛔") and "停买到月底" in status_line(tripped)
     # 2026-10-28：待结实购票按注金全损计（26149/26150 预审报「余 ¥766」实 ¥78 的根因）
     pend = brake_state(data, date(2026, 9, 30), pending={"n": 2, "stake": 7000.0})
     assert pend["effective_net"] == round(calm["net"] - 7000, 2) and pend["tripped"] is True

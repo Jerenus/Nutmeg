@@ -273,7 +273,7 @@ def test_arena_card_freeze_then_settle_all_virtual(tmp_path):
     late = datetime(2026, 11, 20, 9, 0, tzinfo=BJ)
     card = cards.card_for(tmp_path, "arena:2026-11-19", now=late)
     assert card.stage == "结算" and card.deadline is None
-    assert _notes(card)["冻结"] == "18:40 冻结：候选 4 场，虚拟单 2 张，空仓赛道 3 条"
+    assert _notes(card)["冻结"] == "18:40 冻结：候选 4 场，虚拟单 2 张，不出单的赛道 3 条"
     assert _notes(card)["结算"] == "1/2，虚拟净 -10"
 
     _arena(tmp_path, tickets=2, settled=2)

@@ -88,7 +88,7 @@ def _fresh_checks(paths: list[Path]) -> int:
 
 
 def _passed(root: Path, issue: str, deadline: str) -> bool:
-    """当期登记过空仓（今天页「登记空仓」写截止日的 passes.jsonl）。"""
+    """当期登记过空仓（今天页「登记不买」写截止日的 passes.jsonl）。"""
     from nutmeg.decision.day_decisions import _pass_for, read_passes
 
     return bool(deadline) and _pass_for(read_passes(root, deadline[:10]), "zucai",
@@ -114,7 +114,7 @@ def zucai_settled(data_dir, issue: str, slips=None) -> tuple[bool, str]:
         return False, f"{len(slips)} 张实票里 {len(unpaid)} 张还没派奖数字"
     when = str(row.get("encoded_at") or "")[:10]
     if not slips:
-        return True, "空仓期，已编码" + (f" {when}" if when else "")
+        return True, "没买的期，已编码" + (f" {when}" if when else "")
     net = row.get("net")
     return True, (f"{len(slips)} 张已结"
                   + (f"，净 {net:+,.0f}" if isinstance(net, (int, float)) else "")
@@ -166,7 +166,7 @@ def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
         staked = None
     passed = not slips and _passed(root, issue, str(doc.get("sale_deadline") or ""))
     tickets = (f"实购 {len(slips)} 张" + (f" ¥{staked:,}" if staked is not None else "")
-               if slips else ("空仓已登记" if passed else "未登记实票"))
+               if slips else ("已登记不买" if passed else "未登记实票"))
     packet_note = ("packet-check 通过" if ready
                    else ("有包、packet-check 未过" if has_packet else "未出包"))
     if not has_packet:
@@ -195,7 +195,7 @@ def zucai_card(data_dir, issue: str, *, now: datetime) -> Card | None:
         if anchor:
             waiting.append(f"复核锚方反证：{'、'.join(anchor)}（只降不升）")
         if ready and not slips and not passed:
-            waiting.append(f"Jun：出票或空仓（截止 {doc.get('sale_deadline')}）")
+            waiting.append(f"Jun：出票或登记不买（截止 {doc.get('sale_deadline')}）")
     elif results and has_packet and not retro:
         waiting.append("写复盘 §5")
     refs = [str(packet_md)] if has_packet else []
@@ -349,7 +349,7 @@ def wallet_card(data_dir, *, now: datetime) -> Card:
          "不足两次快照" if check is None else f"差 {check['diff']:+,.2f}"),
         ("泳道", True, lane_line(lane_ledger(root, month))),
     ]
-    waiting = ["已触发月度止损：空仓到月底"] if state["tripped"] else []
+    waiting = ["本月已越止损线，按宪法停买到月底"] if state["tripped"] else []
     if check and not check["ok"]:
         waiting.append(f"钱包对不上 {check['diff']:+,.2f} 元：核对 500 app 流水"
                        "（nutmeg wallet status）")
@@ -698,7 +698,7 @@ def arena_card(data_dir, day: str, *, now: datetime) -> Card | None:
     if frozen:
         froze = (True, f"{str(frozen.get('frozen_at'))[11:16]} 冻结："
                        f"候选 {frozen.get('candidates')} 场，虚拟单 {len(tickets)} 张，"
-                       f"空仓赛道 {len(frozen.get('empty') or [])} 条")
+                       f"不出单的赛道 {len(frozen.get('empty') or [])} 条")
     else:
         froze = (False, f"未冻结（每天 {ARENA_FREEZE}）" if day >= now.date().isoformat()
                  else "当天没有冻结记录")

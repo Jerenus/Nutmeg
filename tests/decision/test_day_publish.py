@@ -90,7 +90,7 @@ def test_publish_day_writes_four_pages_and_scrubs(tmp_path: Path):
         assert ".nutmeg-data" not in html and "私下讨论" not in html
         assert "discussion" not in html, rel
     day = (tmp_path / "site" / "2026-09-23" / "index.html").read_text(encoding="utf-8")
-    assert "A vs B" in day and "锚方完整度 pass 定了面。" in day and "空仓" in day
+    assert "A vs B" in day and "锚方完整度 pass 定了面。" in day and "未登记＝不买" in day
     assert "被排面链" in (tmp_path / "site" / "record.html").read_text(encoding="utf-8")
     assert report == {"date": "2026-09-23", "pages": 4, "matches": 1}
 

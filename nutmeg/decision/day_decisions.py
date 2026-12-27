@@ -9,9 +9,9 @@
   截止＝预审腿里最早开球。
 这两类在每次播报时现算（`live_register_decisions`），不等 12:00/14:20/18:35 的报告。
 
-空仓登记（2026-10-28 Jun 定）：今天页「登记空仓」写当日 `daily/<日>/passes.jsonl`，**不进
+空仓登记（2026-10-28 Jun 定）：今天页「登记不买」写当日 `daily/<日>/passes.jsonl`，**不进
 `betslips.jsonl`**（零注票没有票面，账房 / 选择账 / retro 都得逐处排除）。pass 只做两件事：
-把对应登记截止标成 done（主语「… 空仓·已登记 HH:MM」），并在停售前留下理由与时间戳。
+把对应登记截止标成 done（主语「… 不买·已登记 HH:MM」），并在停售前留下理由与时间戳。
 有实购票时照旧按实票算。
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ from nutmeg.decision.bj_time import BJ, parse_bj
 from nutmeg.decision.day_paths import DECISIONS, day_dir, jczq_day_dir
 
 REGISTER_KINDS = ("register_zucai", "register_jczq")
-REGISTER_DEFAULT = "未登记＝空仓（不买）"
+REGISTER_DEFAULT = "未登记＝不买"
 PASSES = "passes.jsonl"
 _HREF_OF = {"register_zucai": "/issue/{}", "register_jczq": "/jczq/{}"}
 
@@ -72,7 +72,7 @@ def _pass_for(passes: list[dict], channel: str, target: str) -> dict | None:
 
 def _passed(subject: str, row: dict) -> str:
     at = parse_bj(row.get("at"))
-    return f"{subject} 空仓·已登记 {at.strftime('%H:%M') if at else '时刻不明'}"
+    return f"{subject} 不买·已登记 {at.strftime('%H:%M') if at else '时刻不明'}"
 
 
 def log_preview(data_dir: Path | str, *, placed_at: str, channel: str, issue: str,

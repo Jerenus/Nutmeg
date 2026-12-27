@@ -32,7 +32,7 @@ uv run nutmeg betslip register … --deviation … --prediction …   # 登记�
 uv run nutmeg research override --code … --items-json … --reason …  # 改判落到 rubric 项
 uv run nutmeg rsi status                              # RSI 实验唯一事实源
 uv run nutmeg rubric report --day <日>                # 两读逐项一致率与 κ
-uv run nutmeg account month [--month YYYY-MM]         # 账房：净值 vs 空仓、止损、偏离按理由
+uv run nutmeg account month [--month YYYY-MM]         # 账房：净值 vs 不买、止损、偏离按理由
 ```
 
 每日时序（launchd 23 份作业定义、20 个已装载 + 3 个 OpenClaw 任务）见 `docs/ARCHITECTURE.md` §2。

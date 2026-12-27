@@ -34,7 +34,7 @@ def steps():
 
 def test_first_load_shows_when_it_was_read_and_schedules_one_refresh(steps):
     row = steps["loaded"]
-    assert row["cards"] == 2 and "Jun：出票或空仓" in row["waiting"]
+    assert row["cards"] == 2 and "Jun：出票或登记不买" in row["waiting"]
     assert "更新于 15:00" in row["fresh"] and "刷新失败" not in row["fresh"]
     assert "路由没装载或没在跑" in row["router"] and "派发了也不会开工" in row["router"]
     (ms,) = row["timers"]
@@ -57,7 +57,7 @@ def test_a_failed_refresh_says_so_and_keeps_the_page(steps):
     row = steps["failed"]
     assert "上次更新 15:01" in row["fresh"] and "刷新失败" in row["fresh"]
     assert "agent-error" in row["fresh_class"]
-    assert row["cards"] == 3 and "Jun：出票或空仓" in row["waiting"] and row["panel_in_box"]
+    assert row["cards"] == 3 and "Jun：出票或登记不买" in row["waiting"] and row["panel_in_box"]
     assert row["typed"] == "打到一半" and len(row["timers"]) == 1          # 下一轮照常再试
 
 

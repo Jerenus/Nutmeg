@@ -85,14 +85,14 @@ function flush() {
 function cardsApi(stage, minute, extra) {
   var cards = [
     { thread: "zucai:26166", title: "足彩 26166", stage: stage, deadline: "2026-11-17 22:00",
-      steps: [{ name: "研究", done: false, note: "3/14" }], waiting: ["Jun：出票或空仓"], refs: [],
+      steps: [{ name: "研究", done: false, note: "3/14" }], waiting: ["Jun：出票或登记不买"], refs: [],
       href: "/issue/26166", href_label: "打开期页",
       actions: [{ verb: "research-run", label: "补研究", desc: "补研究" }] },
     { thread: "ops", title: "运维", stage: "正常", deadline: null, steps: [], waiting: [], refs: [],
       href: "/runs", href_label: "看作业进度", actions: [] },
   ].concat(extra || []);
   return { now: "2026-11-17T15:" + minute + "+08:00", cards: cards, errors: [], dispatch_on: false,
-           waiting: [{ thread: "zucai:26166", title: "足彩 26166", text: "Jun：出票或空仓",
+           waiting: [{ thread: "zucai:26166", title: "足彩 26166", text: "Jun：出票或登记不买",
                        deadline: "2026-11-17 22:00", left: "剩 7 小时", href: "/issue/26166",
                        href_label: "打开期页" }],
            router: { state: "down", at: null, text: "路由没装载或没在跑（没有心跳）：派发了也不会开工。" } };

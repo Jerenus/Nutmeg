@@ -9,7 +9,7 @@ DEC = [
     {"id": "read:周三001", "kind": "approve_read", "subject": "周三001 A vs B", "status": "open",
      "deadline": "2026-09-23T19:30:00+08:00", "default_action": "草稿不入库＝跟市场"},
     {"id": "plan:26132", "kind": "plan_choose_commit", "subject": "26132 定案", "status": "open",
-     "deadline": "2026-09-23T21:00:00+08:00", "default_action": "空仓"},
+     "deadline": "2026-09-23T21:00:00+08:00", "default_action": "不买"},
     {"id": "rsi:0", "kind": "rsi", "subject": "C11", "status": "open", "deadline": None,
      "default_action": "hold"},
     {"id": "read:周三009", "kind": "approve_read", "subject": "done one", "status": "done",
@@ -80,16 +80,16 @@ def test_naive_zucai_deadline_is_read_as_beijing_time():
 
     bj = timezone(timedelta(hours=8))
     d = {"id": "plan:26132", "status": "open", "deadline": "2026-09-24 19:05",
-         "subject": "26132", "default_action": "空仓"}
+         "subject": "26132", "default_action": "不买"}
     due = due_broadcasts([d], now=datetime(2026, 9, 24, 18, 40, tzinfo=bj), sent=set())
     assert [b.window for b in due] == ["T30"] and due[0].minutes_left == 25
 
 
 REG = {"id": "register:zucai:26152", "kind": "register_zucai", "status": "open",
        "subject": "足彩 26152 停售前仍无已登记实票", "deadline": "2026-10-28 22:00",
-       "default_action": "未登记＝空仓（不买）"}
+       "default_action": "未登记＝不买"}
 _REG_BODY = ("⏰ 剩 25 分（截止 22:00）\n· 足彩 26152 停售前仍无已登记实票\n"
-             "  未定则默认：未登记＝空仓（不买）\n")
+             "  未定则默认：未登记＝不买\n")
 
 
 def _reg_due():

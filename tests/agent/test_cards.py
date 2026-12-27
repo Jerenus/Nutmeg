@@ -44,7 +44,7 @@ def test_zucai_card_before_the_deadline(tmp_path, monkeypatch):
     assert dict((n, t) for n, _, t in card.steps)["研究"] == "14/14"
     assert card.stage == "停售"
     assert card.waiting[0].startswith("复核锚方反证：m1")
-    assert any(w.startswith("Jun：出票或空仓") for w in card.waiting)
+    assert any(w.startswith("Jun：出票或登记不买") for w in card.waiting)
 
 
 def test_zucai_card_after_the_draw_waits_for_the_retro(tmp_path):

@@ -29,9 +29,9 @@ EXP_BUDGET_PER_DAY = 30
 PRIMARY = ("F14b", "F10")
 SECONDARY = ("F9", "F17", "F18", "K2", "CR2", "F14", "F11")
 # 宪法三个主指标之一（Dream 2026-10-04 退役后由 gym 承接）：实际出票 vs 规则 v3 vs 空仓
-RULE_V3_POLICIES = (("real", "实际出票"), ("jczq_rule_v3", "规则 v3"), ("flat", "空仓"))
+RULE_V3_POLICIES = (("real", "实际出票"), ("jczq_rule_v3", "规则 v3"), ("flat", "不买"))
 # 足彩的同一面镜子（2026-10-06）：人在初稿上改出来的票 vs 机器初稿（处方忠实）vs 空仓
-DRAFT_POLICIES = (("real", "实际出票"), ("zucai_draft", "机器初稿"), ("flat", "空仓"))
+DRAFT_POLICIES = (("real", "实际出票"), ("zucai_draft", "机器初稿"), ("flat", "不买"))
 
 
 def exploration_spend(data_dir: Path, month: str) -> dict:
@@ -549,10 +549,10 @@ def _white_line_text(w: dict | None) -> str:
 
 def render_month(report: dict) -> str:
     ch = report["by_channel"]
-    brake = (f"｜⛔实质已越线 ¥{-report['room']:,.0f}，空仓到月底" if report["tripped"]
+    brake = (f"｜⛔实质已越线 ¥{-report['room']:,.0f}，本月停买到月底" if report["tripped"]
              else f"｜实质余 ¥{report['room']:,.0f}")
     lines = [f"# 账房 · {report['month']}", "",
-             f"**净值 vs 空仓**：{report['net']:+,.0f}（投入 {report['stake']:,.0f}，"
+             f"**净值 vs 不买**：{report['net']:+,.0f}（投入 {report['stake']:,.0f}，"
              f"{report['entries']} 条入账；竞彩 {ch['jczq']:+,.0f} / 足彩 {ch['zucai']:+,.0f}"
              + (f" / 进球彩 {ch[JQC_CHANNEL]:+,.0f}" if JQC_CHANNEL in ch else "") + "）"
              f"｜止损线 −{report['stop_loss']:,}{brake}"]
@@ -605,7 +605,7 @@ def render_month(report: dict) -> str:
                   + (f"｜{vt['unrecorded']} 张登记时没存审票结论（10-06 前）"
                      if vt.get("unrecorded") else "")]
     rv = report.get("rule_v3") or {}
-    lines += ["", f"**主指标：实际出票 vs 规则 v3 vs 空仓**（竞彩，Read belief 回放，"
+    lines += ["", f"**主指标：实际出票 vs 规则 v3 vs 不买**（竞彩，Read belief 回放，"
                   f"本月 {rv.get('days', 0)} 个板面日）", ""]
     if "_error" in rv:
         lines.append(f"回放失败：{rv['_error']}")
@@ -618,9 +618,9 @@ def render_month(report: dict) -> str:
                          f"| {row.get('stake', 0):,.0f} | {row.get('net', 0):+,.0f} "
                          f"| {row.get('roi', 0) * 100:+.1f}% | {row.get('pending', 0)} |")
         lines.append("（规则 v3 是平注 ¥2 的决策规则：比的是「该不该出、出什么形状」，"
-                     "看 ROI 与相对空仓的符号，不比绝对金额。）")
+                     "看 ROI 与相对不买的符号，不比绝对金额。）")
     dv = report.get("draft") or {}
-    lines += ["", f"**足彩：实际出票 vs 机器初稿 vs 空仓**（本月 {dv.get('issues', 0)} 期，"
+    lines += ["", f"**足彩：实际出票 vs 机器初稿 vs 不买**（本月 {dv.get('issues', 0)} 期，"
                   "初稿＝处方忠实任九、帽 ¥400；不套止损）", ""]
     if "_error" in dv:
         lines.append(f"回放失败：{dv['_error']}")
@@ -661,7 +661,7 @@ def render_month(report: dict) -> str:
               "", "> 「到数仍分不开」＝到了登记的样本量，区间既含 0 也还容得下 10pp 以上的效应："
                   "是没证成，不是证明了没用。外部预筛与规则表里的否定结论不在这个计数里，见 "
                   "`docs/sop/OWNERSHIP.md` 第八节。",
-              "", "> 读法：净值相对空仓是唯一的钱指标；主指标是结构（F14b：表态偏离市场时 vs 市场"
+              "", "> 读法：净值相对不买是唯一的钱指标；主指标是结构（F14b：表态偏离市场时 vs 市场"
                   " top-k）与热门带（F10），F9 是有害监测（belief≈市场）。判决按登记原文、每个实验"
                   "只判一次。证伪数不是坏消息——它是这套系统的产出。"]
     return "\n".join(lines) + "\n"

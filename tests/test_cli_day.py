@@ -60,7 +60,7 @@ def test_day_broadcast_dry_run_prints_text_without_sending(tmp_path: Path):
     r = runner.invoke(app, ["day", "run", "--job", "broadcast", "--date", "2026-09-23",
                             "--data-dir", str(data), "--dry-run", "--now",
                             "2099-01-01T20:45:00+08:00"])
-    assert r.exit_code == 0 and "剩 15 分" in r.output and "空仓" in r.output
+    assert r.exit_code == 0 and "剩 15 分" in r.output and "未登记＝不买" in r.output
     assert not (out / "broadcasts.jsonl").exists()
 
 

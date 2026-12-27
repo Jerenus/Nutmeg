@@ -168,7 +168,7 @@ def test_api_day_decisions_carry_href_and_pass_target_and_close_on_pass(tmp_path
     client.post("/action/pass", json={"channel": "zucai", "target": "26152", "reason": "空"})
     body = client.get(f"/api/day/{_TODAY}").json()
     z = next(d for d in body["decisions"] if d["kind"] == "register_zucai")
-    assert z["status"] == "done" and z["subject"] == "足彩 26152 空仓·已登记 12:00"
+    assert z["status"] == "done" and z["subject"] == "足彩 26152 不买·已登记 12:00"
     assert z["pass_target"] is None and body["passes"][0]["target"] == "26152"
 
 

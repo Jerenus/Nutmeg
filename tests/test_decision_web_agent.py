@@ -80,9 +80,10 @@ def test_waiting_rows_come_first_by_deadline_and_every_card_gets_a_next_step(tmp
     卡的种类不写死：W1 新增的 slips / exps / arena:<日> 照通用结构渲染，不认识的只是没有跳转。"""
     monkeypatch.setattr(cards, "brief", lambda data_dir, now: [
         cards.Card("inbox", "待签提案", "待签", [("待签", False, "2 条")], ["P-1 某提案（3 天）"]),
-        cards.Card("zucai:26167", "足彩 26167", "停售", [], ["Jun：出票或空仓"],
+        cards.Card("zucai:26167", "足彩 26167", "停售", [], ["Jun：出票或登记不买"],
                    "2026-11-19 22:00"),
-        cards.Card("zucai:26166", "足彩 26166", "停售", [], ["复核锚方反证：m6", "Jun：出票或空仓"],
+        cards.Card("zucai:26166", "足彩 26166", "停售", [],
+                   ["复核锚方反证：m6", "Jun：出票或登记不买"],
                    "2026-11-17 22:00"),
         cards.Card("zucai:26165", "足彩 26165", "复盘", [], ["写复盘 §5"], "2026-11-16 22:00"),
         cards.Card("jczq:2026-11-17", "竞彩 2026-11-17", "判决页", [], []),
@@ -97,8 +98,8 @@ def test_waiting_rows_come_first_by_deadline_and_every_card_gets_a_next_step(tmp
     assert body["errors"] == []
     waiting = body["waiting"]
     assert [(w["thread"], w["text"]) for w in waiting] == [
-        ("zucai:26166", "复核锚方反证：m6"), ("zucai:26166", "Jun：出票或空仓"),
-        ("zucai:26167", "Jun：出票或空仓"), ("zucai:26165", "写复盘 §5"),
+        ("zucai:26166", "复核锚方反证：m6"), ("zucai:26166", "Jun：出票或登记不买"),
+        ("zucai:26167", "Jun：出票或登记不买"), ("zucai:26165", "写复盘 §5"),
         ("inbox", "P-1 某提案（3 天）"), ("新种类:x", "要你看一眼")]
     assert waiting[0]["left"] == "剩 7 小时" and waiting[2]["left"] == "剩 2 天 7 小时"
     assert waiting[3]["left"] is None and waiting[4]["left"] is None     # 已过截止 / 没有截止

@@ -18,8 +18,8 @@ def render(result: GymResult) -> str:
              f"{result.days[-1] if result.days else '-'}）· 足彩期 {len(result.issues)}"
              + (f" · 跳过 {result.skipped}" if result.skipped else ""),
              "",
-             "| 策略 | 日/期 | 投入 | 净 | ROI | 最大回撤 | 净额 95% CI | P(净>0) | 相对空仓 "
-             "| 相对最优 | 非法票 | 未结 | 止损空仓日 |",
+             "| 策略 | 日/期 | 投入 | 净 | ROI | 最大回撤 | 净额 95% CI | P(净>0) | 相对不买 "
+             "| 相对最优 | 非法票 | 未结 | 止损停买日 |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name in result.policies:
         lines.append(_row(name, result.per_policy[name]))
