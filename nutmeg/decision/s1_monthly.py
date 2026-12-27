@@ -85,9 +85,13 @@ def forward_from_sidecars(data_dir: Path | None) -> dict[str, dict]:
 
 def load_views(samples: Path = SAMPLES, scores: Path = SCORES, *, data_dir: Path | None = None
                ) -> tuple[list[MatchView], dict[str, MatchView]]:
-    """样本表 → 视图（按 主、客、开球日 去重，留信息最全的一行）+ match_id → 视图 索引。
+    """样本表 → 视图（按 主、客、开球日 去重〔`entities.pair_key`〕，留信息最全的一行）
+    + match_id → 视图 索引。
     重复挂牌的影子行（同一场提前几天上板）指向同一个视图。给了 `data_dir` 就把侧车里记下的
     只能往后攒的信号（`forward_from_sidecars`）并进视图的 `extra`。"""
+    from nutmeg.decision.entities import load_team_alias_table, pair_key
+
+    table = load_team_alias_table()
     sc = read_json(scores, {}) or {}
     fwd = forward_from_sidecars(data_dir)
     groups: dict[tuple, list[tuple[dict, MatchView]]] = {}
@@ -99,7 +103,8 @@ def load_views(samples: Path = SAMPLES, scores: Path = SCORES, *, data_dir: Path
             v = view_from_sample(row, sc)
             if v is None:
                 continue
-            key = ((row["home"], row["away"], v.day) if row.get("home") and row.get("away")
+            named = row.get("home") and row.get("away")
+            key = (pair_key(row["home"], row["away"], v.day, table) if named
                    else (row["key"],))
             groups.setdefault(key, []).append((row, v))
     views, index = [], {}

@@ -27,7 +27,7 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -596,12 +596,18 @@ def load_sidecars(data_dir: Path) -> list[dict]:
     return [d for d in (read_json(p, None) for p in paths) if isinstance(d, dict)]
 
 
-def results_of(views: Sequence) -> dict[str, str]:
-    """样本表视图 → match_id → 赛果面（与系统一周报同一份；只认有赛果的）。"""
+def results_of(views: Sequence | Mapping) -> dict[str, str]:
+    """样本表视图 → match_id → 赛果面（与系统一周报同一份；只认有赛果的）。
+
+    给 `load_views` 的索引（match_id → 视图）时，同场几行的每个 match_id 都查得到；只给视图列表时，
+    留下的那行没有 match_id 的场会一直「待赛果」（2026-12-24 起结账改给索引）。"""
+    if isinstance(views, Mapping):
+        return {mid: v.face for mid, v in views.items() if v.face}
     return {v.match_id: v.face for v in views if getattr(v, "match_id", None) and v.face}
 
 
-def progress(data_dir: Path, *, window: dict | None = None, views: Sequence | None = None,
+def progress(data_dir: Path, *, window: dict | None = None,
+             views: Sequence | Mapping | None = None,
              registered_from: str | None = None) -> dict:
     """进度（盲显示：只报场数，不报开出）：计数场、其中意见不同的（不读赛果也算得出）；给了样本表
     视图再报「意见不同且有赛果」与待赛果场数。"""
@@ -692,7 +698,7 @@ def secondary(rows: Sequence[dict], results: dict[str, str]) -> dict:
     return out
 
 
-def grade_f30(sidecars: Sequence[dict], views: Sequence, *, window: dict, falsifier: dict,
+def grade_f30(sidecars: Sequence[dict], views: Sequence | Mapping, *, window: dict, falsifier: dict,
               today: str, registered_from: str | None = None):
     """(GradeResult | None, 文字)。意见不同且有赛果的场没满门槛且没到期 → None（只报进度、不显示开出）。
     满门槛：按开球先后取意见不同的前 n_min 场读一次；到期仍没满：用已有的场写一份 grade（内核判 expired）。"""

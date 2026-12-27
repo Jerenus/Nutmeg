@@ -95,16 +95,17 @@ def _profile_lookup(jczq_dir: Path, day: str, data_dir: Path | None = None,
     # 退役的不发；时效笔记每族只发最新一天的、过了有效期的不发，发出的标「截至 <日>，须重核」。
     # 每条带 [key]（2026-12-15）：纠正时 supersedes 只能点这里给研究看过的键
     today = date.fromisoformat(day)
-    notes_by_name = {
-        item["board_name"]: render_profile(item.get("profile_notes"), today, lang=lang,
+    # 按球队 id 建表：同一支队在竞彩板与足彩池各写一种译名时，两个名字都拿得到（2026-12-24）
+    notes_by_id = {
+        item["team_id"]: render_profile(item.get("profile_notes"), today, lang=lang,
                                            keys=True)
         for item in profiles["teams"]
     }
     table = load_team_alias_table()
     by_match = {
         leg["match_id"]: {
-            "home": notes_by_name.get(leg.get("home_team"), ""),
-            "away": notes_by_name.get(leg.get("away_team"), ""),
+            "home": notes_by_id.get(resolve_team(str(leg.get("home_team") or ""), table), ""),
+            "away": notes_by_id.get(resolve_team(str(leg.get("away_team") or ""), table), ""),
             # 前提纠正的落点（premise_corrections.subject）
             "home_id": resolve_team(str(leg.get("home_team") or ""), table),
             "away_id": resolve_team(str(leg.get("away_team") or ""), table),

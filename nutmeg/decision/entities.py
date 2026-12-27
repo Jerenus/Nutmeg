@@ -73,6 +73,19 @@ def resolve_league(name: str, table: dict[str, str]) -> str | None:
     return table.get(norm_team(name)) if name else None
 
 
+PAIR_BY_TEAM_FROM = "2026-12-28"
+"""这一天（北京开球日）起，样本表把同一场的两种译名算成一场（Jun 2026-12-24 同意）。
+更早的场仍按写的队名去重：历史上的译名重复挂牌并掉的话，已写好的模型、最像 k 场与
+旧期页面会跟着变。"""
+
+
+def pair_key(home: str, away: str, day: str | None, table: dict[str, str]) -> tuple:
+    """同一场的去重键 (主, 客, 开球日)：`PAIR_BY_TEAM_FROM` 起队名换成球队 id，认不出的留原名。"""
+    if not day or day < PAIR_BY_TEAM_FROM:
+        return home, away, day
+    return resolve_team(home, table) or home, resolve_team(away, table) or away, day
+
+
 def seed_path() -> Path:
     """种子文件的可写真身路径(回灌 store 漂移用)。"""
     return Path(str(resources.files("nutmeg.data").joinpath(_ENTITIES_RESOURCE)))

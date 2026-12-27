@@ -1085,7 +1085,7 @@ def _grade_first_impression(exp: str, e, *, mode: str, data_dir: Path, registry_
     if mode != "prospective":
         _fail(f"{exp} 只有 prospective（开球前写下的第一印象 + 赛果）")
     try:
-        g, note = fi.grade_f30(fi.load_sidecars(data_dir), mp.load(samples), window=e.window,
+        g, note = fi.grade_f30(fi.load_sidecars(data_dir), mp.load_index(samples), window=e.window,
                                falsifier=e.falsifier,
                                today=_now().astimezone(BJ).date().isoformat())
     except ValueError as exc:

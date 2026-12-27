@@ -209,11 +209,20 @@ def grade_f28(views: Sequence, *, window: dict, falsifier: dict, today: str):
 
 def load(samples=None, scores=None) -> list:
     """样本表视图（`s1_monthly.load_views`，与系统一周报同一份）。"""
+    return _load(samples, scores)[0]
+
+
+def load_index(samples=None, scores=None) -> dict:
+    """同一份视图的 match_id 索引：同场几行的 match_id 都指到留下的那个视图（F30 按它查赛果）。"""
+    return _load(samples, scores)[1]
+
+
+def _load(samples, scores):
     from pathlib import Path
 
     from nutmeg.decision.s1_monthly import SAMPLES, SCORES, load_views
 
-    return load_views(Path(samples or SAMPLES), Path(scores or SCORES))[0]
+    return load_views(Path(samples or SAMPLES), Path(scores or SCORES))
 
 
 def today_bj() -> str:

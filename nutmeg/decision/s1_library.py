@@ -43,6 +43,7 @@ from pathlib import Path
 
 from nutmeg.decision import tier_edge
 from nutmeg.decision.betslip import ZUCAI_CHANNELS
+from nutmeg.decision.entities import load_team_alias_table, pair_key
 from nutmeg.decision.files import read_json
 from nutmeg.decision.s1_hot import f27_blind, is_hot
 from nutmeg.decision.s1_situations import (
@@ -186,6 +187,7 @@ def build(samples: Path, scores: Path | None = None, *, data_dir: Path | None = 
     """样本表 → 样本库（前瞻研究的场；有没有赛果都收，查询时只用有赛果且早于目标场的）。"""
     sc = read_json(scores, {}) if scores else {}
     zc, jc = slip_deaths(data_dir)
+    table = load_team_alias_table()
     groups: dict[tuple, list[tuple[dict, MatchView]]] = {}
     with open(samples, encoding="utf-8") as fh:
         for line in fh:
@@ -199,7 +201,8 @@ def build(samples: Path, scores: Path | None = None, *, data_dir: Path | None = 
                 continue
             if forward and row.get("match_id") in forward:
                 v = dataclasses.replace(v, extra=forward[row["match_id"]])
-            key = ((row.get("home"), row.get("away"), v.day) if row.get("home") else (row["key"],))
+            key = (pair_key(row["home"], row.get("away") or "", v.day, table) if row.get("home")
+                   else (row["key"],))
             groups.setdefault(key, []).append((row, v))
     out = []
     for members in groups.values():

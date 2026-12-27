@@ -130,3 +130,11 @@ def test_f27_counted_neighbours_keep_their_slot_but_hide_the_result(tmp_path, mo
     combos = final_review.model_combos({"fav": "3", "fair_c": B, "predictions": {}}, near)
     assert combos is not None
     assert all(c["near"]["k"] == 2 for c in combos["combos"].values())
+
+
+def test_two_spellings_of_one_match_count_once_from_the_start_day(tmp_path):
+    rows = []
+    for day in ("2026-12-01", "2026-12-28"):
+        for key, home in (("a", "国安"), ("b", "北京国安")):
+            rows.append(_row(f"{key}{day}", day, fair=B, face="3", home=home) | {"away": "叻武里"})
+    assert [c.day for c in sl.build(_write(tmp_path, rows))] == ["2026-12-01"] * 2 + ["2026-12-28"]

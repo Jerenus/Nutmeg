@@ -303,3 +303,26 @@ def test_a_run_that_only_took_over_landed_research_still_refreshes(tmp_path, mon
     assert CliRunner().invoke(app, argv).exit_code == 0 and refreshed == []
     monkeypatch.setattr(runner_mod, "run_day", lambda **kw: {**report, "recovered": 1})
     assert CliRunner().invoke(app, argv).exit_code == 0 and refreshed == ["2026-10-06"]
+
+
+def test_profiles_reach_both_spellings_of_the_same_team(tmp_path, monkeypatch):
+    """竞彩板写「柏林联合」、足彩池写「柏林联」：以前后一个名字的画像是空的。"""
+    from nutmeg.decision import pool
+    from nutmeg.decision.ontology import Team
+    from nutmeg.decision.store import DecisionStore
+    from nutmeg.interfaces.cli.research import _profile_lookup
+
+    jczq = tmp_path / "jczq"
+    board = jczq / "daily" / "2026-12-28"
+    board.mkdir(parents=True)
+    (board / "jczq-legs-base.json").write_text(json.dumps({"legs": {"周一001": {
+        "match_id": "m1", "home_team": "柏林联合", "away_team": "无名队",
+        "competition": "德甲"}}}), "utf-8")
+    monkeypatch.setattr(pool, "zucai_pool_entries", lambda **_: [{"leg": {
+        "match_id": "m2", "home_team": "柏林联", "away_team": "无名队", "competition": "德甲"}}])
+    DecisionStore(jczq / "decision").upsert(Team(
+        team_id="ger-1-fc-union-berlin", name_zh="柏林联合",
+        profile_notes=[{"key": "style", "note": "靠定位球", "at": "2026-12-01"}]))
+    lookup = _profile_lookup(jczq, "2026-12-28", tmp_path)
+    assert "靠定位球" in lookup("m1")["home"]
+    assert lookup("m2")["home"] == lookup("m1")["home"] and lookup("m2")["away"] == ""

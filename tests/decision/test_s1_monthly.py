@@ -53,6 +53,39 @@ def test_load_views_dedups_ghost_rows(tmp_path):
     assert index["g"] is index["r"]
 
 
+def _two_names(day):
+    return [{"key": f"a{day}", "match_id": f"a{day}", "date": day, "home": "国安", "away": "叻武里",
+             "kickoff": f"{day}T20:00:00+08:00", **FAIR},
+            {"key": f"b{day}", "match_id": f"b{day}", "date": day, "home": "北京国安",
+             "away": "叻武里", "kickoff": f"{day}T20:00:00+08:00", **FAIR,
+             "research": {"prospective": True},
+             "result": {"face": "3", "ft": [1, 0]}}]
+
+
+def test_two_spellings_of_one_match_are_one_view_from_the_start_day_only(tmp_path):
+    """起用日以前的场照旧各算一场：已写好的模型与旧期读数不跟着变。"""
+    p = tmp_path / "s.jsonl"
+    p.write_text("\n".join(json.dumps(r) for d in ("2026-12-01", "2026-12-28")
+                           for r in _two_names(d)), encoding="utf-8")
+    views, index = sm.load_views(p, tmp_path / "missing.json")
+    assert [v.key for v in views] == ["a2026-12-01", "b2026-12-01", "b2026-12-28"]
+    assert index["a2026-12-28"] is index["b2026-12-28"]
+
+
+def test_a_result_is_found_by_every_match_id_of_the_same_match(tmp_path):
+    """留下的那行没有 match_id：按视图查这场永远「待赛果」，按索引查得到（F30）。"""
+    from nutmeg.decision import first_impression as fi
+    from nutmeg.decision import match_prospective as mp
+
+    ghost, real = _two_names("2026-12-28")
+    real["match_id"] = None
+    p = tmp_path / "s.jsonl"
+    p.write_text("\n".join(json.dumps(r) for r in (ghost, real)), encoding="utf-8")
+    scores = tmp_path / "missing.json"
+    assert fi.results_of(mp.load(p, scores)) == {}
+    assert fi.results_of(mp.load_index(p, scores)) == {"a2026-12-28": "3"}
+
+
 def test_fit_and_save_writes_new_dir_and_refuses_overwrite(tmp_path):
     p, s = _samples(tmp_path)
     out = sm.fit_and_save(tmp_path, cutoff="2026-10-20", samples=p, scores=s, boot=20)
