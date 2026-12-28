@@ -83,6 +83,13 @@ def parse_board(doc: dict) -> list[dict]:
     return out
 
 
+def parse_ahead(doc: dict) -> list[dict]:
+    """日板 → 还没开踢的场（同 `parse_board` 的行）；延期、取消、已开踢的不要，赛果也不留。"""
+    return parse_board({"events": [
+        ev for ev in doc["events"]
+        if ((ev.get("status") or {}).get("type") or {}).get("state") == "pre"]})
+
+
 def parse_teams(doc: dict) -> list[dict]:
     """联赛球队表 → [{id, names}]。"""
     rows = doc["sports"][0]["leagues"][0]["teams"]
@@ -244,8 +251,9 @@ class EspnMatches:
             return False
         return age < timedelta(hours=STALE_HOURS)
 
-    def _fetch(self, url: str, parse: Callable[[dict], object], path: Path):
-        """联网取一次并落缓存；失败返回 None。同一轮同一网址失败过就不再试。"""
+    def _fetch(self, url: str, parse: Callable[[dict], object], path: Path | None):
+        """联网取一次并落缓存（`path` 为 None 不落）；失败返回 None。
+        同一轮同一网址失败过就不再试。"""
         if not self.online or url in self._tried:
             return None
         if self._row >= BREAK_AFTER or time.monotonic() > self._deadline:
@@ -271,9 +279,10 @@ class EspnMatches:
         self._row = 0
         from nutmeg.decision.files import write_text_atomic
 
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_text_atomic(path, json.dumps({"fetched_at": self.now().isoformat(), "data": data},
-                                           ensure_ascii=False))
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            write_text_atomic(path, json.dumps(
+                {"fetched_at": self.now().isoformat(), "data": data}, ensure_ascii=False))
         if self.pause:
             time.sleep(self.pause)
         return data
@@ -291,6 +300,11 @@ class EspnMatches:
         got = self._fetch(f"{PUBLIC_BASE}/scoreboard?dates={us_day:%Y%m%d}&limit=1000",
                           parse_board, path)
         return got if got is not None else (cached or {}).get("data")
+
+    def ahead(self, us_day: date) -> list[dict] | None:
+        """未来某天还没开踢的场；不读也不写 `boards/` 缓存（赛后核对用的那份不混进赛前的板）。"""
+        return self._fetch(f"{PUBLIC_BASE}/scoreboard?dates={us_day:%Y%m%d}&limit=1000",
+                           parse_ahead, None)
 
     def summary(self, event_id: str) -> dict | None:
         path = self.root / "events" / f"{event_id}.json"

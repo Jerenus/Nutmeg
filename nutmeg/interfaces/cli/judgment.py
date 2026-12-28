@@ -445,6 +445,8 @@ def _s1_warning(data_dir: Path, issue: str) -> None:
     mark = "⚠ " if rep["missing"] else ""
     line = rep["line"].replace("系统一本期", "系统一本期工作状态", 1)
     _cli.typer.echo(f"{mark}{line}（影子，不拦交付）")
+    for line in s1_check.all_missing_line(rep):
+        _cli.typer.echo(f"  {line}")
     for line in rep["missing"]:
         _cli.typer.echo(f"  ⚠ {line}")
     if rep["missing"]:

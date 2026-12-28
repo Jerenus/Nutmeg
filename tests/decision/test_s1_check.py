@@ -8,6 +8,7 @@ from nutmeg.decision import s1_check as c
 from nutmeg.decision import s1_monthly as sm
 from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.research_supplement import card_path, situ_path, write_card
+from nutmeg.decision.s1_situations import SITUATIONS
 from nutmeg.interfaces.cli import app
 from tests.decision.test_s1_monthly import _samples
 
@@ -320,3 +321,16 @@ def test_situations_cli_leaves_started_matches_alone(tmp_path):
                                  "--data-dir", str(tmp_path)])
     assert r.exit_code == 0, r.output
     assert "已开球不动 1 份" in r.output and not situ_path(rp).exists()
+
+
+# ---------------- 整条信号全缺（Jun 2026-12-28）----------------
+
+def test_a_signal_missing_on_every_card_is_reported_once():
+    def slot(no, **tags):
+        full = {s.id: False for s in SITUATIONS} | tags
+        return c.SlotCheck(no=no, name="", kickoff=None, situations=full)
+    both = [slot("1", fav_next_soon=None, cup=None), slot("2", fav_next_soon=None)]
+    assert c.all_missing(both) == ["热门马上还有比赛"]
+    rep = c._summary(both, 2, "本期")
+    assert "整条信号全缺" in c.render_check(rep).splitlines()[1] and rep["ok"] == 2
+    assert c.all_missing(both[:1]) == [] and c.all_missing_line({"all_missing": []}) == []

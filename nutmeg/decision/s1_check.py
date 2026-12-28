@@ -127,6 +127,7 @@ class SlotCheck:
     pre: bool = False          # 开球前有局面卡
     current: bool = False      # 卡是现行口径（标签版本 + 启用门）
     near_k: int | None = None
+    situations: dict | None = None      # 局面卡上的标签（有 / 没有 / 缺）
 
     @property
     def ok(self) -> bool:
@@ -177,6 +178,8 @@ def check_slot(data_dir: Path, slot: Slot, *, now: datetime, deadline_day: str |
     if not isinstance(side, dict):
         add(("局面卡", BAD, "没有局面卡" + ("（已开球，补不了）" if started else "")))
     else:
+        got = side.get("situations")
+        out.situations = got if isinstance(got, dict) else None
         written = side.get("written_at")
         wt = parse_bj(written)
         if kick is None or wt is None:
@@ -256,6 +259,16 @@ def load_library(data_dir: Path, samples: Path | None, scores: Path | None):
                     forward=sm.forward_from_sidecars(Path(data_dir)))
 
 
+def all_missing(checks: list[SlotCheck]) -> list[str]:
+    """整条信号全缺：每张局面卡上都是「缺」（None）的标签名。至少两张卡才说（一张看不出）。"""
+    from nutmeg.decision.s1_situations import SITUATIONS
+
+    cards = [c.situations for c in checks if c.situations]
+    if len(cards) < 2:
+        return []
+    return [s.name for s in SITUATIONS if all(x.get(s.id) is None for x in cards)]
+
+
 def _summary(checks: list[SlotCheck], total: int, label: str) -> dict:
     ok = sum(c.ok for c in checks)
     pre = sum(c.pre for c in checks)
@@ -263,7 +276,7 @@ def _summary(checks: list[SlotCheck], total: int, label: str) -> dict:
     line = (f"系统一{label} {ok}/{total} 场正常（开球前有局面卡 {pre}/{total}，现行口径 {cur}/{total}）")
     bad = [f"{c.no}{(' ' + c.name) if c.name else ''}：{'；'.join(c.reasons)}" for c in checks if not c.ok]
     return {"ok": ok, "total": total, "pre_kickoff": pre, "current": cur, "line": line,
-            "missing": bad, "matches": [c.as_dict() for c in checks]}
+            "all_missing": all_missing(checks), "missing": bad, "matches": [c.as_dict() for c in checks]}
 
 
 def check_issue(data_dir: Path | str, issue: str, *, now: datetime | None = None,
@@ -277,7 +290,7 @@ def check_issue(data_dir: Path | str, issue: str, *, now: datetime | None = None
     deadline = str(doc.get("sale_deadline") or "")[:10] or None
     if not slots:
         return {"issue": issue, "checked_at": now.isoformat(timespec="seconds"), "ok": 0, "total": 0,
-                "pre_kickoff": 0, "current": 0, "missing": [], "matches": [],
+                "pre_kickoff": 0, "current": 0, "all_missing": [], "missing": [], "matches": [],
                 "line": f"系统一本期：没有 {issue}-issue.json，没法自检"}
     checks = [check_slot(data_dir, s, now=now, deadline_day=deadline, library=library) for s in slots]
     return {"issue": issue, "checked_at": now.isoformat(timespec="seconds"),
@@ -297,8 +310,14 @@ def check_day(data_dir: Path | str, day: str, *, now: datetime | None = None,
             **_summary(checks, len(slots), "当天")}
 
 
+def all_missing_line(rep: dict) -> list[str]:
+    """「整条信号全缺」一行；没有就空。只提醒，不算哪一场不正常。"""
+    names = rep.get("all_missing") or []
+    return [f"⚠ 整条信号全缺（每一场都是缺，多半是数据来源断了）：{'、'.join(names)}"] if names else []
+
+
 def render_check(rep: dict) -> str:
-    lines = [rep["line"]]
+    lines = [rep["line"], *all_missing_line(rep)]
     for m in rep["matches"]:
         mark = OK if m["ok"] else BAD
         bits = "；".join(f"{i['item']}{i['mark']}" + (f"（{i['why']}）" if i["mark"] in (BAD, WARN_MARK) else "")

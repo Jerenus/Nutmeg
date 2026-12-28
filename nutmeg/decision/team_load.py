@@ -86,6 +86,7 @@ class LoadIndex:
         self._days: dict[str, set[date]] = {}
         self.alias: dict[str, str] = {}      # `name:` 键 → 种子键（`bridge_names` 从对手接上的）
         self.unsure: dict[str, set[date]] = {}  # 同名队分不开、没算进出场的日子（`_namesake_row`）
+        self.ahead = None                    # 未来赛程（`team_next.Ahead`），只喂 `next_days`
 
     def key(self, name: str, *aliases: str) -> str:
         """队名 → 队键；`aliases`（如体彩全称）用于简称解析不了时再试一次。"""
@@ -117,6 +118,9 @@ class LoadIndex:
         # 前面的场：这一场最早的日期不晚于开球前 2 天；休息天数按它不晚于开球前 2 天的最后一天算
         before = [max(d for d in g if d <= edge) for g in games if g[0] <= edge]
         after = [g[0] for g in games if on + timedelta(days=2) <= g[0] <= ahead]
+        if self.ahead is not None:      # 只并进「下一场」，不算出场：休息天数、14 天场数不受影响
+            nxt = self.ahead.next_after(self.key(name), on, ahead)
+            after = sorted([*after, *([nxt] if nxt else [])])
         rest = (on - before[-1]).days if before else None
         out = {
             "rest_days": rest,
@@ -308,6 +312,9 @@ def build_index(data_dir: Path, resolve: Resolve | None = None) -> LoadIndex:
                 idx.unsure.setdefault(key, set()).add(when)
                 continue
         idx._days.setdefault(key, set()).add(when)
+    from nutmeg.decision.team_next import load_ahead
+
+    idx.ahead = load_ahead(data_dir, resolve_fn, cn, idx.alias)
     return idx
 
 

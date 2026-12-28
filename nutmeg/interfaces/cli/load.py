@@ -68,6 +68,9 @@ def fetch_schedule_cmd(
     day: str | None = typer.Option(None, "--day", help="UTC 日期 YYYY-MM-DD，默认今天"),
     back: int = typer.Option(1, "--back", help="往前几天（免费档只到 today-1）"),
     ahead: int = typer.Option(1, "--ahead", help="往后几天（免费档只到 today+1）"),
+    next_days: int = typer.Option(10, "--next-days",
+                                  help="另取未来几天的 ESPN 赛程填「下一场」；0＝不取，"
+                                       "给了过去的 --day 也不取（不回填）"),
     data_dir: Path = _DATA_DIR,
 ) -> None:
     """API-Football 全联赛日程按日落盘 `schedule/apifootball/<日>.json`，
@@ -77,6 +80,13 @@ def fetch_schedule_cmd(
     from nutmeg.decision.team_load import fetch_schedule
 
     base = date.fromisoformat(day) if day else today_bj()
+    if next_days > 0 and base == today_bj():
+        from nutmeg.decision.team_next import fetch_ahead
+
+        try:
+            typer.echo(fetch_ahead(data_dir, base, next_days)["line"])
+        except Exception as exc:  # noqa: BLE001 —— 附加的一段，出错不挡原来的日程
+            typer.echo(f"下一场赛程没取成：{exc!r}"[:200])
     days = [base + timedelta(days=i) for i in range(-back, ahead + 1)]
     out = fetch_schedule(data_dir, days)
     if out.get("skipped"):
