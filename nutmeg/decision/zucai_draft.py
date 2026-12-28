@@ -9,8 +9,8 @@ B 泳道：机器出**首版票面初稿** → Jun 改 → 机器审票（V1/V2/
 3. 同为最少降档的组合里取 P(全对) 最高，再取更便宜的；
 4. 期望回报用奖金模型（`review.zucai_return`）：市场口径 × 判断溢价——钱只该押在判断与市场
    不同的面上，全包面的溢价恒为 1；
-5. 初稿自己过审票；帽按期号取（`default_cap`：26190 起 ¥512，以前 ¥800）；附刹车档（同一个帽减半：
-   26190 起 ¥256，以前 ¥400）与帽内 max-P 参考点（只作对照）。
+5. 初稿自己过审票；帽按期号取（`default_cap`：26190 起 ¥512，以前 ¥800）；附刹车档（¥400，与预审的
+   刹车单票帽同一个数，Jun 2026-12-28）与帽内 max-P 参考点（只作对照）。
 
 产物：`<期>-draft.json` / `<期>-draft.md` / `<期>-legs-draft-<channel>.json`（可直接给
 `betslip preview --legs-file`），并作为 `draft@<hash>` 候选进工作台时间线（幂等）。
@@ -40,7 +40,7 @@ CHANNEL_CN = {"renjiu": "任九", "shengfucai": "胜负彩"}
 
 
 def default_cap(issue: str | int) -> int:
-    """这一期机器初稿的帽（元）。刹车档一律取它的一半（`build_draft`）。"""
+    """这一期机器初稿的帽（元）。刹车档不看它，取 `bankroll.BRAKE_SLIP_YUAN`（`build_draft`）。"""
     return DRAFT_CAP_YUAN if int(issue) >= DRAFT_CAP_FROM else LEGACY_CAP_YUAN
 
 
@@ -223,6 +223,7 @@ def _prescription_summary(legs: dict[str, dict]) -> dict:
 def build_draft(data_dir: Path, issue: str, *, cap_yuan: int | None = None,
                 channels: tuple[str, ...] = ZUCAI_CHANNELS, write: bool = True,
                 placed_at: str = "") -> dict:
+    from nutmeg.decision.bankroll import BRAKE_SLIP_YUAN
     from nutmeg.decision.review import prize_model
 
     data_dir = Path(data_dir)
@@ -233,7 +234,7 @@ def build_draft(data_dir: Path, issue: str, *, cap_yuan: int | None = None,
     model = prize_model(data_dir)
     candidates: list[dict] = []
     for channel in channels:
-        for label, cap in (("初稿", cap_yuan), ("刹车档", cap_yuan // 2)):
+        for label, cap in (("初稿", cap_yuan), ("刹车档", min(cap_yuan, BRAKE_SLIP_YUAN))):
             pt = prescription_point(legs, channel=channel, cap_yuan=cap)
             if not pt:
                 candidates.append({"label": label, "channel": channel, "cap_yuan": cap,

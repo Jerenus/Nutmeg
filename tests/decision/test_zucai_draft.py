@@ -127,7 +127,7 @@ def test_build_draft_writes_files_reviews_and_registers_candidates_once(tmp_path
     assert draft["review"]["detail"]["premium"] > 1.0          # 判断偏向所选面 → 溢价 > 1
     assert draft["review"]["vetoed"] is False
     brake = doc["candidates"][1]
-    assert brake["cap_yuan"] == 200 and brake["stake_yuan"] <= 200
+    assert brake["cap_yuan"] == 400 and brake["stake_yuan"] <= 400   # 刹车档＝¥400，不再取帽的一半
     zdir = data / "zucai"
     assert (zdir / f"{ISSUE}-draft.json").exists() and (zdir / f"{ISSUE}-draft.md").exists()
     legs_draft = json.loads((zdir / f"{ISSUE}-legs-draft-renjiu.json").read_text("utf-8"))
@@ -235,19 +235,22 @@ def test_rebuilding_the_draft_keeps_the_crowd_map_section_and_never_stacks_it(tm
 
 
 def test_draft_cap_is_512_from_26190_and_800_before(tmp_path: Path) -> None:
-    """2026-12-24 Jun 同意：初稿帽 800 → 512（现行一张上限），26190 起；旧期重出仍按当时的 800。"""
+    """2026-12-24 Jun 同意：初稿帽 800 → 512（现行一张上限），26190 起；旧期重出仍按当时的 800。
+    刹车档两边都是 ¥400，与预审的刹车单票帽同数（Jun 2026-12-28）。"""
     assert [default_cap(i) for i in ("26189", 26190, "26191", "27001")] == [800, 512, 512, 512]
     data = _data(tmp_path)
     zdir = data / "zucai"
     for name in ("legs-base", "judgment-v1", "issue"):
         (zdir / f"26190-{name}.json").write_text(
             (zdir / f"{ISSUE}-{name}.json").read_text("utf-8"), encoding="utf-8")
-    assert build_draft(data, ISSUE, write=False)["cap_yuan"] == 800
+    old = build_draft(data, ISSUE, write=False)
+    assert old["cap_yuan"] == 800
+    assert {c["cap_yuan"] for c in old["candidates"] if c["label"] == "刹车档"} == {400}
     doc = build_draft(data, "26190", write=False)
     caps = {(c["channel"], c["label"]): c["cap_yuan"] for c in doc["candidates"]}
     assert doc["cap_yuan"] == 512
     assert caps[("renjiu", "初稿")] == caps[("shengfucai", "初稿")] == 512
-    assert caps[("renjiu", "刹车档")] == caps[("shengfucai", "刹车档")] == 256
+    assert caps[("renjiu", "刹车档")] == caps[("shengfucai", "刹车档")] == 400
     assert all(c["stake_yuan"] <= c["cap_yuan"] for c in doc["candidates"] if c.get("faces"))
 
 

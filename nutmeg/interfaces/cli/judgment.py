@@ -83,7 +83,7 @@ def judgment_brief(
 
 _CAP = _cli.typer.Option(
     None, "--cap", help="初稿注金帽（元）；不给按期号取（26190 起 512，以前 800）；"
-    "刹车档自动取一半")
+    "刹车档 ¥400，帽更低就取帽")
 
 
 @judgment_app.command("tier-edges")

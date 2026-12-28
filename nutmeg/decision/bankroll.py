@@ -114,7 +114,7 @@ def status_line(state: dict) -> str:
 ZUCAI_SLIP_CAP_YUAN = 800
 """足彩每期单票复式基准。2026-10-12 Jun 定 400→800（那一刻 10 月净 −2,940、26137/26138 六张全灭）；
 两票合计 1,600 与日总帽 2,000 不变。机器初稿帽 26190 起改用现行一张的上限 ¥512
-（`zucai_draft.default_cap`；刹车档 ¥256），不再与它同数；gym 回放仍用 400。
+（`zucai_draft.default_cap`），不再与它同数；gym 回放仍用 400。
 改数只改这里与宪法 §4。"""
 
 DAILY_CAP_YUAN = 2000
@@ -124,7 +124,8 @@ DAILY_CAP_YUAN = 2000
 BRAKE_SLIP_YUAN = ZUCAI_SLIP_CAP_YUAN // 2
 BRAKE_ISSUE_YUAN = 800
 """期级刹车（宪法 §4「连续两期全灭 → 次期减半」）：复式 ≤ 单票基准的一半、
-同期合计 ≤ 两票合计 1,600 的一半。"""
+同期合计 ≤ 两票合计 1,600 的一半。单票 ¥400 是刹车期唯一的单票帽（Jun 2026-12-28），
+机器初稿的刹车档也取它（`zucai_draft.build_draft`）。"""
 
 
 def day_cap_check(placed_at: str, stake_yuan: int, *, already_yuan: int = 0,
