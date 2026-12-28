@@ -53,7 +53,7 @@ for label in $labels; do
   if grep -q '__[A-Z_]*__' "$out/$label.plist"; then
     echo "$label：还有没填的占位符" >&2; exit 2
   fi
-  python3 -c 'import plistlib,sys; plistlib.load(open(sys.argv[1],"rb"))' "$out/$label.plist"
+  python3 -B -c 'import plistlib,sys; plistlib.load(open(sys.argv[1],"rb"))' "$out/$label.plist"
 done
 
 changed=0
