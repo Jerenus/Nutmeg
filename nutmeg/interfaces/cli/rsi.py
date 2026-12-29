@@ -932,14 +932,21 @@ _TALLIES_OPT = typer.Option(None, "--tallies",
 
 def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
                       tallies: Path | None):
-    """F23 / F24 / F25 / F25b / F26 结账：原件冻结指纹核对 → 读期计数账 →
+    """F23 / F24 / F25 / F25b / F26 / F31 结账：原件冻结指纹核对 → 读期计数账 →
     `rsi_grading.grade_f2x_prospective`（→ `hole_catch.reading` / F25 `dissent.reading` /
-    F25b `dissent_b.reading` / F26 `collapse_team.reading`）。
+    F25b `dissent_b.reading` / F26 `collapse_team.reading` / F31 `win_path.reading`）。
     主组没满 n_min 且没过到期日 → 打印进度、返回 None（不写 grade）；
     满了或到期了 → 返回 GradeResult，由调用方照常写 grade。"""
     from datetime import date, timedelta
 
-    from nutmeg.decision import collapse_team, dissent, dissent_b, hole_catch, issue_tallies
+    from nutmeg.decision import (
+        collapse_team,
+        dissent,
+        dissent_b,
+        hole_catch,
+        issue_tallies,
+        win_path,
+    )
     from nutmeg.decision.files import read_json
     from nutmeg.decision.rsi_grading import PROSPECTIVE_ADAPTERS
     from nutmeg.decision.rsi_prereg import base_exp_id
@@ -957,7 +964,8 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
     if rows is None:
         _fail("读不了期计数账 experiments/issue-tallies.jsonl")
     by_cell = {dissent.EXP_ID: dissent.PREFIX, dissent_b.EXP_ID: dissent_b.PREFIX}
-    by_own = {**by_cell, collapse_team.EXP_ID: collapse_team.PREFIX}
+    by_own = {**by_cell, collapse_team.EXP_ID: collapse_team.PREFIX,
+              win_path.EXP_ID: win_path.PREFIX}
     prefixes = ((by_own[base_exp_id(exp)],) if base_exp_id(exp) in by_own
                 else tuple(hole_catch.PREFIX.values()))
     issues = sorted({str(r.get("issue")) for r in rows if str(r.get("issue", "")).isdigit()
@@ -1125,6 +1133,13 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
 
         typer.echo(f"{exp} 写好、待登记：{fi.progress_line(fi.progress(Path(data_dir)))}")
         return
+    if e is None and base == "F31":
+        # 弱方赢球路径（2026-12-29 写好、待生产登记）：同 F30，登记前只报进度
+        from nutmeg.decision import issue_tallies, win_path
+
+        got = win_path.progress(issue_tallies.load(tallies or issue_tallies.LEDGER))
+        typer.echo(f"{exp} 写好、待登记：主组 {got['n']}/{got['gate']} 场")
+        return
     if e is None:
         _fail(f"{exp} 未登记")
     if deployment is not None and deployment.decision == "retire":
@@ -1178,7 +1193,7 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
                                     registry_dir=Path(registry_dir), samples=samples_table)
         if g is None:
             return
-    elif base in ("F23", "F24", "F25", "F25b", "F26"):
+    elif base in ("F23", "F24", "F25", "F25b", "F26", "F31"):
         # 洞不在热门 / 对手抓不住（2026-12-19）、终审对异议格（F25，2026-12-20）：读期计数账
         # （与 retro tally show、分析包页面同一份），读数只调 hole_catch.reading / dissent.reading；
         # 满门槛前（且没到期）只报进度、不写 grade——登记原文「不提前看开出数」

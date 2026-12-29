@@ -371,6 +371,10 @@ def page_html(issue: str, rows: list[dict] | None) -> str:
 
     if collapse_team.shows(issue):
         cols.append(collapse_team.page_column(issue, rows))
+    from nutmeg.decision import win_path  # 第五栏：弱方赢球路径（F31，26191 起）
+
+    if win_path.shows(issue):
+        cols.append(win_path.page_column(issue, rows))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 

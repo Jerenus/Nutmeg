@@ -12,6 +12,8 @@ Jun 读包后人工做的事，放进 SOP 最后一段由写包的高级别推�
   `catch`（能/不能/不明；对手能不能抓热门的弱点）、`catch_why`（一句依据）、`dog_big_hole`、`quit`、
   `quit_basis`（放弃的独立依据列表；≥2 条才算，`QUIT_MIN_BASIS`）、`direct`（直接定单的面，没有写 null）。
   `catch` 与 `fatigue_upset.exploit` 的机械读法（高/中＝能、无＝不能、缺＝不明）不同 → 进冲突清单。
+  26191 起每行必写 `win_path`（弱方赢球路径，只许 有 / 薄 / 无）与 `win_path_why`（一句依据，带条件的话写这里）：
+  前瞻实验 F31 计数用，`win_path.check_lines` 没写或写了别的只报不拦（不进 `validate`）。
 - `t2`（A/a/B/b 档每场一行）胆表读法：`no`、`jun_read`（单/补平/规避/补翻/反门双）、`face`、
   `override_basis`（推翻 ≥2/5 的单要 ≥2 条独立依据，`OVERRIDE_MIN_BASIS`）。机器许可（否决项口径）
   由代码从行上读、并排展示；两种读法不同进冲突清单。**现行许可代码与阈值不动。**

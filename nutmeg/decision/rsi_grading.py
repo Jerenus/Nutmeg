@@ -1181,6 +1181,47 @@ def grade_f26_prospective(rows: Sequence[dict], *, window: dict,
 PROSPECTIVE_ADAPTERS["F26"] = grade_f26_prospective      # 2026-12-21 写好、待登记（读期计数账）
 
 
+def grade_f31_prospective(rows: Sequence[dict], *, window: dict,
+                          deadlines: dict[str, str | None] | None = None) -> GradeResult:
+    """F31（弱方赢球路径写薄或无的场，弱方赢得比价格少吗；Jun 2026-12-29「登记，照例走内核
+    正式登记」「380 场，约 66 期」）：读期计数账 `winpath.*` 行，读数只调 `win_path.reading`。
+    窗口与停售时刻同 F26；cost_axis_pp 取「有」减「薄与无」的差（只作参照）。"""
+    from nutmeg.decision import win_path
+
+    date_to = window.get("date_to")
+    deadlines = deadlines or {}
+
+    def keep(issue: str) -> bool:
+        if not date_to:
+            return True
+        closes = deadlines.get(issue)
+        if not closes:
+            raise ValueError(f"{issue} 期读不到停售时刻（zucai/{issue}-issue.json），"
+                             "判不了在不在窗口里")
+        return str(closes)[:10] <= str(date_to)
+
+    r = win_path.reading(list(rows), n_min=int(window["n_min"]),
+                         issue_from=int(window.get("issue_from") or win_path.FROM), keep=keep)
+    chosen = set(r["issues"])
+    picked = sorted((x for x in rows if x.get("issue") in chosen
+                     and str(x.get("counter", "")).startswith(win_path.PREFIX)
+                     and x.get("total") is not None),
+                    key=lambda x: (int(x["issue"]), x["counter"]))
+    raw = json.dumps([[x["issue"], x["counter"], x["hits"], x["total"], x.get("expected"),
+                       x.get("variance")] for x in picked], ensure_ascii=False).encode("utf-8")
+    diff = r["diff"]
+    return GradeResult(stratum="zucai", n_cum=r["n"], metric_value_pp=r["metric_pp"],
+                       ci_low_pp=r["ci_low_pp"], ci_high_pp=r["ci_high_pp"],
+                       cost_axis_pp=diff["metric_pp"] if diff else None,
+                       as_of_policy="packet_and_final_before_sale_end+official_result(issue-tallies)",
+                       inputs_hash=inputs_hash(raw),
+                       computed_by="nutmeg.decision.win_path.reading",
+                       selected_keys=tuple(r["issues"]))
+
+
+PROSPECTIVE_ADAPTERS["F31"] = grade_f31_prospective      # 2026-12-29 写好、待登记（读期计数账）
+
+
 def _match_prospective_guard(exp: str):
     def adapter(rows: Sequence[dict], *, window: dict) -> GradeResult:
         """F27 / F28（2026-12-21 Jun「登记」）不读语料：读样本表视图，由 `rsi grade --exp {exp}`

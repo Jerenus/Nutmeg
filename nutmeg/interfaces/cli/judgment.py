@@ -125,6 +125,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
         _s1_warning(data_dir, issue)
     _adv_face_warning(data_dir, issue, draft)
     _collapse_teams_warning(data_dir, issue, draft)
+    _win_path_warning(data_dir, issue, draft)
     _fav_combos_warning(data_dir, issue, draft)
     _double_basis_warning(data_dir, issue, draft)
     _zero_cut_line(data_dir, issue, draft)
@@ -169,6 +170,21 @@ def _collapse_teams_warning(data_dir: Path, issue: str, draft: Path | None) -> N
                                           teams=teams)
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 被说崩塌的队（collapse_teams）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _win_path_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26191 起终审 t1 每行的 `win_path` 只许写 有 / 薄 / 无（前瞻实验 F31 计数用，
+    Jun 2026-12-29）：没写或写了别的各报一行。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import win_path
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        lines = win_path.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 弱方赢球路径（win_path）没查出来：{exc!r}"[:300])
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
