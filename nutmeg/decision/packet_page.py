@@ -30,6 +30,10 @@
 2026-12-19 页内跳转条挪到页头下面、「今日盘面难度」前面（仍吸顶，锚点与文字不变）：26187 起终审定稿与
 人裁清单排在洞卡前，跳转条原在票形对照之后，被推得太靠下。
 
+2026-12-29 翻车面三档（`upset_tier`，试行，26191 起；Jun「试行，标『试行，只排阅读顺序』」）：14 场一览顶上一个区块，
+每场只出「警报」或「放心」一个标签（缺数据的写「判不了」），逐场卡卡头先写档位与触发的几条；几乎每场都亮的标记
+（洞标价内、对手能抓、弱方说得出打法）与「局面 N」「洞在热门 N 级」「疲劳两步」撤出一览，收进逐场卡。旧期页面不变。
+
 页内锚点沿用 `s0…s5` 与 `m1…m14`。命令：`nutmeg judgment packet-page --issue <期>`。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
@@ -57,6 +61,7 @@ from nutmeg.decision import (
     packet_pick,
     packet_situ,
     packet_swaps,
+    upset_tier,
     view_draft,
 )
 from nutmeg.decision.board_difficulty import reference as difficulty_reference
@@ -197,6 +202,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
     load_rows = {str(r.get("key", "")).rpartition("-")[2]: r for r in
                  (raw_load.values() if isinstance(raw_load, dict) else raw_load)
                  if isinstance(r, dict)}
+    situ = _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10], library, _teams(issue_doc))
     return {"issue": issue, "md": md, "packet": packet, "status": sidecar.get("workflow_status"),
             "issue_doc": issue_doc, "legs": legs, "s1": s1, "research": research,
             "matrix": _text(zdir / f"{issue}-counter-matrix.md"),
@@ -219,8 +225,8 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "history": packet_merged.load_history(history if history is not None
                                                   else history_path(data_dir, issue)),
             "difficulty_ref": difficulty_reference(data_dir),
-            "situ": _situ(data_dir, research, str(issue_doc.get("sale_deadline") or "")[:10], library,
-                          _teams(issue_doc)),
+            "situ": situ,
+            "upset_tiers": upset_tier.for_page(issue, sidecar, nos, situ, research, issue_doc.get("sale_deadline")),
             "s1_status": _s1_status(data_dir, issue, library),
             "fi": _first_impression(data_dir, research),
             "tallies": ledger_rows(),
@@ -410,13 +416,16 @@ def _top(card: dict, group: list[dict]) -> tuple[float, str] | None:
     return best[0] if best and best[0][0] > 0 else None
 
 
-def _s1_line(card: dict | None, types: list[dict]) -> str:
+def _s1_line(card: dict | None, types: list[dict], *, implied: bool = False) -> str:
+    """一览的系统一画像。`implied`（26191 起）：点到的「翻车」写明是市场价反推，不标红。"""
     if card is None:
         return '<span class="sub">系统一：缺</span>'
     names = {t["id"]: t["name"] for t in types}
     parts = [f"{name} {_pct(v)}" for axis in ("result", "shape")
              if (hit := _top(card, [t for t in types if t["axis"] == axis])) for v, name in [hit]]
-    chips = "".join(f'<span class="hit">{e(names.get(i, i))} {_pct(card["probs"][i])}</span>'
+    chips = "".join(f'<span class="tag">{e(names.get(i, i))} {_pct(card["probs"][i])}（市场价反推）</span>'
+                    if implied and i == "upset" else
+                    f'<span class="hit">{e(names.get(i, i))} {_pct(card["probs"][i])}</span>'
                     for i in card.get("flagged") or [] if card["probs"].get(i) is not None)
     return f'<span>{" · ".join(parts) or "没有可用的价"}</span>{chips}'
 
@@ -565,7 +574,10 @@ def _board_row(view: dict, r: dict) -> str:
     exp, note = kept_column_note("初稿留丢", view["issue"])
     tags += f'<span class="tag" title="{exp} {note}">{kept}（{note}）</span>' if kept else ""
     tags += '<span class="tag">◇ 研究未收敛</span>' if r.get("converged") is False else ""
-    tags += packet_situ.board_tag((view.get("situ") or {}).get(r["no"]))
+    on = upset_tier.shown(view["issue"])            # 26191 起：三档标签，常亮的标记不在一览出现
+    tags += packet_situ.board_tag((view.get("situ") or {}).get(r["no"]), count=not on)
+    flip = upset_tier.plain_flip(r.get("flip")) if on else str(r.get("flip") or "")
+    ut = upset_tier.board_html(upset_tier.by_no(view.get("upset_tiers")).get(r["no"]))
     edge = "↓" if r.get("edge_down") else ""
     return f'''<a class="row" href="#m{r["no"]}">
   <div class="c-name"><span class="no">{r["no"]}</span><div><div class="vs">{e(home)} <i>对</i> {e(away)}</div>
@@ -573,10 +585,10 @@ def _board_row(view: dict, r: dict) -> str:
   <div class="c-faces">{_faces(m["p"], r.get("default"))}<div class="sub">{cut}</div></div>
   <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}{edge}</span>{_dots(r)}{_reading(r)}</div>
   <div class="c-act">{_action(r.get("default"))}</div>
-  <div class="c-s1">{_s1_line(view["s1"].get(r["no"]), view["types"])}</div>
+  <div class="c-s1">{_s1_line(view["s1"].get(r["no"]), view["types"], implied=on)}</div>
   <div class="c-watch"><div>{e(str(r.get("watch") or ""))}</div>{_lineup(r)}</div>
-  <div class="c-flip"><span class="lab">翻车面</span>{e(str(r.get("flip") or "—"))}{" " + tags if tags else ""}</div>
-  <div class="c-merged">{packet_merged.board_chips(_merged(view, r)["m"], e)}</div>
+  {ut}<div class="c-flip"><span class="lab">翻车面</span>{e(flip or "—")}{" " + tags if tags else ""}</div>
+  <div class="c-merged">{packet_merged.board_chips(_merged(view, r)["m"], e, lit=not on)}</div>
 </a>'''
 
 
@@ -604,7 +616,7 @@ def _board(view: dict) -> str:
         p = _match(view, r["no"])["p"] or [0]
         return (_TIERS.index(r["tier"]) if r.get("tier") in _TIERS else 9, -(r.get("k") or 0), -max(p))
 
-    out = [packet_merged.tier_table([{"no": r["no"], **_merged(view, r)} for r in rows],
+    out = [upset_tier.block_html(view.get("upset_tiers")) + packet_merged.tier_table([{"no": r["no"], **_merged(view, r)} for r in rows],
                                     view.get("history"), view["issue"], e)]
     for title, note, pick in groups:
         group = sorted((r for r in rows if pick(r)), key=order)
@@ -1008,7 +1020,21 @@ def _item_html(view: dict, r: dict, n: int, title: str, body: str | None) -> str
 
 def _merged_block(view: dict, r: dict) -> str:
     got = _merged(view, r)
-    return packet_merged.card_block(got["m"], r, got["tier"], view.get("history"), view["issue"], e)
+    return packet_merged.card_block(got["m"], r, got["tier"], view.get("history"), view["issue"], e,
+                                    priced=not upset_tier.shown(view["issue"]))
+
+
+def _lit_fold(view: dict, r: dict) -> str:
+    """几乎每场都亮的三样标记收成一个折叠块（26191 起；`upset_tier`）：洞标价内、对手能抓、弱方说得出打法。"""
+    if not upset_tier.shown(view["issue"]):
+        return ""
+    items = []
+    if packet_merged.hole_priced(r, view["legs"].get(r["no"])) == "价内":
+        items.append(("洞标价内", e(str(r.get("hole") or ""))))
+    items += packet_final.catch_fold(view, r)
+    if packet_merged.flip_label(r.get("flip")) in ("real", "strong"):
+        items.append(("弱方说得出打法", e(str(r.get("flip")))))
+    return upset_tier.fold_html(items)
 
 
 def _flip_form(view: dict, r: dict) -> str:
@@ -1031,13 +1057,14 @@ def _card(view: dict, r: dict) -> str:
             title = "C 档五条件" if n == 4 and r.get("tier") == "C" else _TITLES[n]
             body = _generated(view, r, n)
         rows.append(f"<dt><b>{n}</b>{e(title)}</dt><dd>{_item_html(view, r, n, title, body)}</dd>")
-    return f'''<details class="card" id="m{no}" open><summary>
+    ut = upset_tier.card_html(upset_tier.by_no(view.get("upset_tiers")).get(no))
+    return f'''<details class="card" id="m{no}" open><summary>{ut}
   <div class="c-name"><span class="no">{no}</span><div><div class="vs">{e(home)} <i>对</i> {e(away)}</div>
     <div class="sub">{e(m["meta"])}</div></div></div>
   <div class="c-faces">{_faces(m["p"], r.get("default"))}</div>
   <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}{_reading(r)}</div>
   <div class="c-act">{_action(r.get("default"))}{_flip_form(view, r)}{packet_final.card_line(view, r)}</div>
-</summary>{match_shape_chart.figure(view, no, home, away)}{_merged_block(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
+</summary>{match_shape_chart.figure(view, no, home, away)}{_merged_block(view, r)}{_lit_fold(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
 
 
 def _result_strip(view: dict) -> str:
@@ -1206,7 +1233,7 @@ def render(view: dict, *, now: str = "") -> str:
 <title>足彩 {e(issue)} 分析包</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}{double_basis.CSS}{packet_swaps.css(view["packet"].get("final"))}</style></head><body>
+<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}{double_basis.CSS}{packet_swaps.css(view["packet"].get("final"))}{upset_tier.CSS if upset_tier.shown(issue) else ""}</style></head><body>
 <header class="top"><div>{f'<div class="eyebrow">{e(tail)}</div>' if tail else ""}
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>

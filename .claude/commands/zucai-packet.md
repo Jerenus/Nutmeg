@@ -73,8 +73,18 @@ description: 足彩分析包——三屏一桥：屏 1 决策表（14 行）/ �
 
 - **疲劳信号**（各计 1 条）：休息（短休 ≤3 天、比对手少休 ≥2 天，合成一条）；密集（14 天 4–5 场；>5 当台账重复计数不读）；周中欧战/杯赛或轮换窗口（上一场洲际/杯赛且休 ≤4 天、rubric `F_rotation` 指本方、锚方 `q5_no_rotation_window=false`，合成一条）；叠加中轴缺人（只在已有别的信号时才计：锚方读 `S_spine_intact=no` 或 q1 ✗，非锚方读 `F_absence_<方>=yes`）。0 条＝无、1 条＝中、≥2 条＝高。**缺的读法（2026-12-15 晚 Jun 改严）**：每条信号有 / 没有 / 缺三态，任何一样输入缺（台账休息天数、对手休息天数、14 天场数缺或 >5 的重复计数、研究上一场、`F_rotation`、锚方 q5、需要时的中轴）而补上可能改级别 → 写「缺」并写明缺哪一项、补上可能到哪级；已经 ≥2 条的照旧是高。**缺数据不写「无」也不写「中」**。研究「上一场」认 `_prev` / `_last` / `_last_match` / `_previous` / `<方>.last` 几种写法，只读第一句。休息 >30 天当数据缺口。来源：损耗台账 `<期>-team-load.json`、legs-base rubric 与许可问题、研究 `schedule`。长途客场没有数据源，暂不覆盖。
 - **对手能抓**：q3a ✓、翻车路径（`underdog_path` 或翻车面标签）真实 / 强、路线写了压迫 / 反击 / 转换 / 速度 / 身后之类（定位球与铁桶不算）。3 条＝高、2 条＝中、其余＝无；q3a ✗ 且（B/b ② ✓ 或路径弱 / 没有）＝无；输入缺而补上可能改级别＝缺。
-- **两步都成立**＝热门疲劳 **高** 且对手能抓 **≥中**：卡上「合并读数」加一整行「翻车两步」，14 场一览加标签「疲劳两步·高×X」，洞卡路径格加一行，推荐票把这场当单时 `audit` 提示「写明为什么仍单」（不报错）。只成立一步写一行小字「只成立一步（不加分）」，不加任何权重。任一步缺、合起来分不清的记「缺（判不了）」：不算成立、也不算只成立一步；还可能两步成立的，一览加一个不标红的「疲劳两步 缺」、洞卡路径格一行小字写缺哪一项。
+- **两步都成立**＝热门疲劳 **高** 且对手能抓 **≥中**：卡上「合并读数」加一整行「翻车两步」，14 场一览加标签「疲劳两步·高×X」（26191 起一览不出，见下面「翻车面三档」），洞卡路径格加一行，推荐票把这场当单时 `audit` 提示「写明为什么仍单」（不报错）。只成立一步写一行小字「只成立一步（不加分）」，不加任何权重。任一步缺、合起来分不清的记「缺（判不了）」：不算成立、也不算只成立一步；还可能两步成立的，一览加一个不标红的「疲劳两步 缺」、洞卡路径格一行小字写缺哪一项。
 - 账：期计数账 `fatigue2.yes|hh|partial|no`（≥57% 原始档热门，`retro tally auto` 机械算，**26185 起**，之前的期不回填；「缺」的场不进任何一列），各组带市场期望。样本内回看（26152–26184，规则看过结果后改过几次；12-15 晚改严后）两步组 53 场热门开 62%、市场 70%，差 −7.4pp [−19.6, +4.8]，不显著，157 场里 67 场记缺；外部预筛（12-14）单看休息两条也没过——所以只展示。
+
+### 翻车面三档：警报 / 放心 / 不亮（试行；Jun 2026-12-29「试行，标『试行，只排阅读顺序』」；代码 `nutmeg/decision/upset_tier.py`，26191 起）
+
+**只排阅读顺序，不是票面规则。** 这个分法是在旧场里事后挑出来的，不是翻车概率，不当改格理由；不进档位、许可、默认动作、票面，也不写进旁车 `final`（写了 `packet-check` 报一行）。
+
+- **怎么分**（机械算，不要人填）：没有 ≥45% 热门的场不分档。**警报**＝洞在热门、对手有具体打法、热门负担重、对手有办法打，四样同时成立。**放心**＝洞不在热门，而且热门没有缺阵（不看负担）。其余**不亮**。缺数据、补上可能改结论的写**判不了**。两边都有洞的场照回测口径：不给放心，也凑不成警报。洞在哪一方读研究原件，和包里改写过的「洞」一栏可能不一样。
+- **核心警示 ≥3 条**单独一个标记，不并进三档（三档替不了它；F27 数的是其中热门 ≥57% 的场）。
+- **页面**：14 场一览顶上一个三档区块，每场只出「警报」或「放心」一个标签；逐场卡卡头第一行写档位和触发它的几条。一览不再出「疲劳两步」「局面 N」「洞在热门 N 级」「对手能抓」和翻车面文字里的「真实」「价内」；洞标「价内」、对手能抓（判「能」的）、弱方说得出打法收进逐场卡的折叠块；「翻车 X%」改写成「市场价反推」。系统一判断、对照表、初稿 D0、第一印象的位置不变。26190 及以前的页面照旧。
+- **旁车**：`upset_tiers`（`at`、`version`、`note`、逐场 `rows`），由 `judgment packet-page` 出正式页时写（不带 `--out`、停售前）；停售后不写也不重算。**不要手填。**
+- **`packet-check`**：一行写各档场号、缺没缺、和页面一不一致，只报不拦。
 
 ### 按翻车形式盖双（Jun 2026-12-18 要求；代码 `nutmeg/decision/flip_form.py`）
 
@@ -509,4 +519,5 @@ Jun 的票面（截图＝真实下单；**开赛后才收到的补登，§4 写�
 - 已落（2026-12-14）：首页四块（今日盘面难度 `board_difficulty.py` + `packet_front.py`、当日推荐票 `packet_pick.py`、洞卡、票形对照）；§1g 平局判读 `draw_read.py` 与草稿命令 `judgment draw-read`；`packet-check` 自 26185 起查 `pick` 与每行 `draw_read`；计数 `shape.pick`、`draw_read_top2`、`draw_rank_top7` 由 `retro tally auto` 出。回测脚本 `experiments/shape_difficulty_backtest.py`（P9 调 `board_difficulty.log_p9`，`--summary-json` 出页面读的小 JSON）。测试 `tests/decision/test_board_difficulty.py`、`test_packet_pick.py`、`test_draw_read.py`。
 - 已落（2026-12-15）：难度细档与版型建议（`board_difficulty.fine_band` / `advice_lines`、`packet_front.render_fine`，回测 `--fine-bands 7`）；推荐票 `pick.why` 必填与「缺」位（`packet_pick`）；翻车两步（`fatigue_upset.py`，合并读数 / 一览 / 洞卡 / 推荐票提示，计数 `fatigue2.*` 26185 起，回看脚本 `experiments/fatigue_upset_lookback.py`）。测试 `tests/decision/test_fatigue_upset.py` 与上面几份。
 - 已落（2026-12-14）：14 场看法稿（`nutmeg/decision/view_draft.py`：读 draft.json 处方、页面标记、`packet-check` 自 26185 起查包的 `full_lean`/`full_why`）；票形对照只列五形（`packet_front.five_shapes`）；计数 `view.single`/`view.double`/`view.full`/`view.full_lean`（`issue_tallies.view_tallies`，`retro tally auto [--only view.]`），`shape.drop_c` 不再新记。测试 `tests/decision/test_view_draft.py`。
+- 已落（2026-12-29）：翻车面三档试行（`nutmeg/decision/upset_tier.py`，测试 `tests/decision/test_upset_tier.py`；旁车 `upset_tiers`，26191 起）。
 - 已落（2026-11-28）：报告页由 `nutmeg judgment packet-page --issue <期>` 生成（`nutmeg/decision/packet_page.py`，只排版；测试 `tests/decision/test_packet_page.py`）。2026-11-29 加页首赛果条、逐场卡从出处组装（正文瘦身）。2026-12-12 页首固定洞卡（`packet_hole_card.py`），原整页留作底稿。

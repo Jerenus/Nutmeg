@@ -14,7 +14,7 @@ import json
 import re
 from pathlib import Path
 
-from nutmeg.decision import double_basis, match_shape, packet_swaps
+from nutmeg.decision import double_basis, match_shape, packet_swaps, upset_tier
 from nutmeg.decision import final_review as fr
 
 e = html.escape
@@ -369,6 +369,32 @@ def _collapse_text(t4: dict) -> str:
     return "；".join(f"{x['team']}（{x['side']}）·{x['verdict']}" for x in parse(t4)[0] or [])
 
 
+def _catch(r: dict, leg: dict | None, t1: dict, rule: dict) -> str:
+    """「对手能抓：……」一句：终审或机械读法、依据，两种读法不同时并列。"""
+    mech = fr.catch_mech(r, leg)
+    catch = f"对手能抓：{rule['catch']}（{'终审' if rule['source'] == '终审' else '机械'}）"
+    if rule["source"] == "终审" and t1.get("catch_why"):
+        catch += f"——{t1['catch_why']}"
+    if rule["source"] == "终审" and mech["catch"] != "不明" and mech["catch"] != rule["catch"]:
+        catch += f"；机械读法 {mech['catch']}"
+    return catch
+
+
+def catch_fold(view: dict, r: dict) -> list[tuple[str, str]]:
+    """26191 起收进逐场卡折叠块的「对手能抓」（`upset_tier.fold_html` 的条目）：判「能」的整句加逐条判据；
+    判「不能」「不明」的整句留在卡头，这里只收逐条判据。"""
+    final, no = view["packet"].get("final"), str(r["no"])
+    if final is None and not fr.required(view.get("issue")):
+        return []
+    leg = (view.get("legs") or {}).get(no)
+    t1 = fr._by_no((final or {}).get("t1")).get(no) or {}
+    rule = fr.flip_rule(r, leg, t1)
+    line = e("能不能抓·逐条：" + fr.catch_line(r, leg))
+    if rule["catch"] == "能":
+        return [("对手能抓", f"{e(_catch(r, leg, t1, rule))}<br>{line}")]
+    return [("对手能不能抓的逐条判据", line)]
+
+
 def card_line(view: dict, r: dict) -> str:
     """逐场卡卡头一行（26187 起，或写了 final 的包）：T1 标记、对手能抓与规则翻车面、T3 三组合强度与终审选面。"""
     final = view["packet"].get("final")
@@ -388,16 +414,13 @@ def card_line(view: dict, r: dict) -> str:
         if t1.get("direct"):
             tags.append(f"直接单 {t1['direct']}")
         bits.append("<b>终审</b> " + e(" · ".join(tags)))
-    mech = fr.catch_mech(r, leg)
-    catch = f"对手能抓：{rule['catch']}（{'终审' if rule['source'] == '终审' else '机械'}）"
-    if rule["source"] == "终审" and t1.get("catch_why"):
-        catch += f"——{t1['catch_why']}"
-    if rule["source"] == "终审" and mech["catch"] != "不明" and mech["catch"] != rule["catch"]:
-        catch += f"；机械读法 {mech['catch']}"
+    fold = upset_tier.shown(view.get("issue"))      # 26191 起：判「能」的收进折叠块（`catch_fold`）
+    catch = "" if fold and rule["catch"] == "能" else _catch(r, leg, t1, rule) + "；"
     flip = ("翻车面 原 " + (fr.FACE_CN.get(rule["orig"]) or "缺") + " → 规则 " + (fr.FACE_CN.get(rule["rule"]) or "缺")
             if rule["fav"] else "没有热门面，翻车面不比")
-    bits.append(e(f"{catch}；{flip}"))
-    bits.append('<span class="fn-catch">' + e("能不能抓·逐条：" + fr.catch_line(r, leg)) + "</span>")
+    bits.append(e(f"{catch}{flip}"))
+    if not fold:
+        bits.append('<span class="fn-catch">' + e("能不能抓·逐条：" + fr.catch_line(r, leg)) + "</span>")
     if shape := match_shape.card_html(view, no):
         bits.append(shape)
     t3 = fr._by_no((final or {}).get("t3")).get(no)

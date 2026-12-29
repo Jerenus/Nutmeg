@@ -215,18 +215,19 @@ def _shared(ids: list[str]) -> str:
     return ("、".join(strong) or "无") + (f"（+{rest}）" if rest else "")
 
 
-def board_tag(entry: dict | None) -> str:
-    """14 场一览的小标签：亮了几条信号；有非照市场的修正就加「修正」。"""
+def board_tag(entry: dict | None, *, count: bool = True) -> str:
+    """14 场一览的小标签：亮了几条信号；有非照市场的修正就加「修正」。`count=False`（26191 起，由 `upset_tier`
+    的三档标签接替）：不写「局面 N」，只在有修正时写「局面修正」。"""
     if not entry:
         return ""
     from nutmeg.decision.situ_show import with_team
 
     warn = _warn_on(entry["card"])
     adj = adjusted(entry)
-    if not warn and not adj:
+    if not adj and not (warn and count):
         return ""
     title = "系统一局面（影子）：" + ("、".join(with_team(k, _show(entry["card"]), entry["card"].get("tag_basis"), entry.get("teams")) for k in warn) or "无信号")
-    text = f"局面 {len(warn)}" + (" · 局面修正" if adj else "")
+    text = " · ".join([f"局面 {len(warn)}"] * count + ["局面修正"] * bool(adj))
     return f'<span class="tag" title="{e(title)}">{e(text)}</span>'
 
 

@@ -129,6 +129,8 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _fav_combos_warning(data_dir, issue, draft)
     _double_basis_warning(data_dir, issue, draft)
     _zero_cut_line(data_dir, issue, draft)
+    if draft is None:
+        _upset_tier_line(data_dir, issue)
     _shape_basis_warning(data_dir, issue, draft)
     _final_reconcile_warning(data_dir, issue, draft)
     _crosscheck_warning(data_dir, issue, draft)
@@ -240,6 +242,23 @@ def _zero_cut_line(data_dir: Path, issue: str, draft: Path | None) -> None:
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         line = f"⚠ 五条全不成立的帽逼单没查出来：{exc!r}"[:300]
     if line:
+        _cli.typer.echo(line)
+
+
+def _upset_tier_line(data_dir: Path, issue: str) -> None:
+    """26191 起一行：翻车面三档（试行，Jun 2026-12-29）的档位在旁车里缺没缺、和页面一不一致；
+    `final` 里提到三档的另报一行。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import upset_tier
+    from nutmeg.decision.files import read_json
+
+    zdir = Path(data_dir) / "zucai"
+    path = zdir / f"{issue}-packet.html"
+    try:
+        page = path.read_text(encoding="utf-8") if path.exists() else None
+        lines = upset_tier.check(read_json(zdir / f"{issue}-packet.json", None), issue, page)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        lines = [f"⚠ 翻车面三档没查出来：{exc!r}"[:300]]
+    for line in lines:
         _cli.typer.echo(line)
 
 
@@ -525,9 +544,11 @@ def packet_page_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                     out: Path | None = _PAGE_OUT,
                     history: Path | None = _PAGE_HISTORY,
                     data_dir: Path = _DATA_DIR) -> None:
-    """分析包的报告页：从正文、旁车与系统一类型卡生成一页 HTML。只排版，不算数、不改包。"""
+    """分析包的报告页：从正文、旁车与系统一类型卡生成一页 HTML。只排版，不算数、不改判断与票面。
+    26191 起出正式页（不带 --out）且停售前，把翻车面三档写进旁车 `upset_tiers`（只加这一格）。"""
     from datetime import datetime
 
+    from nutmeg.decision import upset_tier
     from nutmeg.decision.bj_time import BJ
     from nutmeg.decision.packet_page import load, render
 
@@ -536,6 +557,9 @@ def packet_page_cmd(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo(f"{issue}：正文与旁车都没有，不出页")
         raise _cli.typer.Exit(code=1)
     path = out if out is not None else Path(data_dir) / "zucai" / f"{issue}-packet.html"
+    if out is None and upset_tier.save(path.with_name(f"{issue}-packet.json"),
+                                       view["upset_tiers"]):
+        _cli.typer.echo(f"{issue}：翻车面三档（试行）已写进旁车 {upset_tier.FIELD}")
     path.write_text(render(view, now=datetime.now(BJ).strftime("%m-%d %H:%M")), encoding="utf-8")
     hist = view.get("history")
     window = f"{hist['first']}–{hist['last']}" if hist else "缺"

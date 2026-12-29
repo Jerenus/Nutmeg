@@ -1,6 +1,7 @@
 """分析包报告页：只排版——正文一段不少、决策表与系统一从结构化文件来、缺什么写什么。"""
 import json
 
+import pytest
 from typer.testing import CliRunner
 
 from nutmeg.decision import packet_page as pp
@@ -103,6 +104,12 @@ RESEARCH = {"name": "甲-乙", "captured_at": "2026-11-28T08:57:00+08:00",
             "price_given": {"home": 0.80, "draw": 0.13, "away": 0.07}}
 
 
+@pytest.fixture
+def before_tiers(monkeypatch):
+    """三档起用前（26190 及以前）的一览版式；起用后的在 `test_upset_tier.py`。"""
+    monkeypatch.setattr("nutmeg.decision.upset_tier.FROM", int(ISSUE) + 1)
+
+
 def _issue(tmp_path, *, cards=True):
     from nutmeg.decision.research_supplement import write_card
 
@@ -152,7 +159,7 @@ def test_the_page_keeps_every_part_of_the_text_and_the_fixed_anchors(tmp_path):
     assert page.index('id="s3"') < page.index('id="cards"') < page.index("§1b 人群地图")
 
 
-def test_the_board_comes_from_the_sidecar_not_from_the_text_table(tmp_path):
+def test_the_board_comes_from_the_sidecar_not_from_the_text_table(tmp_path, before_tiers):
     page = pp.render(pp.load(_issue(tmp_path), ISSUE))
     board = page[page.index('id="s1"'):page.index('id="s1x"')]
     assert "| 70/18/12 |" not in page and "[1 甲-乙](#m1)" not in page      # 正文的主表被一览取代
@@ -671,7 +678,7 @@ def test_the_pick_shows_its_why_the_band_and_a_mechanical_twin(tmp_path, monkeyp
     assert "缺：pick.why" in pick
 
 
-def test_cards_carry_the_two_step_fatigue_read_from_the_ledger(tmp_path):
+def test_cards_carry_the_two_step_fatigue_read_from_the_ledger(tmp_path, before_tiers):
     root = _issue(tmp_path)
     z = root / "zucai"
     (z / f"{ISSUE}-team-load.json").write_text(json.dumps({"rows": {"1": {
@@ -693,7 +700,7 @@ def test_cards_carry_the_two_step_fatigue_read_from_the_ledger(tmp_path):
     assert "翻车两步成立" in hole
 
 
-def test_two_step_with_missing_inputs_reads_missing_not_none(tmp_path):
+def test_two_step_with_missing_inputs_reads_missing_not_none(tmp_path, before_tiers):
     """12-15 晚：热门只有一条信号（短休）、研究没写上一场 → 可能两步成立但缺数据：卡上写「缺」
     并写明缺哪一项，一览一个不标红的「疲劳两步 缺」，洞卡一行小字；不写「热门不疲劳」也不写
     「只成立一步」。"""
@@ -717,7 +724,7 @@ def test_two_step_with_missing_inputs_reads_missing_not_none(tmp_path):
     assert "翻车两步 缺（缺" in hole and "翻车两步成立" not in hole
 
 
-def test_cards_carry_the_folded_situation_card_and_nearest_matches(tmp_path):
+def test_cards_carry_the_folded_situation_card_and_nearest_matches(tmp_path, before_tiers):
     """④ 系统一局面卡（影子）：每场一格折叠，标明影子；有样本表就列最像的 k 场；写不出的场写缺。"""
     root = _slim(tmp_path)
     z = root / "zucai"

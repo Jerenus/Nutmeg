@@ -28,7 +28,7 @@ import html
 import re
 from pathlib import Path
 
-from nutmeg.decision import flip_form
+from nutmeg.decision import flip_form, upset_tier
 from nutmeg.decision.labels_zh import STRENGTH_VERDICT
 from nutmeg.decision.packet_doc import licence_warnings
 from nutmeg.decision.tier_edge import TIER_LINE
@@ -37,6 +37,7 @@ FAV_MIN = TIER_LINE["C"]          # 热门价 ≥45%（Jun 2026-12-21「热门 �
 HOT_MIN = TIER_LINE["b"]          # 研究「明显强」对应的价（热门线 b 57%，Jun 2026-12-21）
 COMBOS_FROM = 26189               # 这一期起热门 ≥45% 的场都要有三格强弱（`final.fav_combos`；C/D 档写在 t3 也算）
 SHOW_FROM = 26189                 # 表本身从这一期起出；以前的期页面照发布时的样子，不多这张表（Jun 2026-12-24）
+IMPLIED = "（市场价反推，不是独立判断）"
 STRENGTHS = ("强", "中", "弱", "缺")
 COMBOS = ("正平", "正反", "平反")
 T3_MISSING = "final.t3（终审只给 C/D 档写）"
@@ -77,7 +78,8 @@ def _team(issue_doc: dict, no: str, fav: str) -> tuple[str, str]:
     return vs, (home if fav == "3" else away) or ""
 
 
-def _s1_text(card: dict | None, miss: list[str]) -> str:
+def _s1_text(card: dict | None, miss: list[str], *, implied: bool = False) -> str:
+    """`implied`（26191 起，Jun 2026-12-29）：翻车 / 小热门不胜写明是市场价反推，不写「过门槛」。"""
     if not isinstance(card, dict) or not isinstance(card.get("probs"), dict):
         miss.append("系统一类型卡")
         return "系统一 缺"
@@ -85,9 +87,9 @@ def _s1_text(card: dict | None, miss: list[str]) -> str:
     bits = []
     upset, mild = probs.get("upset"), probs.get("mild_miss")
     if isinstance(mild, (int, float)) and mild > 0:
-        bits.append(f"小热门不胜 {mild * 100:.0f}%")
+        bits.append(f"小热门不胜 {mild * 100:.0f}%" + (IMPLIED if implied else ""))
     elif isinstance(upset, (int, float)):
-        bits.append(f"翻车 {upset * 100:.0f}%" + ("（过门槛）" if "upset" in flagged else ""))
+        bits.append(f"翻车 {upset * 100:.0f}%" + (IMPLIED if implied else "（过门槛）" if "upset" in flagged else ""))
     else:
         bits.append("翻车 缺")
         miss.append("类型卡 probs.upset")
@@ -261,7 +263,7 @@ def rows_of(packet: dict, legs: dict, issue_doc: dict, s1: dict) -> list[dict]:
             miss.append("licence（load_packet）")
         t3 = t3s.get(no)
         flip = f"{_combos_text(final, no, miss)}；{_flip_text(c)}"
-        s1_story = f"{_s1_text(s1.get(no), miss)}；{_story_text(t3, t4s.get(no), miss)}"
+        s1_story = f"{_s1_text(s1.get(no), miss, implied=upset_tier.shown(packet.get('issue')))}；{_story_text(t3, t4s.get(no), miss)}"
         cells = dict(zip(COLUMNS, (f"{no} {vs}".strip(), head, strength, can, flip, s1_story,
                                    _later_text(r, miss)), strict=True))
         out.append({"no": no, "vs": vs, "fav": fav, "team": team, "price": round(p[fav], 1),

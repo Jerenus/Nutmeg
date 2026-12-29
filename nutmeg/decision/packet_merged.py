@@ -298,14 +298,16 @@ def level_line(history: dict | None, tier: str | None, level) -> str:
     return "逐级：" + " · ".join(parts)
 
 
-def card_block(m: dict, row: dict, tier: str | None, history: dict | None, issue, esc) -> str:
-    """逐场卡顶上的「合并读数」：三行结论 + 每行同档历史，「洞在热门」下一行小字弱方能进球。`esc` 是 html.escape。"""
+def card_block(m: dict, row: dict, tier: str | None, history: dict | None, issue, esc, *,
+               priced: bool = True) -> str:
+    """逐场卡顶上的「合并读数」：三行结论 + 每行同档历史，「洞在热门」下一行小字弱方能进球。`esc` 是 html.escape。
+    `priced=False`（26191 起）：洞行不写几乎每场都有的「价内」（收进折叠块），「未价」照写。"""
     from nutmeg.decision.packet_doc import licence_rule
 
     veto_note = ("（26185 起口径；本期许可仍按条数，只展示）"
                  if row.get("tier") in ("B", "b") and licence_rule(issue) != "veto" else "")
     lines = (
-        ("hole", "洞在热门", m["hole"]["text"], event(m, "hole"), level_line(history, tier, m["hole"]["level"])),
+        ("hole", "洞在热门", m["hole"]["text"] if priced else m["hole"]["text"].replace(" · 价内", "", 1), event(m, "hole"), level_line(history, tier, m["hole"]["level"])),
         ("veto", "否决项", m["veto"]["text"] + veto_note, m["veto"]["value"], ""),
         ("fight", "研究与市场", m["fight"]["text"], m["fight"]["value"], ""),
     )
@@ -357,11 +359,12 @@ def scores_word(m: dict) -> str:
     return "来源不一" if sc["conflict"] else {True: "是", False: "否", None: "缺"}[sc["value"]]
 
 
-def board_chips(m: dict, esc) -> str:
-    """14 场一览里的合并标签：洞在热门级别、否决项、打架；弱方能进球降成末尾小字（2026-12-14）。"""
+def board_chips(m: dict, esc, *, lit: bool = True) -> str:
+    """14 场一览里的合并标签：洞在热门级别、否决项、打架；弱方能进球降成末尾小字（2026-12-14）。
+    `lit=False`（26191 起，由 `upset_tier` 的三档标签接替）：洞在热门级别与疲劳两步不在一览出现，只在逐场卡。"""
     sc = m["scores"]
     chips = []
-    lv = m["hole"]["level"]
+    lv = m["hole"]["level"] if lit else 0
     if lv:
         chips.append((f"洞在热门 {lv} 级" + (f"·{m['hole']['priced']}" if m["hole"]["priced"] else ""),
                       "hot" if lv >= 2 else ""))
@@ -371,7 +374,7 @@ def board_chips(m: dict, esc) -> str:
         chips.append(("否决项：" + "；".join(m["veto"]["items"]), "hot"))
     if m["fight"]["value"]:
         chips.append(("打架", ""))
-    fat = m.get("fatigue") or {}
+    fat = (m.get("fatigue") or {}) if lit else {}
     if fat.get("short"):
         chips.append((fat["short"], "hot"))
     elif fat.get("state") and fat.get("yes") is None:      # 可能两步成立、缺数据：写「缺」，不标红
