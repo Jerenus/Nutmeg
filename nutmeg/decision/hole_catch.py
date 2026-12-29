@@ -329,9 +329,9 @@ def reading(rows: list[dict], exp: str, *, n_min: int | None = None, issue_from:
     return out
 
 
-def page_html(issue: str, rows: list[dict] | None) -> str:
+def page_html(issue: str, rows: list[dict] | None, *, calm: dict | None = None) -> str:
     """分析包页面底稿末尾一节：各条并排写进度与离门槛还差多少（2026-12-20 起第三栏是 `dissent`，26189 起换成 `dissent_b`）。`FROM` 以前的期 → ""。
-    `rows` 是计数账（读不到 → None，写明）。只写场数，不写开出数。"""
+    `rows` 是计数账（读不到 → None，写明）；`calm` 是 F32 的进度（`upset_calm.page_progress`，读样本表）。只写场数，不写开出数。"""
     from html import escape as e
 
     if not str(issue).isdigit() or int(issue) < FROM:
@@ -375,6 +375,10 @@ def page_html(issue: str, rows: list[dict] | None) -> str:
 
     if win_path.shows(issue):
         cols.append(win_path.page_column(issue, rows))
+    from nutmeg.decision import upset_calm  # 第六栏：翻车面「放心」档（F32，26191 起）
+
+    if upset_calm.shows(issue):
+        cols.append(upset_calm.page_column(issue, calm))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 

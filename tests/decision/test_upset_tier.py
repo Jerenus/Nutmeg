@@ -136,3 +136,22 @@ def test_packet_page_writes_the_sidecar_only_for_the_real_page_from_the_start_is
     page = side.with_name(f"{ISSUE}-packet.html").read_text(encoding="utf-8")
     assert ut.NOTE in page and 'id="s1x"' in page and 'id="fi"' in page
     assert "和页面一致" in ut.check(doc, ISSUE, page)[0]
+
+
+def test_a_hole_side_the_final_changed_is_named_and_the_tier_stays():
+    """Jun 2026-12-29「读研究原件」：档位不变，只多一句；没改判、没写、不分档的场不出。"""
+    base = {"no": "6", "tier": ut.ALERT, "fav": "3", "p": 0.6, "hole": "fav", "core3": False, "core": [], "on": ["洞在热门"], "gap": []}
+
+    def final(side):
+        return {"t1": [{"no": 6, "hole_side": side}]}
+
+    for side, want in (("两边", "两边都有洞"), ("客", "洞在对手"), ("无", "没有洞")):
+        card = ut.card_html(base, final(side))
+        assert f"终审改判为{want}，三档按研究原件读（洞在热门）" in card and ">警报<" in card
+        box = ut.block_html({"rows": [base]}, final(side))
+        assert f">场 6</a>（警报）{want}" in box and 'data-upset-tiers="6:警报"' in box
+    for r, f in ((base, final("主")), (base, None), (base, {"t1": []}), (base, final("待定")),
+                 ({**base, "tier": ut.NA, "hole": None}, final("两边"))):
+        assert "改判" not in ut.card_html(r, f) and "改判" not in ut.block_html({"rows": [r]}, f)
+    away = {**base, "fav": "0"}
+    assert ut.rejudged(away, final("客")) is None and ut.rejudged(away, final("主")) == "洞在对手"

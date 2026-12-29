@@ -13,7 +13,8 @@
 - **不亮**：其余。
 - **两边都有洞**（`rel == "both"`）：放心那半算「洞在热门」，不给放心；警报那半沿用 `hole_gate3`，它只认洞只在热门
   一边，所以也凑不成警报。结果就是不亮。这是回测的口径，照抄。
-- 洞位读研究原件，不读包里改写过的「洞」一栏，两处可能不一样。
+- 洞位读研究原件，不读包里改写过的「洞」一栏，也不读终审改判后的（Jun 2026-12-29「读研究原件」，和回测口径一致）。
+  终审 `final.t1` 的 `hole_side` 和研究不同的场，三档区块与那一场的卡头各写一句（`rejudged`，只展示，出页时现比、不落盘）。
 
 「核心警示 ≥3」（`s1_hot.CORE`，前瞻实验 F27 数的就是热门 ≥57% 的这种场）单独标，不并进三档：三档替不了它。
 F20、F23、F27 的口径与 `s1_situations`、`s1_hot` 都不动，这里只读它们算好的标记。
@@ -159,6 +160,17 @@ def by_no(got: dict | None) -> dict[str, dict]:
     return {str(r["no"]): r for r in (got or {}).get("rows") or []}
 
 
+def rejudged(r: dict, final) -> str | None:
+    """终审 T1 的 `hole_side`（主 / 客 / 两边 / 无）和三档用的研究洞位不同 → 终审那一种的说法；相同、缺、不分档 → None。"""
+    t1 = by_no({"rows": [x for x in (final.get("t1") or []) if isinstance(x, dict) and "no" in x]}) if isinstance(final, dict) else {}
+    side = (t1.get(str(r["no"])) or {}).get("hole_side")
+    own = {"3": "主", "0": "客"}.get(r.get("fav"))
+    if r["tier"] == NA or r.get("hole") not in HOLE_CN or own is None or side not in ("主", "客", "两边", "无"):
+        return None
+    rel = {"无": "none", "两边": "both", own: "fav"}.get(side, "dog")
+    return None if rel == r["hole"] else HOLE_CN[rel]
+
+
 def _note() -> str:
     return f'<small class="ut-note">{e(NOTE)}</small>'
 
@@ -178,7 +190,7 @@ def board_html(r: dict | None) -> str:
     return f'<div class="c-ut">{body}</div>' if body else ""
 
 
-def card_html(r: dict | None) -> str:
+def card_html(r: dict | None, final=None) -> str:
     """逐场卡卡头第一行：档位、触发它的几条、固定那句；核心警示 ≥3 另标，写出是哪几条。"""
     if not r:
         return ""
@@ -194,10 +206,12 @@ def card_html(r: dict | None) -> str:
     core = ""
     if r.get("core3"):
         core = f'<div>{_core_chip(r)} {e("、".join(NAMES[k] for k in r["core"] if k in NAMES))}<small class="ut-note">单独的标记，不并进三档</small></div>'
-    return f'<div class="c-ut"><div><span class="ut {cls}">{r["tier"]}</span> {e(why)} {_note()}</div>{core}</div>'
+    said = rejudged(r, final)
+    judged = f'<div class="ut-rejudged">终审改判为{e(said)}，三档按研究原件读（{e(HOLE_CN[r["hole"]])}）</div>' if said else ""
+    return f'<div class="c-ut"><div><span class="ut {cls}">{r["tier"]}</span> {e(why)} {_note()}</div>{core}{judged}</div>'
 
 
-def block_html(got: dict | None) -> str:
+def block_html(got: dict | None, final=None) -> str:
     """14 场一览顶上的三档区块。`data-upset-tiers` 给 `check` 核对页面与旁车。"""
     if not got:
         return ""
@@ -213,6 +227,8 @@ def block_html(got: dict | None) -> str:
     keys = " ".join(f"{r['no']}:{r['tier']}" for r in rows)
     gaps = "；".join(f"场 {r['no']} 缺{'、'.join(r['gap'])}" for r in rows if r["tier"] == GAP)
     unsure = [r["no"] for r in rows if r["tier"] != NA and r["core3"] is None and r["fav"]]
+    said = "；".join(f'<a href="#m{e(r["no"])}">场 {e(r["no"])}</a>（{r["tier"]}）{e(x)}' for r in rows if (x := rejudged(r, final)))
+    judged = f'<p class="sub ut-rejudged">终审改判了洞位的场，三档按研究原件读。终审改判为：{said}。</p>' if said else ""
     at = str(got.get("at") or "")[:16].replace("T", " ")
     src = (f"停售前落盘（{at}）" if got.get("frozen") else "停售后现算，没有停售前落盘的档位，不能拿来往后读数" if got.get("late")
            else f"出页时现算（{at}）")
@@ -222,7 +238,7 @@ def block_html(got: dict | None) -> str:
 <li><span class="ut calm">放心</span> {nos(of(CALM))}</li>
 <li><span class="ut-core">{CORE_LABEL}</span> {nos(lambda r: r["core3"])}<small class="ut-note">单独的标记，不并进三档</small></li>
 <li><span class="ut gap">判不了</span> {nos(of(GAP))}{f'<small class="ut-note">{e(gaps)}</small>' if gaps else ""}</li></ul>
-<p class="sub">不亮：{nos(of(DARK))}。不分档（没有 ≥45% 的热门）：{nos(of(NA))}。{e(f"核心警示缺数、核不了：场 {'、'.join(unsure)}。") if unsure else ""}{e(src)}。</p>
+<p class="sub">不亮：{nos(of(DARK))}。不分档（没有 ≥45% 的热门）：{nos(of(NA))}。{e(f"核心警示缺数、核不了：场 {'、'.join(unsure)}。") if unsure else ""}{e(src)}。</p>{judged}
 <details class="sec"><summary>怎么分</summary><p class="sub">警报：洞在热门、对手有具体打法、热门负担重、对手有办法打，四样同时成立。放心：洞不在热门，而且热门没有缺阵（不看负担）。其余不亮；缺数据的写「判不了」。两边都有洞的场，不给放心，也凑不成警报。洞在哪一方读研究原件，和包里改写过的「洞」一栏可能不一样。</p></details></div>'''
 
 

@@ -1,5 +1,5 @@
 # ruff: noqa: E501  （测试数据一行一场）
-"""F32 草稿的计数代码：范围、分组、只读一次、满门槛前不给开出数；没登记没接线。"""
+"""前瞻实验 F32 翻车面放心档（Jun 2026-12-29「1,442 场，到期 2027-12-31」「照常计」「读研究原件」）。"""
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,7 +9,7 @@ import pytest
 from nutmeg.decision import upset_calm as uc
 from nutmeg.decision import upset_tier as ut
 
-ROOT = Path(__file__).resolve().parents[2]
+REG = Path(__file__).resolve().parents[2] / "experiments" / "registry"
 CALM = ({"fav_absence": False, "hole_gate3": False, "fatigue_two_step": False}, "none")
 DARK = ({"fav_absence": True, "hole_gate3": False, "fatigue_two_step": False}, "fav")
 ALERT = ({"fav_absence": True, "hole_gate3": True, "fatigue_two_step": True}, "fav")
@@ -71,14 +71,82 @@ def test_a_changed_tier_definition_stops_the_count(monkeypatch):
         uc.rows([])
 
 
-def test_the_draft_original_is_valid_and_not_registered_or_wired():
-    from nutmeg.decision.rsi_loop import GRADED_EXPERIMENTS
-    from nutmeg.decision.rsi_prereg import load_registry_doc, require_external_first
+def test_registry_doc_matches_the_code():
+    from nutmeg.decision.rsi_prereg import (
+        is_observation_only,
+        lane,
+        load_registry_doc,
+        require_external_first,
+    )
 
-    reg = ROOT / "experiments" / "registry"
-    doc = load_registry_doc(reg / "_draft_F32.json")
+    doc = load_registry_doc(REG / "F32.json")
     require_external_first(doc)
-    assert not (reg / "F32.json").exists() and uc.EXP_ID not in GRADED_EXPERIMENTS
-    assert doc["window"]["n_min"] == doc["falsifier"]["n_min"] == uc.N_MIN
-    assert doc["window"]["date_from"] == uc.DATE_FROM
-    assert set(doc["exits"].values()) == {"none"} and json.dumps(doc, ensure_ascii=False).count("空仓") == 0
+    assert doc["exp_id"] == uc.EXP_ID and not (REG / "_draft_F32.json").exists() and "draft" not in doc
+    assert doc["window"] == {"date_from": uc.DATE_FROM, "n_min": uc.N_MIN, "date_to": "2027-12-31"}
+    assert doc["falsifier"]["n_min"] == uc.N_MIN == 1442 and doc["falsifier"]["looks"] == 1
+    assert doc["registered_at"] == "2026-12-30" < uc.DATE_FROM
+    assert "首次满 1,442 场" in doc["stop_rule"] and "Jun 2026-12-29 对这一条答「照常计」" in doc["stop_rule"]
+    assert "比照" not in doc["stop_rule"] and "读研究原件" in doc["stop_rule"]
+    assert doc["authorization"]["date"] == "2026-12-29" and "1,442 场，到期 2027-12-31" in doc["authorization"]["words"]
+    assert lane(doc) == "display" and is_observation_only(doc) and set(doc["exits"].values()) == {"none"}
+
+
+def test_page_column_shows_counts_only_from_26191(tmp_path, monkeypatch):
+    from nutmeg.decision import hole_catch
+
+    title = "「放心」档的热门，真的比别的场少翻车吗"
+    g = uc.progress(uc.rows([_v("a"), _v("b", DARK, face="0"), _v("c", GAP)]))
+    page = hole_catch.page_html("26191", [], calm=g)
+    assert title in page and "<b>2</b> / 1442 场｜还差 1440 场" in page and "判不了 1 场" in page
+    assert title not in hole_catch.page_html("26190", [], calm=g)
+    assert "进度这一期写缺" in hole_catch.page_html("26191", [])
+    monkeypatch.setattr(uc, "_table_rows", lambda _m: uc.rows([_v("a", day="2027-01-02"), _v("b", day="2027-01-09")]))
+    monkeypatch.setattr("nutmeg.decision.s1_monthly.SAMPLES", REG / "F32.json")
+    assert uc.page_progress("26195", "2027-01-05 18:00:00")["n"] == 1      # 只数停售日之前开球的场
+    assert uc.page_progress("26190", None) is None
+    monkeypatch.setattr("nutmeg.decision.s1_monthly.SAMPLES", tmp_path / "none.jsonl")
+    assert uc.page_progress("26195", None) is None
+
+
+def test_expiry_writes_one_short_grade_even_when_a_group_is_empty():
+    doc = json.loads((REG / "F32.json").read_text("utf-8"))
+    kw = {"window": doc["window"], "falsifier": doc["falsifier"]}
+    views = [_v("a"), _v("b", day="2027-12-31"), _v("late", day="2028-01-01")]
+    assert uc.grade_f32(views, today="2027-12-31", **kw)[0] is None
+    g, _ = uc.grade_f32(views, today="2028-01-01", **kw)
+    assert g.n_cum == 2 and (g.ci_low_pp, g.ci_high_pp) == (-100.0, 100.0)
+    assert uc.grade_f32([], today="2028-01-01", **kw)[0].n_cum == 0
+
+
+def test_grade_before_and_after_registration(tmp_path, monkeypatch):
+    from datetime import datetime
+
+    from typer.testing import CliRunner
+
+    from nutmeg.decision import match_prospective as mp
+    from nutmeg.interfaces.cli import app
+    from nutmeg.interfaces.cli import rsi as rsi_cli
+    from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
+
+    views = [_v(f"c{i}") for i in range(300)] + [_v(f"d{i}", DARK, face="30"[i % 2]) for i in range(1000)] + [_v("g", GAP)]
+    monkeypatch.setattr(mp, "load", lambda *a, **k: views)
+    monkeypatch.setattr(rsi_cli, "_now", lambda: datetime.fromisoformat("2027-06-01T12:00:00+08:00"))
+
+    def run(*args):
+        r = CliRunner().invoke(app, ["rsi", *args, "--data-dir", str(tmp_path / "data")])
+        assert r.exit_code == 0, r.output
+        return r.output
+
+    def latest():
+        with OntologyUnitOfWork(rsi_cli._kernel(tmp_path / "data").engine) as uow:
+            return uow.rsi.latest_grade("F32", mode="prospective", stratum="pooled")
+
+    grade = ("grade", "--exp", "F32", "--registry-dir", str(REG))
+    assert "F32 写好、待登记：满门槛前只看进度：有档可判 1300/1442 场（判不了 1 场不计）" in run(*grade)
+    assert "观察型" in run("register", str(REG / "F32.json"), "--by", "Jun")
+    out = run(*grade)
+    assert "1300/1442 场" in out and "2027-12-31 到期" in out and "放心 " not in out and latest() is None
+    views += [_v(f"e{i}", ALERT, face="0", day="2027-02-01") for i in range(200)]
+    run(*grade)
+    g = latest()
+    assert g.n_cum == 1442 and g.ci_high_pp < 0

@@ -1224,8 +1224,9 @@ PROSPECTIVE_ADAPTERS["F31"] = grade_f31_prospective      # 2026-12-29 写好、�
 
 def _match_prospective_guard(exp: str):
     def adapter(rows: Sequence[dict], *, window: dict) -> GradeResult:
-        """F27 / F28（2026-12-21 Jun「登记」）不读语料：读样本表视图，由 `rsi grade --exp {exp}`
-        走 `match_prospective.grade_f27 / grade_f28`。登在这里只为落位守卫。"""
+        """F27 / F28（2026-12-21 Jun「登记」）、F32 不读语料：读样本表视图，由
+        `rsi grade --exp {exp}` 走 `match_prospective.grade_f27 / grade_f28`、
+        `upset_calm.grade_f32`。登在这里只为落位守卫。"""
         raise ValueError(f"{exp} 不读语料：用 `nutmeg rsi grade --exp {exp}`（读样本表视图）")
     return adapter
 
@@ -1233,6 +1234,7 @@ def _match_prospective_guard(exp: str):
 # 2026-12-21 写好、待登记（读样本表视图）
 PROSPECTIVE_ADAPTERS["F27"] = _match_prospective_guard("F27")
 PROSPECTIVE_ADAPTERS["F28"] = _match_prospective_guard("F28")
+PROSPECTIVE_ADAPTERS["F32"] = _match_prospective_guard("F32")      # 2026-12-29 写好、待登记
 
 
 def _card_recal_guard(rows: Sequence[dict], *, window: dict) -> GradeResult:

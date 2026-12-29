@@ -61,6 +61,7 @@ from nutmeg.decision import (
     packet_pick,
     packet_situ,
     packet_swaps,
+    upset_calm,
     upset_tier,
     view_draft,
 )
@@ -230,6 +231,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "s1_status": _s1_status(data_dir, issue, library),
             "fi": _first_impression(data_dir, research),
             "tallies": ledger_rows(),
+            "calm": upset_calm.page_progress(issue, issue_doc.get("sale_deadline")),
             "types": [{"id": t.id, "name": t.name, "axis": t.axis, "flag_at": t.flag_at}
                       for t in mt.TYPES]}
 
@@ -616,7 +618,7 @@ def _board(view: dict) -> str:
         p = _match(view, r["no"])["p"] or [0]
         return (_TIERS.index(r["tier"]) if r.get("tier") in _TIERS else 9, -(r.get("k") or 0), -max(p))
 
-    out = [upset_tier.block_html(view.get("upset_tiers")) + packet_merged.tier_table([{"no": r["no"], **_merged(view, r)} for r in rows],
+    out = [upset_tier.block_html(view.get("upset_tiers"), view["packet"].get("final")) + packet_merged.tier_table([{"no": r["no"], **_merged(view, r)} for r in rows],
                                     view.get("history"), view["issue"], e)]
     for title, note, pick in groups:
         group = sorted((r for r in rows if pick(r)), key=order)
@@ -1057,7 +1059,7 @@ def _card(view: dict, r: dict) -> str:
             title = "C 档五条件" if n == 4 and r.get("tier") == "C" else _TITLES[n]
             body = _generated(view, r, n)
         rows.append(f"<dt><b>{n}</b>{e(title)}</dt><dd>{_item_html(view, r, n, title, body)}</dd>")
-    ut = upset_tier.card_html(upset_tier.by_no(view.get("upset_tiers")).get(no))
+    ut = upset_tier.card_html(upset_tier.by_no(view.get("upset_tiers")).get(no), view["packet"].get("final"))
     return f'''<details class="card" id="m{no}" open><summary>{ut}
   <div class="c-name"><span class="no">{no}</span><div><div class="vs">{e(home)} <i>对</i> {e(away)}</div>
     <div class="sub">{e(m["meta"])}</div></div></div>
@@ -1195,7 +1197,7 @@ def render(view: dict, *, now: str = "") -> str:
         blocks.append('<section id="tail"><h2>跨场底稿（机器文件原样）</h2>'
                       + "".join(_prose(x) for x in extra) + "</section>")
         nav.append(("tail", "底稿"))
-    if lab := lab_html(issue, view.get("tallies")):     # 前瞻实验进度（2026-12-19；只展示，不进决策层）
+    if lab := lab_html(issue, view.get("tallies"), calm=view.get("calm")):     # 前瞻实验进度（2026-12-19；只展示，不进决策层）
         blocks.append(lab)
         nav.append(("lab", "实验"))
     if not parts["sections"]:

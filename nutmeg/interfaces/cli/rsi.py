@@ -992,14 +992,16 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
 
 _SAMPLES_TABLE_OPT = typer.Option(
     None, "--samples-table",
-    help="F27/F28/F29 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
+    help="F27/F28/F29/F32 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
 
 
 def _grade_match_prospective(exp: str, e, *, mode: str, registry_dir: Path,
                              samples: Path | None):
-    """F27 / F28 结账：原件冻结指纹核对 → 样本表视图 → `match_prospective.grade_f27 / f28`。
-    没到看点（F27）/ 窗口没结束或赛果没齐（F28）且没到期 → 打印进度、返回 None（不写 grade）。"""
+    """F27 / F28 / F32 结账：原件冻结指纹核对 → 样本表视图 →
+    `match_prospective.grade_f27 / f28`、`upset_calm.grade_f32`。没到看点或门槛（F27、F32）/
+    窗口没结束或赛果没齐（F28）且没到期 → 打印进度、返回 None（不写 grade）。"""
     from nutmeg.decision import match_prospective as mp
+    from nutmeg.decision import upset_calm
     from nutmeg.decision.bj_time import BJ
     from nutmeg.decision.rsi_prereg import base_exp_id
     from nutmeg.ontology.rsi.models import frozen_hash
@@ -1012,7 +1014,7 @@ def _grade_match_prospective(exp: str, e, *, mode: str, registry_dir: Path,
         _fail(f"{exp} 原件与内核冻结指纹不符——改判据请走 rsi amend")
     if mode != "prospective":
         _fail(f"{exp} 只有 prospective（研究早于开球 + 赛果，样本表口径）")
-    fn = mp.grade_f27 if base == "F27" else mp.grade_f28
+    fn = {"F27": mp.grade_f27, "F28": mp.grade_f28, "F32": upset_calm.grade_f32}[base]
     try:
         g, note = fn(mp.load(samples), window=e.window, falsifier=e.falsifier,
                      today=_now().astimezone(BJ).date().isoformat())
@@ -1140,6 +1142,17 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         got = win_path.progress(issue_tallies.load(tallies or issue_tallies.LEDGER))
         typer.echo(f"{exp} 写好、待登记：主组 {got['n']}/{got['gate']} 场")
         return
+    if e is None and base == "F32":
+        # 翻车面放心档（2026-12-29 写好、待生产登记）：同 F30，登记前只报进度
+        from nutmeg.decision import match_prospective, upset_calm
+
+        try:
+            got = upset_calm.progress_text(
+                upset_calm.progress(upset_calm.rows(match_prospective.load(samples_table))))
+        except OSError:
+            got = "样本表读不到"
+        typer.echo(f"{exp} 写好、待登记：{got}")
+        return
     if e is None:
         _fail(f"{exp} 未登记")
     if deployment is not None and deployment.decision == "retire":
@@ -1171,9 +1184,10 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if mode != "prospective":
             _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
         g = grade_jq1(Path(data_dir), window=e.window, falsifier=e.falsifier)
-    elif base in ("F27", "F28"):
-        # 核心警示 ≥3 / 国家队热门被低估（2026-12-21 Jun「登记」）：按场计，读样本表视图
-        # （与系统一周报同一份），读数只调 match_prospective；看点 / 窗口读数前只报进度
+    elif base in ("F27", "F28", "F32"):
+        # 核心警示 ≥3 / 国家队热门被低估（2026-12-21 Jun「登记」）、翻车面放心档（F32，
+        # 2026-12-29）：按场计，读样本表视图（与系统一周报同一份），读数只调 match_prospective、
+        # upset_calm；看点 / 窗口读数前只报进度
         g = _grade_match_prospective(exp, e, mode=mode, registry_dir=Path(registry_dir),
                                      samples=samples_table)
         if g is None:
