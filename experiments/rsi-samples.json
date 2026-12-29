@@ -47445,6 +47445,22 @@
    "identity": "t:3008427",
    "key": "26189-13",
    "kind": "admitted"
+  },
+  {
+   "at": "2026-12-29T10:45:25+08:00",
+   "detail": null,
+   "exp": "F18",
+   "identity": "t:3023569",
+   "key": "2026-12-28-周一004",
+   "kind": "admitted"
+  },
+  {
+   "at": "2026-12-29T10:45:28+08:00",
+   "detail": null,
+   "exp": "F20",
+   "identity": "t:3023569",
+   "key": "2026-12-28-周一004",
+   "kind": "admitted"
   }
  ],
  "experiments": {
@@ -59260,6 +59276,16 @@
      "row": "dd49f6bc22641e78",
      "source": "grade"
     },
+    "t:3023569": {
+     "admitted_at": "2026-12-29T10:45:25+08:00",
+     "aliases": [
+      "k:2026-12-28-周一004",
+      "t:3023569"
+     ],
+     "key": "2026-12-28-周一004",
+     "row": "3bc5dfdf1ce39d7d",
+     "source": "grade"
+    },
     "t:3041391": {
      "admitted_at": "2026-11-07T10:45:28+08:00",
      "aliases": [
@@ -61929,6 +61955,16 @@
      ],
      "key": "2026-12-22-周二003",
      "row": "dd49f6bc22641e78",
+     "source": "grade"
+    },
+    "t:3023569": {
+     "admitted_at": "2026-12-29T10:45:28+08:00",
+     "aliases": [
+      "k:2026-12-28-周一004",
+      "t:3023569"
+     ],
+     "key": "2026-12-28-周一004",
+     "row": "3bc5dfdf1ce39d7d",
      "source": "grade"
     },
     "t:3041405": {
@@ -179959,6 +179995,311 @@
     "rest_diff": -22
    },
    "titan007_id": "3110184"
+  },
+  "3bc5dfdf1ce39d7d": {
+   "actual": "3",
+   "belief": {
+    "away": 0.048757478859027086,
+    "draw": 0.09847452778761735,
+    "home": 0.8527679933533556
+   },
+   "belief_moved": false,
+   "books": 14,
+   "closing": {
+    "all_books": 349,
+    "all_fair": {
+     "away": 0.046231,
+     "draw": 0.098985,
+     "home": 0.854784
+    },
+    "book_count": 351,
+    "fetched_at": "2026-12-29T02:45:06+00:00",
+    "sharp_books": 15,
+    "sharp_fair": {
+     "away": 0.048665,
+     "draw": 0.103547,
+     "home": 0.847788
+    },
+    "sharp_odds": {
+     "away": 19.1753,
+     "draw": 9.012,
+     "home": 1.1007
+    },
+    "sharp_opening_odds": {
+     "away": 19.24,
+     "draw": 9.068,
+     "home": 1.094
+    },
+    "source": "titan007_history",
+    "updated_at_max": "2026-12-28T20:45:00",
+    "updated_at_min": "2026-12-21T12:45:00"
+   },
+   "conf": 4,
+   "date": "2026-12-28",
+   "fair": {
+    "away": 0.048757,
+    "draw": 0.098475,
+    "home": 0.852768
+   },
+   "fair_kind": "read_time",
+   "fair_source": "bold_odds",
+   "goals": [
+    3,
+    1
+   ],
+   "ht": [
+    2,
+    1
+   ],
+   "issue": null,
+   "jczq_no": "周一004",
+   "judged_at_source": "research.captured_at",
+   "key": "2026-12-28-周一004",
+   "labels": {
+    "anchor_integrity": "pass",
+    "anchor_side": "home",
+    "crash_markers": [],
+    "death_three_proofs": {
+     "away": {
+      "a": false,
+      "b": true,
+      "c": true,
+      "proof_count": "2/3",
+      "verdict": "alive"
+     },
+     "draw": {
+      "a": false,
+      "b": false,
+      "c": true,
+      "proof_count": "1/3",
+      "verdict": "alive"
+     },
+     "home": {
+      "a": false,
+      "b": false,
+      "c": false,
+      "proof_count": "0/3",
+      "verdict": "alive"
+     }
+    },
+    "directional_flags": [],
+    "hole_location_priced_in": false,
+    "hole_location_side": "none",
+    "hole_location_unit": "none",
+    "label_source": "research",
+    "license_questions": {
+     "q1_spine": true,
+     "q2_route": true,
+     "q3a_opponent_scores": true,
+     "q3b_opponent_takes_points": false,
+     "q4_no_context_flag": true,
+     "q5_no_rotation_window": true
+    },
+    "nondirectional_flags": [],
+    "override_reason": null,
+    "precedents": [
+     [
+      "1",
+      "alive"
+     ],
+     [
+      "0",
+      "none"
+     ]
+    ],
+    "rest_days": null,
+    "rotation_risk": null,
+    "rubric": {
+     "F_absence_away": {
+      "answer": "yes",
+      "p": 0.6,
+      "source_tier": "press"
+     },
+     "F_absence_home": {
+      "answer": "no",
+      "p": 0.05,
+      "source_tier": "press"
+     },
+     "F_goalkeeper": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "aggregator"
+     },
+     "F_rotation": {
+      "answer": "none",
+      "p": 0.8,
+      "source_tier": "aggregator"
+     },
+     "F_suspension": {
+      "answer": "none",
+      "p": 0.85,
+      "source_tier": "aggregator"
+     },
+     "F_venue": {
+      "answer": "none",
+      "p": 0.92,
+      "source_tier": "press"
+     },
+     "M_facts_priced": {
+      "answer": "yes",
+      "p": 0.8,
+      "source_tier": "unknown"
+     },
+     "M_market_read": {
+      "answer": "agree",
+      "p": 0.75,
+      "source_tier": "unknown"
+     },
+     "O_other_event": {
+      "answer": "none",
+      "p": 0.7,
+      "source_tier": "press"
+     },
+     "S_anchor_side": {
+      "answer": "home",
+      "p": 0.97,
+      "source_tier": "unknown"
+     },
+     "S_crash_candidate": {
+      "answer": "no",
+      "p": 0.08,
+      "source_tier": "unknown"
+     },
+     "S_dead_face": {
+      "answer": "none",
+      "p": 0.9,
+      "source_tier": "unknown"
+     },
+     "S_draw_mode": {
+      "answer": "no",
+      "p": 0.05,
+      "source_tier": "unknown"
+     },
+     "S_spine_intact": {
+      "answer": "yes",
+      "p": 0.9,
+      "source_tier": "press"
+     },
+     "S_underdog_path": {
+      "answer": "no",
+      "p": 0.15,
+      "source_tier": "unknown"
+     }
+    },
+    "rubric_b": null,
+    "rubric_belief": {
+     "0": 0.05,
+     "1": 0.1,
+     "3": 0.85
+    },
+    "rubric_overridden": false,
+    "rubric_version": "r3",
+    "stance_cover": null,
+    "stance_face": "3",
+    "stance_structure": "single",
+    "team_tags": {},
+    "tracking_tags": [],
+    "underdog_side": "away",
+    "underdog_strength": "weak"
+   },
+   "match_no": "周一004",
+   "name": null,
+   "note": "[周一004|波尔图-葡国民|deep_research] 实力差距悬殊：波尔图 15 轮 43 分榜首、本季主场 7 战全胜（进 18 失 4），葡国民第 11 名 17 分；波尔图主力中轴齐整，仅替补中锋吉门内斯确认缺阵、瓦斯科·索萨仍限制性训练，本场前休 7 天且无轮换窗口。最可能走势是波尔图控球压制、靠边锋与定位球破门；葡国民在若昂·恩里克斯 10 月 25 日接手后 7 战 4 胜 1 平 2 负，会走两翼打转换，不是纯低位死守。状态与战意净影响对波尔图略正面：法里奥利公开要求找回零封习惯，次日本菲卡对葡萄牙体育的德比给了拉开分差的动力。最大不确定性在波尔图防线：近三轮联赛丢 7 球，法里奥利承认对手一进禁区就进球，所以葡国民进球的可能性比赛季均值高，但这更可能改变比分而不是胜负。",
+   "opening_odds": {
+    "away": 19.2571,
+    "draw": 9.0943,
+    "home": 1.0936
+   },
+   "polymarket": {
+    "event_id": "1593470",
+    "faces": {
+     "away": {
+      "ask": 0.031,
+      "bid": 0.03,
+      "condition_id": "0x02f9cbf38ed77dec0f151d627f670c800d000300000000000000000000000200",
+      "last_trade": 0.033,
+      "mid": 0.0305,
+      "token": "1345978237114782712779707342849217609388601806393530296463041370309854757376",
+      "volume": 28872.769147,
+      "volume24hr": 17717.752306
+     },
+     "draw": {
+      "ask": 0.08,
+      "bid": 0.07,
+      "condition_id": "0x02f9cbf38ed77dec0f151d627f670c800d000300000000000000000000000100",
+      "last_trade": 0.09,
+      "mid": 0.07500000000000001,
+      "token": "1345978237114782712779707342849217609388601806393530296463041370309854757120",
+      "volume": 647.949597,
+      "volume24hr": 169.651112
+     },
+     "home": {
+      "ask": 0.9,
+      "bid": 0.89,
+      "condition_id": "0x02f9cbf38ed77dec0f151d627f670c800d000300000000000000000000000000",
+      "last_trade": 0.9,
+      "mid": 0.895,
+      "token": "1345978237114782712779707342849217609388601806393530296463041370309854756864",
+      "volume": 10957.56682,
+      "volume24hr": 7387.086408
+     }
+    },
+    "fetched_at": "2026-12-28T17:15:26+08:00",
+    "kickoff": "2026-12-29T04:45:00+08:00",
+    "liquidity": 311846.03269708,
+    "lopsided": false,
+    "probs": {
+     "away": 0.03048475762118941,
+     "draw": 0.0749625187406297,
+     "home": 0.894552723638181
+    },
+    "rank": 1,
+    "title": "FC Porto vs. CD Nacional",
+    "trend_pp": {},
+    "volume": 40478.285564,
+    "volume24hr": 25274.489826,
+    "vs_market_pp": {
+     "away": -1.8,
+     "draw": -2.4,
+     "home": 4.2
+    }
+   },
+   "provably_prospective": true,
+   "read_id": "R-ai-jczq-2026-12-28-周一004-had-1000",
+   "read_made_at": "2026-12-28T10:00:06+08:00",
+   "src": "jczq",
+   "team_load": {
+    "absences": {
+     "away": [
+      "缺阵"
+     ],
+     "home": []
+    },
+    "away": "葡国民",
+    "away_key": "name:nacional",
+    "away_load": {
+     "long_break": false,
+     "matches_14d": 1,
+     "next_days": null,
+     "rest_days": 9
+    },
+    "captured_at": "2026-12-28T18:45:06+08:00",
+    "flags": [],
+    "home": "波尔图",
+    "home_key": "por-porto",
+    "home_load": {
+     "long_break": false,
+     "matches_14d": 2,
+     "next_days": null,
+     "rest_days": 7
+    },
+    "key": "2026-12-28-周一004",
+    "kickoff": "2026-12-29T04:45:00+08:00",
+    "load_diff_14": 1,
+    "match_id": "match-c205a6e328b84145b5925d6c79903c18",
+    "rest_diff": -2
+   },
+   "titan007_id": "3023569"
   },
   "3c01581ee02503fd": {
    "actual": "1",
