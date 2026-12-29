@@ -127,6 +127,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _collapse_teams_warning(data_dir, issue, draft)
     _fav_combos_warning(data_dir, issue, draft)
     _double_basis_warning(data_dir, issue, draft)
+    _zero_cut_line(data_dir, issue, draft)
     _shape_basis_warning(data_dir, issue, draft)
     _final_reconcile_warning(data_dir, issue, draft)
     _crosscheck_warning(data_dir, issue, draft)
@@ -207,6 +208,23 @@ def _double_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> Non
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _zero_cut_line(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26190 起一行：机器得出的「五条全不成立的帽逼单」和页面、旁车手写的标记对不对得上
+    （Jun 2026-12-28「页面上标出来」）。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import double_basis
+    from nutmeg.decision.packet_doc import load_packet
+
+    path = Path(draft or Path(data_dir) / "zucai") / f"{issue}-packet.html"
+    try:
+        page = path.read_text(encoding="utf-8") if path.exists() else None
+        line = double_basis.zero_check(load_packet(Path(data_dir), issue, overlay=draft), issue,
+                                       page)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        line = f"⚠ 五条全不成立的帽逼单没查出来：{exc!r}"[:300]
+    if line:
+        _cli.typer.echo(line)
 
 
 def _shape_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> None:

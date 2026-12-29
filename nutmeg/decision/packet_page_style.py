@@ -79,6 +79,7 @@ nav.jump .nos a{font:600 14px/1 var(--num);min-width:24px;text-align:center;padd
 nav.jump button{margin-left:auto;font:inherit;font-size:13px;color:var(--accent);background:none;border:1px solid var(--line);padding:3px 10px;cursor:pointer}
 
 .verdict{margin-top:18px;background:var(--panel);border-left:5px solid var(--ink);padding:18px 20px;display:grid;gap:12px}
+.verdict.df>*{min-width:0}  /* 细档表比手机宽：让这一栏能收窄，表在自己的 .scroll 里横滑，文字照常换行 */
 .vmain{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .vmain strong{font-size:30px;line-height:1.1}
 .vmain p{margin:0;max-width:70ch}

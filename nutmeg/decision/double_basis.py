@@ -40,6 +40,11 @@
 没按第二面最不活的排前、收成单的格不是顺序的前几格、「没有具体依据」的格不在人裁清单里（或缺理由、洞面，
 或被代裁）——**只报不拦**，退出码不变。
 
+**五条全不成立的帽逼单**（`ZERO_FROM`＝26190 起；Jun 2026-12-28「不管帽逼单，页面上标出来」）：收成单的格里，
+五条条件（旁车 `marks` ①–⑤，「?」算不成立）一条都不成立的，定稿块和逐场卡由机器标明（`zero_cuts`）；判断不了的格
+标「缺」并写原因，不猜。不新增要人填的字段。`zero_check` 给 `packet-check` 一行核对：机器得出的格、已出页面上的
+标记、旁车里手写的「五条全不成立·帽逼单」三处对不对得上，只报不拦。
+
 **计数**（`tallies`，`retro tally auto` 机械算，`FROM` 起；**机械计数，不是 RSI 实验**，不登记、不进 `rsi`）：
 - `dropbasis.concrete` / `dropbasis.none`：票面上的双，排掉的面有具体依据 / 没有具体依据：排掉的面开出 / 格
   （带市场预期；同一场同一排掉面同类只算一格，多张票重复的不重计）；`dropbasis.gap`：票面上的双缺字段 / 票面的双。
@@ -53,12 +58,16 @@
 from __future__ import annotations
 
 import html
+import re
 
 from nutmeg.decision import final_review as fr
 from nutmeg.decision.zucai_official import VOID
 
 FROM = 26189
 """这一期起 `packet-check` 报缺、计数开始记（Jun 2026-12-22）；26188 及以前停售的旁车不回填。"""
+
+ZERO_FROM = 26190
+"""这一期起机器标「五条全不成立的帽逼单」（Jun 2026-12-28）；以前的期页面不变。"""
 
 FIELD = "doubles"
 ORDER_FIELD = "cut_order"
@@ -277,6 +286,113 @@ def check_lines(packet: dict, issue) -> list[str]:
         if c.get("source") == SOURCE and fr.delegated(rulings.get(key)):
             out.append(f"人裁清单 {key}（{SOURCE}）不许代裁：裁决的 by 不能是 {fr.RULING_BY_DELEGATED}，交 Jun 裁")
     return out
+
+
+# —— 五条全不成立的帽逼单（机器标，Jun 2026-12-28） ——————————————————————————————
+
+def zero_cuts(packet: dict, issue) -> list[dict]:
+    """帽逼单里五条全不成立的格 → [{ticket, no, face, gap}]：`gap` 是 None＝确定是，写了字＝信息不够、标「缺」。
+    帽逼单看 `final.doubles` 的 `cut`；判断是双、票面是单却没写收单行的格，条件有成立的不列，其余标缺。"""
+    final = packet.get("final") if isinstance(packet, dict) else None
+    if not (str(issue).isdigit() and int(issue) >= ZERO_FROM and isinstance(final, dict)):
+        return []
+    by_no = {_no(r.get("no")): r for r in packet.get("rows") or [] if isinstance(r, dict)}
+    have = {(str(r.get("ticket")), r["no"]): r for r in rows(final)}
+    out = []
+    for tid, tf in tickets(final).items():
+        for no, face in sorted(tf.items(), key=lambda kv: _int(kv[0])):
+            row, r = by_no.get(no) or {}, have.get((tid, no))
+            if r is None:
+                if len(face) != 1 or not judged_double(final, row, tid, no):
+                    continue
+                gap = "判断是双、票面是单，没写收单行"
+            elif r.get("cut") is False or (len(face) != 1 and r.get("cut") is not True):
+                continue
+            else:
+                gap = None if r.get("cut") is True and len(face) == 1 else "收单行和票面对不上"
+            k = fr.passed(row)
+            if k:
+                continue
+            if k is None:
+                gap = "D 档不数五条条件" if row.get("tier") == "D" else "五条条件的标记不全"
+            out.append({"ticket": tid, "no": no, "face": face, "gap": gap})
+    return out
+
+
+def _zero_text(cells: list[dict]) -> str:
+    return "、".join(f"场 {x['no']}（单 {x['face']}）" for x in cells)
+
+
+def zero_ticket_html(cells: list[dict], tid: str) -> str:
+    """定稿块里那张票的一行；没有 → 空串。`data-zero-cut` 给 `zero_check` 读。"""
+    mine = [x for x in cells if x["ticket"] == tid]
+    sure, gaps = [x for x in mine if not x["gap"]], [x for x in mine if x["gap"]]
+    out = ""
+    if sure:
+        keys = " ".join(f"{tid}:{x['no']}" for x in sure)
+        out += (f'<p class="fn-line fn-zero" data-zero-cut="{e(keys)}"><b>五条全不成立的帽逼单</b>：{e(_zero_text(sure))}'
+                "——预算放不下才收成单，不是判断单。</p>")
+    if gaps:
+        out += ('<p class="fn-line">五条全不成立的帽逼单，缺：'
+                + e("；".join(f"场 {x['no']}（{x['gap']}）" for x in gaps)) + "</p>")
+    return out
+
+
+def zero_card_html(cells: list[dict], no: str) -> str:
+    """逐场卡里的一行；没有 → 空串。"""
+    mine = [x for x in cells if x["no"] == _no(no)]
+    bits = [f"{ticket_label(x['ticket'])}单 {x['face']}" + (f"：缺（{x['gap']}）" if x["gap"] else "") for x in mine]
+    return f'<b class="fn-zero">五条全不成立的帽逼单</b> {e("、".join(bits))}' if bits else ""
+
+
+_ZERO_HAND = re.compile(r"五条全不成立·帽逼单】?((?:[、，\s]*场\s*\d+（单\s*[310]）)+)")
+_ZERO_HAND_LABEL = re.compile(r"((?:[、，\s]*场\s*\d+)+)\s*是五条全不成立·帽逼单")
+
+
+def _zero_hand(final: dict) -> set[tuple[str, str]]:
+    """旁车里手写的标记（26190 出包会话的写法）：`【五条全不成立·帽逼单】场 2（单 0）、…` 与票名里的
+    `场 5 是五条全不成立·帽逼单`。只读每张票的 `label` 与 `why`。"""
+    rj = final.get("renjiu") if isinstance(final.get("renjiu"), dict) else {}
+    blocks = {SFC: final.get("sfc"), **{f"rj{i}": t for i, t in enumerate(rj.get("tickets") or [], 1)}}
+    return {(tid, _no(no)) for tid, b in blocks.items() if isinstance(b, dict)
+            for text in (str(b.get("label") or ""), str(b.get("why") or ""))
+            for rx in (_ZERO_HAND, _ZERO_HAND_LABEL) for run in rx.findall(text)
+            for no in re.findall(r"场\s*(\d+)", run)}
+
+
+def zero_check(packet: dict, issue, page: str | None) -> str | None:
+    """`packet-check` 的一行（只报不拦）；`page` 是已出的 `<期>-packet.html` 全文，没有传 None。旧期 → None。"""
+    final = packet.get("final") if isinstance(packet, dict) else None
+    if not (str(issue).isdigit() and int(issue) >= ZERO_FROM and isinstance(final, dict)):
+        return None
+    cells = zero_cuts(packet, issue)
+    want = {(x["ticket"], x["no"]) for x in cells if not x["gap"]}
+
+    def name(got) -> str:
+        by: dict[str, list[str]] = {}
+        for tid, no in sorted(got, key=lambda x: (x[0] != SFC, x[0], _int(x[1]))):
+            by.setdefault(tid, []).append(no)
+        return "；".join(f"{ticket_label(t)} 场 {'、'.join(v)}" for t, v in by.items()) or "没有"
+
+    parts = [f"机器得出 {name(want)}"]
+    if gaps := [x for x in cells if x["gap"]]:
+        parts.append("缺 " + "、".join(f"{ticket_label(x['ticket'])} 场 {x['no']}（{x['gap']}）" for x in gaps))
+    bad = False
+    marked = {tuple(k.split(":")) for run in re.findall(r'data-zero-cut="([^"]*)"', page or "") for k in run.split()}
+    if page is None:
+        parts.append("页面还没出")
+    elif marked != want:
+        bad = True
+        parts.append(f"页面标的是 {name(marked)}，对不上，重出页面再核")
+    else:
+        parts.append("页面标的一致")
+    hand = _zero_hand(final)
+    if hand and hand != want:
+        bad = True
+        parts.append(f"旁车手写的是 {name(hand)}，对不上")
+    elif hand:
+        parts.append("旁车手写的一致")
+    return ("⚠ " if bad else "") + "五条全不成立的帽逼单：" + "；".join(parts) + "（只报不拦）"
 
 
 def _int(x: str) -> int:

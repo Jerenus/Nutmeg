@@ -14,8 +14,8 @@ import json
 import re
 from pathlib import Path
 
+from nutmeg.decision import double_basis, match_shape, packet_swaps
 from nutmeg.decision import final_review as fr
-from nutmeg.decision import match_shape, packet_swaps
 
 e = html.escape
 
@@ -26,6 +26,7 @@ CSS = """
 .fn-line{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
 .fn-line b{color:var(--ink);font-weight:600}
 .fn-unruled{color:var(--hit);font-weight:600}
+.fn-line.fn-zero b,b.fn-zero{color:var(--hit)}
 table.fn{width:100%;border-collapse:collapse;font-size:14px}
 table.fn th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--ink);padding:7px 6px}
 table.fn td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:top}
@@ -57,12 +58,13 @@ def _p(x) -> str:
     return f"{x * 100:.2f}%" if isinstance(x, (int, float)) and not isinstance(x, bool) else "缺"
 
 
-def _ticket(title: str, faces: dict, rows: list[dict], cost: dict | None, p, why: str | None, cap: int) -> str:
+def _ticket(title: str, faces: dict, rows: list[dict], cost: dict | None, p, why: str | None, cap: int,
+            zero: str = "") -> str:
     over = cost is not None and cost["price"] > cap
     warn = f'<p class="fn-unruled">超过 ¥{cap} 帽</p>' if over else ""
     return (f'<div class="fn-tk"><div><b>{e(title)}</b></div>{_strip({str(k): str(v) for k, v in (faces or {}).items()}, rows)}'
             f'<div class="tkn"><span><small>注数·金额</small>{e(_money(cost))}</span><span><small>全对概率（只展示）</small>{_p(p)}</span></div>'
-            f'{warn}{f"<p class=fn-why>{e(why)}</p>" if why else ""}</div>')
+            f'{warn}{zero}{f"<p class=fn-why>{e(why)}</p>" if why else ""}</div>')
 
 
 def _marginals(table) -> tuple[list[float], list[float]] | None:
@@ -158,9 +160,11 @@ def render_front(view: dict) -> str | None:
     rows = view["packet"]["rows"]
     caps = view.get("caps")                  # 本期实际的帽（`final_reconcile.caps`，26189 起；以前的期没有）
     slip_cap = caps["slip_yuan"] if caps else None
+    zero = double_basis.zero_cuts(view["packet"], view.get("issue"))      # 五条全不成立的帽逼单（26190 起）
     sfc = final.get("sfc") if isinstance(final.get("sfc"), dict) else {}
     parts = [_ticket("胜负彩定稿（14 场）", sfc.get("faces") or {}, rows, fr.sfc_cost(sfc.get("faces")),
-                     sfc.get("p"), sfc.get("why"), min(fr.SFC_CAP_YUAN, slip_cap or fr.SFC_CAP_YUAN))]
+                     sfc.get("p"), sfc.get("why"), min(fr.SFC_CAP_YUAN, slip_cap or fr.SFC_CAP_YUAN),
+                     double_basis.zero_ticket_html(zero, double_basis.SFC))]
     rj = final.get("renjiu") if isinstance(final.get("renjiu"), dict) else {}
     total = 0
     for i, t in enumerate(rj.get("tickets") or [], 1):
@@ -169,7 +173,8 @@ def render_front(view: dict) -> str | None:
         cost = fr.renjiu_cost(t.get("faces"))
         total += cost["price"] if cost else 0
         parts.append(_ticket(f"任九定稿 {i}：{t.get('label') or ''}", t.get("faces") or {}, rows, cost,
-                             t.get("p"), t.get("why"), min(fr.RENJIU_CAP_YUAN, slip_cap or fr.RENJIU_CAP_YUAN)))
+                             t.get("p"), t.get("why"), min(fr.RENJIU_CAP_YUAN, slip_cap or fr.RENJIU_CAP_YUAN),
+                             double_basis.zero_ticket_html(zero, f"rj{i}")))
     sk = rj.get("skeleton")
     parts.append(f'<p class="fn-line">任九选场骨架：<b>{e(str(sk or "缺"))}</b>'
                  f'（{"初稿 D0 九场" if sk == "D0" else "字典九场" if sk == "字典" else "未写"}）；'
@@ -327,8 +332,6 @@ def render_rulings(view: dict) -> str:
 def _nobasis_row(c: dict, final: dict) -> str:
     """「排面无据」一类（双选排掉的面没有具体依据，Jun 2026-12-22「给出我理由和洞面后人裁」）：条目下多一行
     「理由」「洞面」。别的条目 → 空串。"""
-    from nutmeg.decision import double_basis
-
     got = double_basis.conflict_extra(c, final)
     if got is None:
         return ""
@@ -440,6 +443,8 @@ def card_line(view: dict, r: dict) -> str:
     face = ((final or {}).get("sfc") or {}).get("faces", {}).get(no) if isinstance((final or {}).get("sfc"), dict) else None
     if face:
         bits.append("<b>胜负彩定稿</b> " + e(str(face)))
+    if zero := double_basis.zero_card_html(double_basis.zero_cuts(view["packet"], view.get("issue")), no):
+        bits.append(zero)
     return '<div class="fn-line">' + "<br>".join(bits) + "</div>"
 
 

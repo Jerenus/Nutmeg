@@ -173,3 +173,46 @@ def test_page_shows_reason_and_hole_and_the_cut_order_table():
     assert db.render_html(old) == ""
     assert "缺：旁车 final.doubles" in db.render_html({**old, "issue": ISSUE})
     assert db.render_html({**old, "packet": {"rows": rows}}) == ""
+
+
+def _zero_packet(marks="✗✗✗?✗", tier="b"):
+    rows, final = _full()
+    row = next(r for r in rows if str(r["no"]) == "6")
+    row |= {"tier": tier, "k": None, "n": None,
+            "marks": {str(i): m for i, m in enumerate(marks, 1)} if marks else {}}
+    return {"rows": rows, "final": final}
+
+
+def test_zero_condition_cut_singles_are_marked_from_26190():
+    p = _zero_packet()                                    # 「?」算不成立
+    assert db.zero_cuts(p, "26190") == [{"ticket": "sfc", "no": "6", "face": "3", "gap": None}]
+    assert db.zero_cuts(p, "26189") == [] and db.zero_check(p, "26189", None) is None
+    assert db.zero_cuts(_zero_packet("✗✗✓✗✗"), "26190") == []      # 有一条成立就不标
+    html = packet_final.render_front({"packet": p, "issue": "26190", "legs": _legs()})
+    assert 'data-zero-cut="sfc:6"' in html and "场 6（单 3）" in html
+    card = packet_final.card_line({"packet": p, "issue": "26190", "legs": _legs()},
+                                  next(r for r in p["rows"] if str(r["no"]) == "6"))
+    assert "五条全不成立的帽逼单</b> 胜负彩单 3" in card
+
+
+def test_zero_condition_cut_singles_say_missing_instead_of_guessing():
+    assert db.zero_cuts(_zero_packet(None), "26190")[0]["gap"] == "五条条件的标记不全"
+    assert db.zero_cuts(_zero_packet(None, "D"), "26190")[0]["gap"] == "D 档不数五条条件"
+    p = _zero_packet()
+    p["final"]["doubles"] = [r for r in p["final"]["doubles"] if (r["ticket"], r["no"]) != ("sfc", "6")]
+    p["final"]["t3"] = [{**r, "choice": "31"} if str(r["no"]) == "6" else r for r in p["final"]["t3"]]
+    p["final"]["t3"] += [] if any(str(r["no"]) == "6" for r in p["final"]["t3"]) else [{"no": "6", "choice": "31"}]
+    assert [x["gap"] for x in db.zero_cuts(p, "26190")] == ["判断是双、票面是单，没写收单行"]
+    assert "缺：场 6" in db.zero_ticket_html(db.zero_cuts(p, "26190"), "sfc")
+
+
+def test_zero_check_compares_machine_page_and_handwritten_marks():
+    p = _zero_packet()
+    page = db.zero_ticket_html(db.zero_cuts(p, "26190"), "sfc")
+    assert db.zero_check(p, "26190", page) == "五条全不成立的帽逼单：机器得出 胜负彩 场 6；页面标的一致（只报不拦）"
+    assert "页面还没出" in db.zero_check(p, "26190", None)
+    assert db.zero_check(p, "26190", "<html>").startswith("⚠ ")
+    p["final"]["sfc"]["why"] = "【五条全不成立·帽逼单】场 6（单 3）、场 7（单 3）：…场 11 也是五条全不成立，留双"
+    assert "旁车手写的是 胜负彩 场 6、7，对不上" in db.zero_check(p, "26190", page)
+    p["final"]["sfc"]["why"] = "【五条全不成立·帽逼单】场 6（单 3）：…"
+    assert db.zero_check(p, "26190", page).endswith("旁车手写的一致（只报不拦）")
