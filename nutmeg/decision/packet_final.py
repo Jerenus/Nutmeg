@@ -185,8 +185,8 @@ def render_front(view: dict) -> str | None:
     parts.append(packet_swaps.render_swaps(final))      # 首发变动时怎么换（26189 起；没写的期空串）
     parts.append(_jqc(final.get("jqc"), view.get("jq1"), (view.get("shapes") or {}).get("jqc")))
     adv = final.get("adversary") if isinstance(final.get("adversary"), dict) else {}
-    head = (f'<p class="sub">终审由写包模型按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '
-            f'T5 人裁清单 → 定稿）；反方复核：{e(str(adv.get("by") or "缺"))} {e(str(adv.get("at") or ""))}，'
+    head = (f'<p class="sub">终审由单独的终审会话按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '
+            f'T5 人裁清单 → 定稿）；出包会话另写一份独立第二读，终审写完自己的 T1–T4 才打开，两读不同的格进人裁清单；反方复核：{e(str(adv.get("by") or "缺"))} {e(str(adv.get("at") or ""))}，'
             f'提出 {e(str(adv.get("items", "缺")))} 条。票面由 Jun 定；没裁的条目按「我的倾向」出票。</p>')
     final_html = f'<section id="final" class="front"><h2>终审定稿</h2>{head}{"".join(parts)}</section>'
     return final_html + render_rulings(view) + render_pending(final)
