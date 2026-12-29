@@ -256,7 +256,8 @@ details.card>summary .vs{font-size:18px}
   details.card>summary{grid-template-columns:1fr auto}
   details.card>summary .c-faces{grid-column:1 / -1;grid-row:2}
   details.card>summary .ff{max-width:13em;text-align:right}
-  .items{grid-template-columns:1fr}
+  .items{grid-template-columns:minmax(0,1fr)}  /* 1fr 收不窄：里面的宽表会把整张卡撑出屏幕 */
+  .mchip{white-space:normal}
   .items>dt{border-top:1px solid var(--line);padding-bottom:0}
   .items>dd{border-top:0;padding-top:4px}
   .strip,.rstrip{grid-template-columns:repeat(7,minmax(0,1fr))}
