@@ -132,8 +132,15 @@ def _path(doc: dict | None) -> dict[str, dict[str, str]]:
     return out | {f"rj{i}": t["faces"] for i, t in enumerate((doc.get("renjiu") or {}).get("tickets") or [], 1)}
 
 
-def build(issue, packet: dict, legs_doc: dict, sale_deadline, *, now: datetime, by: str, **search) -> dict:
-    """要存的内容。时刻不对、没有定稿、缺价 → `SystemFinalError`。`search`：按价形搜索的参数（测试用）。"""
+def _open_move(intl: dict | None) -> dict[str, dict[str, float]]:
+    """国际盘开盘到现在各面动了几个点（`<期>-odds-intl.json` 的 `micro.drift_*_pp`）→ {场: {面: 点}}；没有的场不写。"""
+    keys = {"3": "drift_home_pp", "1": "drift_draw_pp", "0": "drift_away_pp"}
+    return {str(m.get("match_no")): {f: d[k] for f, k in keys.items()} for m in (intl or {}).get("matches") or []
+            if isinstance(d := m.get("micro"), dict) and all(isinstance(d.get(k), (int, float)) for k in keys.values())}
+
+
+def build(issue, packet: dict, legs_doc: dict, sale_deadline, *, now: datetime, by: str, intl: dict | None = None, **search) -> dict:
+    """要存的内容。时刻不对、没有定稿、缺价 → `SystemFinalError`。`intl`：国际盘文件，只取开盘以来的位移（F37 并排用）。`search`：按价形搜索的参数（测试用）。"""
     if not required(issue):
         raise SystemFinalError(f"{FROM} 起才存")
     if (w := window(sale_deadline)) is None:
@@ -174,7 +181,7 @@ def build(issue, packet: dict, legs_doc: dict, sale_deadline, *, now: datetime, 
     digest = hashlib.sha256(json.dumps(final, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
     return {"issue": str(issue), "at": now.isoformat(timespec="seconds"), "by": by, "sale_deadline": closes.isoformat(timespec="seconds"),
             "price_at": legs_doc.get("built_at"), "final_at": final_at.isoformat(timespec="minutes") if final_at else None,
-            "final_hash": digest, "fair": paths["fair"], "cost": paths["budget"],
+            "final_hash": digest, "fair": paths["fair"], "open_move": _open_move(intl), "cost": paths["budget"],
             "tickets": mine["tickets"], "as_written": db.tickets(final), "price_tickets": _path(paths["price"]),
             "restored": mine["restored"], "unclear": mine["unclear"], "jun_rulings_seen": mine["jun_rulings_seen"], "flags": flags}
 
@@ -190,7 +197,8 @@ def save(data_dir: Path, issue, *, now: datetime, by: str, write: bool = True, *
     if not (zdir / f"{issue}-packet.json").exists():
         raise SystemFinalError("还没有旁车")
     doc = build(issue, load_packet(Path(data_dir), str(issue)), read_json(zdir / f"{issue}-legs-base.json", {}) or {},
-                (read_json(zdir / f"{issue}-issue.json", {}) or {}).get("sale_deadline"), now=now, by=by, **search)
+                (read_json(zdir / f"{issue}-issue.json", {}) or {}).get("sale_deadline"), now=now, by=by,
+                intl=read_json(zdir / f"{issue}-odds-intl.json", {}) or {}, **search)
     if write and not _link_exclusive(path, json.dumps(doc, ensure_ascii=False, indent=1)):
         raise SystemFinalError(f"{path.name} 刚被别的会话存了，不覆盖")
     return doc, write

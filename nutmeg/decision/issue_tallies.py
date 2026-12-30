@@ -120,6 +120,11 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 2026-12-30：`vsjun.*`（「系统对 Jun」同格配对账：裁决前的系统定稿、Jun 实票、按价形两两比，
 净多盖中 / 场，带市场预期，胜负彩与任九分开），`system_final.FROM`（27001）起记；
 **只记分，不是 RSI 实验**，口径见 `system_final.py`。带按价的两项跟 F33 一起遮（`SEALED`）。
+
+2026-12-30（Jun「登记，294 场」）：`story.*`（前瞻实验 F37：故事响、价不跟的场，被看衰的队赢 / 场为
+主读数，带市场预期；`story.close` / `story.open` 的 hits 是胜率涨的点数之和，可为负），
+`story_price.FROM`（27001）起记，满门槛（`story_price.READ_AT` 场）前累计只显示场数；
+口径见 `story_price.py`。
 """
 from __future__ import annotations
 
@@ -137,6 +142,7 @@ from nutmeg.decision import (
     flip_form,
     hole_catch,
     match_shape,
+    story_price,
     system_final,
     two_paths_watch,
     undiscussed,
@@ -239,6 +245,7 @@ COUNTERS = {
     **{c: two_paths_watch.COUNTER_NOTES[c] for c in two_paths_watch.COUNTERS},
     **{c: d0_hits_watch.COUNTER_NOTES[c] for c in d0_hits_watch.COUNTERS},
     **system_final.COUNTER_NOTES,
+    **story_price.COUNTER_NOTES,
     **{c: double_basis.COUNTER_NOTES[c] for c in double_basis.COUNTERS},
     **{c: match_shape.COUNTER_NOTES[c] for c in match_shape.COUNTERS},
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
@@ -337,6 +344,7 @@ MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "
                        "hole_fav.", "catch_draw.", "undiscussed.", dissent.PREFIX,
                        dissent_b.PREFIX, collapse_team.PREFIX, win_path.PREFIX,
                        two_paths_watch.PREFIX, d0_hits_watch.PREFIX, system_final.PREFIX,
+                       story_price.PREFIX,
                        *dict.fromkeys(f"{k.split('.')[0]}." for k in (*double_basis.COUNTERS,
                                                                       *match_shape.COUNTERS)))
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
@@ -349,7 +357,8 @@ READ_AT_N = {"upset_shape.": 40, "flip_form.": flip_form.READ_AT_CELLS,
              dissent.PREFIX: dissent.READ_AT, dissent_b.PREFIX: dissent_b.READ_AT,
              collapse_team.PREFIX: collapse_team.READ_AT, win_path.PREFIX: win_path.READ_AT,
              two_paths_watch.PREFIX: two_paths_watch.READ_AT,
-             d0_hits_watch.PREFIX: d0_hits_watch.READ_AT}
+             d0_hits_watch.PREFIX: d0_hits_watch.READ_AT,
+             story_price.PREFIX: story_price.READ_AT}
 """按累计场数而不是期数读的计数项（键前缀 → 场数门槛，照各自原文）：翻车形状「n=40 前只记不用」；
 按翻车形式盖「攒满 100 个两法不同格」（Jun 2026-12-18）；两条前瞻实验按主组场数
 （`hole_catch.READ_AT`）。"""
@@ -358,7 +367,8 @@ READ_GATE_BY = {"flip_form.": "flip_form.cover",
                 dissent.PREFIX: dissent.MAIN, dissent_b.PREFIX: dissent_b.MAIN,
                 collapse_team.PREFIX: collapse_team.MAIN, win_path.PREFIX: win_path.MAIN,
                 two_paths_watch.PREFIX: two_paths_watch.MAIN,
-                d0_hits_watch.PREFIX: d0_hits_watch.MAIN}
+                d0_hits_watch.PREFIX: d0_hits_watch.MAIN,
+                story_price.PREFIX: story_price.MAIN}
 """门槛按哪一项的累计格数算（键前缀 → 计数项）：flip_form 三项都看两法不同格；前瞻实验看主组。
 没列的按自己。"""
 GATE_UNIT = {"flip_form.": "个两法不同格",
@@ -366,11 +376,12 @@ GATE_UNIT = {"flip_form.": "个两法不同格",
              dissent.PREFIX: dissent.REGISTRATION["unit"],
              dissent_b.PREFIX: dissent_b.REGISTRATION["unit"],
              collapse_team.PREFIX: collapse_team.REGISTRATION["unit"], win_path.PREFIX: "场",
-             two_paths_watch.PREFIX: "场", d0_hits_watch.PREFIX: "期"}
+             two_paths_watch.PREFIX: "场", d0_hits_watch.PREFIX: "期",
+             story_price.PREFIX: "场"}
 """进度行里门槛的单位（键前缀 → 文字）。"""
 BLIND_PREFIXES = ("flip_form.", *hole_catch.PREFIX.values(), dissent.PREFIX, dissent_b.PREFIX,
                   collapse_team.PREFIX, win_path.PREFIX, two_paths_watch.PREFIX,
-                  d0_hits_watch.PREFIX)
+                  d0_hits_watch.PREFIX, story_price.PREFIX)
 """到门槛前只显示进度、不出胜负的计数项（`render` 与 `retro loop`；账里照记）。"""
 SEALED = {"shape.d0": (d0_hits_watch.FROM, d0_hits_watch.MAIN),
           **{c: (system_final.FROM, two_paths_watch.MAIN) for c in system_final.SEALED}}
@@ -379,8 +390,8 @@ SEALED = {"shape.d0": (d0_hits_watch.FROM, d0_hits_watch.MAIN),
 和 F33 几乎是同一批格）。"""
 SEALED_BY = {d0_hits_watch.MAIN: (d0_hits_watch.EXP_ID, f"{d0_hits_watch.READ_AT} 期"),
              two_paths_watch.MAIN: (two_paths_watch.EXP_ID, f"{two_paths_watch.READ_AT} 场")}
-NET_PREFIXES = (system_final.PREFIX,)
-"""hits 是两边之差（可为负、可有小数）的计数项：累计只写「净多盖中 − 市场预期」，不当命中率读。"""
+NET_PREFIXES = (system_final.PREFIX, *story_price.MOVES)
+"""hits 是两边之差或点数之和（可为负、可有小数）的计数项：累计各写各的读法，不当命中率读。"""
 
 
 def sealed(row: dict, gate_rows: list[dict]) -> bool:
@@ -569,6 +580,13 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
             issue, system_final.load(zdir, issue), system_final.jun_slips(zdir.parent, issue),
             results, source=(f"{AUTO_SOURCE}{issue}-system-final.json（含冻住的 fair 与按价形）"
                              "＋betslips 实购＋官方开奖"))]
+    # F37 故事响、价不跟（Jun 2026-12-30）：终审 t4.story_against，价用 system-final 冻住的
+    out += [record(issue, **rec) for rec in story_price.tallies(
+        issue, packet, system_final.load(zdir, issue),
+        read_json(zdir / f"{issue}-closing-odds.json", {}) or {}, results,
+        source=(f"{AUTO_SOURCE}{issue}-packet.json final.t4（story_against）＋system-final 冻住的价"
+                "＋closing-odds＋官方开奖"),
+        sale_deadline=sale_deadline)]
     from nutmeg.decision import final_review
 
     out += [record(issue, **rec) for rec in final_review.tallies(
@@ -979,7 +997,8 @@ def render(rows: list[dict], *, counter: str | None = None, issue: str | None = 
             continue
         head = f"{key}｜{COUNTERS.get(key, '?')}"
         if key.startswith(NET_PREFIXES):
-            head += f"：{system_final.total_text(s['rows'])}"
+            text = story_price.moves_text if key in story_price.MOVES else system_final.total_text
+            head += f"：{text(s['rows'])}"
         elif s["total"]:
             head += f"：累计 {s['hits']}/{s['total']}（{s['issues']} 期"
             head += "＋迁移基线）" if any(r["issue"] == BASELINE for r in s["rows"]) else "）"

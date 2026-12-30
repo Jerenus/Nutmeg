@@ -932,11 +932,11 @@ _TALLIES_OPT = typer.Option(None, "--tallies",
 
 def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
                       tallies: Path | None):
-    """F23 / F24 / F25 / F25b / F26 / F31 / F33 / F34 结账：原件冻结指纹核对 → 读期计数账 →
+    """F23 / F24 / F25 / F25b / F26 / F31 / F33 / F34 / F37 结账：原件冻结指纹核对 → 读期计数账 →
     `rsi_grading.grade_f2x_prospective`（→ `hole_catch.reading` / F25 `dissent.reading` /
     F25b `dissent_b.reading` / F26 `collapse_team.reading` / F31 `win_path.reading` /
-    F33 `two_paths_watch.reading` / F34 `d0_hits_watch.reading`）。
-    F34 满门槛时另打印读数与两句限定。
+    F33 `two_paths_watch.reading` / F34 `d0_hits_watch.reading` / F37 `story_price.reading`）。
+    F34 满门槛时另打印读数与两句限定，F37 另打印读数与三条并排。
     主组没满 n_min 且没过到期日 → 打印进度、返回 None（不写 grade）；
     满了或到期了 → 返回 GradeResult，由调用方照常写 grade。"""
     from datetime import date, timedelta
@@ -948,6 +948,7 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
         dissent_b,
         hole_catch,
         issue_tallies,
+        story_price,
         two_paths_watch,
         win_path,
     )
@@ -971,7 +972,8 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
     by_own = {**by_cell, collapse_team.EXP_ID: collapse_team.PREFIX,
               win_path.EXP_ID: win_path.PREFIX,
               two_paths_watch.EXP_ID: two_paths_watch.PREFIX,
-              d0_hits_watch.EXP_ID: d0_hits_watch.PREFIX}
+              d0_hits_watch.EXP_ID: d0_hits_watch.PREFIX,
+              story_price.EXP_ID: story_price.PREFIX}
     prefixes = ((by_own[base_exp_id(exp)],) if base_exp_id(exp) in by_own
                 else tuple(hole_catch.PREFIX.values()))
     issues = sorted({str(r.get("issue")) for r in rows if str(r.get("issue", "")).isdigit()
@@ -999,6 +1001,11 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
         r = d0_hits_watch.reading([x for x in rows if x.get("issue") in chosen], n_min=n_min)
         typer.echo("\n".join(d0_hits_watch.verdict_lines(r)
                              or [f"{exp} 到期没满 {n_min} 期（{r['n']} 期），不判方向"]))
+    if base_exp_id(exp) == story_price.EXP_ID:
+        chosen = set(g.selected_keys)
+        r = story_price.reading([x for x in rows if x.get("issue") in chosen], n_min=n_min)
+        typer.echo("\n".join(story_price.verdict_lines(r)
+                             or [f"{exp} 到期没满 {n_min} 场（{r['n']} 场），不判方向"]))
     return g
 
 
@@ -1204,6 +1211,13 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         got = d0_hits_watch.progress(issue_tallies.load(tallies or issue_tallies.LEDGER))
         typer.echo(f"{exp} 写好、待登记：{got['n']}/{got['gate']} 期")
         return
+    if e is None and base == "F37":
+        # 故事响、价不跟（2026-12-30 写好、待生产登记）：同 F31，登记前只报进度
+        from nutmeg.decision import issue_tallies, story_price
+
+        got = story_price.progress(issue_tallies.load(tallies or issue_tallies.LEDGER))
+        typer.echo(f"{exp} 写好、待登记：主组 {got['n']}/{got['gate']} 场")
+        return
     if e is None and base == "F32":
         # 翻车面放心档（2026-12-29 写好、待生产登记）：同 F30，登记前只报进度
         from nutmeg.decision import match_prospective, upset_calm
@@ -1307,7 +1321,8 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
                                     registry_dir=Path(registry_dir), samples=samples_table)
         if g is None:
             return
-    elif base in ("F23", "F24", "F25", "F25b", "F26", "F31", "F33", "F34"):
+    elif base in ("F23", "F24", "F25", "F25b", "F26", "F31", "F33", "F34",
+                  "F37"):
         # 洞不在热门 / 对手抓不住（2026-12-19）、终审对异议格（F25，2026-12-20）：读期计数账
         # （与 retro tally show、分析包页面同一份），读数只调 hole_catch.reading / dissent.reading；
         # 满门槛前（且没到期）只报进度、不写 grade——登记原文「不提前看开出数」

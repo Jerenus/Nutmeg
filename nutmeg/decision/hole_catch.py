@@ -387,6 +387,10 @@ def page_html(issue: str, rows: list[dict] | None, *, calm: dict | None = None) 
 
     if d0_hits_watch.shows(issue):
         cols.append(d0_hits_watch.page_column(issue, rows))
+    from nutmeg.decision import story_price  # 第九栏：故事响、价不跟（F37，27001 起）
+
+    if story_price.shows(issue):
+        cols.append(story_price.page_column(issue, rows))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 

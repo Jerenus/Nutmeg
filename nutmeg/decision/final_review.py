@@ -35,6 +35,8 @@ Jun 读包后人工做的事，放进 SOP 最后一段，由单独的终审会�
   `side` 主/客, `verdict` 故事已进价/故事未进价/价格逆着故事走}；没有写 `[]`，两队都被说崩塌写两条；
   A/a/B/b/C/D 各档都写（`t3.collapse` 只收 C/D 档）。前瞻实验 F26 计数用，`collapse_team.check_lines`
   缺了或格式不对只报不拦（不进 `validate`）。
+  27001 起每行另写 `story_against`（主/客/缺）：故事看衰哪一方。前瞻实验 F37 计数用，`story_price.check_lines`
+  缺了只报不拦（不进 `validate`）；不改 `verdict` 怎么判。
 - `conflicts`（人裁清单）：每条 {`key`, `kind`, `no`, `a`, `a_basis`, `b`, `b_basis`, `lean`（a/b）,
   `impact`, `source`（机械/模型/反方）}；可选 `a_face` / `b_face`（这场按两种读法各写的面，计数用）；
   26189 起反方条目另写 `adv_face`（反方原件结论行：一组面 / 同意 / 不表态；前瞻实验 F25b 计数用，

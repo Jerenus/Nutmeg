@@ -10,7 +10,8 @@
   补平 / 补翻 / 反门双 → 盖的两面开出算对；「规避」不判（只列）；机器「可单」→ 热门开出算对，「不可单」→
   热门没开算对（不单是对的）、热门开了记「白让」。
 - T3：终审选了两面的场：终审组合、本地模型最强组合（局面卡）、价格法（丢价格最小面）各自活没活。
-- T4：叙事判读的可核对口径只有一条——判「故事未进价」的场，收盘价（`<期>-closing-odds.json` sharp 去水）
+- T4（27001 起；口径见 `story_price.py`）：被看衰的队从存价到收盘胜率涨了几个点，涨＝价格没信故事、跌＝价格跟了故事，
+  两种判读都算，不打 ✓✗。26190 及以前照旧口径，不和新的混：叙事判读的可核对口径只有一条——判「故事未进价」的场，收盘价（`<期>-closing-odds.json` sharp 去水）
   有没有往故事那边走（热门概率比终审时的市场价低算走了）；结果（热门赢没赢）并列写，不当对错。其余判读只列不判。
 - T5：每条冲突「我的倾向」与 Jun 的裁决：写了 `a_face` / `b_face` 的按开出判哪边对；没写面的只列。
 - T6/T7：定稿票（胜负彩 14 场、任九 1–2 张）对比初稿 D0（任九九场、胜负彩初稿）与字典主形：各对几场、中没中。
@@ -33,6 +34,7 @@ from nutmeg.decision import (
     double_basis,
     draft_d0,
     match_shape,
+    story_price,
     system_final,
     two_paths_watch,
 )
@@ -105,7 +107,11 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
         out += _t1(rows, t1, leg, opened)
         out += _t2(rows, t2, leg, opened)
         out += _t3(rows, t3, leg, opened, d["zdir"], issue)
-        out += _t4(rows, t4, leg, opened, d["closing"])
+        if story_price.shows(issue):
+            out += story_price.retro_lines(issue, packet, system_final.load(d["zdir"], issue), d["closing"], res,
+                                           sale_deadline=d["issue_doc"].get("sale_deadline"))
+        else:
+            out += _t4(rows, t4, leg, opened, d["closing"])
         out += _t5(final, opened)
     out += double_basis.retro_lines(packet, legs, res, issue)
     out += two_paths_watch.retro_lines(issue, packet, packet.get("two_paths"), res, issue_doc=d["issue_doc"])

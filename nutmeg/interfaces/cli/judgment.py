@@ -126,6 +126,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _adv_face_warning(data_dir, issue, draft)
     _collapse_teams_warning(data_dir, issue, draft)
     _win_path_warning(data_dir, issue, draft)
+    _story_against_warning(data_dir, issue, draft)
     _fav_combos_warning(data_dir, issue, draft)
     _double_basis_warning(data_dir, issue, draft)
     _zero_cut_line(data_dir, issue, draft)
@@ -190,6 +191,21 @@ def _win_path_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
         lines = win_path.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 弱方赢球路径（win_path）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _story_against_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """27001 起终审 t4 每行要写 `story_against`（故事看衰哪一方：主 / 客 / 缺；前瞻实验 F37 计数用，
+    Jun 2026-12-30）：缺的、写坏的报一行。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import story_price
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        lines = story_price.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 故事看衰哪一方（story_against）没查出来：{exc!r}"[:300])
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
