@@ -1305,9 +1305,9 @@ PROSPECTIVE_ADAPTERS["F34"] = grade_f34_prospective  # 2026-12-30，登记人 Ju
 
 def _match_prospective_guard(exp: str):
     def adapter(rows: Sequence[dict], *, window: dict) -> GradeResult:
-        """F27 / F28（2026-12-21 Jun「登记」）、F32、F35 不读语料：读样本表视图，由
+        """F27 / F28（2026-12-21 Jun「登记」）、F32、F35、F36 不读语料：读样本表视图，由
         `rsi grade --exp {exp}` 走 `match_prospective.grade_f27 / grade_f28`、
-        `upset_calm.grade_f32`、`jczq_alt_watch.grade_f35`。登在这里只为落位守卫。"""
+        `upset_calm.grade_f32`、`jczq_alt_watch.grade_f35`、`jczq_path_watch.grade_f36`。登在这里只为落位守卫。"""
         raise ValueError(f"{exp} 不读语料：用 `nutmeg rsi grade --exp {exp}`（读样本表视图）")
     return adapter
 
@@ -1317,6 +1317,7 @@ PROSPECTIVE_ADAPTERS["F27"] = _match_prospective_guard("F27")
 PROSPECTIVE_ADAPTERS["F28"] = _match_prospective_guard("F28")
 PROSPECTIVE_ADAPTERS["F32"] = _match_prospective_guard("F32")      # 2026-12-30 已登记，登记人 Jun
 PROSPECTIVE_ADAPTERS["F35"] = _match_prospective_guard("F35")      # 2026-12-30 写好、待登记
+PROSPECTIVE_ADAPTERS["F36"] = _match_prospective_guard("F36")      # 2026-12-30 写好、待登记
 
 
 def _card_recal_guard(rows: Sequence[dict], *, window: dict) -> GradeResult:

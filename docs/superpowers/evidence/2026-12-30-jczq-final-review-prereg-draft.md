@@ -1,6 +1,6 @@
 # 登记稿：竞彩纸面记分两条（F35、F36，2026-12-30 定稿）
 
-**状态：F35 原件（`experiments/registry/F35.json`）与计数代码（`nutmeg/decision/jczq_alt_watch.py`）写好，待登记；F36 只有这份稿，等第 2 步。** 方案见 `../specs/2026-12-30-jczq-final-review-design.md`。初稿里这两条叫 F34、F35，因 F34 给了初稿 D0 那条，各往后挪一位。
+**状态：F35 原件（`experiments/registry/F35.json`）与计数代码（`nutmeg/decision/jczq_alt_watch.py`）写好，待登记；F36 原件（`experiments/registry/F36.json`）与计数代码（`nutmeg/decision/jczq_path_watch.py`）也写好，待登记。** 方案见 `../specs/2026-12-30-jczq-final-review-design.md`。初稿里这两条叫 F34、F35，因 F34 给了初稿 D0 那条，各往后挪一位。
 
 来由：Jun 2026-12-30「丙：竞彩也做整套终审」。
 
@@ -32,7 +32,15 @@ F35 由 Jun 登记，命令都在主工作区跑，因为登记写的是那里�
 2. 正式登记（12-31 当天做；晚于 12-31，原件 `window.date_from`、`stop_rule` 和 `jczq_alt_watch.DATE_FROM` 要先一起往后挪）：`uv run nutmeg rsi register experiments/registry/F35.json --by Jun`
 3. 核对：`uv run nutmeg rsi status --exp F35`，再跑 `uv run nutmeg rsi grade --exp F35`，应当只报场数、不写 grade。
 
-之后每天 10:45 的闭环自己接着数。F36 等第 2 步写好再走同样三步。
+之后每天 10:45 的闭环自己接着数。
+
+F36 走同样三步，2027-01-03 当天做：
+
+1. `uv run nutmeg rsi register experiments/registry/F36.json --by Jun --dry-run`
+2. `uv run nutmeg rsi register experiments/registry/F36.json --by Jun`
+3. `uv run nutmeg rsi status --exp F36`，再 `uv run nutmeg rsi grade --exp F36`，应当只报场数。
+
+晚于 01-03 登记，原件 `window.date_from`、`stop_rule`、`registered_at` 和 `jczq_path_watch.DATE_FROM` 要先一起往后挪。登记不等于开始写终审：还要 Jun 点头装定时作业，装法在 `docs/ops/2026-09-20-scheduled-dataflows.md`。没装的日子，场次记「没起会话」。
 
 ## F35：热门没赢时，研究指平还是指负，比价准吗
 
@@ -61,7 +69,7 @@ F35 由 Jun 登记，命令都在主工作区跑，因为登记写的是那里�
 
 - **起算**：登记次日零点（北京时间）以后开球的场，以前的不回填。计划 F35 从 2027-01-01、F36 从 2027-01-04；登记晚了顺着往后挪。
 - **剔足彩同场**：对号表、样本表、按队名（含别名）和开球相差不到 24 小时核对足彩期次文件，任一条连上就剔，计数时按最终结果再剔一次。
-- **缺的怎么记**：没研究、写晚了、字段缺、没价、超上限、额度留给足彩、会话失败，各记原因和场数，不补、不猜。作废场不计；没赛果的等赛果。
+- **缺的怎么记**：没研究、写晚了、字段缺、没价、超上限、额度闸、会话失败、没起会话、尺子不同，各记原因和场数，不补、不猜。作废场不计；没赛果的等赛果。
 - **只判一次**：按开球先后，首次满门槛就用那一批判，之后的场不进。到期没满记到期，不判方向。
 - **遮累计**：满门槛前只显示场数。F35 的「热门没赢的有几场」就是进度本身，照显示；对错不显示。
 - **出口全为 none**：读出什么都不自动改规则、票面、许可或 SOP，要改另由你签。

@@ -1004,16 +1004,16 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
 
 _SAMPLES_TABLE_OPT = typer.Option(
     None, "--samples-table",
-    help="F27/F28/F29/F32/F35 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
+    help="F27/F28/F29/F32/F35/F36 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
 
 
 def _grade_match_prospective(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
                              samples: Path | None):
-    """F27 / F28 / F32 / F35 结账：原件冻结指纹核对 → 样本表视图 →
+    """F27 / F28 / F32 / F35 / F36 结账：原件冻结指纹核对 → 样本表视图 →
     `match_prospective.grade_f27 / f28`、`upset_calm.grade_f32`、`jczq_alt_watch.grade_f35`
-    （先剔足彩同场）。没到看点或门槛（F27、F32、F35）/
+    （先剔足彩同场）、`jczq_path_watch.grade_f36`（同样剔，再接竞彩终审文件）。没到看点或门槛（F27、F32、F35、F36）/
     窗口没结束或赛果没齐（F28）且没到期 → 打印进度、返回 None（不写 grade）。"""
-    from nutmeg.decision import jczq_alt_watch, upset_calm
+    from nutmeg.decision import jczq_alt_watch, jczq_path_watch, upset_calm
     from nutmeg.decision import match_prospective as mp
     from nutmeg.decision.bj_time import BJ
     from nutmeg.decision.rsi_prereg import base_exp_id
@@ -1028,12 +1028,15 @@ def _grade_match_prospective(exp: str, e, *, mode: str, data_dir: Path, registry
     if mode != "prospective":
         _fail(f"{exp} 只有 prospective（研究早于开球 + 赛果，样本表口径）")
     fn = {"F27": mp.grade_f27, "F28": mp.grade_f28, "F32": upset_calm.grade_f32,
-          "F35": jczq_alt_watch.grade_f35}[base]
+          "F35": jczq_alt_watch.grade_f35, "F36": jczq_path_watch.grade_f36}[base]
     extra = {}
     try:
         if base == "F35":
             views, extra["unpriced"] = jczq_alt_watch.load(
                 data_dir, samples, date_from=str(e.window["date_from"]))
+        elif base == "F36":
+            extra = jczq_path_watch.load(data_dir, samples, date_from=str(e.window["date_from"]))
+            views = extra.pop("views")
         else:
             views = mp.load(samples)
         g, note = fn(views, window=e.window, falsifier=e.falsifier,
@@ -1200,6 +1203,18 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
             got = f"进度读不到（{exc}）"
         typer.echo(f"{exp} 写好、待登记：{got}")
         return
+    if e is None and base == "F36":
+        # 竞彩弱方赢球路径写薄或无（2026-12-30 写好、待生产登记）：同 F35，登记前只报进度
+        from nutmeg.decision import jczq_path_watch as jpw
+
+        try:
+            read = jpw.load(Path(data_dir), samples_table)
+            got = jpw.progress_text(jpw.progress(jpw.collect(
+                read["views"], read["finals"], read["why"], unpriced=read["unpriced"])))
+        except (OSError, ValueError) as exc:
+            got = f"进度读不到（{exc}）"
+        typer.echo(f"{exp} 写好、待登记：{got}")
+        return
     if e is None:
         _fail(f"{exp} 未登记")
     if deployment is not None and deployment.decision == "retire":
@@ -1231,9 +1246,10 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if mode != "prospective":
             _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
         g = grade_jq1(Path(data_dir), window=e.window, falsifier=e.falsifier)
-    elif base in ("F27", "F28", "F32", "F35"):
+    elif base in ("F27", "F28", "F32", "F35", "F36"):
         # 核心警示 ≥3 / 国家队热门被低估（2026-12-21 Jun「登记」）、翻车面放心档（F32，
-        # 2026-12-29）、竞彩场指平还是指负（F35，2026-12-30）：按场计，读样本表视图（与系统一周报
+        # 2026-12-29）、竞彩场指平还是指负（F35，2026-12-30）、竞彩弱方赢球路径（F36，
+        # 2026-12-30）：按场计，读样本表视图（与系统一周报
         # 同一份），读数只调 match_prospective、upset_calm、jczq_alt_watch；
         # 看点 / 窗口读数前只报进度
         g = _grade_match_prospective(exp, e, mode=mode, data_dir=Path(data_dir),
