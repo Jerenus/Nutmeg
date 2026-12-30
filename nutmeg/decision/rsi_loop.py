@@ -8,7 +8,8 @@
     2. rubric_read        读者 B 两读（昨天、今天、最新足彩期）+ rubric report
     3. corpus_build       重建语料 v2
     4. grade_prospective  对每个有前瞻适配器的实验 `rsi grade --mode prospective`（系统身份）
-    5. verdict_due        对每个实验尝试 `rsi verdict`；「未到期」是预期状态不是失败
+    5. verdict_due        对每个实验尝试 `rsi verdict`；「未到期」是预期状态不是失败；
+                          原件写了将来登记日、还没登记的记 pending_registration，也不算失败
     6. factor_propose     `rsi weights propose --all --log`（从不写权重）
     7. team_strength      客观实力指标重建（当日报告读它）
     8. scoreboard         记分牌散文 → 结构化计数
@@ -37,6 +38,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from nutmeg.decision.bj_time import today_bj
 from nutmeg.decision.files import write_text_atomic
 
 Runner = Callable[[Sequence[str]], subprocess.CompletedProcess]
@@ -307,6 +309,18 @@ def _commit_outputs_script(ctx: LoopContext) -> str:
     )
 
 
+def _planned_registration(root: Path, exp: str) -> str | None:
+    """「写好、待登记」：登记原件的 `registered_at` 晚于今天（北京日期）→ 那个日期；否则 None。
+
+    到了日子还没登记、没有原件、没写或写坏日期都是 None——那是漏登记，要照旧记失败。"""
+    path = Path(root) / "experiments" / "registry" / f"{exp}.json"
+    try:
+        day = date.fromisoformat(json.loads(path.read_text(encoding="utf-8"))["registered_at"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return day.isoformat() if day > today_bj() else None
+
+
 def _run_step(ctx: LoopContext, name: str, commands: list[list[str]]) -> StepResult:
     started = time.monotonic()
     outputs: list[dict] = []
@@ -330,6 +344,13 @@ def _run_step(ctx: LoopContext, name: str, commands: list[list[str]]) -> StepRes
         ):
             item["status"] = "not_due"
             not_due += 1
+        elif name == "verdict_due" and proc.returncode != 0 and f"{exp} 未登记" in text and (
+            planned := _planned_registration(ctx.root, exp)
+        ):
+            item["status"] = "pending_registration"
+            item["tail"] = f"{tail}（原件写 {planned} 登记）"
+            item["registers_on"] = planned
+            not_due += 1
         elif proc.returncode != 0:
             item["status"] = "failed"
             failed = True
@@ -343,7 +364,9 @@ def _run_step(ctx: LoopContext, name: str, commands: list[list[str]]) -> StepRes
         status = "not_due"
     else:
         status = "ok"
-    summary = "; ".join(f"{' '.join(o['cmd'].split(' ')[:5])}: {o['status']}" for o in outputs)
+    summary = "; ".join(f"{' '.join(o['cmd'].split(' ')[:5])}: {o['status']}"
+                        + (f"（原件写 {o['registers_on']} 登记）" if "registers_on" in o else "")
+                        for o in outputs)
     return StepResult(
         name, status, round(time.monotonic() - started, 1), summary, {"commands": outputs}
     )

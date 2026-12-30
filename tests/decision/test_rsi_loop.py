@@ -2,6 +2,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from nutmeg.decision.rsi_loop import (
     STEP_ORDER,
     LoopContext,
@@ -194,6 +196,53 @@ def test_unregistered_experiment_still_fails_the_grade_step(tmp_path):
     for name, verb in (("grade_prospective", "grade"), ("verdict_due", "verdict")):
         step = _run_step(ctx, name, [["uv", "run", "nutmeg", "rsi", verb, "--exp", "F99"]])
         assert step.status == "failed"
+
+
+def _verdict_step(tmp_path, monkeypatch, message: str, doc: dict | None):
+    """今天固定为 2026-12-31；原件内容由 doc 给，None＝没有原件。"""
+    from datetime import date
+
+    from nutmeg.decision import rsi_loop
+
+    monkeypatch.setattr(rsi_loop, "today_bj", lambda: date(2026, 12, 31))
+    if doc is not None:
+        reg = tmp_path / "experiments" / "registry"
+        reg.mkdir(parents=True)
+        (reg / "F99.json").write_text(json.dumps(doc), encoding="utf-8")
+    ctx = LoopContext(
+        root=tmp_path, data_dir=tmp_path, date="2026-12-31",
+        runner=lambda cmd: subprocess.CompletedProcess(cmd, 1, "", f"rsi error: {message}"))
+    return rsi_loop._run_step(
+        ctx, "verdict_due", [["uv", "run", "nutmeg", "rsi", "verdict", "--exp", "F99"]])
+
+
+def test_experiment_waiting_for_its_registration_day_does_not_fail_the_loop(tmp_path, monkeypatch):
+    step = _verdict_step(tmp_path, monkeypatch, "F99 未登记", {"registered_at": "2027-01-03"})
+    item = step.detail["commands"][0]
+    assert (step.status, item["status"]) == ("not_due", "pending_registration")
+    for text in (step.summary, item["tail"]):
+        assert "F99" in text and "2027-01-03" in text
+
+
+@pytest.mark.parametrize("doc", [
+    {"registered_at": "2026-12-31"}, {"registered_at": "2026-12-30"},     # 今天 / 已过
+    None, {}, {"registered_at": None}, {"registered_at": "待定"},          # 没原件 / 没写 / 写坏
+])
+def test_missed_registration_still_fails_the_verdict_step(tmp_path, monkeypatch, doc):
+    step = _verdict_step(tmp_path, monkeypatch, "F99 未登记", doc)
+    assert step.status == step.detail["commands"][0]["status"] == "failed"
+
+
+def test_planned_day_only_excuses_the_unregistered_error(tmp_path, monkeypatch):
+    step = _verdict_step(tmp_path, monkeypatch, "database is locked",
+                         {"registered_at": "2027-01-03"})
+    assert step.status == "failed"
+
+
+def test_registered_but_not_due_stays_not_due(tmp_path, monkeypatch):
+    step = _verdict_step(tmp_path, monkeypatch, "未到期：n_cum=0，距 n_min 还差 60",
+                         {"registered_at": "2026-12-30"})
+    assert step.status == step.detail["commands"][0]["status"] == "not_due"
 
 
 def _registry(root: Path, exp: str, exits: dict | None) -> None:

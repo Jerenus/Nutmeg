@@ -26,7 +26,7 @@
 3. `uv run nutmeg rsi register experiments/registry/BQ1.json --by Jun`
 4. `uv run nutmeg rsi status --exp BQ1`：应是 `n=0/60`，下一行「满门槛前累计遮住」。
 
-合进主分支和登记要连着做，别跨过每天 10:45 的 `rsi.loop`：代码已合、内核里还没登记时，那一轮的判决步会因「BQ1 未登记」记一次失败；登记后下一轮恢复。
+登记要赶在当天 10:45 的 `rsi.loop` 之前：原件写的登记日之前，闭环把它记成「待登记」、不算失败；到了登记日还没登记，就按漏登记记一次失败，登记后下一轮恢复。
 
 ## 谁来跑
 
