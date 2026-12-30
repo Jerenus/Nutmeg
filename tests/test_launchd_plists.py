@@ -24,6 +24,11 @@ EXPECTED = {
         "--no-dry-run --format json",
         "scripts/openclaw/nutmeg_scheduler_ops.py build-context'",
     ),
+    # 2026-12-30：竞彩终审（纸面，F36）；模板先入库，装载要 Jun 当次同意
+    "com.nutmeg.jczq.final": (
+        "11:15,17:45", "nutmeg ops-run jczq.final ",
+        "nutmeg research jczq-final --day $(date +%F) ", "--data-dir __REPO_ROOT__/.nutmeg-data",
+    ),
     # 2026-12-15：系统一每周重训（周一 11:30，在赛果回填、日结算、官方开奖与 RSI 闭环之后）
     "com.nutmeg.s1.weekly": (
         "11:30", "nutmeg ops-run s1.weekly ", "experiments/s1_scores.py",

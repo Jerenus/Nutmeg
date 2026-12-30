@@ -1,6 +1,7 @@
 # Nutmeg 定时数据流与断流后果（2026-09-20 立）
 
 > 运行权威是 `~/Library/LaunchAgents/com.nutmeg.*.plist` 与 `launchctl list`；plist 单一来源 `ops/launchd/`。
+> 2026-12-30：新增模板 `com.nutmeg.jczq.final`（竞彩终审，纸面记分），仓里 **28 份**作业定义，其余 27 份已装载，这一份**未装载**。
 > 2026-12-22 起仓里是**模板**（`__REPO_ROOT__`、`__HOME__`），不能直接 `cp` 安装：`scripts/install_launchd.sh` 填成本机路径并显示与已装的差异，加 `--install <作业>` 才写入并装载（装载仍要 Jun 当次同意）。
 > 2026-12-04：OpenClaw 不再承担 Nutmeg 定时任务——08:10 昨日内核结算与 17:15 临场刷板迁为 `com.nutmeg.decision.settle` / `com.nutmeg.decision.pm`（仓里 **26 份**作业定义；两份新定义的装载与 OpenClaw 停用由 nutmegbot 同一时刻切换，切换前 **24 个**已装载），12:30 D1/D2 补结算退役。
 > 2026-12-02 更正：`com.nutmeg.agent` 与 `com.nutmeg.agent.watchdog` 已于 2026-11-30 装载（门 A）；`com.nutmeg.ontology.snapshot` 2026-12-02 Jun「装」后装载并试跑成功，现在 **24 个**全部已装载。2026-12-01：新增 `com.nutmeg.s1.monthly`，深研两档末尾加局面卡段（仓里 **24 份**作业定义）。2026-11-19：仓里 **23 份**作业定义，**20 个**已装载，3 个（`com.nutmeg.agent`、`com.nutmeg.agent.watchdog`、`com.nutmeg.ontology.snapshot`）合入未装载；OpenClaw 仍在用 **3 个**确定性任务。沿革：2026-10-02 新增 `account.month`、退役 `zucai.f2-observe`；10-04 退役 `day.dream`（Dream 规则 v3 改由 `gym run --policy jczq_rule_v3 --belief read` 回放）；10-08 新增 `ops.deadcode`；10-13 `decision.web` 进 launchd；10-26 新增 `jczq.research-pm`、`schedule.fixtures`、`zucai.lineups`；11-07 新增 `arena.freeze`、`arena.settle`；11-13 删除从未装载的 `decision.lanip` 定义；11-17 合入 `agent`、`agent.watchdog`；11-19 合入 `ontology.snapshot`（内核库每周快照）。
@@ -17,6 +18,7 @@
 | `com.nutmeg.jczq.research` | 10:00 | `decision-am` → `research run`（并集池，预算 10000 场/日，带 rubric 问题表）→ `research refresh`（入库 + 建 Read + 交本体 + 投影，一次；2026-10-08 前是 intake / build-reads 两步、入库一轮跑 3 次）→ `research situations --day`（系统一局面卡，影子，连当天截止的足彩期，2026-12-01）；并集池刷新同时自动建足彩 legs-base | 研究文件、Read、内核 revision、机器初稿输入、R0/R1 | 判断层零产出；空盘日入库与建 Read 自动跳过 |
 | `com.nutmeg.schedule.fixtures` | 10:05 | `load fetch-schedule --back 1 --ahead 1` → `schedule/apifootball/<日>.json`（API-Football 全联赛日程，昨天到明天）；同一条命令另取未来 10 天的 ESPN 赛程 → `schedule/espn-ahead/<取数日>.json`（2026-12-28 起），只喂损耗台账的「下一场」 | 损耗台账的休息天数、六条件④机械判 | 台账覆盖变窄，休息天数缺或标「?」 |
 | `com.nutmeg.jczq.research-pm` | 16:30 | `research run` → `research refresh`：补研上午没赶上的场（午后开售、加场），再刷新判读 → `research situations --day`（系统一局面卡，影子，2026-12-01） | 研究文件、Read、晚版判决页、`situ-*.json` | 这些场停在 `price_only`，晚版判决页没有它们的研究 |
+| `com.nutmeg.jczq.final`（2026-12-30 入库，**未装载**） | 11:15 / 17:45 | `ops-run jczq.final` → `research jczq-final --day <今日>`：足彩之外、有赛前研究的场，每次最多一个会话、14 场；安装与停用见下节 | `jczq/daily/<日>/jfinal-*.json` → 前瞻实验 F36；不进票、账、判决页 | 当次各场记缺、不补；F36 晚到门槛 |
 | `com.nutmeg.decision.pm`（2026-12-04 由 OpenClaw 迁入） | 17:15 | `perl scripts/with_timeout.pl 900` 包 `nutmeg_scheduler_ops.py run-strict --stage am`（与 08:00 同一条；当天重跑是合并不是覆盖；不走 `ops-run`、不重试，超时退出 124 并在 err 日志打带时间戳的 `NUTMEG_FAILED`） | 17:15 加场与午后开售的场上板、赔率快照；晚版判决页、路由的加场研究 | 17:15 后上板的场没有板面行；空盘日 2026-10-02 起不报失败与告警 |
 | `com.nutmeg.arena.settle` | 09:50 / 15:50 | `arena settle` + `arena board`：结算虚拟票，重算当月榜单 | `jczq/arena/settled.jsonl`、`board-<月>.md` | 不进净值 |
 | `com.nutmeg.arena.freeze` | 18:40 | `arena freeze`：抓实时体彩价和国际盘，冻结当日虚拟票和随机地板；失败不补票 | `jczq/arena/{tickets,days}.jsonl`、`floor/`、`legs/` | 不进净值 |
@@ -37,6 +39,23 @@
 | `com.nutmeg.agent`（同上，S5.1 起草员开关不为 off 时） | 事件驱动：核验完 / 停售前 9 小时定时器 | 规则 `draft_packet_when_ready` → `ops-run agent.draft_packet_when_ready` → `nutmeg packet draft --issue <期> --data-dir <根>`：只写 `zucai/drafts/<期>/` | Jun（live 档在状态卡看草稿；shadow 停售前不可见） | 没有草稿，会话照常手出包；开关默认 off，规则与定时器不注册 |
 | `com.nutmeg.agent.watchdog`（2026-11-30 装载） | 每 30 分 | `ops-run agent.watchdog` → `nutmeg agent watchdog`：时限分档、路由心跳、连续失败、作业卡住、钱包对账、周一待签清单；只记 `agent/events.db` 的 `watchdog.alert` 与推送 | Jun（Telegram）、路由的重试规则 | 时限失守与路由断线没人提醒；不影响任何数据 |
 | `com.nutmeg.ontology.snapshot`（2026-12-02 装载） | 每周一 04:30 | `ops-run ontology.snapshot` → `nutmeg ontology snapshot`：在线备份到 `archive/ontology-snapshots/`，留最近 6 份 | 灾备 | 内核库只有本机一份 |
+
+## 竞彩终审 `jczq.final` 怎么装（未装载，要 Jun 当次同意）
+
+在主工作区、代码已落主分支之后：
+
+1. 先登记 F36（见 `docs/superpowers/evidence/2026-12-30-jczq-final-review-prereg-draft.md`）。
+2. 预览，不写任何东西：`scripts/install_launchd.sh jczq.final`。
+3. 看一眼今天会做哪几场，不起会话：`uv run nutmeg research jczq-final --day $(date +%F) --data-dir .nutmeg-data --dry-run`。
+4. Jun 点头后装载：`scripts/install_launchd.sh --install jczq.final`。**不要用 `--install --all`**，那会把别的没批准的改动一起装上。
+
+要赶上 2027-01-04 开球的场，最晚当天 11:15 前装好。装早了也不影响计数：1 月 4 日以前开球的场会写文件、花额度，但不进 F36。
+
+- **每次做什么**：没有要做的场就不起会话；有就起一个，写当次全部场（最多 14 场）。
+- **预计用量**（11-02 至 12-20 的板面推算）：平均每天约 1 个会话、3.6 场，中位 2 场，单次最多 12 场。3 场试跑实付 $1.16（按接口价折，实际走订阅额度），折每周约 $10–15、Fable 那条约 1–2 点；实盘材料更多，头一周按实数重估。
+- **额度闸**：起会话前读一次，Fable 那条到 85% 或读不出，当次各场记「额度闸」，不补。
+- **出了问题看哪里**：`logs/jczq.final.{out,err}.log`、当日目录 `jczq/daily/<日>/` 下的运行账 `jfinal-runs.jsonl`、每次的材料和回复 `jfinal-runs/<run_id>/`。
+- **停用**：`launchctl bootout gui/$(id -u)/com.nutmeg.jczq.final`，再删掉 `~/Library/LaunchAgents/` 里那一份。
 
 ## OpenClaw（2026-12-04 起不承担 Nutmeg 定时任务）
 

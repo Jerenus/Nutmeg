@@ -18,6 +18,9 @@ _JCZQ_DIR = typer.Option(Path(".nutmeg-data/jczq"), "--jczq-dir")
 _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
 _S1_MODEL = typer.Option(None, "--model",
                          help="本地模型目录（如 .nutmeg-data/models/s1-t0-r3）：并排记模型概率")
+_FINAL_SAMPLES = typer.Option(None, "--samples-table",
+                              help="样本表（剔足彩同场用；默认仓库那份）")
+_FINAL_CODES = typer.Option([], "--code", help="只做这几场（可重复）")
 _TRIAL_OUT = typer.Option(None, "--out", help="对照报告同样的内容另存一份 JSON")
 
 
@@ -1111,6 +1114,78 @@ def s1_weekly_cmd(today: str | None = typer.Option(None, "--today",
             typer.echo(f"  {s['name']}：n={a['n']} 现役 {a['live_pct']:+.2f}% "
                        f"[{a['live_ci'][0]:+.2f}, {a['live_ci'][1]:+.2f}] 拟合值 "
                        f"{a['raw_pct']:+.2f}%；每多 100 场训练 {slope}；{modes}")
+
+
+@research_app.command("jczq-final")
+def jczq_final_cmd(day: str = _DAY, data_dir: Path = _DATA_DIR,
+                   samples: Path = _FINAL_SAMPLES,
+                   dry_run: bool = typer.Option(False, "--dry-run",
+                                                help="只列这一次会做哪些场：不取数、不起会话、不落盘"),
+                   code: list[str] = _FINAL_CODES,
+                   as_of: str | None = typer.Option(
+                       None, "--as-of", hidden=True,
+                       help="试跑历史场：假装现在是这个时刻（北京时间 ISO）；不许用在生产目录，"
+                            "不给画像、首发数和联赛场均")) -> None:
+    """竞彩终审（纸面）：足彩之外、有赛前研究的场，每天两次各起一个会话，一场一份
+    `jfinal-<场次>.json`，开球前 5 分钟冻结。只记分：不出票、不登记、不进净值。"""
+    import functools
+    import os
+    import time
+
+    from nutmeg.agent.outbound import is_production
+    from nutmeg.decision import jczq_final_form, jczq_final_pack, jczq_final_runner
+    from nutmeg.decision.bj_time import BJ, aware
+    from nutmeg.decision.claude_models import run_claude_closed
+    from nutmeg.decision.s1_monthly import SAMPLES
+    from nutmeg.decision.team_profile_research import read_usage
+
+    if as_of and is_production(data_dir):
+        typer.echo("--as-of 只给沙盒试跑用，不许写生产目录", err=True)
+        raise typer.Exit(2)
+    # 一次写满 14 场约 8 万多 token，CLI 自带的单次输出上限不够；两个模型的上限都是 128k
+    os.environ.setdefault("CLAUDE_CODE_MAX_OUTPUT_TOKENS", "128000")
+    begun, base = time.monotonic(), aware(as_of) if as_of else None
+
+    def clock() -> datetime:
+        return base + timedelta(seconds=time.monotonic() - begun) if base else datetime.now(BJ)
+
+    samples, only = Path(samples or SAMPLES), tuple(code)
+    if dry_run:
+        got = jczq_final_pack.select(day, data_dir=data_dir, now=clock(), samples=samples,
+                                     only=only)
+        typer.echo(f"{day} 这一次会做 {len(got['take'])} 场：{'、'.join(got['take']) or '无'}")
+        for title, rows in (("缺", got["missing"]), ("不做", got["skipped"])):
+            for key, why in rows.items():
+                typer.echo(f"  {key} {title}：{why}")
+        return
+
+    @functools.cache
+    def names():
+        from nutmeg.decision.entities import load_team_alias_table
+        from nutmeg.decision.postmatch import _english_names
+
+        return _english_names(), load_team_alias_table()
+
+    get = functools.cache(jczq_final_form._get)
+
+    def form(leg: dict, fav: str) -> dict:
+        english, table = names()
+        return jczq_final_form.build(leg, fav=fav, cut=clock(), english=english, table=table,
+                                     live=base is None, get=get)
+
+    profiles = (functools.cache(lambda: _profile_lookup(data_dir / "jczq", day, data_dir))
+                if base is None else None)
+    row = jczq_final_runner.run(
+        day, data_dir=data_dir, samples=samples, form=form,
+        profile=(lambda match_id: profiles()(match_id)) if profiles else None,
+        call=run_claude_closed, read_usage=read_usage, clock=clock, only=only)
+    for line in jczq_final_runner.lines(row):
+        typer.echo(line)
+    if row.get("failure") == "会话失败":
+        if any(s["failure"] == "auth" for s in row["sessions"]):
+            typer.echo("⚠️ claude CLI 认证失败（登录过期）：这次各场记缺，"
+                       "重新登录后下一次再做", err=True)
+        raise typer.Exit(1)
 
 
 @research_app.command("supplement")

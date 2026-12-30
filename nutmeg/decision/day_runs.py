@@ -402,6 +402,9 @@ JOBS: dict[str, JobSpec] = {
     "com.nutmeg.jczq.research-pm": JobSpec(
         "竞彩研究·午后", "jczq", "16:30 补研上午没赶上的场，再刷新判读",
         _ops_runs("jczq.research-pm"), since=lambda _data_dir: "2026-10-26"),
+    "com.nutmeg.jczq.final": JobSpec(
+        "竞彩终审（纸面）", "jczq", "足彩之外、有赛前研究的场各写一份终审，只记分（F36）",
+        _ops_runs("jczq.final"), since=_since_ledger("jczq.final")),
     "com.nutmeg.schedule.fixtures": JobSpec(
         "赛程落盘", "system", "按日抓 API-Football 赛程，供损耗台账算休息天数",
         _ops_runs("schedule.fixtures"), since=lambda _data_dir: "2026-10-26"),
