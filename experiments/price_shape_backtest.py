@@ -36,6 +36,10 @@
 用法（数据根只读；输出落在本目录 `price-shape-backtest/`）：
     uv run python -m experiments.price_shape_backtest gen   --data-dir <数据根>
     uv run python -m experiments.price_shape_backtest score --data-dir <数据根> [--log]
+    uv run python -m experiments.price_shape_backtest extra --data-dir <数据根>
+
+`extra` 是**看过 score 的结果之后**才加的附查（票面不变，只换读法），不改上面任何读数：去水指数换成 2026-11-16 用外部 30,172 场定的
+1.0909 再算一遍概率；只留同一价源的期；去掉作废场的期；按全板倒几个大热门看还中不中；中的期奖金够不够本。
 """
 from __future__ import annotations
 
@@ -524,10 +528,75 @@ def score(data: Path, log: bool) -> None:
                     f"Σp={main['sum_p']:.2f} hits={main['hits']} ci={main['ci'][0]:.1f}-{main['ci'][1]:.1f} p={main['p_two']:.3f}", verdict(main) + "；历史回放只当线索不当证据")
 
 
+BETA = 1.0909      # experiments/prescreen/2026-11-16-devig-exponent.json 的 betas_applied.M1（外部开发集，和足彩样本无关）
+
+
+def power(fair: dict) -> dict:
+    out = {}
+    for n, f in fair.items():
+        w = {k: v ** BETA for k, v in f.items()}
+        out[n] = {k: v / sum(w.values()) for k, v in w.items()}
+    return out
+
+
+def extra(data: Path) -> None:
+    results = Results(data / "zucai")
+    rows = [(r, *results(r["issue"])) for r in read_json(OUT / "tickets.json", None)["issues"]]
+    A = [x for x in rows if x[0]["tier"] == "A"]
+    live = [x for x in A if "在售页" in str(x[0]["label"])]
+    clean = [x for x in A if "*" not in x[1]]
+    md = []
+
+    def line(nm, part, name, fair_of):
+        kind = SETS[name][0]
+        ps, k = [], 0
+        for r, codes, prow in part:
+            fair, faces = fair_of(r["fair"]), r["sets"][name]["faces"]
+            ts = [judge(f, fair, codes, prow, kind) for f in faces]
+            ps.append(any_p(faces, fair, codes) if kind == "rj" else ts[0]["p"])
+            k += any(t["hit"] for t in ts)
+        return crow(f"{nm}·{CN[name]}", calib(ps, k))
+
+    def same(f):
+        return f
+    body = [line(nm, part, name, fn) for name in ("rj840x3", "rj512x2", "rj840x1", "rj512x1", "sfc486")
+            for nm, part, fn in (("A 原口径", A, same), ("A 去水指数 1.0909", A, power), ("A＋B 去水指数 1.0909", rows, power))]
+    body += [line("A 只留 500 在售页价", live, "rj840x3", same), line("A 去掉作废场的期", clean, "rj840x3", same)]
+    md.append("### 附表 E1 换去水指数、换样本（看过结果后加的）\n\n" + table(CHEAD, body))
+    body = []
+    for b, lo, hi in (("大热门 ≥57", BIG, 1.01), ("小热门 45–57", SMALL, BIG)):
+        got = [(power(r["fair"])[n][KEY[f]], c[int(n) - 1] == f) for r, c, _ in A for n in NOS for f, p in [top(r["fair"], n)] if lo <= p < hi and c[int(n) - 1] != "*"]
+        e, w, v = sum(g[0] for g in got), sum(g[1] for g in got), sum(g[0] * (1 - g[0]) for g in got)
+        body.append([b, len(got), f"{e:.1f}（{pc(e / len(got), 1)}）", f"{w}（{pc(w / len(got), 1)}）", f"{(w - e) / math.sqrt(v):+.2f}"])
+    md.append("### 附表 E2 去水指数 1.0909 下的热门（A）\n\n" + table(["热门价（按原口径分档）", "场", "按价该赢", "实际赢", "z"], body))
+    tally: dict[int, list] = {}
+    prizes = []
+    for r, codes, prow in A:
+        ts = [judge(f, r["fair"], codes, prow, "rj") for f in r["sets"]["rj840x3"]["faces"]]
+        k = sum(top(r["fair"], n)[1] >= BIG and codes[int(n) - 1] not in ("*", top(r["fair"], n)[0]) for n in NOS)
+        t = tally.setdefault(k, [0, 0])
+        t[0] += 1
+        t[1] += any(x["hit"] for x in ts)
+        prizes.append((sum(x["cost"] for x in ts), sum(x["prize"] for x in ts), prow["renjiu"]["stake_amount"], any(x["hit"] for x in ts)))
+    md.append("### 附表 E3 任九三张：全板倒几个大热门，还中不中（A）\n\n" + table(["全板倒了几个大热门", "期", "中"], [[k, *tally[k]] for k in sorted(tally)]))
+    won, lost = ([p for p in prizes if p[3] is w] for w in (True, False))
+
+    def med(xs):
+        return sorted(xs)[len(xs) // 2]
+    md.append("### 附表 E4 任九三张：中的期够不够本（A，税前）\n\n" + table(["读数", "值"], [
+        ["平均每期花费", f"¥{sum(p[0] for p in prizes) / len(prizes):.0f}"], ["中的期，单注奖金中位", f"¥{med([p[2] for p in won]):,.0f}"],
+        ["没中的期，单注奖金中位", f"¥{med([p[2] for p in lost]):,.0f}"], ["中的期里，奖金盖过当期花费的", f"{sum(p[1] > p[0] for p in won)} / {len(won)}"]]))
+    (OUT / "extra.md").write_text("\n".join(md), encoding="utf-8")
+    print("\n".join(md))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=("gen", "score"))
+    ap.add_argument("step", choices=("gen", "score", "extra"))
     ap.add_argument("--data-dir", type=Path, required=True)
     ap.add_argument("--log", action="store_true")
     args = ap.parse_args()
-    gen(args.data_dir) if args.step == "gen" else score(args.data_dir, args.log)
+    if args.step == "score":
+        score(args.data_dir, args.log)
+    else:
+        {"gen": gen, "extra": extra}[args.step](args.data_dir)

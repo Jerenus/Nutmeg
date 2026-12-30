@@ -2815,3 +2815,4 @@
 2026-12-29T10:46 | rsi weights propose rubric_S_underdog_path | strict n=978 n_min=60 n_perm=1000 | obs=-2.235383pp p=0.382617 verdict=indistinguishable | propose_zero → 0.0pp (not written)
 2026-12-29T10:46 | rsi weights propose rubric_S_draw_mode | strict n=1147 n_min=60 n_perm=1000 | obs=13.46163pp p=0.14985 verdict=indistinguishable | propose_zero → 0.0pp (not written)
 2026-12-29T10:46 | rsi weights propose rubric_S_crash_candidate | strict n=976 n_min=60 n_perm=1000 | obs=0.365977pp p=0.942058 verdict=indistinguishable | propose_zero → 0.0pp (not written)
+2026-12-30T09:07 | price_shape_backtest 按价极致形历史回放 | A n=91 任九三张≤¥840 至少中一张（主读数）；附读未校正多重比较 | Σp=30.52 hits=43 ci=33.7-52.5 p=0.007 | 有偏：中得比算的多；历史回放只当线索不当证据
