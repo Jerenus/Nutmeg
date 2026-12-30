@@ -22,8 +22,8 @@ NUTMEG = (
 SCRIPTS = (
     ("structure-align", ["experiments/structure_align.py", "--issue", "{issue}", "--data-dir",
                          "{data_dir}", "--out", "{out}"], "structure-align.md"),
-    ("dead-align", ["experiments/dead_match_align.py", "--issue", "{issue}", "--out", "{out}"],
-     "dead-align.md"),
+    ("dead-align", ["experiments/dead_match_align.py", "--issue", "{issue}", "--data-dir",
+                    "{data_dir}", "--out", "{out}"], "dead-align.md"),
 )
 # Task 8 沙盒核实的结果：只有零写盘的命令进这里（改它要更新 evidence 文件）。
 # rsi columns：内核库本体 sha 与 mtime 不变，只有 SQLite 关连接时清掉 0 字节的 -wal/-shm。

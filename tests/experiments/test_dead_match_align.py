@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import sys
 from pathlib import Path
 
 _PATH = Path(__file__).resolve().parents[2] / "experiments" / "dead_match_align.py"
@@ -65,3 +67,38 @@ def test_recent_window_and_render_list_same_cell_matches():
     assert "26145-13" not in md
     assert "近期无同格" in md                        # 场 9（锚方 pass）退层后仍无同格
     assert "双·排平 | 1 / 1（100%）" in md
+
+
+def _run(tmp_path, monkeypatch, rows: list[dict]) -> str:
+    (tmp_path / "zucai").mkdir(exist_ok=True)
+    (tmp_path / "zucai" / "26152-issue.json").write_text(
+        json.dumps({"sale_deadline": "2026-10-28T20:00:00+08:00"}), encoding="utf-8")
+    samples, out = tmp_path / "samples.jsonl", tmp_path / "out.md"
+    samples.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8")
+    monkeypatch.setattr(sys, "argv", ["dead_match_align.py", "--issue", "26152", "--samples",
+                                      str(samples), "--data-dir", str(tmp_path), "--out", str(out)])
+    dm.main()
+    return out.read_text("utf-8")
+
+
+def _at(kickoff: str, *args, **kw) -> dict:
+    return {**_row(*args, **kw), "kickoff": kickoff, "date": kickoff[:10]}
+
+
+def test_rerun_after_the_matches_gives_the_pre_match_table(tmp_path, monkeypatch):
+    before_sale = _at("2026-10-27T22:00:00+08:00", "26150", 1, "0")
+    straddle = ("2026-10-28T20:00:00+08:00", "26151", 2)      # 上一期、停售那一刻开球：不算
+    own = ("2026-10-28T22:00:00+08:00", "26152", 6)
+    pre = _run(tmp_path, monkeypatch, [before_sale, _at(*straddle, None), _at(*own, None)])
+    later = _at("2026-11-02T22:00:00+08:00", "26153", 1, "0")
+    post = _run(tmp_path, monkeypatch, [before_sale, _at(*straddle, "0"), _at(*own, "0"), later])
+    assert post == pre
+    assert "☠ 26150-1" in post and "n=1 ·" in post
+
+
+def test_results_before_the_deadline_still_count(tmp_path, monkeypatch):
+    rows = [_at("2026-10-27T22:00:00+08:00", "26150", 1, "0"),
+            _at("2026-10-28T19:59:00+08:00", "26151", 2, "0"),
+            _at("2026-10-28T22:00:00+08:00", "26152", 6, None)]
+    md = _run(tmp_path, monkeypatch, rows)
+    assert "☠ 26151-2" in md and "n=2 ·" in md and "赛果缺口" not in md

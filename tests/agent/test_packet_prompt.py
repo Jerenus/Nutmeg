@@ -104,3 +104,16 @@ def test_render_has_anchors_provenance_and_flat_marker():
     for anchor in ('<a id="s0"></a>', '<a id="s1"></a>', '<a id="s2"></a>'):
         assert anchor in md
     assert "出处：packet-drafter" in md and "机器默认空仓" in md and "| 1 | 3 70% |" in md
+
+
+def test_scripts_with_a_sample_cutoff_read_the_given_data_dir(tmp_path):
+    seen = {}
+
+    def runner(argv, **kw):
+        seen[argv[3]] = argv
+        return subprocess.CompletedProcess(argv, 0, stdout="x", stderr="")
+
+    sec.capture_sections(tmp_path / "data", "26999", tmp_path, now="t", runner=runner)
+    for script in ("experiments/structure_align.py", "experiments/dead_match_align.py"):
+        argv = seen[script]
+        assert argv[argv.index("--data-dir") + 1] == str(tmp_path / "data")

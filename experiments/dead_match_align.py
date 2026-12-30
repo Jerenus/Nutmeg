@@ -4,7 +4,7 @@
 
 用法：
     uv run python experiments/dead_match_align.py --issue 26152 \
-        [--recent 7] [--samples …] [--out 路径.md]
+        [--recent 7] [--samples …] [--data-dir …] [--out 路径.md]
 
 做什么：
   1. 「死」＝机器研究票形被开出排除面（双选）或单选未开（单死）——
@@ -21,6 +21,7 @@
 **出包前先重建**样本表
 （`decision_samples_build.py --to <今日>`），本期 14 行与上一期赛果都从那里来；
 缺官方开奖的期赛果不全，表头会写出缺口。
+赛果只认本期停售之前开球的场（与 §1d 同一条界）：赛后重跑旧期，之后开球的场一律按没有赛果算。
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ import importlib.util
 import json
 import statistics
 from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -54,6 +56,13 @@ def load_rows(path: Path) -> list[dict]:
                 continue
             rows.append(row)
     return rows
+
+
+def known_before(rows: list[dict], cutoff: datetime) -> list[dict]:
+    """开球不早于 `cutoff` 的行抹掉赛果、行本身留着：本期 14 场要列出来，
+    近期里跨过停售的场照旧算进赛果缺口，跟赛前出表时一样。"""
+    kept = {id(r) for r in _sa.before(rows, cutoff)}
+    return [r if id(r) in kept else {**r, "result": None} for r in rows]
 
 
 def sig(row: dict, depth: int = 5) -> tuple:
@@ -239,6 +248,7 @@ def main() -> None:
     ap.add_argument("--issue", required=True)
     ap.add_argument("--recent", type=int, default=7)
     ap.add_argument("--samples", default=str(_HERE / "decision-samples-v1.jsonl"))
+    ap.add_argument("--data-dir", default=str(_HERE.parent / ".nutmeg-data"))
     ap.add_argument("--out")
     a = ap.parse_args()
     rows = load_rows(Path(a.samples))
@@ -246,6 +256,7 @@ def main() -> None:
     if not target:
         raise SystemExit(f"样本表里没有 {a.issue} 的前瞻行"
                          "——先 decision_samples_build.py --to <今日>")
+    rows = known_before(rows, _sa.cutoff_of_issue(Path(a.data_dir), a.issue))
     window = recent_issues(rows, a.issue, a.recent)
     recent = [r for r in rows if str((r.get("zucai") or {}).get("issue")) in window]
     everything = [r for r in rows if (r.get("result") or {}).get("face") in FACES
