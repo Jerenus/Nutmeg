@@ -223,7 +223,7 @@ def map_cmd(issue: str = _ISSUE, registry_dir: Path = _REGISTRY,
 
 @crowd_app.command("pool")
 def pool(issue: str = _ISSUE, data_dir: Path = _DATA_DIR) -> None:
-    """胜负彩滚存期望行：滚入÷销量与奖池层面返还（税前 / 税后）。只展示，分析包 §0 抄这一行。"""
+    """胜负彩滚存期望行：奖池层面税后约返还多少、过不过保本线（估）。只展示，分析包 §0 抄这一行。"""
     from nutmeg.decision.pool_ev import pool_line
     from nutmeg.gym.prizes import load_prizes
 

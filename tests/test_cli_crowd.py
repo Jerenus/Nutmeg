@@ -191,4 +191,4 @@ def test_crowd_pool_prints_rollover_line(tmp_path):
                                                encoding="utf-8")
     r = CliRunner().invoke(app, ["crowd", "pool", "--issue", "26004",
                                  "--data-dir", str(tmp_path / "data")])
-    assert r.exit_code == 0 and "滚入 ¥9,000,000" in r.output and "税前 109%" in r.output, r.output
+    assert r.exit_code == 0 and "滚入 ¥9,000,000" in r.output and "税前 95%" in r.output, r.output

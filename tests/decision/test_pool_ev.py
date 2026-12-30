@@ -37,12 +37,23 @@ def test_pool_return_pre_and_post_tax():
     assert post == pytest.approx((0.448 + 0.45) * 0.8 + 0.192 * 0.9)
 
 
-def test_pool_line_reports_rollover_and_break_even():
+def test_pool_line_puts_after_tax_first_and_says_it_is_an_estimate():
     line = pool_line(PRIZES, "26004")
-    assert "滚入 ¥9,000,000" in line and "÷销量 0.45" in line
-    assert "税前 109%" in line and "过税前保本线" in line
-    assert "无滚入" in pool_line(PRIZES, "26003")
+    # 销量＝中位 2,000 万＋滚入 900 万：税前 0.64＋9/29＝95%；一等全额计税、二等不计税 → 税后 80%
+    assert "税后约返还 80%（税前 95%），不到保本线" in line
+    assert "预计销量 ¥29,000,000" in line and "滚入 ¥9,000,000" in line and "这是估的" in line
+    assert "过税前保本线" not in line and "≥100%" not in line      # 不写成加钱信号
+    assert pool_line(PRIZES, "26003") == (
+        "胜负彩奖池 26003：无滚入，奖池层面税后约返还 55%（税前 64%），不到保本线（估）")
     assert "上一期奖池余额未知" in pool_line(PRIZES, "26001")
+
+
+def test_pool_line_break_even_is_judged_after_tax():
+    """税前过线、税后没过 → 写「不到」；税后也过才写「过」。"""
+    prizes = {"26001": _row(20_000_000.0, 14_000_000.0)}
+    assert "（税前 105%），不到保本线" in pool_line(prizes, "26002")
+    untaxed = {"26001": _row(20_000_000.0, 14_000_000.0, first=(900, 9_000.0))}
+    assert "税后约返还 105%（税前 105%），过保本线" in pool_line(untaxed, "26002")
 
 
 def test_carried_in_crosses_the_year_boundary():
