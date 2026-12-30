@@ -151,13 +151,13 @@ def _caps_line(final: dict, caps: dict) -> str:
             f'定稿合计 ¥{sum(p for _, p in rc.costs(final)):,}。{over}</p>')
 
 
-def render_front(view: dict) -> str | None:
-    """终审定稿 + 人裁清单两块。没有 `final` → None（照旧排推荐票）。"""
-    final = view["packet"].get("final")
-    if final is None:            # 没写终审：照旧排推荐票；26187 起页首另有一行「缺 final」（packet_page）
-        return None
-    if not isinstance(final, dict):
-        return '<section id="final" class="front"><h2>终审定稿</h2><div class="pk-missing">final 不是对象。</div></section>'
+BAD_FINAL = '<section id="final" class="front"><h2>终审定稿</h2><div class="pk-missing">final 不是对象。</div></section>'
+
+
+def front_parts(view: dict) -> dict:
+    """终审定稿一块按小块分开（`final` 必须是对象）：标题 / 说明 / 票面与帽 / 四道门 / 换法表 / 进球彩。
+    `render_front` 照原顺序连起来；七步版式（`packet_steps`）各放各的位置。"""
+    final = view["packet"]["final"]
     rows = view["packet"]["rows"]
     caps = view.get("caps")                  # 本期实际的帽（`final_reconcile.caps`，26189 起；以前的期没有）
     slip_cap = caps["slip_yuan"] if caps else None
@@ -182,16 +182,27 @@ def render_front(view: dict) -> str | None:
                  f'任九合计 ¥{total:,}（帽 ¥{fr.RENJIU_CAP_YUAN}）。{e(str(rj.get("why") or ""))}</p>')
     if caps:
         parts.append(_caps_line(final, caps))
-    parts.append(render_gates(final))
-    parts.append(packet_swaps.render_swaps(final))      # 首发变动时怎么换（26189 起；没写的期空串）
-    parts.append(_jqc(final.get("jqc"), view.get("jq1"), (view.get("shapes") or {}).get("jqc")))
     adv = final.get("adversary") if isinstance(final.get("adversary"), dict) else {}
     head = (f'<p class="sub">终审由单独的终审会话按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '
             f'T5 人裁清单 → 定稿）；出包会话另写一份独立第二读，终审写完自己的 T1–T4 才打开，两读不同的格进人裁清单；反方复核：{e(str(adv.get("by") or "缺"))} {e(str(adv.get("at") or ""))}，'
             f'提出 {e(str(adv.get("items", "缺")))} 条。票面由 Jun 定；没裁的条目按「我的倾向」出票。</p>')
     # 两条路并排（Jun 2026-12-30；26191 起，或旁车写了 `two_paths`）：主形标名放最前，紧跟按价对照形与交叉格
     name = "分析链·主形（终审定稿）" if two_paths.shown(view) else "终审定稿"
-    final_html = f'<section id="final" class="front"><h2>{name}</h2>{head}{"".join(parts)}</section>'
+    return {"name": name, "head": head, "tickets": "".join(parts), "gates": render_gates(final),
+            "swaps": packet_swaps.render_swaps(final),      # 首发变动时怎么换（26189 起；没写的期空串）
+            "jqc": _jqc(final.get("jqc"), view.get("jq1"), (view.get("shapes") or {}).get("jqc"))}
+
+
+def render_front(view: dict) -> str | None:
+    """终审定稿 + 人裁清单两块。没有 `final` → None（照旧排推荐票）。"""
+    final = view["packet"].get("final")
+    if final is None:            # 没写终审：照旧排推荐票；26187 起页首另有一行「缺 final」（packet_page）
+        return None
+    if not isinstance(final, dict):
+        return BAD_FINAL
+    p = front_parts(view)
+    final_html = (f'<section id="final" class="front"><h2>{p["name"]}</h2>{p["head"]}{p["tickets"]}{p["gates"]}'
+                  f'{p["swaps"]}{p["jqc"]}</section>')
     return final_html + two_paths.render_html(view) + render_rulings(view) + render_pending(final)
 
 

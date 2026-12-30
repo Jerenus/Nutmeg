@@ -131,6 +131,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _zero_cut_line(data_dir, issue, draft)
     if draft is None:
         _upset_tier_line(data_dir, issue)
+    _jun_intent_warning(data_dir, issue, draft)
     _two_paths_warning(data_dir, issue, draft)
     _shape_basis_warning(data_dir, issue, draft)
     _final_reconcile_warning(data_dir, issue, draft)
@@ -261,6 +262,22 @@ def _upset_tier_line(data_dir: Path, issue: str) -> None:
         lines = [f"⚠ 翻车面三档没查出来：{exc!r}"[:300]]
     for line in lines:
         _cli.typer.echo(line)
+
+
+def _jun_intent_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """旁车写了 `jun_intent`（Jun 亲定的票，Jun 2026-12-30）才查：缺时刻、状态，票面
+    写坏，注数、金额和票面对不上，各报一行；没写不提。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import jun_intent
+    from nutmeg.decision.files import read_json
+
+    try:
+        path = Path(draft or Path(data_dir) / "zucai") / f"{issue}-packet.json"
+        lines = jun_intent.check_lines(read_json(path, None))
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 亲定票（jun_intent）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
 
 
 def _two_paths_warning(data_dir: Path, issue: str, draft: Path | None) -> None:

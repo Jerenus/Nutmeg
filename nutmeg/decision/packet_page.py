@@ -34,6 +34,9 @@
 每场只出「警报」或「放心」一个标签（缺数据的写「判不了」），逐场卡卡头先写档位与触发的几条；几乎每场都亮的标记
 （洞标价内、对手能抓、弱方说得出打法）与「局面 N」「洞在热门 N 级」「疲劳两步」撤出一览，收进逐场卡。旧期页面不变。
 
+2026-12-30 七步版式（`packet_steps`，26191 起）：页面按 Jun 的阅读顺序重排，素材默认收起；本模块的 `render` 只管
+26190 及以前的版式，各块的函数两版共用。
+
 页内锚点沿用 `s0…s5` 与 `m1…m14`。命令：`nutmeg judgment packet-page --issue <期>`。
 """
 # ruff: noqa: E501  （HTML 模板一行一个元素，不折行）
@@ -51,6 +54,7 @@ from nutmeg.decision import (
     final_reconcile,
     final_review,
     flip_form,
+    jun_intent,
     match_shape,
     match_shape_chart,
     packet_banker,
@@ -215,7 +219,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "brake": _brake(data_dir, issue),
             # 终审定稿按本期实际的帽核（刹车与常设定额取更严；26189 起，以前的期照旧）
             "caps": final_reconcile.caps(data_dir, issue) if final_reconcile.required(issue) else None,
-            two_paths.FIELD: sidecar.get(two_paths.FIELD), "price_built_at": legs_doc.get("built_at"),
+            two_paths.FIELD: sidecar.get(two_paths.FIELD), jun_intent.FIELD: sidecar.get(jun_intent.FIELD), "price_built_at": legs_doc.get("built_at"),
             "jq1": packet_final.jq1_ticket(data_dir, packet.get("final")),
             "shapes": _shapes(data_dir, issue, issue_doc, packet.get("final")),
             # 初稿 D0 读只写一次的 `<期>-draft-d0.json`（没有退回 draft.json）；两版不同时页面并排给最新版
@@ -1047,11 +1051,9 @@ def _flip_form(view: dict, r: dict) -> str:
     return f'<div class="ff">{e(text)}</div>' if text else ""
 
 
-def _card(view: dict, r: dict) -> str:
-    no = r["no"]
-    m = _match(view, no)
-    card = view["cards"].get(int(no)) or {}
-    home, _, away = m["name"].partition("-")
+def _card_items(view: dict, r: dict) -> list[tuple[int, str]]:
+    """逐场卡的各格 →（编号, 一格的 HTML）：卡里写了的以写的为准，没写的从出处取。"""
+    card = view["cards"].get(int(r["no"])) or {}
     written = {n: (title, body) for n, title, body in card.get("items") or []}
     rows = []
     for n in sorted(set(_TITLES) | set(written)):
@@ -1060,7 +1062,15 @@ def _card(view: dict, r: dict) -> str:
         else:
             title = "C 档五条件" if n == 4 and r.get("tier") == "C" else _TITLES[n]
             body = _generated(view, r, n)
-        rows.append(f"<dt><b>{n}</b>{e(title)}</dt><dd>{_item_html(view, r, n, title, body)}</dd>")
+        rows.append((n, f"<dt><b>{n}</b>{e(title)}</dt><dd>{_item_html(view, r, n, title, body)}</dd>"))
+    return rows
+
+
+def _card(view: dict, r: dict) -> str:
+    no = r["no"]
+    m = _match(view, no)
+    card = view["cards"].get(int(no)) or {}
+    home, _, away = m["name"].partition("-")
     ut = upset_tier.card_html(upset_tier.by_no(view.get("upset_tiers")).get(no), view["packet"].get("final"))
     return f'''<details class="card" id="m{no}" open><summary>{ut}
   <div class="c-name"><span class="no">{no}</span><div><div class="vs">{e(home)} <i>对</i> {e(away)}</div>
@@ -1068,7 +1078,7 @@ def _card(view: dict, r: dict) -> str:
   <div class="c-faces">{_faces(m["p"], r.get("default"))}</div>
   <div class="c-tier"><span class="tier t{e(str(r.get("tier")))}">{e(str(r.get("tier")))}</span>{_dots(r)}{_reading(r)}</div>
   <div class="c-act">{_action(r.get("default"))}{_flip_form(view, r)}{packet_final.card_line(view, r)}</div>
-</summary>{match_shape_chart.figure(view, no, home, away)}{_merged_block(view, r)}{_lit_fold(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(rows)}</dl></details>'''
+</summary>{match_shape_chart.figure(view, no, home, away)}{_merged_block(view, r)}{_lit_fold(view, r)}{_prose(card.get("pre") or "")}<dl class="items">{"".join(x for _, x in _card_items(view, r))}</dl></details>'''
 
 
 def _result_strip(view: dict) -> str:
@@ -1141,8 +1151,13 @@ def _decision_card(view: dict) -> str:
                                                                 "look": _view_label(view, no)})
 
 
-def render(view: dict, *, now: str = "") -> str:
-    """整页 HTML。`view` 是 `load` 的结果；缺的输入在页上写明。"""
+def render(view: dict, *, now: str = "", steps: bool | None = None) -> str:
+    """整页 HTML。`view` 是 `load` 的结果；缺的输入在页上写明。26191 起是七步版式（`packet_steps`）；
+    `steps` 只给测试与演示用：强制用（或不用）七步版式，命令行没有这个开关。"""
+    from nutmeg.decision import packet_steps  # 它在模块级引本模块，只能晚引
+
+    if packet_steps.shown(view["issue"]) if steps is None else steps:
+        return packet_steps.render(view, now=now)
     parts = split_packet(view["md"])
     view = {**view, "cards": {}}
     issue = view["issue"]
