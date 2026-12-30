@@ -1,6 +1,6 @@
 """自由额度（宪法 §4，Jun 2026-12-30 签，27001 起）：一期按期玩法合计 ≤¥1,024，其中 ¥800 自由票。"""
 import json
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from itertools import combinations
 
 import pytest
@@ -15,7 +15,8 @@ from nutmeg.decision.precheck import build_slip, precheck, register_reviewed, se
 from nutmeg.interfaces.cli import app
 
 _FAIR = {str(i): {"home": 0.5, "draw": 0.3, "away": 0.2} for i in range(1, 15)}
-_BUY = "2027-01-01T12:00:00+08:00"
+_BUY = "2026-12-31T12:00:00+08:00"
+# 这份测的是旧规则：2026-12-31 及以前下单（只剩 12-31 买的 27001 期）；新规则见 test_month_pool
 
 
 def _faces(notes, games, *, pads=0):
@@ -53,7 +54,7 @@ def _paper(root, issue, sale_end, kickoff):
         {"sale_end": sale_end, "matches": [{"kickoff": kickoff}]}), "utf-8")
 
 
-def _scoreboard(root, *, month="2027-01", net=0.0, **extra):
+def _scoreboard(root, *, month="2026-12", net=0.0, **extra):
     day = month.replace("-", "") + "01"
     tickets = {f"jczq-{day}": {"stake": abs(net), "net": net}} if net else {}
     (root / "scoreboard.json").write_text(json.dumps(
@@ -64,7 +65,7 @@ def _scoreboard(root, *, month="2027-01", net=0.0, **extra):
 def clock(monkeypatch):
     def at(text):
         monkeypatch.setattr(fa, "_now", lambda: aware(text))
-    at("2027-01-01 13:00")
+    at("2026-12-31 13:00")
     return at
 
 
@@ -83,7 +84,7 @@ def _saved(root, sid):
 # ---------- 哪几张放得下 ----------
 
 def _book(*rows):
-    slips = [_slip(f"T{i}", stake, free=free, at=f"2027-01-01T12:{i:02d}:00+08:00")
+    slips = [_slip(f"T{i}", stake, free=free, at=f"2026-12-31T12:{i:02d}:00+08:00")
              for i, (stake, free) in enumerate(rows)]
     return fa._book(fa.Period("27001", "27001"), slips)
 
@@ -103,8 +104,8 @@ def test_unmarked_tickets_never_use_the_quota():
 
 
 def test_earlier_purchase_goes_first_whatever_the_registration_order(root):
-    late = _slip("27001-T1", 512, free=True, at="2027-01-01 12:30")
-    early = _slip("27001-T2", 384, free=True, at="2027-01-01T12:00:00+08:00")
+    late = _slip("27001-T1", 512, free=True, at="2026-12-31 12:30")
+    early = _slip("27001-T2", 384, free=True, at="2026-12-31T12:00:00+08:00")
     register_reviewed(late, root)
     register_reviewed(early, root)
     book = fa.books(root)["27001"]
@@ -164,7 +165,7 @@ def test_paper_tracking_is_read_not_counted_or_written(root):
 # ---------- 竞彩 ----------
 
 def _jczq(**kw):
-    return build_slip(slip_id="20270101-J1", channel="jczq", placed_at="2027-01-01", combo="1",
+    return build_slip(slip_id="20270101-J1", channel="jczq", placed_at="2026-12-31", combo="1",
                       legs=[{"key": "周五001", "selections": ["home"], "odds": [2.0],
                              "fair": {"home": 0.5, "draw": 0.3, "away": 0.2}}],
                       multiplier=50, **kw)
@@ -223,7 +224,7 @@ def test_underwater_goal_and_half_full_tickets_are_paper_only(root):
     done = register_reviewed(_slip("27001-JQC1", 256, "jinqiucai"), root)   # 登记不拦
     assert any(x.startswith("⛔水下") for x in done["lines"])
     register_reviewed(_slip("27001-T1", 256, note="BQC:64"), root)
-    ledger = free_ledger(root, "2027-01")
+    ledger = free_ledger(root, "2026-12")
     assert ledger["broke"] == [("27001-JQC1", "进球彩", 256), ("27001-T1", "半全场", 64)]
 
 
@@ -274,7 +275,7 @@ def test_the_stop_is_read_from_the_month_of_the_purchase(root, clock):
     assert precheck(_slip("preview", 512, at="2026-12-31", free=True), root,
                     log=False)["vetoed"] is True
     clock("2027-01-01 13:00")
-    register_reviewed(_slip("27001-T1", 512, "shengfucai", free=True), root)
+    register_reviewed(_slip("27001-T1", 512, "shengfucai", at="2027-01-01 12:00"), root)
     assert _saved(root, "27001-T1").underwater is False
 
 
@@ -367,7 +368,8 @@ def test_goal_tickets_use_the_paper_kickoff_or_the_sale_day(root, clock):
     with pytest.raises(BetslipError, match="01-01 23:00"):
         register_reviewed(_slip("J", 256, "jinqiucai", free=True), root)
     (root / "jqc" / "paper" / "tickets" / "27001.json").unlink()
-    register_reviewed(_slip("J", 256, "jinqiucai", free=True), root)     # 查不到开球：到停售日为止
+    register_reviewed(_slip("J", 256, "jinqiucai", at="2027-01-01"), root)   # 查不到开球：照记
+    assert _saved(root, "J").free is True
 
 
 def test_marking_and_unmarking_an_already_registered_ticket(root):
@@ -397,7 +399,7 @@ def test_half_full_notes_count_until_there_is_a_channel(root, clock):
     assert (book.free_used, book.regular_yuan(), book.total) == (512, 64, 576)
     assert any("¥512／¥800" in x for x in done["lines"])
     assert month_net(root, "2027-01")["stake"] == 0                     # 备注不进月净值
-    ledger = free_ledger(root, "2027-01")
+    ledger = free_ledger(root, "2026-12")
     assert ledger["bqc"] == 192 and ledger["free"]["stake"] == 384
     warned = register_reviewed(_slip("27001-B1", 256, trial=True, note="BQC:64"), root)
     assert any("没有计入" in x for x in warned["lines"])
@@ -413,24 +415,24 @@ def test_the_two_ledger_lines_add_up_and_free_tickets_are_not_vetoes(root):
     register_reviewed(_slip("27001-T1", 486), root)
     register_reviewed(_slip("27001-T2", 512), root)
     register_reviewed(_slip("27001-JQC1", 256, "jinqiucai"), root)
-    ledger = free_ledger(root, "2027-01")
+    ledger = free_ledger(root, "2026-12")
     assert (ledger["free"]["stake"], ledger["regular"]["stake"]) == (486, 768)
     assert ledger["over"] == [("27001", 230)]
-    vetoed = vetoed_ledger(root, "2027-01")
+    vetoed = vetoed_ledger(root, "2026-12")
     assert (vetoed["n"], vetoed["stake"], vetoed["unrecorded"]) == (1, 512, 0)
-    text = render_month(month_report(root, "2027-01", with_draft=False, with_rule_v3=False))
+    text = render_month(month_report(root, "2026-12", with_draft=False, with_rule_v3=False))
     assert "**自由额度**" in text and "27001 超 ¥230" in text
     assert "27001-T2 任九 ¥512、27001-JQC1 进球彩 ¥256" in text
-    assert "本月常规票停买到月底，27001 期起每期只买任九和胜负彩、实票合计 ≤¥500" in text
+    assert "⛔实质已越线 ¥1,754，本月停买到月底" in text
 
 
 def test_marking_does_not_change_the_month_net_or_pending(root):
     from nutmeg.decision.account import pending_ledger
 
     register_reviewed(_slip("27001-T1", 512), root)
-    before = (month_net(root, "2027-01"), pending_ledger(root, "2027-01"))
+    before = (month_net(root, "2027-01"), pending_ledger(root, "2026-12"))
     set_free(root, "27001-T1", on=True)
-    assert (month_net(root, "2027-01"), pending_ledger(root, "2027-01")) == before
+    assert (month_net(root, "2027-01"), pending_ledger(root, "2026-12")) == before
 
 
 def test_months_before_the_start_have_no_free_line(tmp_path):
@@ -443,19 +445,19 @@ def test_the_month_budget_counts_every_play_and_lists_jczq(root):
     """已结按停售日、待结按下单日；竞彩计入合计、另外单列。"""
     from nutmeg.decision.account import budget_text, month_budget
 
-    for n in range(1, 15):                                              # 12-05 … 12-31 共 14 期
-        day = f"2026-12-{3 + 2 * n:02d}"
+    for n in range(1, 15):                                              # 11-05 … 12-01 共 14 期
+        day = (date(2026, 11, 3) + timedelta(days=2 * n)).isoformat()
         _issue_file(root, f"{26180 + n}", f"{day} 22:00", f"{day} 23:00")
     _scoreboard(root, tickets={
-        "jczq-20270102": {"stake": 300, "net": -300},
-        "26194": {"stake": 999, "net": -999},                           # 12-31 停售：归 12 月
-        "jqc-27001": {"stake": 200, "net": -200, "day": "2027-01-01"}})
+        "jczq-20261202": {"stake": 300, "net": -300},
+        "26193": {"stake": 999, "net": -999},                           # 11-29 停售：归 11 月
+        "jqc-27001": {"stake": 200, "net": -200, "day": "2026-12-01"}})
     register_reviewed(_slip("27001-T1", 512), root)
-    now = aware("2027-01-02 09:00")
-    got = month_budget(root, "2027-01", now=now)
+    now = aware("2026-12-02 09:00")
+    got = month_budget(root, "2026-12", now=now)
     assert (got["spent"], got["jczq"], got["left"]) == (1012, 300, 10988)
-    assert (got["recent"], got["issues_left"]) == (15, 16)              # 15/28 × 30 天
-    assert got["per_issue"] == 687
+    assert (got["recent"], got["issues_left"]) == (14, 15)              # 14/28 × 30 天
+    assert got["per_issue"] == 733
     text = budget_text(got)
     assert "已花 ¥1,012／¥12,000，还剩 ¥10,988" in text and "估的" in text
     assert text.endswith("其中竞彩 ¥300")
@@ -465,8 +467,8 @@ def test_the_month_budget_counts_every_play_and_lists_jczq(root):
 def test_an_overspent_month_says_so_and_nothing_is_vetoed(root):
     from nutmeg.decision.account import budget_text, month_budget
 
-    _scoreboard(root, tickets={"jczq-20270102": {"stake": 12500, "payout": 12500, "net": 0}})
-    got = month_budget(root, "2027-01", now=aware("2027-01-31 23:00"))
+    _scoreboard(root, tickets={"jczq-20261202": {"stake": 12500, "payout": 12500, "net": 0}})
+    got = month_budget(root, "2026-12", now=aware("2026-12-31 23:00"))
     assert "已超 ¥500" in budget_text(got) and got["per_issue"] is None
     out = precheck(_slip("preview", 256, free=True), root, log=False)
     assert out["vetoed"] is False
@@ -515,14 +517,14 @@ def test_the_last_four_issues_under_the_signed_reading(issue, total, free, outsi
     assert {x.slip.slip_id for x in book.items if not x.fits} == outside
     can = [s.stake_yuan for s in slips if s.free]
     assert free == max(sum(c) for n in range(len(can) + 1) for c in combinations(can, n)
-                       if sum(c) <= fa.FREE_YUAN)
+                       if sum(c) <= fa.OLD_FREE_YUAN)
 
 
 # ---------- 命令行 ----------
 
 def test_cli_register_preview_and_free(root):
     run, data = CliRunner().invoke, ["--data-dir", str(root)]
-    ticket = ["--channel", "renjiu", "--placed-at", "2027-01-01", "--issue", "27001",
+    ticket = ["--channel", "renjiu", "--placed-at", "2026-12-31", "--issue", "27001",
               "--faces", _faces(256, 9, pads=5)]
     shown = run(app, ["betslip", "preview", *ticket, "--free", *data])
     assert shown.exit_code == 0 and "自由额度用了 ¥512／¥800" in shown.output
@@ -534,7 +536,7 @@ def test_cli_register_preview_and_free(root):
 
 def _plan(root, *rows):
     path = root / "plan.json"
-    path.write_text(json.dumps([{"label": f"P{i}", "channel": "renjiu", "placed_at": "2027-01-01",
+    path.write_text(json.dumps([{"label": f"P{i}", "channel": "renjiu", "placed_at": "2026-12-31",
                                  "issue": "27001", "faces": _faces(stake // 2, 9, pads=5),
                                  "free": free} for i, (stake, free) in enumerate(rows)]), "utf-8")
     return CliRunner().invoke(app, ["betslip", "preview-set", "--plan", str(path),
@@ -566,7 +568,7 @@ def test_preview_set_charges_the_overrun_to_the_later_regular_ticket(root):
 def test_the_money_block_shows_the_three_states(root):
     from nutmeg.decision.packet_steps import _money
 
-    now = datetime.fromisoformat("2027-01-01T13:00:00+08:00")
+    now = datetime.fromisoformat("2026-12-31T13:00:00+08:00")
     assert _money(fa.money_view(root, "26190", now=now)) == ""
     plain = _money(fa.money_view(root, "27001", now=now))
     assert "自由额度还剩 ¥800，常规票还能买 ¥1,024" in plain and "没有" in plain
@@ -579,7 +581,7 @@ def test_the_money_block_shows_the_three_states(root):
     stopped = _money(fa.money_view(root, "27001", now=now))
     assert "已越线" in stopped and "这期还能买 ¥0" in stopped             # 越线前买的 ¥512 也占
     assert "进球彩、半全场只出纸面" in stopped
-    assert "1 月预算" in plain and "所有玩法已花 ¥0／¥12,000" in plain
+    assert "12 月预算" in plain and "所有玩法已花 ¥0／¥12,000" in plain
 
 
 def test_buying_on_new_years_eve_shows_the_december_stop_too(root):
@@ -592,7 +594,8 @@ def test_buying_on_new_years_eve_shows_the_december_stop_too(root):
     page = _money(view)
     assert "今天下单算" in page and "这期还能买 ¥500" in page
     assert "1 月 1 日起下单按 1 月的净额重新看" in page
-    assert "12 月预算" in page and "1 月预算" in page
+    assert "12 月预算" in page and "1 月剩余额度" in page
+    assert "2027-01-01 起下单改按月池规则" in page
 
 
 def test_the_budget_sentence_changes_only_from_27001():

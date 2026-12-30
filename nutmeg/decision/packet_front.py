@@ -15,7 +15,13 @@ import math
 
 from nutmeg.decision import board_difficulty as bd
 from nutmeg.decision import free_allowance
-from nutmeg.decision.bankroll import water_rule
+from nutmeg.decision.bankroll import (
+    MONTHLY_STOP_LOSS_YUAN,
+    POOL_FROM,
+    RENJIU_POOL_CAP_YUAN,
+    SFC_POOL_CAP_YUAN,
+    water_rule,
+)
 
 e = html.escape
 _TIERS = "ABbCD"
@@ -98,9 +104,12 @@ def caps_text(issue=None) -> str:
     """帽的一句（2026-12-19 Jun「替换成新口径」，26187 起；更早的期照旧文）。"""
     s = str(issue or "").strip()
     if s.isdigit() and int(s) >= free_allowance.FROM_ISSUE:
-        return (f"常规票：胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张；按期玩法连自由票合计 "
-                f"≤¥{free_allowance.PERIOD_YUAN:,}（其中自由额度 ¥{free_allowance.FREE_YUAN}），"
-                f"刹车照旧，倍投也不越帽；越过月止损线后{water_rule()}。")
+        old = (f"（2026-12-31 下单的 27001 期票仍按旧规则：按期玩法合计 ≤¥{free_allowance.OLD_PERIOD_YUAN:,}，"
+               f"其中自由额度 ¥{free_allowance.OLD_FREE_YUAN}）") if int(s) == free_allowance.FROM_ISSUE else ""
+        return (f"任九加胜负彩一期 ≤¥{free_allowance.MAIN_YUAN:,}（推荐位任九一张 ≤¥{RENJIU_POOL_CAP_YUAN}、"
+                f"胜负彩最多两张合计 ≤¥{SFC_POOL_CAP_YUAN}），进球彩加半全场 ≤¥{free_allowance.POOL_YUAN}，倍投也不越帽；"
+                f"上限之内审票只显示、不拦，放不下的整张记破例；月池 ¥{MONTHLY_STOP_LOSS_YUAN:,} 用完后"
+                f"{water_rule(POOL_FROM)}。{old}")
     if s.isdigit() and int(s) >= 26187:
         return "胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张合计 ≤¥1,024，止损、刹车照旧，倍投也不越帽。"
     return "单票 ¥800、每期 ¥1,000 帽与止损、刹车照旧，倍投也不越帽。"

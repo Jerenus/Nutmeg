@@ -14,31 +14,62 @@ from pathlib import Path
 from nutmeg.decision.betslip import CHANNEL_ZH, ZUCAI_CHANNELS, is_pool_key
 from nutmeg.decision.files import read_json
 
-MONTHLY_STOP_LOSS_YUAN = 8000
-"""月净值 ≤ −8,000 → 空仓到月底。2026-10-01 主循环提案 3,000（约等于 09-20 以来十天的真实
+MONTHLY_STOP_LOSS_YUAN = 15000
+"""现行的月线＝月池 ¥15,000（Jun 2026-12-31 签，2027-01-01 起下单的票；宪法 §4「月池」）：实质净额
+≤ −15,000 → 池子用完，当月剩下的期每期预算砍半，不停买。改数那一刻 12 月净 −11,126、含待结
+−13,092，已在旧线 −8,000 以下（第三次挪线，在越线后）。12 月 31 日及以前下单的仍按旧线
+`OLD_STOP_LOSS_YUAN`，旧线的来历：
+月净值 ≤ −8,000 → 空仓到月底。2026-10-01 主循环提案 3,000（约等于 09-20 以来十天的真实
 亏损）；2026-10-11 Jun 改为 6,000——当时 10 月净值 −2,940、距旧线 ¥60、26137 三张刚全灭；
 2026-10-18 20:15 Jun 再改为 8,000——当时计入待结票后 10 月净值 −6,165、已破 6,000 线 ¥165。
 改数只改这里与宪法 §4。"""
 
-STOP_LOSS_HISTORY = (("2026-10-01", 3000), ("2026-10-11", 6000), ("2026-10-18", 8000))
+STOP_LOSS_HISTORY = (("2026-10-01", 3000), ("2026-10-11", 6000), ("2026-10-18", 8000),
+                     ("2027-01-01", 15000))
 """止损线历史（生效日, 线），出处＝设计系列第 ⑦ 条与上面 docstring。最后一项必须等于
 `MONTHLY_STOP_LOSS_YUAN`（测试守）；改线时两处一起改。"""
 
+OLD_STOP_LOSS_YUAN = 8000
+POOL_FROM = "2027-01-01"
+"""从这天起**下单**的票按月池那套规则
+（Jun 2026-12-31「签，照稿落，2027-01-01 起算，竞彩停到月底」）；
+之前下单的（包括 12-31 买的 27001 期）仍按旧规则。两套按下单日分，
+数都在本模块与 `free_allowance`。"""
+
+
+def pool_rules(day) -> bool:
+    """这一天（YYYY-MM-DD，或月份 YYYY-MM）下单按不按月池规则。"""
+    text = str(day or "")
+    return text[:4].isdigit() and text[:7] >= POOL_FROM[:7]
+
+
+def month_line(day) -> int:
+    """这一天下单看哪条月线：月池 15,000，或旧止损线 8,000（更早的月份照旧用 8,000 回看）。"""
+    return MONTHLY_STOP_LOSS_YUAN if pool_rules(day) else OLD_STOP_LOSS_YUAN
+
 
 # Jun 2026-12-30「可以先定一万二」「水下8000 以后每期控制到500以内」：改数只改这里与宪法 §4
+# 两条都只管 2026-12-31 及以前下单的票；之后并进月池
 MONTH_BUDGET_YUAN = 12000
 MONTH_BUDGET_FROM = "2026-12"
 """月预算：当月所有玩法的票钱，竞彩算在内。配速目标，不是硬线——超了不拦、不记破例，只写明。"""
-WATER_ISSUE_YUAN = 500
-"""水下（当月实质净额到了止损线）之后每期实票合计的上限，27001 期起。"""
+OLD_WATER_ISSUE_YUAN = 500
+"""旧规则：水下（当月实质净额到了止损线）之后每期实票合计的上限，27001 期起。"""
+WATER_ISSUE_YUAN = 750
+"""月池用完后每期实票合计的上限（Jun「砍半后上限按 750」）：一期上限 1,500 的一半。"""
 WATER_CHANNELS = ZUCAI_CHANNELS
-"""水下能买的玩法：任九和胜负彩；进球彩、半全场只出纸面，竞彩不归这条管。"""
+"""到线后能买的玩法：任九和胜负彩；进球彩、半全场只出纸面。竞彩：旧规则不归这条管，
+月池用完后停到月底，要买整张记破例。"""
 
 
-def water_rule() -> str:
-    """水下那条规则的一句话；预审、账房、页面同一句，跟着上面的常量走。"""
+def water_yuan(day) -> int:
+    return WATER_ISSUE_YUAN if pool_rules(day) else OLD_WATER_ISSUE_YUAN
+
+
+def water_rule(day) -> str:
+    """到线后那条规则的一句话；预审、账房、页面同一句，跟着上面的常量走。`day`＝下单日或月份。"""
     return (f"每期只买{'和'.join(CHANNEL_ZH[c] for c in WATER_CHANNELS)}、"
-            f"实票合计 ≤¥{WATER_ISSUE_YUAN:,}")
+            f"实票合计 ≤¥{water_yuan(day):,}")
 
 
 def stop_loss_on(day: str) -> int | None:
@@ -94,17 +125,19 @@ def month_net(data_dir: Path, month: str, *, scoreboard_path: Path | None = None
 
 
 def with_pending(summary: dict, pending: dict | None, *,
-                 stop_loss: int = MONTHLY_STOP_LOSS_YUAN) -> dict:
+                 stop_loss: int | None = None) -> dict:
     """「实质余量」的唯一推导（2026-10-30 Task 10.1）：已结净值减待结实购票注金（按全损计）。
     `tripped` / `room` 只有这一种口径——预审、各页、当日报告、账房月报都从这里出。"""
+    if stop_loss is None:
+        stop_loss = month_line(summary["month"])
     pend = pending or {"n": 0, "stake": 0.0}
     effective = round(summary["net"] - float(pend.get("stake") or 0), 2)
     return {**summary, "stop_loss": stop_loss, "tripped": effective <= -stop_loss,
-            "pending": pend, "effective_net": effective,
+            "pool": pool_rules(summary["month"]), "pending": pend, "effective_net": effective,
             "room": round(stop_loss + effective, 2)}
 
 
-def brake_state(data_dir: Path, today: _date, *, stop_loss: int = MONTHLY_STOP_LOSS_YUAN,
+def brake_state(data_dir: Path, today: _date, *, stop_loss: int | None = None,
                 scoreboard_path: Path | None = None, pending: dict | None = None) -> dict:
     """`pending`＝账房 `pending_ledger` 的 {n, stake}：待结实购票按注金全损计（2026-10-28；
     26149/26150 两期预审报「余 ¥766」实 ¥78，都是只读了已结账）。调用方给，本模块不读登记簿；
@@ -119,10 +152,13 @@ def status_line(state: dict) -> str:
     base = (f"本月净 {state['net']:+,.0f}（{len(state['entries'])} 条入账"
             + (f"，待结 {pend['n']} 张 ¥{pend['stake']:,.0f} 按全损计 → 实质 "
                f"{state['effective_net']:+,.0f}" if pend.get("n") else "")
-            + f"）／止损线 −{state['stop_loss']:,}")
+            + ("）／月池 ¥" if state.get("pool") else "）／止损线 −") + f"{state['stop_loss']:,}")
+    if state["tripped"] and state.get("pool"):
+        return (f"⛔{base} → 本月池子已用完，按宪法 §4 每期预算砍半：{water_rule(state['month'])}，"
+                "在内的不拦、不记破例；其余的（含竞彩）要买按整张票记破例")
     if state["tripped"]:
         return (f"⛔{base} → 本月已越止损线，按宪法 §4 常规票停买到月底；27001 期起"
-                f"{water_rule()}，在内的不审、不记破例，其余要买按整张票记破例")
+                f"{water_rule(state['month'])}，在内的不审、不记破例，其余要买按整张票记破例")
     line = f"{base} → 还有 ¥{state['room']:,.0f} 空间"
     if state.get("unknown"):
         line += f"（{len(state['unknown'])} 条无法归月未计）"
@@ -193,7 +229,8 @@ def standing_caps(adjudications: dict, issue: str) -> dict | None:
     return {"reason": f"常设定额 {STANDING_PRECOMMIT_KEY}", "slip_yuan": slip, "issue_yuan": total}
 
 
-def issue_brake(data_dir: Path, issue: str, *, scoreboard_path: Path | None = None) -> dict | None:
+def issue_brake(data_dir: Path, issue: str, *, scoreboard_path: Path | None = None,
+                standing: bool = True) -> dict | None:
     """这一期要不要按刹车档（2026-10-06：从「只在初稿里给个刹车档」改成预审否决）。
 
     三个来源：① 记分牌里本期之前**有下注**的最近两期都全灭；② 记分牌 `adjudications` 里
@@ -202,6 +239,8 @@ def issue_brake(data_dir: Path, issue: str, *, scoreboard_path: Path | None = No
     ①可被 Jun 显式行权覆盖（宪法 §4，2026-11-29 26174 起落码）：`adjudications` 里
     `override.issue == 本期` 的数换掉减半数，不越过常规帽（单票 800、合计 1,600）；
     ②③照样取更严（覆盖放不开常设定额）；没有①时覆盖不生出刹车。
+    `standing=False`＝不看③：2027-01-01 起买票的上限在代码里（一期 1,500），记分牌那条
+    512 / 1,024 只剩分析链主形的预算（`final_reconcile.caps`），不再管实票。
     → {"reason", "slip_yuan", "issue_yuan"} 或 None。"""
     sb = read_json(scoreboard_path or Path(data_dir) / "scoreboard.json", {}) or {}
     found = []
@@ -228,14 +267,23 @@ def issue_brake(data_dir: Path, issue: str, *, scoreboard_path: Path | None = No
             found.append({"reason": f"事前承诺 {key}",
                           "slip_yuan": int(caps.get("slip_yuan") or BRAKE_SLIP_YUAN),
                           "issue_yuan": int(caps.get("issue_yuan") or BRAKE_ISSUE_YUAN)})
-    if (standing := standing_caps(adjudications, issue)) is not None:
-        found.append(standing)
+    if standing and (always := standing_caps(adjudications, issue)) is not None:
+        found.append(always)
     if not found:
         return None
     # 承诺只能收紧不能放宽（2026-11-08）：此前承诺优先，承诺 ¥800 会把刹车的 ¥400 放开
     return {"reason": "；".join(f["reason"] for f in found),
             "slip_yuan": min(f["slip_yuan"] for f in found),
             "issue_yuan": min(f["issue_yuan"] for f in found)}
+
+
+def shown_brake(data_dir: Path, issue: str, day) -> dict | None:
+    """页面上「刹车档」那一格：旧规则照 `issue_brake`；月池规则下只剩刹车与当期承诺，并写明它只管
+    超出一期上限的票和同日竞彩（宪法 §4）。"""
+    if not pool_rules(day):
+        return issue_brake(data_dir, issue)
+    got = issue_brake(data_dir, issue, standing=False)
+    return got and {**got, "reason": got["reason"] + "；只管超出一期上限的票和同日竞彩"}
 
 
 def write_precommit(data_dir: Path, issue: str, *, slip_yuan: int, issue_yuan: int,
@@ -327,15 +375,25 @@ def post_win_check(data_dir: Path, issue: str, stake_yuan: int, *, already_yuan:
 # P-b3047174（26147 提案②，Jun 2026-11-23 签 ≤¥100）；
 # Jun 2026-11-24 改签 ≤¥512（P-85fd1e02，26169 出票前）
 SFC_ISSUE_CAP_YUAN = 512
+SFC_POOL_CAP_YUAN = 768
+SFC_POOL_SLIP_YUAN = 512
+RENJIU_POOL_CAP_YUAN = 256
+"""2027-01-01 起下单的推荐位配额（宪法 §4，Jun 2026-12-31 签）：胜负彩大奖形最多两张、合计 ≤¥768、
+每张 ≤¥512；任九一张 ≤¥256。一期上限之内超了只显示、不拦。分析链主形的帽仍是两个 512。"""
 
 
-def sfc_cap_check(stake_yuan: int, *, already_yuan: int = 0) -> str | None:
+def sfc_cap_check(stake_yuan: int, *, already_yuan: int = 0, day="") -> str | None:
     """胜负彩一期合计只买 ≤¥512（原 ≤¥100，Jun 2026-11-24 改签）：
     这张连同本期已买的胜负彩超了 → 一行 ⛔。
 
     来由：胜负彩 14 场全对的事前概率多在千分之一上下（26168 T1 ¥512、0.11%、9/14）。
     「不与任九共享裸单」那半条由 V2 管，这里只管钱。"""
     total = already_yuan + stake_yuan
+    if pool_rules(day):
+        if total <= SFC_POOL_CAP_YUAN and stake_yuan <= SFC_POOL_SLIP_YUAN:
+            return None
+        return (f"⛔胜负彩上限：这张 ¥{stake_yuan:,}、本期胜负彩合计 ¥{total:,}；一张 "
+                f"≤¥{SFC_POOL_SLIP_YUAN}、合计 ≤¥{SFC_POOL_CAP_YUAN}（Jun 2026-12-31 签）")
     if total <= SFC_ISSUE_CAP_YUAN:
         return None
     return (f"⛔胜负彩上限：本期胜负彩合计 ¥{total:,} > ¥{SFC_ISSUE_CAP_YUAN}"
@@ -348,12 +406,15 @@ RENJIU_CAP_FROM = 26187
 `SFC_ISSUE_CAP_YUAN`；每期合计 ≤¥1,024 与单票 ≤¥512 走常设定额 `account standing`）。"""
 
 
-def renjiu_cap_check(issue, stake_yuan: int, *, already_yuan: int = 0) -> str | None:
+def renjiu_cap_check(issue, stake_yuan: int, *, already_yuan: int = 0, day="") -> str | None:
     """26187 起任九一期合计 ≤¥512：这张连同本期已买的任九超了 → 一行 ⛔；更早的期不查。"""
     s = str(issue or "").strip()
     if not s.isdigit() or int(s) < RENJIU_CAP_FROM:
         return None
     total = already_yuan + stake_yuan
+    if pool_rules(day):
+        return None if total <= RENJIU_POOL_CAP_YUAN else (
+            f"⛔任九上限：本期任九合计 ¥{total:,} > ¥{RENJIU_POOL_CAP_YUAN}（Jun 2026-12-31 签）")
     if total <= RENJIU_ISSUE_CAP_YUAN:
         return None
     return (f"⛔任九上限：本期任九合计 ¥{total:,} > ¥{RENJIU_ISSUE_CAP_YUAN}"

@@ -36,7 +36,8 @@ _SCHEME_NO = _cli.typer.Option("", "--scheme-no", help="方案号/实票号")
 _TRIAL = _cli.typer.Option(False, "--trial", help="试玩虚拟方案：登记但不计入实购净值")
 _NOTE = _cli.typer.Option("", "--note")
 _FREE = _cli.typer.Option(
-    False, "--free", help="自由票（27001 期起，一期 ¥800，宪法 §4）：不审票、不记破例")
+    False, "--free", help="自由票：2027-01-01 起下单的在一期上限之内自动算，不用带；"
+                          "只有 12-31 买的 27001 期还要标（一期 ¥800，宪法 §4）")
 _FREE_SAID_AT = _cli.typer.Option(
     "", "--free-said-at",
     help="Jun 说这张是自由票的时刻 YYYY-MM-DD HH:MM（第二天才补登记时给；要早于票内最早开球）")
@@ -142,7 +143,8 @@ def betslip_free(
     said_at: str = _FREE_SAID_AT,
     data_dir: Path = _DATA_DIR,
 ) -> None:
-    """给已登记的票标 / 取消自由票（宪法 §4，27001 期起）。只能在票内最早开球前改。"""
+    """给已登记的票标 / 取消自由票（宪法 §4）：只对 2026-12-31 买的 27001 期票，之后的自动算。
+    只能在票内最早开球前改。"""
     from nutmeg.decision.precheck import set_free
 
     try:

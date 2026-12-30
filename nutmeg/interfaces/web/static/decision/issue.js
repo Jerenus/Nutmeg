@@ -144,7 +144,7 @@
     host.replaceChildren();
     const brake = state.data.brake || {};
     const line = brake.line || "";
-    host.append(el("span", "brake-line" + (line.startsWith("⛔") ? " veto" : ""), line || "止损状态 —"));
+    host.append(el("span", "brake-line" + (line.startsWith("⛔") ? " veto" : ""), line || "月池 / 止损状态 —"));
     const ib = brake.issue;
     if (ib) host.append(el("span", "brake-chip veto",
       `刹车档 · ${ib.reason} · 复式 ≤¥${ib.slip_yuan} · 本期 ≤¥${ib.issue_yuan}`));
@@ -373,7 +373,7 @@
     }
     if (r.brake_line) {
       const lvl = lineLevel(r.brake_line);
-      rev.append(verdictBox(lvl, lvl === "veto" ? "⛔止损" : "止损", r.brake_line.replace(/^⛔/, "")));
+      rev.append(verdictBox(lvl, (lvl === "veto" ? "⛔" : "") + (r.brake_line.includes("月池") ? "月池" : "止损"), r.brake_line.replace(/^⛔/, "")));
     }
 
     const gates = r.gates || [];
@@ -1201,7 +1201,8 @@
       regInput("s5-pred", "prediction", "一句可证伪的预测", "写一句赛后能判对错的话"));
     sec.append(scheme, sectionTitle("偏离机器默认的理由", "五选一；不选也能登记，账上记「偏离初稿未登记理由」"), chips, pred);
     const water = state.slip && state.slip.ok ? state.slip.water : null;
-    if (water) {                       // 水下（宪法 §4）：在额度里的自动算自由票，按钮只作显示
+    // 2027-01-01 起下单：一期上限之内自动算自由票，服务端每张都给这一块；更早的只在水下给。按钮只作显示
+    if (water) {
       sec.append(sectionTitle("这张是不是自由票", water.text));
       if (water.fits) {
         const auto = button("b-chip on", "自由票", () => {});
@@ -1220,7 +1221,7 @@
       free.setAttribute("aria-pressed", String(state.reg.free));
       const box = el("div", "b-chips");
       box.append(free);
-      sec.append(sectionTitle("这张是不是自由票", "一期 ¥800，不审票、不记破例；不选＝常规票，开球后改不了"), box);
+      sec.append(sectionTitle("这张是不是自由票", "2026-12-31 及以前下单：一期 ¥800，不审票、不记破例；不选＝常规票，开球后改不了"), box);
     }
     if (state.mode === "walked" && state.record) {
       sec.append(el("p", "foot", "已按桥记录预填偏离理由与预测；两样都清空时服务端仍沿用桥记录。"));
@@ -1252,7 +1253,7 @@
       faces: { ...state.picks }, multiplier: String(state.mult).trim(),
       scheme_no: state.reg.scheme.trim(), deviation: state.reg.deviation, prediction: state.reg.prediction.trim(),
       intake: intakeReady() ? state.intake.id : "", trial: intakeReady() && state.intake.trial,
-      free: state.reg.free && !(state.slip && state.slip.water),   // 水下不用标，服务端自己认
+      free: state.reg.free && !(state.slip && state.slip.water),   // 自动算的不用标，服务端自己认
     };
     const body = await postJSON(`/action/issue/${encodeURIComponent(issue)}/register`, payload, "登记接口");
     state.reg.posting = false;

@@ -2,7 +2,8 @@
 
 汇总含净额、ROI、最大回撤、按日 bootstrap CI、相对空仓/最优的 regret、regime 分桶。
 
-月度止损（宪法 §4，−¥8,000）由这里按 gym 自己的月账强制：触发后该策略当月余下的板一律空仓，
+月度止损（回放固定用 −¥8,000，见 `STOP_LOSS_YUAN`）由这里按 gym 自己的月账强制：
+触发后该策略当月余下的板一律空仓，
 ledger 记 `forced_flat`。策略拿到的永远是 `board.visible()`。
 """
 from __future__ import annotations
@@ -12,7 +13,6 @@ import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from nutmeg.decision.bankroll import MONTHLY_STOP_LOSS_YUAN
 from nutmeg.decision.betslip import ZUCAI_CHANNELS
 from nutmeg.gym.board import (
     JczqBoard,
@@ -26,6 +26,10 @@ from nutmeg.gym.payout import check_jczq_legal, settle_jczq, settle_zucai
 from nutmeg.gym.policy import Ctx, get
 
 FAV = 0.70
+STOP_LOSS_YUAN = 8000
+"""回放的月度止损钉在 8,000、到线全停：历来所有策略都按这一条比。2027-01-01 起实票改成月池
+（¥15,000、到线后砍半不停买，宪法 §4），那是另一种规则；跟着改会让过去的回放数和「实际 vs 规则」
+一起变。"""
 
 
 @dataclass
@@ -69,7 +73,7 @@ def zucai_regimes(issues: list[ZucaiIssue]) -> dict[str, str]:
 
 def run_gym(*, data_dir: Path, policies: list[str], days: list[str] | None = None,
             issues: list[str] | None = None, ctx: Ctx | None = None, out_dir: Path | None = None,
-            run_id: str = "gym", stop_loss: int = MONTHLY_STOP_LOSS_YUAN) -> GymResult:
+            run_id: str = "gym", stop_loss: int = STOP_LOSS_YUAN) -> GymResult:
     data_dir = Path(data_dir)
     base = ctx or Ctx()
     ctx = Ctx(cap_jczq_day=base.cap_jczq_day, cap_zucai_slip=base.cap_zucai_slip,

@@ -109,14 +109,23 @@ def review_verdict(slip: BetSlip, diagnosis: dict, data_dir: Path) -> dict:
 
 
 def period_total_line(slip: BetSlip, data_dir: Path, book, *, behind=()) -> str | None:
-    """27001 起的本期合计（宪法 §4「自由额度」）：按期的玩法一起算 ≤¥1,024，刹车或承诺更严取更严；
+    """27001 起的本期合计（宪法 §4「自由额度」；2027-01-01 起下单的看 `over_line`）：
+    12-31 及以前下单的按期玩法一起算 ≤¥1,024，刹车或承诺更严取更严；
     单票帽只对足彩（进球彩、半全场除本期合计外不否决）。只查常规票。
     `behind`：同组排在这张后面的计划票，它们的常规部分还没轮到，不算「已占」；自由票先占。"""
     from nutmeg.decision.bankroll import issue_brake
-    from nutmeg.decision.free_allowance import PERIOD_YUAN
+    from nutmeg.decision.free_allowance import OLD_PERIOD_YUAN, over_line
 
+    if book.new:
+        # 2027-01-01 起：一期分两份，放不下的整张记破例；刹车与当期承诺只管这样的票
+        line = over_line(slip, book)
+        braked = issue_brake(data_dir, book.period.issue, standing=False) if (
+            line and book.period.issue) else None
+        return line and line + (f"；另有刹车：{braked['reason']} → 单票 "
+                                f"≤¥{braked['slip_yuan']:,}、合计 ≤¥{braked['issue_yuan']:,}"
+                                if braked else "")
     brake = issue_brake(data_dir, book.period.issue) if book.period.issue else None
-    cap = min(PERIOD_YUAN, brake["issue_yuan"]) if brake else PERIOD_YUAN
+    cap = min(OLD_PERIOD_YUAN, brake["issue_yuan"]) if brake else OLD_PERIOD_YUAN
     slip_cap = brake["slip_yuan"] if brake and slip.channel not in POOL_CHANNELS else None
     own = book.regular_yuan([slip])
     spent = book.total - book.regular_yuan([slip, *behind])
@@ -163,16 +172,21 @@ def money_discipline_lines(slip: BetSlip, data_dir: Path, *, planned=(),
     everyone = [s for s in [*bought, *planned] if s.issue == slip.issue and s.channel != "jczq"
                 and s is not slip]
     free = {s.slip_id for s in book.slips if book.is_free(s)} if book is not None else set()
+    everyone_bought = bought
     bought = [s for s in bought if s.slip_id not in free]
     others = [s for s in everyone if s.slip_id not in free]
+    if book is not None and book.new:            # 2027-01-01 起：和本期全部实票比，照算照报
+        bought, others = everyone_bought, everyone
+        extra_yuan = sum(s.stake_yuan for s in planned
+                         if s.issue == slip.issue and s.channel != "jczq")
     lines = [post_win_check(data_dir, slip.issue, slip.stake_yuan,
                             already_yuan=sum(s.stake_yuan for s in bought) + extra_yuan)]
     if slip.channel == "shengfucai":
         lines.append(sfc_cap_check(slip.stake_yuan, already_yuan=sum(
-            s.stake_yuan for s in others if s.channel == "shengfucai")))
+            s.stake_yuan for s in others if s.channel == "shengfucai"), day=slip.placed_at))
     if slip.channel == "renjiu":
         lines.append(renjiu_cap_check(slip.issue, slip.stake_yuan, already_yuan=sum(
-            s.stake_yuan for s in others if s.channel == "renjiu")))
+            s.stake_yuan for s in others if s.channel == "renjiu"), day=slip.placed_at))
     if arithmetic_ready(slip) and all(arithmetic_ready(s) for s in others):
         fair = {leg.key: leg.fair for s in [*others, slip] for leg in s.legs}
         lines.append(ticket_cap_check([s.faces for s in others], slip.faces, fair,
@@ -197,6 +211,63 @@ def free_pact_lines(slip: BetSlip, data_dir: Path, planned=()) -> list[str]:
         x.removeprefix("plan:") for x in r["slip_ids"] if x != slip.slip_id) + "）" for r in rows)
     return ["同场共排承诺：" + (f"破——{cells} 一起排掉（只报不拦）" if rows else "守"),
             *single_pact_lines(data_dir, [slip, *planned])]
+
+
+def _codes(discipline: list[str]) -> list[str]:
+    """纪律行 → 随票存的码。"""
+    table = (("BRAKE", ("刹车", "本期上限")), ("DAYCAP", ("日帽",)), ("POSTWIN", ("中奖后不加码",)),
+             ("TWOCAP", ("两张上限", "张数上限")), ("RJCAP", ("任九上限",)),
+             ("SFCCAP", ("胜负彩上限",)), ("COEXCL", ("同场共排",)),
+             ("STOP", ("止损", "水下", "月池", "已触发")))
+    return [code for code, words in table if any(w in x for x in discipline for w in words)]
+
+
+def shown_only(slip: BetSlip, data_dir: Path, book, *, planned=(), extra_day_yuan: int = 0) -> dict:
+    """额度内的自由票（2027-01-01 起，宪法 §4）：审票、刹车、张数、加票门、日帽照算，全部只显示——
+    不否决、不记破例。→ {diagnosis, verdict, lines, discipline, record}；`record` 随票存，否决与码
+    放在 `shown` 里，`vetoed` / `codes` 恒为否 / 空，账房「审票否决仍买」与对照账因此不数它。"""
+    from nutmeg.decision.bankroll import issue_brake
+    from nutmeg.decision.review import review_record
+
+    diagnosis = diagnose_slip(slip, data_dir, planned)
+    try:
+        verdict = review_verdict(slip, diagnosis, data_dir)
+        record = review_record(verdict)
+    except Exception as exc:  # noqa: BLE001 —— 审票自己出错不挡登记，留痕
+        verdict = {"verdicts": [], "ratio": None, "lines": [f"审票失败：{exc!r}"[:160]]}
+        record = {"error": repr(exc)[:200], "vetoed": False, "ratio": None, "codes": []}
+    brake = issue_brake(data_dir, slip.issue, standing=False)
+    total = sum(x.stake for x in book.items)
+    found = [f"刹车：{brake['reason']} → 单票 ≤¥{brake['slip_yuan']:,}、合计 "
+             f"≤¥{brake['issue_yuan']:,}；这张 ¥{slip.stake_yuan:,}，本期合计 ¥{total:,}"
+             ] if brake and (slip.stake_yuan > brake["slip_yuan"]
+                             or total > brake["issue_yuan"]) else []
+    found += [x for x in [day_cap_line(slip, data_dir, extra_yuan=extra_day_yuan)] if x]
+    found += money_discipline_lines(slip, data_dir, planned=planned, book=book)
+    record = {**record, "vetoed": False, "codes": [], "display_only": True,
+              "shown": {"vetoed": bool(record["vetoed"] or found),
+                        "codes": [*record["codes"], *_codes(found)]}}
+
+    def soft(line: str) -> str:
+        return "只显示｜" + line.removeprefix("⛔").replace("（改票后再审）", "，额度内不拦")
+
+    return {"diagnosis": diagnosis, "ratio": verdict["ratio"], "record": record,
+            "verdicts": [{**v, "level": "warn", "text": f"只显示｜{v['text']}"}
+                         if v["level"] == "veto" else v for v in verdict["verdicts"]],
+            "lines": [soft(x) if x.startswith(("⛔", "审票结论：**否决**")) else x
+                      for x in verdict["lines"]],
+            "discipline": [soft(x) for x in found]}
+
+
+def quota_reminders(slip: BetSlip, data_dir: Path) -> list[str]:
+    """先后顺序（宪法 §4，2027-01-01 起）：进球彩、半全场、竞彩只用剩余额度。只报数，不拦。"""
+    from nutmeg.decision.account import budget_text, month_budget
+    from nutmeg.decision.bankroll import pool_rules
+
+    if slip.channel in ZUCAI_CHANNELS or not slip.purchased or not pool_rules(slip.placed_at):
+        return []
+    got = month_budget(data_dir, str(slip.placed_at)[:7])
+    return [f"剩余额度（只报数，不拦）：{budget_text(got)}"] if got else []
 
 
 def white_line_reminders(slip: BetSlip, data_dir: Path) -> list[str]:
@@ -285,7 +356,7 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
              extra_day_yuan: int = 0, ahead=(), log: bool = True) -> dict:
     """一张票的全部预审结果（CLI `betslip preview` 与 `/api/precheck` 同一份）。
     `ahead`：`planned` 里排在这张前面的票，27001 起算本期合计用；之前的期看 `extra_issue_yuan`。"""
-    from nutmeg.decision.free_allowance import book_for, refusal, water_line
+    from nutmeg.decision.free_allowance import book_for, refusal, stamp_water, water_line
 
     data_dir = Path(data_dir)
     if slip.free and (why := refusal(slip, data_dir)):
@@ -296,12 +367,28 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
     behind = [s for s in planned if not any(s is a for a in ahead)]
     period = (period_total_line(slip, data_dir, book, behind=behind)
               if book is not None and not is_free else None)
+    if slip.channel == "jczq":           # 月池用完后竞彩停到月底：同组先买的票也算进去
+        stamp_water(slip, data_dir, ahead_yuan=sum(
+            s.stake_yuan for s in ahead
+            if s.purchased and str(s.placed_at)[:7] == str(slip.placed_at)[:7]))
     water = water_line(slip, book)
     base = {"notes": slip.notes, "stake": slip.stake_yuan, "multiplier": slip.multiplier,
             "p": slip.hit_probability, "free": is_free, "diagnosis": {}, "diagnosis_lines": [],
             "verdicts": [], "ratio": None, "review_lines": quota, "discipline": [],
             "brake_line": brake_line(data_dir, slip.placed_at), "vetoed": False,
-            "reminders": [], "pact_lines": [], "log_warning": None}
+            "display_only": False, "reminders": quota_reminders(slip, data_dir), "pact_lines": [],
+            "log_warning": None}
+    if is_free and book.new:
+        if slip.channel in POOL_CHANNELS:
+            return {**base, "p": None}
+        got = shown_only(slip, data_dir, book, planned=planned, extra_day_yuan=extra_day_yuan)
+        warning = log_preview_safe(data_dir, slip, False) if log else None
+        return {**base, "display_only": True, "diagnosis": got["diagnosis"],
+                "diagnosis_lines": got["diagnosis"].get("lines", []),
+                "verdicts": got["verdicts"], "ratio": got["ratio"],
+                "review_lines": [*quota, *got["lines"]], "discipline": got["discipline"],
+                "reminders": [*white_line_reminders(slip, data_dir), *min_face_reminders(slip)],
+                "pact_lines": free_pact_lines(slip, data_dir, planned), "log_warning": warning}
     if is_free:
         # 额度内的自由票不审票、不否决（宪法 §4）：只报额度与两条承诺
         warning = log_preview_safe(data_dir, slip, False) if log else None
@@ -334,7 +421,7 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
             "ratio": verdict["ratio"], "review_lines": [*quota, *verdict["lines"]],
             "discipline": discipline, "brake_line": brake, "vetoed": vetoed,
             "reminders": [*white_line_reminders(slip, data_dir), *min_face_reminders(slip),
-                          *ttg_reminders(slip, data_dir)],
+                          *ttg_reminders(slip, data_dir), *base["reminders"]],
             "pact_lines": single_pact_lines(data_dir, [slip, *planned]),
             "log_warning": warning}
 
@@ -343,6 +430,10 @@ def _quota_lines(slip: BetSlip, book) -> list[str]:
     """27001 起每张按期玩法的票都报一行额度；自由票另写放没放下。"""
     if book is None:
         return []
+    if book.new:
+        return [f"自由票 ¥{slip.stake_yuan:,}：在本期上限里，审票只显示，不拦、不记破例"
+                if book.is_free(slip) else
+                f"放不进本期上限：这张 ¥{slip.stake_yuan:,} 整张记破例", book.text]
     if not book.is_free(slip) and (slip.underwater or not slip.free):
         return [book.text]
     if book.is_free(slip):
@@ -392,6 +483,16 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
                 "after_kickoff": False, "brake_line": brake_line(data_dir, slip.placed_at)}
     slip.diagnosis = diagnose_slip(slip, data_dir)
     slip.first_kickoff = first_kickoff(slip, data_dir)
+    if is_free and book.new:
+        got = shown_only(slip, data_dir, book)
+        slip.diagnosis["review"] = got["record"]
+        pact = free_pact_lines(slip, data_dir)
+        summary = register_slip(data_dir, slip)
+        return {"summary": summary,
+                "lines": [*quota, *slip.diagnosis.get("lines", []), *got["lines"],
+                          *got["discipline"], *pact],
+                "after_kickoff": bool(slip.deviation_after_kickoff),
+                "brake_line": brake_line(data_dir, slip.placed_at)}
     if is_free:
         slip.diagnosis["review"] = {"skipped": "free", "vetoed": False, "codes": []}
         pact = free_pact_lines(slip, data_dir)       # 登记前算：同票号的旧行被这张替换
@@ -417,21 +518,13 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
         record = slip.diagnosis["review"]
         record["vetoed"] = True
         record["codes"] = [*record["codes"],
-                           *(["BRAKE"] if any("刹车" in x for x in discipline) else []),
-                           *(["DAYCAP"] if any("日帽" in x for x in discipline) else []),
-                           *(["POSTWIN"] if any("中奖后不加码" in x for x in discipline) else []),
-                           *(["TWOCAP"] if any("两张上限" in x or "张数上限" in x
-                                               for x in discipline) else []),
-                           *(["RJCAP"] if any("任九上限" in x for x in discipline) else []),
-                           *(["SFCCAP"] if any("胜负彩上限" in x for x in discipline) else []),
-                           *(["COEXCL"] if any("同场共排" in x for x in discipline) else []),
-                           *(["STOP"] if any("止损" in x or "水下" in x or "已触发" in x
-                                             for x in discipline) else [])]
+                           *_codes(discipline)]
     pact = single_pact_lines(data_dir, [slip])       # 登记前算：同 slip_id 的旧行被这张替换
     summary = register_slip(data_dir, slip)
     return {"summary": summary,
             "lines": [*quota, *slip.diagnosis.get("lines", []), *verdict["lines"],
-                      *[x for x in discipline if not ("止损" in x or "已触发" in x)], *pact],
+                      *[x for x in discipline if not any(
+                          w in x for w in ("止损", "已触发", "／月池"))], *pact],
             "after_kickoff": bool(slip.deviation_after_kickoff),
             "brake_line": brake_line(data_dir, slip.placed_at)}
 
@@ -441,6 +534,11 @@ def set_free(data_dir: Path, slip_id: str, *, on: bool, said_at: str = "") -> di
     slip = next((s for s in load_slips(data_dir) if s.slip_id == slip_id), None)
     if slip is None:
         raise BetslipError(f"登记簿里没有 {slip_id}")
+    from nutmeg.decision.bankroll import pool_rules
+
+    if pool_rules(slip.placed_at):
+        raise BetslipError(f"{slip_id} 是 2027-01-01 起下单的：一期上限之内自动算自由票，"
+                           "登记时定下，不用标也不改")
     if slip.free == on:
         raise BetslipError(f"{slip_id} 已经{'是' if on else '不是'}自由票")
     slip.free = on

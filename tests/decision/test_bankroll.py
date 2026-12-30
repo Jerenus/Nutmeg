@@ -4,6 +4,7 @@ from pathlib import Path
 
 from nutmeg.decision.bankroll import (
     MONTHLY_STOP_LOSS_YUAN,
+    OLD_STOP_LOSS_YUAN,
     brake_state,
     month_net,
     status_line,
@@ -48,7 +49,8 @@ def test_month_net_sums_only_the_month_and_reports_unresolved_keys(tmp_path: Pat
 
 def test_brake_trips_at_the_stop_loss_and_prints_room_otherwise(tmp_path: Path):
     data = _data(tmp_path)
-    assert MONTHLY_STOP_LOSS_YUAN == 8000   # 2026-10-11 Jun 由 3000 改 6000；2026-10-18 改 8000
+    # 2026-10-11 Jun 由 3000 改 6000；2026-10-18 改 8000；2027-01-01 起下单改月池 15,000
+    assert (OLD_STOP_LOSS_YUAN, MONTHLY_STOP_LOSS_YUAN) == (8000, 15000)
     calm = brake_state(data, date(2026, 9, 30))
     assert calm["tripped"] is False and calm["room"] == 6931.0
     assert "还有 ¥6,931 空间" in status_line(calm) and "2 条无法归月" in status_line(calm)

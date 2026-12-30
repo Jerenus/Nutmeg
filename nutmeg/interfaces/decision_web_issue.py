@@ -140,7 +140,7 @@ def _pool_line(data_dir: Path, issue: str) -> str | None:
 
 
 def issue_payload(data_dir: Path, issue: str, *, today: _date) -> dict:
-    from nutmeg.decision.bankroll import issue_brake
+    from nutmeg.decision.bankroll import shown_brake
     from nutmeg.decision.bridge import bridge_record
     from nutmeg.decision.files import read_json
     from nutmeg.decision.packet_doc import load_packet
@@ -171,7 +171,7 @@ def issue_payload(data_dir: Path, issue: str, *, today: _date) -> dict:
             "draft_candidates": (draft or {}).get("candidates") or [],
             "prize": {"renjiu": _prize_rows(draft), "pool": _pool_line(data_dir, issue)},
             "brake": {**state, "line": brake_line(data_dir, today.isoformat()),
-                      "issue": issue_brake(data_dir, issue)},
+                      "issue": shown_brake(data_dir, issue, today)},
             "bridge": bridge_record(data_dir, issue),
             "corrections": _issue_corrections(data_dir, issue, errors), "errors": errors}
 

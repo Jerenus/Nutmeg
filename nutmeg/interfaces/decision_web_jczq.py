@@ -159,7 +159,7 @@ def jczq_payload(data_dir: Path, day: str, *, now: datetime) -> dict:
         "allup_had": list((board.allup if board is not None else {}).get("had") or []),
         "brake": {"line": status_line(state), "room": state["room"], "tripped": state["tripped"],
                   "stop_loss": state["stop_loss"], "effective_net": state["effective_net"],
-                  "pending": state["pending"]},
+                  "pending": state["pending"], "pool": state["pool"]},
         "counts": {"rows": len(rows), "selectable": len(selectable),
                    "kicked": sum(1 for r in rows if r["kicked"]),
                    "singles_open": sum(1 for r in selectable if r["single"]),

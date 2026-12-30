@@ -1,4 +1,14 @@
-"""自由额度与「一期」的唯一实现（宪法 §4「自由额度」，Jun 2026-12-30 签，27001 期起）。
+"""自由额度与「一期」的唯一实现（宪法 §4「自由额度」）。
+
+两套规则按**下单日**分（`bankroll.pool_rules`）：
+
+- **2027-01-01 起下单**（Jun 2026-12-31 签）：一期按期玩法合计 ≤¥1,500，分两份——任九加胜负彩
+  ≤¥1,000、进球彩加半全场 ≤¥500，不互相挪用。自由额度和一期上限一样大，放得下的自动算自由票，
+  不用标：审票照算、只显示，不拦、不记破例；放不下的那张整张记破例。月池用完后
+  （`BetSlip.underwater`）每期只买任九和胜负彩、合计 ≤¥750，竞彩也停。登记时定下是不是自由票，
+  写在 `BetSlip.free`，之后不改。
+- **2026-12-31 及以前下单**（Jun 2026-12-30 签，只剩 12-31 买的 27001 期会用到）：
+  下面这几段。
 
 一期里所有按期的玩法（胜负彩、任九、进球彩、半全场）实票合计 ≤¥1,024，其中 ¥800 是自由额度，
 算在里面、不另加；竞彩按天买，不算。这里只管四件事：一张票算哪一期、能不能标自由票、标了的里面
@@ -8,8 +18,8 @@
 一期（`day-<日>`）。只读实票：进球彩纸面跟踪（JQ1）的文件只借它的停售与开球时刻，不写、不计钱。
 
 水下（下单那个月的实质净额到了止损线，Jun 2026-12-30）另一套：每期只买 `bankroll.WATER_CHANNELS`、
-实票合计 ≤`WATER_ISSUE_YUAN`，在内的自动算自由票、不用另标；其余整张记破例。是不是水下在首次登记
-那一刻定，写在票上（`BetSlip.underwater`）。
+实票合计不超过那条线，在内的自动算自由票、不用另标；其余整张记破例。
+是不是水下在首次登记那一刻定，写在票上（`BetSlip.underwater`）。
 
 半全场 2026-12-30 起能登记（`banquanchang`），登记的票直接算。旧的备注写法——金额写进同一期任一张
 实票的备注 `BQC:<金额>`（自由票 `BQC自由:<金额>`）——继续认，计入合计与额度，但派奖和注金进不了
@@ -19,18 +29,23 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from itertools import combinations
 from pathlib import Path
 
 from nutmeg.decision import bqc_insale
 from nutmeg.decision.bankroll import (
+    OLD_WATER_ISSUE_YUAN,
+    POOL_FROM,
     WATER_CHANNELS,
     WATER_ISSUE_YUAN,
     issue_brake,
+    pool_rules,
+    shown_brake,
     ticket_day,
     water_rule,
+    water_yuan,
 )
 from nutmeg.decision.betslip import (
     BQC_CHANNEL,
@@ -46,10 +61,16 @@ from nutmeg.decision.betslip import (
 from nutmeg.decision.bj_time import BJ, aware, parse_bj
 from nutmeg.decision.files import read_json
 
-FREE_YUAN = 800
-PERIOD_YUAN = 1024
+MAIN_YUAN = 1000
+POOL_YUAN = 500
+PERIOD_YUAN = MAIN_YUAN + POOL_YUAN
+"""2027-01-01 起下单：任九加胜负彩、进球彩加半全场各一份，合计即一期上限，也即自由额度。"""
+OLD_FREE_YUAN = 800
+OLD_PERIOD_YUAN = 1024
+"""2026-12-31 及以前下单的 27001 期票。"""
 FROM_ISSUE = 27001
 FROM_DAY = "2027-01-01"
+FROM_ISSUE_EVE = "2026-12-31"
 """27001 期停售那天；没有足彩期停售的日子从这天起才自成一期。改数只改这里与宪法 §4。"""
 
 _BQC_NOTE = re.compile(r"BQC(自由)?\s*[:：]\s*[¥￥]?(\d+)", re.I)
@@ -140,9 +161,18 @@ class Item:
     noted: bool = False   # 半全场旧备注的一笔，不是登记的票
 
     @property
+    def new(self) -> bool:
+        return pool_rules(self.slip.placed_at)
+
+    @property
+    def main(self) -> bool:
+        """算任九加胜负彩那一份；否则算进球彩加半全场那一份。"""
+        return self.channel in ZUCAI_CHANNELS
+
+    @property
     def broke(self) -> bool:
-        """水下买的、又不在水下那 ¥500 里：整张记破例。"""
-        return self.slip.underwater and not self.fits
+        """整张记破例：放不进一期上限的（2027-01-01 起），或水下买的、又不在水下那 ¥500 里的。"""
+        return not self.fits and (self.new or self.slip.underwater)
 
 
 @dataclass(frozen=True)
@@ -152,6 +182,14 @@ class Book:
     period: Period
     items: tuple[Item, ...]
     covered: tuple[tuple[BetSlip, bool, int], ...] = ()   # 已按登记的票算、不再计的备注
+    new: bool = False                                     # 按 2027-01-01 起的规则读
+
+    def used(self, main: bool) -> int:
+        """这一份占了多少：记破例的不占。"""
+        return sum(x.stake for x in self.items if x.main == main and not x.broke)
+
+    def left(self, main: bool) -> int:
+        return max(0, (MAIN_YUAN if main else POOL_YUAN) - self.used(main))
 
     @property
     def slips(self) -> list[BetSlip]:
@@ -167,7 +205,7 @@ class Book:
 
     @property
     def free_left(self) -> int:
-        return FREE_YUAN - self.free_used
+        return (PERIOD_YUAN if self.new else OLD_FREE_YUAN) - self.free_used
 
     @property
     def water(self) -> bool:
@@ -176,9 +214,9 @@ class Book:
 
     @property
     def water_left(self) -> int:
-        """水下那 ¥500 还剩多少：越线前买的也占，已记破例的不再占。"""
+        """到线后那份预算还剩多少：到线前买的也占，已记破例的不再占。"""
         spent = sum(x.stake for x in self.items if not x.broke)
-        return max(0, WATER_ISSUE_YUAN - spent)
+        return max(0, (WATER_ISSUE_YUAN if self.new else OLD_WATER_ISSUE_YUAN) - spent)
 
     def is_free(self, slip: BetSlip) -> bool:
         """在额度里：不审、不记破例。"""
@@ -194,14 +232,22 @@ class Book:
     @property
     def text(self) -> str:
         """「本期用了多少、剩多少」一行；登记、预审、页面同一句。"""
+        broke = sum(x.stake for x in self.items if x.broke)
+        tail = f"，其中 ¥{broke:,} 记破例" if broke else ""
+        if self.new:
+            if self.water:
+                return (f"月池已用完：{water_rule(POOL_FROM)}；本期（{self.period.label}）还能买 "
+                        f"¥{self.water_left:,}；按期玩法合计 ¥{self.total:,}{tail}")
+            shares = "；".join(f"{name}用了 ¥{self.used(m):,}／¥{cap:,}，剩 ¥{self.left(m):,}"
+                              for name, m, cap in (("任九和胜负彩", True, MAIN_YUAN),
+                                                   ("进球彩和半全场", False, POOL_YUAN)))
+            return f"本期（{self.period.label}）{shares}；按期玩法合计 ¥{self.total:,}{tail}"
         if self.water:
-            broke = sum(x.stake for x in self.items if x.broke)
-            tail = f"，其中 ¥{broke:,} 记破例" if broke else ""
-            return (f"水下：{water_rule()}；本期（{self.period.label}）还能买 "
+            return (f"水下：{water_rule(FROM_ISSUE_EVE)}；本期（{self.period.label}）还能买 "
                     f"¥{self.water_left:,}；按期玩法合计 ¥{self.total:,}{tail}")
-        line = (f"本期（{self.period.label}）自由额度用了 ¥{self.free_used:,}／¥{FREE_YUAN:,}，"
-                f"剩 ¥{self.free_left:,}；按期玩法合计 ¥{self.total:,}／¥{PERIOD_YUAN:,}")
-        over = self.total - PERIOD_YUAN
+        line = (f"本期（{self.period.label}）自由额度用了 ¥{self.free_used:,}／¥{OLD_FREE_YUAN:,}，"
+                f"剩 ¥{self.free_left:,}；按期玩法合计 ¥{self.total:,}／¥{OLD_PERIOD_YUAN:,}")
+        over = self.total - OLD_PERIOD_YUAN
         return line + (f"｜⚠️超 ¥{over:,}，超的部分算在常规票上" if over > 0 else "")
 
 
@@ -229,14 +275,21 @@ def _covered(slips: Sequence[BetSlip]) -> set[tuple[int, int]]:
     return out
 
 
-def _book(period: Period, slips: Sequence[BetSlip]) -> Book:
+def _book(period: Period, slips: Sequence[BetSlip], *, new: bool | None = None) -> Book:
     """按出票先后放：放得下才放，放不下的跳过、后面更小的照样可以放（整张算，不切）。
-    水下的票看的是本期已花的合计（越线前买的也算、已记破例的不算），不看标记。"""
+    水下的票看的是本期已花的合计（越线前买的也算、已记破例的不算），不看标记。
+    2027-01-01 起下单的：已登记的照登记时定的（`slip.free`），先占；没登记的按先后放进自己那一份。
+    `new`＝按哪套规则读这一期（文案与余额），不给就看里面有没有新规则下的票。"""
     def order(pair):
         i, slip = pair
         return str(slip.placed_at).replace(" ", "T"), slip.registered_at or "~", i
 
     used = spent = 0
+    if new is None:
+        new = any(pool_rules(s.placed_at) for s in slips)
+    settled = [s for s in slips if s.registered_at and pool_rules(s.placed_at) and s.free]
+    taken = {main: sum(s.stake_yuan for s in settled if (s.channel in ZUCAI_CHANNELS) == main)
+             for main in (True, False)}
     items, dropped, covered = [], [], _covered(slips)
     for i, slip in sorted(enumerate(slips), key=order):
         rows = [(slip.channel, slip.stake_yuan, slip.free, False)]
@@ -246,14 +299,27 @@ def _book(period: Period, slips: Sequence[BetSlip]) -> Book:
             else:
                 rows.append((BQC_CHANNEL, yuan, free, True))
         for channel, stake, marked, noted in rows:
+            if pool_rules(slip.placed_at):
+                main = channel in ZUCAI_CHANNELS
+                decided = bool(slip.registered_at) and not noted
+                if decided:
+                    fits = slip.free
+                elif slip.underwater:
+                    fits = main and sum(taken.values()) + stake <= WATER_ISSUE_YUAN
+                else:
+                    fits = taken[main] + stake <= (MAIN_YUAN if main else POOL_YUAN)
+                taken[main] += stake if fits and not decided else 0
+                items.append(Item(slip, channel, stake, marked, fits, noted))
+                continue
             if slip.underwater:
-                fits = channel in WATER_CHANNELS and spent + stake <= WATER_ISSUE_YUAN
+                fits = channel in WATER_CHANNELS and spent + stake <= OLD_WATER_ISSUE_YUAN
             else:
-                fits = marked and used + stake <= FREE_YUAN
+                fits = marked and used + stake <= OLD_FREE_YUAN
             used += stake if fits else 0
             spent += stake if fits or not slip.underwater else 0
+            taken[channel in ZUCAI_CHANNELS] += stake if fits or not slip.underwater else 0
             items.append(Item(slip, channel, stake, marked, fits, noted))
-    return Book(period, tuple(items), tuple(dropped))
+    return Book(period, tuple(items), tuple(dropped), new)
 
 
 def book_for(slip: BetSlip, data_dir: Path | str, planned: Sequence[BetSlip] = (),
@@ -272,7 +338,8 @@ def book_for(slip: BetSlip, data_dir: Path | str, planned: Sequence[BetSlip] = (
             s.stake_yuan for s in group[:i]
             if s.purchased and str(s.placed_at)[:7] == str(one.placed_at)[:7]))
     return _book(period, [s for s in [*bought, *group]
-                          if s is slip or period_of(s, data_dir, closing=closing) == period])
+                          if s is slip or period_of(s, data_dir, closing=closing) == period],
+                 new=pool_rules(slip.placed_at))
 
 
 def books(data_dir: Path | str) -> dict[str, Book]:
@@ -294,10 +361,18 @@ def refusal(slip: BetSlip, data_dir: Path | str) -> str | None:
         return "试玩票不花钱，不占自由额度"
     if period_of(slip, data_dir) is None:
         return f"自由额度从 {FROM_ISSUE} 期（{FROM_DAY} 停售）起才有"
+    if pool_rules(slip.placed_at):
+        return None                    # 额度内自动算；放不下的整张记破例，标不标都一样
     stamp_water(slip, data_dir)
     if slip.underwater and slip.channel not in WATER_CHANNELS:
-        return f"{str(slip.placed_at)[:7]} 已越过月度止损线，水下{water_rule()}（Jun 2026-12-30）"
+        return (f"{str(slip.placed_at)[:7]} 已越过月度止损线，水下{water_rule(slip.placed_at)}"
+                "（Jun 2026-12-30）")
     return None
+
+
+def _pool_jczq(slip: BetSlip) -> bool:
+    """月池用完后竞彩也停到月底（2027-01-01 起）：竞彩不归期，但要记下是不是用完后买的。"""
+    return slip.channel == "jczq" and slip.purchased and pool_rules(slip.placed_at)
 
 
 def stamp_water(slip: BetSlip, data_dir: Path | str, *, ahead_yuan: int = 0) -> None:
@@ -307,7 +382,7 @@ def stamp_water(slip: BetSlip, data_dir: Path | str, *, ahead_yuan: int = 0) -> 
     from nutmeg.decision.precheck import month_brake
 
     old = _registered(slip.slip_id, data_dir)
-    if period_of(slip, data_dir) is None:
+    if period_of(slip, data_dir) is None and not _pool_jczq(slip):
         slip.underwater = False
         return
     if old is not None and old.purchased and old.channel == slip.channel:
@@ -322,17 +397,38 @@ def stamp_water(slip: BetSlip, data_dir: Path | str, *, ahead_yuan: int = 0) -> 
 
 def water_line(slip: BetSlip, book: Book | None) -> str | None:
     """水下的破例一行：玩法不对或放不下；不是水下、或在 ¥500 之内 → None。"""
-    if book is None or not slip.underwater or book.is_free(slip):
+    if not slip.underwater or (book is not None and book.is_free(slip)):
+        return None
+    if _pool_jczq(slip):
+        return (f"⛔月池已用完：{water_rule(slip.placed_at)}；这张竞彩 ¥{slip.stake_yuan:,}，"
+                "竞彩停到月底 → 要买就整张记破例（宪法 §4）")
+    if book is None:
         return None
     why = (f"还能买 ¥{book.water_left:,}，放不下" if slip.channel in WATER_CHANNELS
            else "这个玩法只出纸面")
-    return (f"⛔水下：{water_rule()}；这张{CHANNEL_ZH[slip.channel]} ¥{slip.stake_yuan:,}，{why} "
-            "→ 要买就整张记破例（宪法 §4）")
+    head = "月池已用完" if book.new else "水下"
+    return (f"⛔{head}：{water_rule(slip.placed_at)}；这张{CHANNEL_ZH[slip.channel]} "
+            f"¥{slip.stake_yuan:,}，{why} →  要买就整张记破例（宪法 §4）")
+
+
+def over_line(slip: BetSlip, book: Book | None) -> str | None:
+    """2027-01-01 起：放不进自己那一份的票整张记破例的一行；月池用完的看 `water_line`。"""
+    if book is None or not book.new or slip.underwater or book.is_free(slip):
+        return None
+    main = slip.channel in ZUCAI_CHANNELS
+    name, cap = ("任九加胜负彩", MAIN_YUAN) if main else ("进球彩加半全场", POOL_YUAN)
+    return (f"⛔本期上限：{book.period.label} {name}合计 ≤¥{cap:,}，已占 ¥{book.used(main):,}，"
+            f"这张 ¥{slip.stake_yuan:,} 放不下 → 要买就整张记破例（宪法 §4）")
 
 
 def water_view(slip: BetSlip, data_dir: Path | str) -> dict | None:
-    """登记区用：水下 → {fits, text}；不是水下 → None（照旧由人标自由票）。"""
+    """登记区用：{fits, text}。2027-01-01 起每张都给（额度内自动算）；之前只在水下给，
+    不是水下 → None（由人标自由票）。"""
     book = book_for(slip, data_dir)
+    if book is not None and book.new:
+        return {"fits": book.is_free(slip),
+                "text": book.text + "；" + ("额度内审票只显示、不拦" if book.is_free(slip) else
+                        (water_line(slip, book) or over_line(slip, book)).removeprefix("⛔"))}
     if book is None or not slip.underwater:
         return None
     return {"fits": book.is_free(slip), "text": water_line(slip, book) or book.text}
@@ -369,6 +465,19 @@ def settle_mark(slip: BetSlip, data_dir: Path | str, *, said_at: str = "",
     now = now or _now()
     old = _registered(slip.slip_id, data_dir)
     stamp_water(slip, data_dir)
+    if pool_rules(slip.placed_at):
+        if slip.free and (why := refusal(slip, data_dir)):
+            raise BetslipError(f"{slip.slip_id} 不能标自由票：{why}。"
+                               "要登记就去掉自由票标记，按常规票记")
+        same = (old is not None and old.purchased and pool_rules(old.placed_at)
+                and (old.channel, old.issue, old.stake_yuan)
+                == (slip.channel, slip.issue, slip.stake_yuan))
+        slip.registered_at = old.registered_at if same else ""      # 同一张票重登记：照当时定的
+        slip.free, slip.free_at = (old.free, old.free_at) if same else (False, "")
+        book = book_for(slip, data_dir) if slip.purchased else None
+        if not same and book is not None and book.is_free(slip):
+            slip.free, slip.free_at = True, now.isoformat(timespec="seconds")
+        return
     was = old is not None and old.free and old.channel == slip.channel
     if said_at and (parse_bj(said_at) is None or parse_bj(said_at) > now):
         raise BetslipError(f"--free-said-at `{said_at}` 不是一个已经过去的时刻（YYYY-MM-DD HH:MM）")
@@ -424,13 +533,14 @@ def month_split(data_dir: Path | str, month: str) -> dict:
     """`month`（下单月）里按期玩法的实票分两堆 {free, regular}，两堆加起来就是实购；
     bqc＝只记在备注里的半全场金额，进不了净额，单列；over＝合计超过 ¥1,024 的期 [(哪一期, 超多少)]——
     常规票先买、自由票后买时，超的部分在登记那一刻记不到码，靠这里看见；
-    broke＝水下记破例的 [(票号, 玩法, 注金)]，进球彩、半全场没有审票记录，也靠这里看见。"""
+    broke＝记破例的 [(票号, 玩法, 注金)]，进球彩、半全场没有审票记录，也靠这里看见；2027-01-01 起
+    放不进一期上限的、月池用完后买的竞彩也在里面，over 只剩旧规则的票用。"""
     out: dict = {"free": [], "regular": [], "bqc": 0, "over": [], "broke": []}
     for book in books(data_dir).values():
-        if book.total > PERIOD_YUAN and any(
-                str(x.slip.placed_at)[:7] == month for x in book.items):
-            out["over"].append((book.period.issue or book.period.key[4:],
-                                book.total - PERIOD_YUAN))
+        old = [x for x in book.items if not x.new]
+        if (total := sum(x.stake for x in old)) > OLD_PERIOD_YUAN and any(
+                str(x.slip.placed_at)[:7] == month for x in old):
+            out["over"].append((book.period.issue or book.period.key[4:], total - OLD_PERIOD_YUAN))
         for x in book.items:
             if str(x.slip.placed_at)[:7] != month:
                 continue
@@ -440,6 +550,8 @@ def month_split(data_dir: Path | str, month: str) -> dict:
                 out["bqc"] += x.stake
             else:
                 out["free" if x.fits else "regular"].append(x.slip)
+    out["broke"] += [(s.slip_id, CHANNEL_ZH[s.channel], s.stake_yuan) for s in load_slips(data_dir)
+                     if _pool_jczq(s) and s.underwater and str(s.placed_at)[:7] == month]
     return out
 
 
@@ -454,14 +566,20 @@ def money_view(data_dir: Path | str, issue: str, *, now: datetime | None = None)
     root, now = Path(data_dir), now or _now()
     today = now.astimezone(BJ).date().isoformat()
     day = ticket_day(str(issue), root) or today
-    book = books(root).get(str(issue)) or Book(Period(str(issue), str(issue)), ())
-    brake = issue_brake(root, str(issue))
-    cap = min(PERIOD_YUAN, brake["issue_yuan"]) if brake else PERIOD_YUAN
+    new = pool_rules(today)                       # 按今天下单读：12-31 看 27001 还是旧规则
+    book = replace(books(root).get(str(issue)) or Book(Period(str(issue), str(issue)), ()), new=new)
+    brake = shown_brake(root, str(issue), today) if new else issue_brake(root, str(issue))
+    cap = PERIOD_YUAN if new else min(OLD_PERIOD_YUAN, brake["issue_yuan"]) if brake else (
+        OLD_PERIOD_YUAN)
     months = [day[:7], *([today[:7]] if today[:7] < day[:7] else [])]
     return {"at": now.astimezone(BJ).isoformat(timespec="minutes"), "month": month_brake(root, day),
             "buy_month": month_brake(root, today) if today[:7] < day[:7] else None,
             "budget": [b for m in months if (b := month_budget(root, m, now=now))],
-            "water_left": book.water_left,
+            "water_left": book.water_left, "pool": new, "period_cap": (
+                PERIOD_YUAN if new else OLD_PERIOD_YUAN), "water_yuan": water_yuan(today),
+            "shares": [{"name": n, "used": book.used(m), "left": book.left(m), "cap": c}
+                       for n, m, c in (("任九和胜负彩", True, MAIN_YUAN),
+                                       ("进球彩和半全场", False, POOL_YUAN))],
             "brake": brake, "cap": cap, "total": book.total, "free_used": book.free_used,
             "free_left": book.free_left, "regular_left": max(0, cap - book.total),
             "bought": [{"id": x.slip.slip_id, "channel": CHANNEL_ZH.get(x.channel, x.channel),

@@ -127,9 +127,9 @@ window.Day = (function () {
       add(box, el("p", "brake-line", "月度刹车读不出：" + ((shell.errors || []).join("；") || "shell.brake 缺席")));
     } else {
       var nums = el("div", "brake-nums");
-      add(nums, bigNum(b.tripped ? "刹车 · 本月已越止损线 · 实质" : "本月实质", signed(b.effective_net), "lead"),
-        bigNum("止损线", "−" + grp(b.stop_loss)),
-        b.room < 0 ? bigNum("越线", grp(b.room)) : bigNum("余", "¥" + grp(b.room)));
+      add(nums, bigNum(b.tripped ? (b.pool ? "月池已用完 · 实质" : "刹车 · 本月已越止损线 · 实质") : "本月实质", signed(b.effective_net), "lead"),
+        b.pool ? bigNum("月池", "¥" + grp(b.stop_loss)) : bigNum("止损线", "−" + grp(b.stop_loss)),
+        b.room < 0 ? bigNum(b.pool ? "超出" : "越线", grp(b.room)) : bigNum("余", "¥" + grp(b.room)));
       var issue = activeIssue(view), ib = issue ? (shell.issue_brake || {})[issue] : undefined;
       if (issue) {
         nums.appendChild(ib

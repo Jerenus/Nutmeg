@@ -340,7 +340,7 @@ def wallet_card(data_dir, *, now: datetime) -> Card:
     w = wallet_status(root)
     latest, check = w["latest"], w["check"]
     steps = [
-        ("止损余量", not state["tripped"], status_line(state)),
+        ("月池" if state["pool"] else "止损余量", not state["tripped"], status_line(state)),
         ("余额快照", latest is not None,
          f"{stamp_label(latest['at'])} ¥{latest['balance']:,.2f}；"
          f"此刻应有 ¥{w['now']['expected']:,.2f}"
@@ -349,8 +349,9 @@ def wallet_card(data_dir, *, now: datetime) -> Card:
          "不足两次快照" if check is None else f"差 {check['diff']:+,.2f}"),
         ("泳道", True, lane_line(lane_ledger(root, month))),
     ]
-    waiting = ([f"本月已越止损线，按宪法常规票停买到月底；27001 期起{water_rule()}"]
-               if state["tripped"] else [])
+    waiting = ([] if not state["tripped"] else
+               [f"本月池子已用完，每期预算砍半：{water_rule(month)}，竞彩停到月底"] if state["pool"]
+               else [f"本月已越止损线，按宪法常规票停买到月底；27001 期起{water_rule(month)}"])
     if check and not check["ok"]:
         waiting.append(f"钱包对不上 {check['diff']:+,.2f} 元：核对 500 app 流水"
                        "（nutmeg wallet status）")

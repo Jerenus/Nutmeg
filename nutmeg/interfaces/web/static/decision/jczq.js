@@ -133,7 +133,9 @@
     const veto = Boolean(b.tripped) || line.startsWith("⛔");
     brakeEl.className = "brake" + (veto ? " veto" : "");
     const left = el("span", "brake-num");
-    left.append(el("span", "brake-title", b.tripped ? "刹车 · 止损已触发" : `刹车 · 离止损线还有 ${yuan(b.room)}`),
+    left.append(el("span", "brake-title", b.pool
+      ? (b.tripped ? "月池已用完 · 竞彩停到月底" : `月池还有 ${yuan(b.room)}`)
+      : (b.tripped ? "刹车 · 止损已触发" : `刹车 · 离止损线还有 ${yuan(b.room)}`)),
       el("span", "brake-big mono", signed(b.effective_net)));
     brakeEl.append(left, el("span", "brake-line", line || "止损状态 —"));
   }
@@ -488,7 +490,7 @@
     }
     if (r.brake_line) {
       const lvl = lineLevel(String(r.brake_line));
-      host.append(verdictBox(lvl, lvl === "veto" ? "⛔止损" : "止损", String(r.brake_line).replace(/^⛔/, "")));
+      host.append(verdictBox(lvl, (lvl === "veto" ? "⛔" : "") + ((state.data.brake || {}).pool ? "月池" : "止损"), String(r.brake_line).replace(/^⛔/, "")));
     }
     host.append(el("span", "foot", "⛔ 只表示审票不同意；登记永远可以，否决会随票入账。"));
   }

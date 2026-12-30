@@ -42,7 +42,7 @@ from nutmeg.decision import (
 from nutmeg.decision import packet_hole_card as hole_card
 from nutmeg.decision import packet_page as pp
 from nutmeg.decision.account import budget_text
-from nutmeg.decision.bankroll import WATER_ISSUE_YUAN, water_rule
+from nutmeg.decision.bankroll import water_rule
 from nutmeg.decision.hole_catch import page_html as lab_html
 from nutmeg.decision.tier_edge import TIER_LINE, read_tier_of
 
@@ -240,22 +240,51 @@ def _money(money: dict | None) -> str:
         pend = m["pending"]
         return (f"{int(m['month'][5:])} 月实质 {m['effective_net']:+,.0f}"
                 + (f"（含待结 {pend['n']} 张 ¥{pend['stake']:,.0f}，按全损计）" if pend["n"] else "")
-                + f"，止损线 −{m['stop_loss']:,}，" + ("已越线" if m["tripped"] else f"还有 ¥{m['room']:,.0f}"))
+                + (f"，月池 ¥{m['stop_loss']:,}，" if m["pool"] else f"，止损线 −{m['stop_loss']:,}，")
+                + (("已用完" if m["pool"] else "已越线") if m["tripped"] else f"还有 ¥{m['room']:,.0f}"))
 
     tripped = (buy or month)["tripped"]
-    lead = (f"水下：{water_rule()}，这期还能买 ¥{money['water_left']:,}；进球彩、半全场只出纸面；要另买就整张记破例。"
+    if money["pool"]:
+        return _pool_money(money, net)
+    lead = (f"水下：{water_rule(buy['month'] if buy else month['month'])}，这期还能买 ¥{money['water_left']:,}；进球彩、半全场只出纸面；要另买就整张记破例。"
             if tripped else f"自由额度还剩 ¥{money['free_left']:,}，常规票还能买 ¥{money['regular_left']:,}。")
     if buy and buy["tripped"] != month["tripped"]:
         lead += f"这是按今天下单算；{int(month['month'][5:])} 月 1 日起下单按 {int(month['month'][5:])} 月的净额重新看。"
+    if buy and month["pool"]:
+        lead += f"2027-01-01 起下单改按月池规则：一期 ≤¥{free_allowance.PERIOD_YUAN:,}，上限之内自动算自由票。"
     rows = [["月净额", e(net(month))],
             *([["今天下单算", e(net(buy))]] if buy else []),
-            *([f"{int(b['month'][5:])} 月预算", e(budget_text(b))] for b in money["budget"]),
+            *([f"{int(b['month'][5:])} 月{'剩余额度' if 'surplus' in b else '预算'}", e(budget_text(b))] for b in money["budget"]),
             ["刹车与定额", e(f"单票 ≤¥{brake['slip_yuan']:,}、合计 ≤¥{brake['issue_yuan']:,}（{brake['reason']}）" if brake else "没有")],
-            ["水下额度", e(f"剩 ¥{money['water_left']:,}／¥{WATER_ISSUE_YUAN:,}")] if tripped else
-            ["自由额度", e(f"用了 ¥{money['free_used']:,}／¥{free_allowance.FREE_YUAN:,}，剩 ¥{money['free_left']:,}")],
+            ["水下额度", e(f"剩 ¥{money['water_left']:,}／¥{money['water_yuan']:,}")] if tripped else
+            ["自由额度", e(f"用了 ¥{money['free_used']:,}／¥{free_allowance.OLD_FREE_YUAN:,}，剩 ¥{money['free_left']:,}")],
             ["按期玩法合计", e(f"¥{money['total']:,}／¥{money['cap']:,}")
-             + ("" if money["total"] <= free_allowance.PERIOD_YUAN else f'，<b class="ps-warn">超 ¥{money["total"] - free_allowance.PERIOD_YUAN:,}</b>')],
-            ["已买", e("；".join(f"{x['id']} {x['channel']} ¥{x['stake']:,}{'·自由票' if x['free'] else ''}" for x in money["bought"]) or "还没有")]]
+             + ("" if money["total"] <= money["period_cap"] else f'，<b class="ps-warn">超 ¥{money["total"] - money["period_cap"]:,}</b>')],
+            ["已买", _bought(money)]]
+    return (f'<section id="money"><h2>钱的状态</h2><p class="ps-c">{e(lead)}</p>'
+            + _table(["项", f"截至 {_when(money['at'])}"], rows, nowrap=(0,)) + "</section>")
+
+
+def _bought(money: dict) -> str:
+    return e("；".join(f"{x['id']} {x['channel']} ¥{x['stake']:,}{'·自由票' if x['free'] else ''}"
+                      for x in money["bought"]) or "还没有")
+
+
+def _pool_money(money: dict, net) -> str:
+    """2027-01-01 起下单的「钱的状态」（宪法 §4「月池」）：池子、剩余额度、一期两份各剩多少。"""
+    month, buy, brake, shares = money["month"], money["buy_month"], money["brake"], money["shares"]
+    now = buy or month                                    # 用没用完按下单那个月算
+    lead = (f"月池已用完：{water_rule(now['month'])}，这期还能买 ¥{money['water_left']:,}；进球彩、半全场只出纸面，竞彩停到月底；"
+            "要另买就整张记破例。" if now["tripped"] else
+            "；".join(f"{x['name']}还能买 ¥{x['left']:,}" for x in shares) + "。上限之内审票只显示、不拦。")
+    rows = [["月净额", e(net(month))],
+            *([["今天下单算", e(net(buy))]] if buy else []),
+            *([f"{int(b['month'][5:])} 月剩余额度", e(budget_text(b))] for b in money["budget"]),
+            ["刹车", e(f"单票 ≤¥{brake['slip_yuan']:,}、合计 ≤¥{brake['issue_yuan']:,}（{brake['reason']}）" if brake else "没有")],
+            *([["砍半后的额度", e(f"剩 ¥{money['water_left']:,}／¥{money['water_yuan']:,}")]] if now["tripped"] else
+              [[x["name"], e(f"用了 ¥{x['used']:,}／¥{x['cap']:,}，剩 ¥{x['left']:,}")] for x in shares]),
+            ["按期玩法合计", e(f"¥{money['total']:,}／¥{money['water_yuan'] if now['tripped'] else money['cap']:,}")],
+            ["已买", _bought(money)]]
     return (f'<section id="money"><h2>钱的状态</h2><p class="ps-c">{e(lead)}</p>'
             + _table(["项", f"截至 {_when(money['at'])}"], rows, nowrap=(0,)) + "</section>")
 

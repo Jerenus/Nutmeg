@@ -18,6 +18,7 @@ from nutmeg.decision.bankroll import (
     MONTH_BUDGET_YUAN,
     STOP_LOSS_HISTORY,
     month_net,
+    pool_rules,
     stop_loss_on,
     ticket_day,
     water_rule,
@@ -25,6 +26,7 @@ from nutmeg.decision.bankroll import (
 )
 from nutmeg.decision.betslip import BQC_CHANNEL, JQC_CHANNEL, POOL_CHANNELS, is_bqc_key, is_jqc_key
 from nutmeg.decision.bj_time import BJ, parse_bj
+from nutmeg.decision.files import read_json
 from nutmeg.decision.free_allowance import FROM_DAY, month_split
 
 EXP_PREFIX = "EXP:"
@@ -162,6 +164,54 @@ def pending_ledger(data_dir: Path, month: str) -> dict:
 PACE_DAYS = 28
 
 
+def pool_quota(data_dir: Path, month: str, *, now: datetime) -> dict:
+    """月池与剩余额度（Jun 2026-12-31 签，2027-01 起；只报数，不拦）。
+
+    剩余额度＝¥15,000＋本月实质净额（待结按全损）−本月剩余期数（含本期）×¥1,000。在售期里已经买下的
+    任九和胜负彩（≤¥1,000）已从净额里扣过一次，从留给它们的那份里减掉，不扣两遍。"""
+    from nutmeg.decision.free_allowance import MAIN_YUAN, books
+
+    root = Path(data_dir)
+    state = with_pending(month_net(root, month), pending_ledger(root, month))
+    issues, recent = _issues_left(root, month, now)
+    bought = 0
+    for key, book in books(root).items():
+        end = parse_bj((read_json(root / "zucai" / f"{key}-issue.json", {}) or {}).get(
+            "sale_deadline"))
+        if end is not None and end > now and end.strftime("%Y-%m") == month:
+            bought += min(MAIN_YUAN, sum(x.stake for x in book.items if x.main and not x.broke
+                                         and str(x.slip.placed_at)[:7] == month))
+    keep = max(0, issues * MAIN_YUAN - bought)
+    return {"month": month, "pool": state["stop_loss"], "net": state["effective_net"],
+            "room": state["room"], "tripped": state["tripped"], "issues_left": issues,
+            "recent": recent, "bought": bought, "keep": keep,
+            "surplus": round(state["room"] - keep, 2)}
+
+
+def _quota_text(q: dict) -> str:
+    from nutmeg.decision.free_allowance import MAIN_YUAN, POOL_YUAN
+
+    if q["tripped"]:
+        return (f"池子已用完，超 ¥{-q['room']:,.0f}（¥{q['pool']:,}，本月实质净额 "
+                f"{q['net']:+,.0f}）；{water_rule(q['month'])}，进球彩、半全场只出纸面，"
+                "竞彩停到月底")
+    text = f"池子还剩 ¥{q['room']:,.0f}（¥{q['pool']:,}，本月实质净额 {q['net']:+,.0f}）"
+    if q["issues_left"]:
+        text += (f"；本月大约还剩 {q['issues_left']} 期"
+                 f"（估的：近 {PACE_DAYS} 天停售 {q['recent']} 期），"
+                 f"给任九和胜负彩留 ¥{q['keep']:,.0f}（每期 ¥{MAIN_YUAN:,}"
+                 + (f"，在售期已买的 ¥{q['bought']:,.0f} 不再留" if q["bought"] else "") + "）")
+    if q["surplus"] > 0:
+        return text + (f"→ 剩余额度 ¥{q['surplus']:,.0f}：可以买进球彩和半全场"
+                       f"（一期 ≤¥{POOL_YUAN}），"
+                       "买完还有剩才轮到竞彩")
+    return text + (f"→ 剩余额度 {_signed(q['surplus'])}：先只买任九和胜负彩")
+
+
+def _signed(x: float) -> str:
+    return f"{'−' if x < 0 else ''}¥{abs(x):,.0f}"
+
+
 def _issues_left(data_dir: Path, month: str, now: datetime) -> tuple[int, int]:
     """(本月大约还剩几个足彩期, 近 28 天停售了几期)。剩的按近 28 天的期频乘剩余天数（含今天）估，
     不少于已经有期次文件、还没停售的期数。"""
@@ -183,9 +233,12 @@ def _issues_left(data_dir: Path, month: str, now: datetime) -> tuple[int, int]:
 
 def month_budget(data_dir: Path, month: str, *, now: datetime | None = None) -> dict | None:
     """月预算读数（Jun 2026-12-30，配速目标，不拦、不记破例）。归月同月净额：已结按停售日、
-    待结按下单日。{spent, jczq, left, issues_left, recent, per_issue}；起始月之前 → None。"""
+    待结按下单日。{spent, jczq, left, issues_left, recent, per_issue}；起始月之前 → None。
+    2027-01 起并进月池，改给 `pool_quota`（有 `surplus` 那几项）。"""
     if month < MONTH_BUDGET_FROM:
         return None
+    if pool_rules(month):
+        return pool_quota(data_dir, month, now=(now or datetime.now(BJ)).astimezone(BJ))
     root, now = Path(data_dir), (now or datetime.now(BJ)).astimezone(BJ)
     tickets, spent, jczq = _scoreboard_tickets(root), 0.0, 0.0
     rows = [(key.startswith("jczq-"), float(tickets[key].get("stake") or 0))
@@ -204,7 +257,9 @@ def month_budget(data_dir: Path, month: str, *, now: datetime | None = None) -> 
 
 
 def budget_text(b: dict) -> str:
-    """月预算一句话；账房与分析包页面同一句。"""
+    """月预算（2027-01 起＝月池与剩余额度）一句话；账房与分析包页面同一句。"""
+    if "surplus" in b:
+        return _quota_text(b)
     text = f"所有玩法已花 ¥{b['spent']:,.0f}／¥{MONTH_BUDGET_YUAN:,}，"
     text += f"还剩 ¥{b['left']:,.0f}" if b["left"] >= 0 else f"已超 ¥{-b['left']:,.0f}"
     if b["issues_left"]:
@@ -340,9 +395,9 @@ def free_ledger(data_dir: Path, month: str) -> dict | None:
     """本月按期玩法的实票分两行：自由额度 / 常规票（{n, stake, payout, pending, net}），相加＝实购。
     另带半全场备注金额 `bqc`（进不了净额）与合计超 ¥1,024 的期 `over`。没有 27001 起的票 → None。"""
     split, settled = month_split(data_dir, month), settled_rows(Path(data_dir))
-    if not split["free"] and not split["regular"]:
+    if not split["free"] and not split["regular"] and not split["broke"]:
         return None
-    out: dict = {"bqc": split["bqc"], "over": split["over"], "broke": split["broke"]}
+    out: dict = {"month": month, **{k: split[k] for k in ("bqc", "over", "broke")}}
     for key in ("free", "regular"):
         bucket = {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0}
         for slip in split[key]:
@@ -359,13 +414,17 @@ def _free_text(ledger: dict | None) -> list[str]:
         return (f"{b['n']} 张 投入 ¥{b['stake']:,.0f} 净 {b['net']:+,.0f}"
                 + (f"（待结 {b['pending']}）" if b["pending"] else ""))
 
-    lines = ["", f"**自由额度**（按期玩法，27001 期起）：自由票 {part(ledger['free'])}；"
-                 f"常规票 {part(ledger['regular'])}"]
+    new = pool_rules(ledger["month"])
+    lines = ["", f"**自由额度**（按期玩法，{'一期上限之内自动算' if new else '27001 期起'}）："
+                 f"自由票 {part(ledger['free'])}；"
+                 f"{'放不进上限的' if new else '常规票'} {part(ledger['regular'])}"]
     if ledger["over"]:
         lines.append("  - 合计超过 ¥1,024 的期（超的部分算在常规票上）："
                      + "、".join(f"{who} 超 ¥{yuan:,}" for who, yuan in ledger["over"]))
     if ledger["broke"]:
-        lines.append(f"  - 水下记破例的（{water_rule()}）："
+        why = ("放不进一期上限，或月池用完后不该买的" if new
+               else water_rule(ledger["month"]))
+        lines.append(f"  - {'' if new else '水下'}记破例的（{why}）："
                      + "、".join(f"{who} {zh} ¥{yuan:,}" for who, zh, yuan in ledger["broke"]))
     if ledger["bqc"]:
         lines.append(f"  - 半全场备注 ¥{ledger['bqc']:,}：计入了合计与额度，"
@@ -622,7 +681,7 @@ def month_report(data_dir: Path, month: str, *, with_draft: bool = True,
         # 止损只有实质一种口径（2026-10-30 Task 10.1）：待结票按注金全损计，与预审、各页同一推导
         "stop_loss": state["stop_loss"], "tripped": state["tripped"], "room": state["room"],
         "pending": pending, "effective_net": state["effective_net"],
-        "budget": month_budget(data_dir, month),
+        "pool": state["pool"], "budget": month_budget(data_dir, month),
         "exploration": spend, "deviations": deviations, "vetoed": vetoed, "free": free,
         "experiments": board,
         "white_cost": white,
@@ -655,15 +714,22 @@ def _white_line_text(w: dict | None) -> str:
 def render_month(report: dict) -> str:
     ch = report["by_channel"]
     stop = ("本月停买到月底" if report["month"] < FROM_DAY[:7]
-            else f"本月常规票停买到月底，27001 期起{water_rule()}")
-    brake = (f"｜⛔实质已越线 ¥{-report['room']:,.0f}，{stop}" if report["tripped"]
-             else f"｜实质余 ¥{report['room']:,.0f}")
+            else f"本月常规票停买到月底，27001 期起{water_rule(report['month'])}")
+    pool = pool_rules(report["month"])
+    if pool:
+        brake = (f"｜⛔池子已用完，超 ¥{-report['room']:,.0f}，{water_rule(report['month'])}，"
+                 "竞彩停到月底"
+                 if report["tripped"] else f"｜还剩 ¥{report['room']:,.0f}")
+    else:
+        brake = (f"｜⛔实质已越线 ¥{-report['room']:,.0f}，{stop}" if report["tripped"]
+                 else f"｜实质余 ¥{report['room']:,.0f}")
     lines = [f"# 账房 · {report['month']}", "",
              f"**净值 vs 不买**：{report['net']:+,.0f}（投入 {report['stake']:,.0f}，"
              f"{report['entries']} 条入账；竞彩 {ch['jczq']:+,.0f} / 足彩 {ch['zucai']:+,.0f}"
              + (f" / 进球彩 {ch[JQC_CHANNEL]:+,.0f}" if JQC_CHANNEL in ch else "")
              + (f" / 半全场 {ch[BQC_CHANNEL]:+,.0f}" if BQC_CHANNEL in ch else "") + "）"
-             f"｜止损线 −{report['stop_loss']:,}{brake}"]
+             f"｜{'月池 ¥' if pool else '止损线 −'}"
+             f"{report['stop_loss']:,}{brake}"]
     pend = report.get("pending") or {"n": 0, "stake": 0.0}
     if pend.get("_error"):
         lines.append(f"**实质余量（含待结票）**：登记簿读不出，待结票未知——{pend['_error']}")
@@ -681,7 +747,9 @@ def render_month(report: dict) -> str:
 
     lines.append(preview_line(report.get("preview_coverage")))
     if report.get("budget"):
-        lines.append(f"**月预算**（配速目标，不拦）：{budget_text(report['budget'])}")
+        lines.append(f"**{'月池与剩余额度' if pool else '月预算'}**"
+                     f"（{'只报数' if pool else '配速目标'}，不拦）："
+                     f"{budget_text(report['budget'])}")
     lines.append(_white_line_text(report.get("white_cost")))
     ex = report["exploration"]
     lines += ["", f"**探索预算**：本月 {len(ex['slips'])} 张 EXP 票，¥{ex['stake']:,.0f}"

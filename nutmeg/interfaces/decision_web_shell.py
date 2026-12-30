@@ -24,7 +24,7 @@ from fastapi.responses import JSONResponse
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 _TIERS = ("A", "B", "b", "C", "D")
 _LICENSE_TIERS = ("A", "B", "b")
-_BRAKE_KEYS = ("net", "effective_net", "stop_loss", "room", "tripped", "pending")
+_BRAKE_KEYS = ("net", "effective_net", "stop_loss", "room", "tripped", "pending", "pool")
 DEFAULT_PASS_REASON = "同意机器默认空仓"
 _CHANNEL_OF = {"register_zucai": "zucai", "register_jczq": "jczq"}
 
@@ -51,6 +51,8 @@ def _yuan(x: float) -> str:
 
 def _chip(state: dict) -> str:
     """导航上的紧凑刹车标记：越线写实质与线，未越线只写余量。只是排版，数全来自 month_brake。"""
+    if state["tripped"] and state["pool"]:
+        return f"⛔ 实质 {_yuan(state['effective_net'])} / 月池 ¥{state['stop_loss']:,}"
     if state["tripped"]:
         return f"⛔ 实质 {_yuan(state['effective_net'])} / 线 −{state['stop_loss']:,}"
     return f"余 ¥{state['room']:,.0f}"
@@ -64,7 +66,7 @@ def shell_state(data_dir: Path | str, now: datetime) -> dict:
     """{today, issues:[{issue, deadline, close}], brake:{line, chip, net, effective_net, stop_loss,
     room, tripped, pending}|None, issue_brake:{期: issue_brake|None}, drafts:纠正草稿数|None,
     inbox:待签数|None, errors}。每块各自 try。"""
-    from nutmeg.decision.bankroll import issue_brake, status_line
+    from nutmeg.decision.bankroll import shown_brake, status_line
     from nutmeg.decision.bj_time import parse_bj
     from nutmeg.decision.lineup_watch import active_issues, issue_doc
     from nutmeg.decision.precheck import month_brake
@@ -92,7 +94,7 @@ def shell_state(data_dir: Path | str, now: datetime) -> dict:
     issue_brakes: dict[str, Any] = {}
     for item in issues:
         try:
-            issue_brakes[item["issue"]] = issue_brake(data_dir, item["issue"])
+            issue_brakes[item["issue"]] = shown_brake(data_dir, item["issue"], today)
         except Exception as exc:  # noqa: BLE001
             _err(errors, f"期 {item['issue']} 刹车档读取失败", exc)
     return {"today": today, "issues": issues, "brake": brake, "issue_brake": issue_brakes,

@@ -119,7 +119,7 @@
       return [wrap];
     }
     add(wrap, kpi("净值 vs 不买", signed(r.net), tone(r.net),
-      "不买 ＝ 0 · " + plain(r.entries) + " 条入账" + (r.tripped ? " · 实质已越止损线 " + negLine(r.stop_loss) : "")));
+      "不买 ＝ 0 · " + plain(r.entries) + " 条入账" + (r.tripped ? (r.pool ? " · 月池已用完 ¥" + grp(r.stop_loss) : " · 实质已越止损线 " + negLine(r.stop_loss)) : "")));
 
     var pay = v.payout;
     var paySub;
@@ -154,9 +154,9 @@
 
     var room = el("p", "lg-room" + (r.tripped ? " veto" : ""));
     var pend = r.pending || { n: 0, stake: 0, slips: [] };
-    var line = " · 现行止损线 " + negLine(r.stop_loss);
+    var line = r.pool ? " · 月池 ¥" + grp(r.stop_loss) : " · 现行止损线 " + negLine(r.stop_loss);
     var tail = isNum(r.room)
-      ? (r.room < 0 ? "越线 ¥" + grp(r.room) : "余 ¥" + grp(r.room)) : "";
+      ? (r.room < 0 ? (r.pool ? "超出 ¥" : "越线 ¥") + grp(r.room) : "余 ¥" + grp(r.room)) : "";
     if (pend._error) {
       room.textContent = "实质余量：登记簿读不出，待结票未知——" + pend._error;
       room.className = "lg-room veto";
@@ -342,7 +342,7 @@
     var legend = add(el("div", "lg-legend"),
       add(el("span", "lg-key"), el("i", "k-net"), el("span", null, "实际净值")),
       add(el("span", "lg-key"), el("i", "k-flat"), el("span", null, "不买 0")),
-      add(el("span", "lg-key"), el("i", "k-line"), el("span", null, "止损线")));
+      add(el("span", "lg-key"), el("i", "k-line"), el("span", null, "止损线 / 月池线")));
     if (curve.effective) add(legend, add(el("span", "lg-key"), el("i", "k-eff"), el("span", null, "实质（待结票按全损）")));
     add(sec, legend);
     legendBox = legend;

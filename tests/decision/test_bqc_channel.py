@@ -210,7 +210,7 @@ def test_the_sale_page_gives_the_real_issue_and_six_matches():
     assert bqc_insale.parse_page(_page(rows=5), today=date(2026, 12, 31)) is None
 
 
-# ---------- 自由额度与本期合计 ----------
+# ---------- 自由额度与本期合计（12-31 下单，旧规则；1 月起的在 test_month_pool） ----------
 
 @pytest.fixture
 def root(tmp_path, monkeypatch):
@@ -226,13 +226,13 @@ def root(tmp_path, monkeypatch):
     return tmp_path
 
 
-def _bqc(sid="27009-BQC1", *, issue="27009", at="2027-01-01T12:30:00+08:00", **kw):
+def _bqc(sid="27009-BQC1", *, issue="27009", at="2026-12-31T12:30:00+08:00", **kw):
     return _slip(sid=sid, issue=issue, at=at, **kw)
 
 
 def _renjiu(sid="27001-T1", **kw):
     fair = {str(i): {"home": 0.5, "draw": 0.3, "away": 0.2} for i in range(1, 15)}
-    return build_slip(slip_id=sid, channel="renjiu", placed_at="2027-01-01T12:00:00+08:00",
+    return build_slip(slip_id=sid, channel="renjiu", placed_at="2026-12-31T12:00:00+08:00",
                       faces="31 " * 6 + "3 " * 3 + "* " * 5, issue="27001", fair=fair, **kw)
 
 
@@ -293,5 +293,5 @@ def test_a_note_alone_still_counts_as_before(root):
     register_reviewed(_renjiu(note="BQC自由:128"), root)
     book = fa.books(root)["27001"]
     assert (book.free_used, book.total) == (128, 256)
-    assert fa.month_split(root, "2027-01")["bqc"] == 128
+    assert fa.month_split(root, "2026-12")["bqc"] == 128
     assert [x["channel"] for x in fa.money_view(root, "27001")["bought"]] == ["任九", "半全场"]
