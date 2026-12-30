@@ -13,6 +13,10 @@
 和市场热门概率比。末尾一行：要么「无一格改默认动作」，要么列出 |开出率−市场 p1|≥10pp
 且 n≥n_min 的格——只展示，不改任何默认动作（2026-10-25 26150 首铺：480 格无一格 n≥20）。
 
+截断（2026-12-30 Jun「修错」）：`--issue` / `--day` 只取开球早于这一期的样本，赛后重跑旧期不会把
+这一期自己和以后的场算进去。足彩期以停售时刻为界（录错的开球不影响它），没有停售时刻才用最早开球；
+竞彩日以当天板面最早开球为界。`--indicator` 预筛不截断：它要的就是全部前瞻行，已登记实验的口径不动。
+
 维度（口径与样本表 `derived.*` 一致，band/hole 复用 decision_samples_build 的函数）：
   档 band        A≥80 / B65–79 / b57–64 / C45–56 / D<45（市场热门概率）
   洞位 rel       fav / dog / both / none（洞在热门方 / 弱方 / 两边 / 无）
@@ -32,7 +36,10 @@ import argparse
 import importlib.util
 import json
 from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
+
+from nutmeg.decision.bj_time import BJ, parse_bj
 
 _HERE = Path(__file__).resolve().parent
 _SPEC = importlib.util.spec_from_file_location(
@@ -121,6 +128,17 @@ def load_samples(path: Path) -> list[dict]:
                 continue
             rows.append(row)
     return rows
+
+
+def before(rows: list[dict], cutoff: datetime) -> list[dict]:
+    """开球早于 `cutoff` 的行。开球时刻缺的行（语料补进来的）只有日期，日期早于截止那天才算。"""
+    day = cutoff.astimezone(BJ).date().isoformat()
+    out = []
+    for row in rows:
+        kick = parse_bj(row.get("kickoff"))
+        if kick < cutoff if kick else str(row.get("date") or "9999")[:10] < day:
+            out.append(row)
+    return out
 
 
 def build_grid(rows: list[dict]) -> dict[int, dict[tuple, dict]]:
@@ -268,6 +286,26 @@ def legs_of_day(data_dir: Path, day: str) -> list[tuple[str, dict]]:
     return [(code, legs[code]) for code in sorted(legs)]
 
 
+def cutoff_of_issue(data_dir: Path, issue: str) -> datetime:
+    """足彩期的样本截止：停售时刻；没有才取最早开球。停售在前的好处：26151、26158 各有一场开球录成了
+    当天 00:00，按最早开球截会误删当时已经有的样本。都没有就报错，不退回不截断。"""
+    path = data_dir / "zucai" / f"{issue}-issue.json"
+    doc = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    kicks = [k for m in doc.get("matches") or [] if (k := parse_bj(m.get("kickoff_bj")))]
+    cutoff = parse_bj(doc.get("sale_deadline")) or min(kicks, default=None)
+    if cutoff is None:
+        raise SystemExit(f"{issue}：{path.name} 里没有停售时刻也没有开球时刻，定不了样本截止")
+    return cutoff
+
+
+def cutoff_of_day(legs: list[tuple[str, dict]], day: str) -> datetime:
+    """竞彩日的样本截止：板面最早开球。一场开球都没有就报错。"""
+    kicks = [k for _, leg in legs if (k := parse_bj(leg.get("kickoff_bj")))]
+    if not kicks:
+        raise SystemExit(f"{day}：板面没有开球时刻，定不了样本截止")
+    return min(kicks)
+
+
 def leg_cell(leg: dict) -> tuple[tuple | None, dict | None, str]:
     """一条腿 → (五维格键, 市场三面, 热门面)。市场取 prior（足彩）或 fair（竞彩 r3＝市场）。"""
     market = tri(leg.get("prior")) or tri(leg.get("fair"))
@@ -352,7 +390,8 @@ def main() -> None:
         ap.error("--issue 与 --day 二选一（或给 --indicator）")
     data_dir = Path(a.data_dir)
     legs = legs_of_issue(data_dir, a.issue) if a.issue else legs_of_day(data_dir, a.day)
-    rows = load_samples(Path(a.samples))
+    cutoff = cutoff_of_issue(data_dir, a.issue) if a.issue else cutoff_of_day(legs, a.day)
+    rows = before(load_samples(Path(a.samples)), cutoff)
     grid = build_grid(rows)
     deepest = grid[5]
     md = render(legs, grid, a.n_min, a.issue or a.day)

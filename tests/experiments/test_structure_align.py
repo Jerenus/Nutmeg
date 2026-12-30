@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
+
+import pytest
 
 _PATH = Path(__file__).resolve().parents[2] / "experiments" / "structure_align.py"
 _SPEC = importlib.util.spec_from_file_location("structure_align", _PATH)
@@ -125,3 +128,69 @@ def test_prescreen_cli_prints_json(tmp_path: Path, capsys):
         capture_output=True, text=True, check=True)
     assert "回溯预筛" in proc.stdout
     assert json.loads(out.read_text(encoding="utf-8"))["id"] == "Z"
+
+
+def _kicked(face: str, kickoff: str | None, date: str = "2026-10-01") -> dict:
+    return {**_row(face), "kickoff": kickoff, "date": date}
+
+
+def _run(monkeypatch, capsys, tmp_path: Path, rows: list[dict], *args: str) -> str:
+    samples = tmp_path / "s.jsonl"
+    samples.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["structure_align.py", "--samples", str(samples),
+                                      "--data-dir", str(tmp_path), *args])
+    sa.main()
+    return capsys.readouterr().out
+
+
+def _issue(tmp_path: Path, **meta) -> None:
+    z = tmp_path / "zucai"
+    z.mkdir(exist_ok=True)
+    (z / "26999-issue.json").write_text(json.dumps(meta), encoding="utf-8")
+    (z / "26999-legs-base.json").write_text(json.dumps({"legs": {"1": _leg()}}), encoding="utf-8")
+
+
+EARLIER = [_kicked("3", "2026-10-01T20:00:00+08:00")] * 20
+LATER = [_kicked("0", "2026-10-10T22:30:00+08:00")] * 20      # 这一期自己和以后的场
+
+
+def test_issue_rerun_after_results_equals_the_prematch_run(tmp_path, monkeypatch, capsys):
+    _issue(tmp_path, sale_deadline="2026-10-10 22:00",
+           matches=[{"kickoff_bj": "2026-10-10 22:30"}, {"kickoff_bj": "2026-10-10 00:00"}])
+    first = _run(monkeypatch, capsys, tmp_path, EARLIER, "--issue", "26999")
+    again = _run(monkeypatch, capsys, tmp_path, EARLIER + LATER, "--issue", "26999")
+    assert "前瞻有赛果 20 行" in first and "| 20 | 20/0/0 |" in first
+    assert again == first
+
+
+def test_day_rerun_cuts_at_the_boards_first_kickoff(tmp_path, monkeypatch, capsys):
+    d = tmp_path / "jczq" / "daily" / "2026-10-10"
+    d.mkdir(parents=True)
+    legs = {"001": {**_leg(), "kickoff_bj": "2026-10-10T22:30:00+08:00"},
+            "002": {**_leg(), "kickoff_bj": "2026-10-11T03:00:00+08:00"}}
+    (d / "jczq-legs-base.json").write_text(json.dumps({"legs": legs}), encoding="utf-8")
+    first = _run(monkeypatch, capsys, tmp_path, EARLIER, "--day", "2026-10-10")
+    assert _run(monkeypatch, capsys, tmp_path, EARLIER + LATER, "--day", "2026-10-10") == first
+
+
+def test_cutoff_boundaries_and_missing_kickoffs(tmp_path):
+    _issue(tmp_path, matches=[{"kickoff_bj": "2026-10-11 01:00"},
+                              {"kickoff_bj": "2026-10-10 22:00"}])
+    cutoff = sa.cutoff_of_issue(tmp_path, "26999")            # 没有停售时刻：最早开球
+    assert cutoff.isoformat() == "2026-10-10T22:00:00+08:00"
+    rows = [_kicked("3", "2026-10-10T21:59+08:00"), _kicked("3", "2026-10-10T22:00+08:00"),
+            _kicked("3", None, "2026-10-09"), _kicked("3", None, "2026-10-10")]
+    assert sa.before(rows, cutoff) == [rows[0], rows[2]]
+    _issue(tmp_path, matches=[])
+    with pytest.raises(SystemExit, match="定不了样本截止"):
+        sa.cutoff_of_issue(tmp_path, "26999")
+    with pytest.raises(SystemExit, match="定不了样本截止"):
+        sa.cutoff_of_day([("001", _leg())], "2026-10-10")
+
+
+def test_indicator_prescreen_is_not_cut(tmp_path, monkeypatch, capsys):
+    """预筛要全部前瞻行：后面的场照样进池，已登记实验的口径不变。"""
+    out = _run(monkeypatch, capsys, tmp_path, EARLIER + LATER, "--indicator-json",
+               json.dumps({"id": "Z", "face": "fav",
+                           "select": {"field": "research.hole.priced_in", "equals": False}}))
+    assert json.loads(out.strip().splitlines()[-1])["pool"] == 40
