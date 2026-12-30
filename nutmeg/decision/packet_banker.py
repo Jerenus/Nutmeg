@@ -14,7 +14,8 @@
 - 能不能单：旁车 `k`/`n`、`load_packet` 挂的 `licence`（否决项）、预警数（`packet_doc.licence_warnings`，legs-base）。
 - 翻平还是翻负：正平 / 正反 / 平反的强度先读终审 `final.fav_combos`（26189 起热门 ≥45% 的场各档都写，Jun 2026-12-21），
   没有再读 `final.t3[].combos`（C/D 档）；＋ `flip_form.cover` 两法。`combos_check_lines` 给 packet-check 报缺（只报不拦）。
-- 系统一：类型卡 `probs.upset`（热门 ≥57%）或 `mild_miss`（45%–57%）、`dog_win`；崩塌故事：先读 `final.t4[].collapse_teams`
+- 系统一：类型卡 `probs.upset`（热门 ≥57%）或 `mild_miss`（45%–57%）、`dog_win`；两个都是 0＝出卡时热门还不到 45%，
+  写「翻车 缺」加原因，不写 0%；崩塌故事：先读 `final.t4[].collapse_teams`
   （F26，各档都写，26189 起：队、主客、判读），没有再读 `final.t3[].collapse` 与 `collapse_buy`、`final.t4[].verdict`。
 - 停售前拿不到：旁车 `unknowable`、`lineup_at`、`lineup_before_close`；`unknowable` 里讲首发几点、停售前后的分句
   由 `lineup_at` 那一条顶替，`unknowable` 已写了同一个钟点就不再加，同一个首发时间只写一次。
@@ -38,6 +39,7 @@ HOT_MIN = TIER_LINE["b"]          # 研究「明显强」对应的价（热门�
 COMBOS_FROM = 26189               # 这一期起热门 ≥45% 的场都要有三格强弱（`final.fav_combos`；C/D 档写在 t3 也算）
 SHOW_FROM = 26189                 # 表本身从这一期起出；以前的期页面照发布时的样子，不多这张表（Jun 2026-12-24）
 IMPLIED = "（市场价反推，不是独立判断）"
+CARD_BELOW = "类型卡是按当时不到 45% 的价算的"
 STRENGTHS = ("强", "中", "弱", "缺")
 COMBOS = ("正平", "正反", "平反")
 T3_MISSING = "final.t3（终审只给 C/D 档写）"
@@ -88,6 +90,9 @@ def _s1_text(card: dict | None, miss: list[str], *, implied: bool = False) -> st
     upset, mild = probs.get("upset"), probs.get("mild_miss")
     if isinstance(mild, (int, float)) and mild > 0:
         bits.append(f"小热门不胜 {mild * 100:.0f}%" + (IMPLIED if implied else ""))
+    elif upset == 0:              # 0 是「当时不算这一类」，不是「不会翻车」（26190 场 7、10）
+        bits.append("翻车 缺" + (f"（{CARD_BELOW}）" if mild == 0 else ""))
+        miss.append("类型卡 probs.upset / mild_miss" + (f"（{CARD_BELOW}）" if mild == 0 else ""))
     elif isinstance(upset, (int, float)):
         bits.append(f"翻车 {upset * 100:.0f}%" + (IMPLIED if implied else "（过门槛）" if "upset" in flagged else ""))
     else:

@@ -199,3 +199,16 @@ def test_issues_before_26189_have_no_table_no_link_and_no_write(tmp_path):
     assert run.exit_code == 1 and "旧期不写" in run.output
     assert (z / "26188-packet.json").read_bytes() == before
     assert CliRunner().invoke(app, args).exit_code == 0
+
+
+def test_a_card_priced_below_45_reads_missing_not_zero_percent():
+    """26190 场 7、10：出卡时热门不到 45%，换价后过线；卡里的 0 是「当时不算这一类」。"""
+    def text(**probs):
+        miss = []
+        return pb._s1_text({"probs": {"dog_win": 0.28, **probs}}, miss), miss
+
+    got, miss = text(upset=0.0, mild_miss=0.0)
+    assert got == f"翻车 缺（{pb.CARD_BELOW}）；弱方取胜 28%" and miss == [f"类型卡 probs.upset / mild_miss（{pb.CARD_BELOW}）"]
+    assert text(upset=0.0)[0] == "翻车 缺；弱方取胜 28%"           # 旧卡没有 mild_miss：原因不明，不写原因
+    assert text(upset=0.0, mild_miss=0.53) == ("小热门不胜 53%；弱方取胜 28%", [])
+    assert text(upset=0.38, mild_miss=0.0) == ("翻车 38%；弱方取胜 28%", [])
