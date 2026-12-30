@@ -134,7 +134,7 @@ def test_weekly_digest_only_on_monday_morning(tmp_path):
     from nutmeg.decision.proposals import propose
 
     propose(tmp_path, title="一条", at="2026-11-10T10:00:00+08:00", default="stale",
-            deadline="2026-12-31T00:00:00+08:00")
+            deadline="2099-12-31T00:00:00+08:00")   # `inbox` 按真实时钟判过期，写近了会自己过期
     monday = datetime(2026, 11, 16, 9, 30, tzinfo=BJ)
     (f,) = watchdog.digest_findings(tmp_path, now=monday)
     assert f.key == "digest:2026-W47" and f.text.startswith("本周待签 1 条")
