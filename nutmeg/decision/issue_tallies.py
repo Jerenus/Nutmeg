@@ -142,6 +142,7 @@ from nutmeg.decision import (
     flip_form,
     hole_catch,
     match_shape,
+    recommended,
     story_price,
     system_final,
     two_paths_watch,
@@ -245,6 +246,7 @@ COUNTERS = {
     **{c: two_paths_watch.COUNTER_NOTES[c] for c in two_paths_watch.COUNTERS},
     **{c: d0_hits_watch.COUNTER_NOTES[c] for c in d0_hits_watch.COUNTERS},
     **system_final.COUNTER_NOTES,
+    **recommended.COUNTER_NOTES,
     **story_price.COUNTER_NOTES,
     **{c: double_basis.COUNTER_NOTES[c] for c in double_basis.COUNTERS},
     **{c: match_shape.COUNTER_NOTES[c] for c in match_shape.COUNTERS},
@@ -344,7 +346,7 @@ MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "
                        "hole_fav.", "catch_draw.", "undiscussed.", dissent.PREFIX,
                        dissent_b.PREFIX, collapse_team.PREFIX, win_path.PREFIX,
                        two_paths_watch.PREFIX, d0_hits_watch.PREFIX, system_final.PREFIX,
-                       story_price.PREFIX,
+                       story_price.PREFIX, recommended.PREFIX,
                        *dict.fromkeys(f"{k.split('.')[0]}." for k in (*double_basis.COUNTERS,
                                                                       *match_shape.COUNTERS)))
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
@@ -384,10 +386,11 @@ BLIND_PREFIXES = ("flip_form.", *hole_catch.PREFIX.values(), dissent.PREFIX, dis
                   d0_hits_watch.PREFIX, story_price.PREFIX)
 """到门槛前只显示进度、不出胜负的计数项（`render` 与 `retro loop`；账里照记）。"""
 SEALED = {"shape.d0": (d0_hits_watch.FROM, d0_hits_watch.MAIN),
+          recommended.RJ: (recommended.FROM, d0_hits_watch.MAIN),
           **{c: (system_final.FROM, two_paths_watch.MAIN) for c in system_final.SEALED}}
 """从某一期起跟着一条前瞻实验一起遮的旧计数项 → (起点, 看哪一项的门槛)。起点以前的照常显示
 （Jun 2026-12-30「遮住累计，逐期表照常给」：初稿 9/9 常和 D0 是同一张票；`vsjun` 带按价的两项
-和 F33 几乎是同一批格）。"""
+和 F33 几乎是同一批格）；推荐位的任九高命中形同理，和 F34 的按价票常是同一张。"""
 SEALED_BY = {d0_hits_watch.MAIN: (d0_hits_watch.EXP_ID, f"{d0_hits_watch.READ_AT} 期"),
              two_paths_watch.MAIN: (two_paths_watch.EXP_ID, f"{two_paths_watch.READ_AT} 场")}
 NET_PREFIXES = (system_final.PREFIX, *story_price.MOVES)
@@ -580,6 +583,11 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
             issue, system_final.load(zdir, issue), system_final.jun_slips(zdir.parent, issue),
             results, source=(f"{AUTO_SOURCE}{issue}-system-final.json（含冻住的 fair 与按价形）"
                              "＋betslips 实购＋官方开奖"))]
+    # 推荐位两种票（Jun 2026-12-31，27001 起；只记分，不是 RSI 实验）
+    out += [record(issue, **rec) for rec in recommended.tallies(
+        issue, packet.get(recommended.FIELD), results,
+        source=f"{AUTO_SOURCE}{issue}-packet.json recommended＋官方开奖",
+        sale_deadline=sale_deadline)]
     # F37 故事响、价不跟（Jun 2026-12-30）：终审 t4.story_against，价用 system-final 冻住的
     out += [record(issue, **rec) for rec in story_price.tallies(
         issue, packet, system_final.load(zdir, issue),

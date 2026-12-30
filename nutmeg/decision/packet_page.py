@@ -65,6 +65,7 @@ from nutmeg.decision import (
     packet_pick,
     packet_situ,
     packet_swaps,
+    recommended,
     two_paths,
     upset_calm,
     upset_tier,
@@ -220,7 +221,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "money": _money(data_dir, issue),
             # 终审定稿按本期实际的帽核（刹车与常设定额取更严；26189 起，以前的期照旧）
             "caps": final_reconcile.caps(data_dir, issue) if final_reconcile.required(issue) else None,
-            two_paths.FIELD: sidecar.get(two_paths.FIELD), jun_intent.FIELD: sidecar.get(jun_intent.FIELD), "price_built_at": legs_doc.get("built_at"),
+            two_paths.FIELD: sidecar.get(two_paths.FIELD), jun_intent.FIELD: sidecar.get(jun_intent.FIELD), recommended.FIELD: sidecar.get(recommended.FIELD), "price_built_at": legs_doc.get("built_at"),
             "jq1": packet_final.jq1_ticket(data_dir, packet.get("final")),
             "shapes": _shapes(data_dir, issue, issue_doc, packet.get("final")),
             # 初稿 D0 读只写一次的 `<期>-draft-d0.json`（没有退回 draft.json）；两版不同时页面并排给最新版

@@ -134,6 +134,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
         _upset_tier_line(data_dir, issue)
     _jun_intent_warning(data_dir, issue, draft)
     _two_paths_warning(data_dir, issue, draft)
+    _recommended_warning(data_dir, issue, draft)
     _two_faces_warning(data_dir, issue, draft)
     _shape_basis_warning(data_dir, issue, draft)
     _final_reconcile_warning(data_dir, issue, draft)
@@ -313,6 +314,28 @@ def _two_paths_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
                                       price_built_at=base.get("built_at"))
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 两条路并排（two_paths）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _recommended_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """27001 起旁车要有推荐位两种票（Jun 2026-12-31）：任九高命中形、胜负彩大奖形各查一项——
+    缺、价过期、超配额、两张有重复、估计奖金不到 ¥10 万。只报不拦，不改退出码。"""
+    from nutmeg.decision import recommended
+    from nutmeg.decision.files import read_json
+    from nutmeg.gym.prizes import load_prizes
+
+    if not recommended.required(issue):
+        return
+    try:
+        zdir = Path(data_dir) / "zucai"
+        side = read_json(Path(draft or zdir) / f"{issue}-packet.json", {}) or {}
+        lines = recommended.check_lines(side.get(recommended.FIELD), issue,
+                                        read_json(zdir / f"{issue}-legs-base.json", {}) or {},
+                                        load_prizes(zdir))
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 推荐位（recommended）没查出来：{exc!r}"[:300])
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
@@ -707,21 +730,39 @@ def price_shape_cmd(issue: str = _cli.typer.Option(..., "--issue"),
 def jackpot_ticket_cmd(
     issue: str = _cli.typer.Option(..., "--issue"),
     sfc_tickets: int = _cli.typer.Option(2, "--sfc-tickets", min=1, max=2, help="大奖形几张"),
-    sfc_total: int = _cli.typer.Option(768, "--sfc-total", min=2, help="大奖形合计帽（元）"),
+    sfc_total: int | None = _cli.typer.Option(
+        None, "--sfc-total", min=2, help="大奖形合计帽（元）；默认 768，月池用完后 512"),
     sfc_slip: int = _cli.typer.Option(512, "--sfc-slip", min=2, help="大奖形单张帽（元）"),
     renjiu_cap: int = _cli.typer.Option(256, "--renjiu-cap", min=2, help="任九帽（元）"),
+    write: bool = _cli.typer.Option(False, "--write", help="写进旁车 recommended；停售后不写"),
     data_dir: Path = _DATA_DIR,
 ) -> None:
-    """按价两种票（只读工具，还没进规则）：胜负彩大奖形、任九高命中形，和按价形、主形不同的格。
-    用 legs-base 里停售前的价；不写账本，不改任何文件。"""
-    from nutmeg.decision import jackpot_ticket
-    from nutmeg.decision.files import read_json
+    """推荐位（27001 起）：胜负彩大奖形、任九高命中形，和按价形、主形不同的格。
+    用 legs-base 里停售前的价；不登记。每次换价带 `--write` 重跑一遍。"""
+    import json
+    from datetime import datetime
+
+    from nutmeg.decision import jackpot_ticket, recommended
+    from nutmeg.decision.bj_time import BJ, parse_bj
+    from nutmeg.decision.files import read_json, write_text_atomic
     from nutmeg.decision.two_paths import TwoPathsError
     from nutmeg.gym.prizes import load_prizes
 
     zdir = Path(data_dir) / "zucai"
     legs, issue_doc, packet = (read_json(zdir / f"{issue}-{name}.json", {}) or {}
                                for name in ("legs-base", "issue", "packet"))
+    now = datetime.now(BJ)
+    if write:
+        deadline = parse_bj(issue_doc.get("sale_deadline"))
+        if deadline is not None and now >= deadline:
+            _cli.typer.echo(f"{issue} 已停售，旁车冻结，不写")
+            raise _cli.typer.Exit(code=1)
+        if not packet:
+            _cli.typer.echo(f"{issue} 还没有旁车 {issue}-packet.json，不写")
+            raise _cli.typer.Exit(code=1)
+    spent = recommended.pool_spent(data_dir, now.date().isoformat())
+    if sfc_total is None:
+        sfc_total = recommended.SPENT_SFC_YUAN if spent else jackpot_ticket.SFC_TOTAL_YUAN
     try:
         doc = jackpot_ticket.build(legs, issue_doc, packet, load_prizes(zdir), issue,
                                    sfc_tickets=sfc_tickets, sfc_total=sfc_total,
@@ -730,6 +771,16 @@ def jackpot_ticket_cmd(
         _cli.typer.echo(f"{issue}：没算——{exc}")
         raise _cli.typer.Exit(code=1) from exc
     _cli.typer.echo("\n".join(jackpot_ticket.lines(doc)))
+    if spent:
+        _cli.typer.echo(f"月池已用完：大奖形按合计 ≤¥{sfc_total} 算")
+    if write:
+        rec = recommended.field(doc, at=now.isoformat(timespec="seconds"), spent=spent, caps={
+            "renjiu": renjiu_cap, "sfc_total": sfc_total, "sfc_slip": sfc_slip})
+        side = zdir / f"{issue}-packet.json"
+        # 重读一遍再写：算的这几秒里别的会话可能改过旁车
+        write_text_atomic(side, json.dumps({**read_json(side, {}), recommended.FIELD: rec},
+                                           ensure_ascii=False, indent=2) + "\n")
+        _cli.typer.echo(f"已写：{side.name} 的 {recommended.FIELD}")
 
 
 @judgment_app.command("system-final")

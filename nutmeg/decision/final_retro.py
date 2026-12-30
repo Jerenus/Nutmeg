@@ -34,6 +34,7 @@ from nutmeg.decision import (
     double_basis,
     draft_d0,
     match_shape,
+    recommended,
     story_price,
     system_final,
     two_paths_watch,
@@ -117,6 +118,7 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
     out += two_paths_watch.retro_lines(issue, packet, packet.get("two_paths"), res, issue_doc=d["issue_doc"])
     out += match_shape.retro_lines(packet, legs, res, issue)
     vs_rows, vs_lines = _vsjun(d["zdir"], issue, res)
+    vs_rows = [*recommended.retro_tickets(issue, packet.get(recommended.FIELD)), *vs_rows]
     out += _t67(final, d["draft"], packet, res, d0=d["draft_d0"], versions=d["versions"], extra=vs_rows)
     out += vs_lines
     out += d0_hits_watch.retro_lines(issue, draft_d0.d0_doc(d["zdir"], issue), res, issue_doc=d["issue_doc"])

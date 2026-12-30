@@ -164,7 +164,7 @@ def test_command_prints_and_writes_nothing(tmp_path):
     before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
     out = _run(tmp_path)
     assert out.exit_code == 0, out.output
-    assert "两张组合不重复" in out.output and "还没进规则" in out.output and "｜主形 " in out.output
+    assert "两张组合不重复" in out.output and "推荐位" in out.output and "｜主形 " in out.output
     assert "场 5：高命中形 0｜任九1 3" in out.output
     assert {p: p.read_bytes() for p in z.parent.rglob("*") if p.is_file()} == before
 

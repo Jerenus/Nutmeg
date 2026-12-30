@@ -1,8 +1,8 @@
 # ruff: noqa: E501  （说明与输出一行一句，不折行）
 """按价算的两种票：胜负彩大奖形、任九高命中形。
 
-**只是工具，还没接进流程**：不进出包页面、不进检查、不改机器初稿、两条路和系统定稿；接不接、怎么写进规则等 Jun 签字。
-只读：不写账本，不改任何旁车和定稿文件。
+27001 起是推荐位（宪法 §2 第 3 条，Jun 2026-12-31 签）；接进出包、检查、登记、复盘的部分在 `recommended.py`。
+这里只算票：不改机器初稿、两条路和系统定稿，不写任何文件。
 
 - 大奖形：票里每一个组合估计的税后一等奖都 ≥ `FLOOR_YUAN`，在这些票里取全对概率最高的一张；没有这样的票就回 None，不凑。
   一张的解是精确的（不分格的帕累托前沿）。两张的组合不重复：第一张取它那个注数帽下最好的，第二张在「和第一张不重复」
@@ -30,7 +30,7 @@ from nutmeg.decision.bj_time import parse_bj
 
 FLOOR_YUAN = 100_000            # 每个组合估计税后一等奖的下限
 PRIZE_CAP_YUAN = 5_000_000.0    # 单注一等奖封顶（税前）
-SFC_TOTAL_YUAN, SFC_SLIP_YUAN, SFC_TICKETS = 768, 512, 2     # Jun 2026-12-30 选的配额；规则正文还没签，只当默认参数
+SFC_TOTAL_YUAN, SFC_SLIP_YUAN, SFC_TICKETS = 768, 512, 2     # 宪法 §4 的配额（Jun 2026-12-31 签）
 RENJIU_YUAN = 256
 COEF_PATH = Path(__file__).resolve().parents[1] / "data" / "jackpot_prize_coef.json"
 NOS = [str(i) for i in range(1, 15)]
@@ -243,7 +243,7 @@ def lines(doc: dict) -> list[str]:
     """命令行输出。"""
     pool = doc["pool"]
     known = f"滚入 ¥{pool['rollover']:,.0f}" if pool["rollover_known"] else "滚入还没公布，按 0 算（门槛更严）"
-    out = [f"{doc['issue']} 按价两种票（工具，还没进规则；只读，不登记、不改旁车）",
+    out = [f"{doc['issue']} 按价两种票（推荐位；不登记）",
            f"价：{doc['price_built_at']}；预计销量 ¥{pool['sales']:,.0f}，{known}；奖金系数 {doc['coef']}（奖金是估计，不是保证）",
            "【胜负彩大奖形】"]
     for i, t in enumerate(doc["sfc"], 1):

@@ -35,6 +35,7 @@ from nutmeg.decision import (
     packet_situ,
     packet_steps_style,
     packet_swaps,
+    recommended,
     s1_library,
     two_paths,
     upset_tier,
@@ -224,7 +225,9 @@ def _front(pg: _Page) -> str:
     asks = f'<p class="ps-line"><a href="#p7">还没裁的 {left} 条，看第 7 步</a></p>' if pg.final else ""
     jun = jun_intent.render_html(pg.view.get(jun_intent.FIELD), lambda f: _strip(f, pg.rows),
                                  lambda t: pg.at("亲定票的全对按", t))
-    return (f'<section id="p0"><h2>先谈这个：分析链·主形</h2><p class="ps-c">{e(lead)}</p>'
+    rec = recommended.render_html(pg.view.get(recommended.FIELD), pg.issue, lambda f: _strip(f, pg.rows), pg.at)
+    title = "对照：分析链·主形" if rec else "先谈这个：分析链·主形"
+    return (f'{rec}<section id="p0"><h2>{title}</h2><p class="ps-c">{e(lead)}</p>'
             f'{"".join(blocks)}{jun}{asks}</section>')
 
 
@@ -701,7 +704,7 @@ def render(view: dict, *, now: str = "") -> str:
     deadline = str(view["issue_doc"].get("sale_deadline") or "")
     end = deadline.replace(" ", "T") + ":00+08:00" if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", deadline) else ""
     nav = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in (
-        ("p0", "主形"), *((("money", "钱"),) if view.get("money") else ()), ("p1", "1 结构"), ("p2", "2 洞"), ("p3", "3 拆"), ("p4", "4 平"), ("p5", "5 胆"),
+        *((("rec", "推荐"),) if recommended.required(issue) else ()), ("p0", "主形"), *((("money", "钱"),) if view.get("money") else ()), ("p1", "1 结构"), ("p2", "2 洞"), ("p3", "3 拆"), ("p4", "4 平"), ("p5", "5 胆"),
         ("p6", "6 卡"), ("p7", "7 裁"), ("arc", "素材")))
     css = "".join((packet_page_style.CSS, packet_decisions.CSS, packet_situ.CSS, packet_final.CSS, double_basis.CSS,
                    packet_swaps.css(pg.packet.get("final")), upset_tier.CSS, two_paths.CSS, packet_steps_style.CSS))

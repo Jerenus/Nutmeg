@@ -105,7 +105,8 @@ def review_verdict(slip: BetSlip, diagnosis: dict, data_dir: Path) -> dict:
     from nutmeg.decision.review_runner import issue_market
 
     market = issue_market(data_dir, slip.issue) if slip.channel != "jczq" else None
-    return review(slip, diagnosis, prize_model=prize_model(data_dir), market=market)
+    got = review(slip, diagnosis, prize_model=prize_model(data_dir), market=market)
+    return own_way(slip, data_dir, got)
 
 
 def period_total_line(slip: BetSlip, data_dir: Path, book, *, behind=()) -> str | None:
@@ -259,6 +260,31 @@ def shown_only(slip: BetSlip, data_dir: Path, book, *, planned=(), extra_day_yua
             "discipline": [soft(x) for x in found]}
 
 
+def own_way(slip: BetSlip, data_dir: Path, verdict: dict) -> dict:
+    """推荐位的票照算 V5，但注明「写法如此」，不当成要改的理由（RULEBOOK「八」V5）。"""
+    from nutmeg.decision.recommended import is_recommended
+
+    texts = [v["text"] for v in verdict["verdicts"] if v["code"] == "V5"]
+    if not texts or not is_recommended(slip, data_dir):
+        return verdict
+
+    def note(line: str) -> str:
+        return f"{line}——推荐位，写法如此" if any(t in line for t in texts) else line
+
+    return {**verdict, "lines": [note(x) for x in verdict["lines"]],
+            "verdicts": [{**v, "text": note(v["text"])} for v in verdict["verdicts"]]}
+
+
+def estimate_safe(slip: BetSlip, data_dir: Path) -> dict | None:
+    """胜负彩票的估计税后一等奖（2027-01-01 起下单）；出错不挡预审与登记，照实写。"""
+    from nutmeg.decision.recommended import prize_estimate
+
+    try:
+        return prize_estimate(slip, data_dir)
+    except Exception as exc:  # noqa: BLE001 —— 只报数
+        return {"missing": f"{exc!r}"[:80]}
+
+
 def quota_reminders(slip: BetSlip, data_dir: Path) -> list[str]:
     """先后顺序（宪法 §4，2027-01-01 起）：进球彩、半全场、竞彩只用剩余额度。只报数，不拦。"""
     from nutmeg.decision.account import budget_text, month_budget
@@ -357,6 +383,7 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
     """一张票的全部预审结果（CLI `betslip preview` 与 `/api/precheck` 同一份）。
     `ahead`：`planned` 里排在这张前面的票，27001 起算本期合计用；之前的期看 `extra_issue_yuan`。"""
     from nutmeg.decision.free_allowance import book_for, refusal, stamp_water, water_line
+    from nutmeg.decision.recommended import estimate_line
 
     data_dir = Path(data_dir)
     if slip.free and (why := refusal(slip, data_dir)):
@@ -372,11 +399,13 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
             s.stake_yuan for s in ahead
             if s.purchased and str(s.placed_at)[:7] == str(slip.placed_at)[:7]))
     water = water_line(slip, book)
+    prize = [x for x in [estimate_line(estimate_safe(slip, data_dir))] if x]
     base = {"notes": slip.notes, "stake": slip.stake_yuan, "multiplier": slip.multiplier,
             "p": slip.hit_probability, "free": is_free, "diagnosis": {}, "diagnosis_lines": [],
             "verdicts": [], "ratio": None, "review_lines": quota, "discipline": [],
             "brake_line": brake_line(data_dir, slip.placed_at), "vetoed": False,
-            "display_only": False, "reminders": quota_reminders(slip, data_dir), "pact_lines": [],
+            "display_only": False, "reminders": [*prize, *quota_reminders(slip, data_dir)],
+            "pact_lines": [],
             "log_warning": None}
     if is_free and book.new:
         if slip.channel in POOL_CHANNELS:
@@ -387,7 +416,8 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
                 "diagnosis_lines": got["diagnosis"].get("lines", []),
                 "verdicts": got["verdicts"], "ratio": got["ratio"],
                 "review_lines": [*quota, *got["lines"]], "discipline": got["discipline"],
-                "reminders": [*white_line_reminders(slip, data_dir), *min_face_reminders(slip)],
+                "reminders": [*prize, *white_line_reminders(slip, data_dir),
+                              *min_face_reminders(slip)],
                 "pact_lines": free_pact_lines(slip, data_dir, planned), "log_warning": warning}
     if is_free:
         # 额度内的自由票不审票、不否决（宪法 §4）：只报额度与两条承诺
@@ -466,6 +496,7 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
         settle_mark,
         water_line,
     )
+    from nutmeg.decision.recommended import estimate_line
     from nutmeg.decision.review import review_record
 
     data_dir = Path(data_dir)
@@ -483,6 +514,14 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
                 "after_kickoff": False, "brake_line": brake_line(data_dir, slip.placed_at)}
     slip.diagnosis = diagnose_slip(slip, data_dir)
     slip.first_kickoff = first_kickoff(slip, data_dir)
+    if (prize := estimate_safe(slip, data_dir)) is not None:
+        old = next((s for s in load_slips(data_dir) if s.slip_id == slip.slip_id), None)
+        kept = (old.diagnosis.get("prize_estimate")
+                if old is not None and old.faces == slip.faces else None)
+        # 停售前存过的不被后来「算不了」盖掉：日后要拿它和实际奖金对
+        prize = kept if "missing" in prize and kept else prize
+        slip.diagnosis["prize_estimate"] = prize
+        quota = [*quota, estimate_line(prize)]
     if is_free and book.new:
         got = shown_only(slip, data_dir, book)
         slip.diagnosis["review"] = got["record"]
