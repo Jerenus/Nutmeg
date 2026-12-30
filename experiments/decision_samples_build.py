@@ -21,7 +21,9 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 from nutmeg.data.prices import devig  # 去水只许一处（tests/test_single_source.py，2026-10-19 接入）
+from nutmeg.data.team_aliases import load_club_team_aliases
 from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.entities import load_team_alias_table, resolve_team
 from nutmeg.decision.final_review import sample_marks
 from nutmeg.decision.research_view import (  # noqa: F401  2026-12-01 挪出，训练与打分共用
     hole_from_research,
@@ -33,6 +35,10 @@ from nutmeg.decision.zucai_identity import load_channel_map
 D = ".nutmeg-data"
 FACES = ("3", "1", "0")
 KEY = {"3": "home", "1": "draw", "0": "away"}
+ZUCAI_PRICE_FROM = "2026-12-31"
+"""足彩独有的深研场从哪个北京开球日起写「读判时价」「体彩价」两格
+（Jun 2026-12-30「补，只从补上那天往后记」）。代码 12-30 下午写成，当天的场有的已经踢完，
+所以从次日零点开球的场起；以前的场两格照旧不写，不回填。"""
 
 
 def load(p):
@@ -65,6 +71,78 @@ def fair_from_odds(odds):
     if not o or min(o.values()) <= 0:
         return None
     return devig(o)
+
+
+class SeenMatches:
+    """已经有记录的场：补价前查这场是不是已在别的记录里（对号表与建表都没连上的，如竞彩按板面日、
+    足彩按开球日记的凌晨场，或「国安」对「北京国安」）。补了价同一场就会在视图里、F30 的赛果索引里
+    各有一份，被数两次。
+
+    先认比赛编号（内核 match_id；titan007 编号对上的，建表时已并成一行），
+    再认球队（两张别名表换成同一个 id）加北京开球日。
+    一支球队一天只踢一场，所以主客有一队对上就算同一场，另一队别名缺了也认得出。
+    """
+
+    def __init__(self):
+        self.table, self.club, self.keys = load_team_alias_table(), load_club_team_aliases(), {}
+
+    def _team(self, name):
+        en = self.club.get(name)
+        return resolve_team(name, self.table) or resolve_team(en, self.table) or en or name
+
+    def _marks(self, row):
+        day = (row.get("kickoff") or "")[:10]
+        return (
+            ([("id", row["match_id"])] if row.get("match_id") else [])
+            + [("team", self._team(row[f]), day) for f in ("home", "away") if row.get(f) and day]
+        )
+
+    def add(self, row):
+        for m in self._marks(row):
+            self.keys.setdefault(m, row["key"])
+
+    def other(self, row):
+        """同一场的另一条记录的 key；没有 → None。"""
+        hits = (self.keys.get(m) for m in self._marks(row))
+        return next((k for k in hits if k and k != row["key"]), None)
+
+
+def zucai_only_prices(row, intl_match, *, issue, captured_at, seen):
+    """足彩独有的深研场的两格价 → {price_read_time, price_sporttery}；不归这里管的场 → {}。
+
+    只管：没上竞彩板、研究早于开球、北京开球日 ≥ `ZUCAI_PRICE_FROM`。
+    已有另一条记录的场（`seen`）不补价，只记 `same_match_as`。
+    读判时价与竞彩场同一种价：titan007 国际欧赔 15 家均价的比例去水（竞彩读 `bold_odds.json`，
+    足彩读备料落的 `<期>-odds-intl.json`），停售前最后一次采集，须早于开球。
+    没对上就记缺，不拿 500.com 的均价顶（那是另一种价）。
+    体彩价：不在竞彩板上就没有体彩固定奖金，照实记缺。"""
+    kickoff = row.get("kickoff") or ""
+    if (
+        "jczq" in row["src"]
+        or kickoff[:10] < ZUCAI_PRICE_FROM
+        or (row.get("research") or {}).get("prospective") is not True
+        or (row.get("price_read_time") or {}).get("fair")
+    ):
+        return {}
+    if twin := seen.other(row):
+        return {"same_match_as": twin}
+    m = intl_match or {}
+    src = f"zucai/{issue}-odds-intl"
+    fair = tri(m.get("fair"))
+    missing = None
+    if not fair:
+        missing = "国际盘没有对上这一场"
+    elif prospective(captured_at, kickoff) is not True:
+        fair, missing = None, "国际盘采集时刻不能证明早于开球"
+    read = {"fair": fair, "src": src, "fetched_at": captured_at}
+    if missing:
+        read["missing"] = missing
+    else:
+        read |= {"opening": fair_from_odds(m.get("opening_odds")), "books": m.get("books")}
+    return {
+        "price_read_time": read,
+        "price_sporttery": {"fair": None, "src": None, "missing": "不在竞彩板，没有体彩固定奖金"},
+    }
 
 
 def band_of(p):
@@ -315,6 +393,10 @@ def main():
             if row.get("home") and row.get("away"):
                 by_date_names[(day, row["home"][:2], row["away"][:2])] = key
 
+    seen = SeenMatches()
+    for row in rows.values():
+        seen.add(row)
+
     # ---------------- 足彩期次 ----------------
     for p in sorted(glob.glob(f"{D}/zucai/*-legs-base.json")):
         issue = os.path.basename(p)[:5]
@@ -457,6 +539,12 @@ def main():
                     kickoff,
                 )
                 row["research"]["src"] = f"zucai/{issue}-legs-base.json"
+            row.update(
+                zucai_only_prices(
+                    row, o, issue=issue, captured_at=oi.get("captured_at"), seen=seen
+                )
+            )
+            seen.add(row)
             rb = load(f"{D}/zucai/{issue}-rubric-m{k}.json")
             if rb and rb.get("kappa") is not None and "reader_b" not in row:
                 row["reader_b"] = {
