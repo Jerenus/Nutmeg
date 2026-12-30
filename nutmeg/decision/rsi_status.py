@@ -66,6 +66,13 @@ def status_lines(kernel, registry_dir: Path | str, *, exp: str | None = None,
             # 没有 grade 的覆盖率实验（R0/R1）才按前瞻观测行数显示。
             obs_n = uow.rsi.prospective_n_rows(e.exp_id, window=e.window, stratum=f.stratum)
             display_n = g.n_cum if g else obs_n
+            side = None
+            if data_dir is not None and base_exp_id(e.exp_id) == "BQ1":
+                # 满门槛前没有 grade：n 写有效读数，不写出票的期数；累计遮住
+                from nutmeg.decision.bqc_paper import status_line
+
+                n_valid, side = status_line(Path(data_dir), window=e.window, falsifier=e.falsifier)
+                display_n = g.n_cum if g else n_valid
             line = f"{e.exp_id:6} {st:13} n={display_n:>4}/{f.n_min}"
             if g and obs_n and obs_n != display_n:
                 line += f"（观测 {obs_n} 行，不计入 n）"
@@ -96,6 +103,8 @@ def status_lines(kernel, registry_dir: Path | str, *, exp: str | None = None,
                 out.append(split_line(Path(data_dir), window=e.window,
                                       model_hash=(e.falsifier or {}).get("model_hash"),
                                       n_min=f.n_min))
+            if side:
+                out.append(side)
             orphan_counts: dict[str, int] = {}
             for observation in uow.rsi.observations(e.exp_id):
                 if observation.population_stratum == f.stratum:

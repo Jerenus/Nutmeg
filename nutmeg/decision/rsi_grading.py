@@ -995,6 +995,15 @@ def grade_jq1_prospective(rows: Sequence[dict], *, window: dict) -> GradeResult:
 
 
 PROSPECTIVE_ADAPTERS["JQ1"] = grade_jq1_prospective      # 2026-12-15 登记（读纸面结账文件）
+
+
+def grade_bq1_prospective(rows: Sequence[dict], *, window: dict) -> GradeResult:
+    """BQ1 半全场纸面跟踪不读语料行：读 `<data>/bqc/paper/settled/`，由 `rsi grade --exp BQ1`
+    走 `bqc_paper.grade_bq1`。登在这里只为落位守卫。"""
+    raise ValueError("BQ1 不读语料：用 `nutmeg rsi grade --exp BQ1 --data-dir <数据根>`")
+
+
+PROSPECTIVE_ADAPTERS["BQ1"] = grade_bq1_prospective      # 2026-12-30 写好、待登记
 PROOF_GATED = PROOF_GATED | {"F20"}
 
 

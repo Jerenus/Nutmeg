@@ -20,20 +20,14 @@ import argparse
 import json
 import math
 from datetime import date, timedelta
-from itertools import combinations
 from pathlib import Path
 
 import numpy as np
 
 from experiments import holdout
-from nutmeg.data.prices import devig
+from nutmeg.decision import bqc_model as M
 
-CELLS = ("hh", "hd", "ha", "dh", "dd", "da", "ah", "ad", "aa")  # 半场、全场；h＝主胜 3
-FACE = {"h": "3", "d": "1", "a": "0"}
-HALF_DRAW = np.array([c[0] == "d" for c in CELLS], float)
-TURN = np.array([c[0] != "d" and c[0] != c[1] for c in CELLS], float)
 SEED, BOOT = 7, 4000
-NOTES = 192
 
 
 def load_prices(data: Path, first_inside: str) -> dict[int, list[tuple[str, np.ndarray]]]:
@@ -45,11 +39,11 @@ def load_prices(data: Path, first_inside: str) -> dict[int, list[tuple[str, np.n
         for group in (doc.get("value") or doc).get("matchInfoList") or []:
             for m in group.get("subMatchList") or []:
                 hafu = m.get("hafu") or {}
-                fair = devig({c: hafu.get(c) for c in CELLS})
-                if len(fair) == 9:
+                fair = M.fair_cells(hafu)
+                if fair:
                     stamp = f"{hafu.get('updateDate')} {hafu.get('updateTime')}"
                     out.setdefault(int(m["matchId"]), []).append(
-                        (stamp, np.array([fair[c] for c in CELLS])))
+                        (stamp, np.array(fair)))
     return out
 
 
@@ -59,7 +53,8 @@ def fetch_history() -> list[dict]:
 
     out = []
     for page in (1, 2, 3):
-        url = API_URL.format(page_size=100).replace("gameNo=90", "gameNo=98") + f"&pageNo={page}"
+        url = API_URL.format(page_size=100).replace("gameNo=90", "gameNo=98").replace(
+            "pageNo=1", f"pageNo={page}")
         out += get_json(url, referer=SPORTTERY_REFERER, timeout=20.0)["value"]["list"]
     return out
 
@@ -87,8 +82,7 @@ def build(history: list[dict], prices: dict) -> tuple[list[dict], dict]:
         if "*" in toks:
             why["作废"] += 1
             continue
-        idx = [next(i for i, c in enumerate(CELLS) if FACE[c[0]] + FACE[c[1]] == toks[2 * k] + toks[2 * k + 1])
-               for k in range(6)]
+        idx = M.cell_index(toks)
         first = item["prizeLevelList"][0]
         rows.append({"issue": item["lotteryDrawNum"], "sale_end": sale_end, "P": np.array(probs), "idx": idx,
                      "count": number(first["stakeCount"]), "prize": number(first["stakeAmount"]),
@@ -97,9 +91,7 @@ def build(history: list[dict], prices: dict) -> tuple[list[dict], dict]:
 
 
 def log_share(row: dict, w) -> float:
-    s = row["P"] ** w[0] * np.exp(w[1] * HALF_DRAW + w[2] * TURN)
-    s = s / s.sum(axis=1, keepdims=True)
-    return float(np.log(s[range(6), row["idx"]]).sum())
+    return M.log_of(M.crowd_shares(row["P"], w), row["idx"])
 
 
 def fit(rows: list[dict]) -> np.ndarray:
@@ -128,27 +120,6 @@ def fit(rows: list[dict]) -> np.ndarray:
         if not moved:
             step /= 2
     return w
-
-
-def best_rectangle(probs: np.ndarray, cap: int) -> tuple[float, int]:
-    """≤cap 注的单张复式里命中率最高的（12 格各选若干面）。"""
-    subsets = [s for n in (1, 2, 3) for s in combinations("hda", n)]
-    states = {1: 1.0}
-    for p in probs:
-        options: dict[int, float] = {}
-        for half in subsets:
-            for full in subsets:
-                n = len(half) * len(full)
-                mass = sum(p[i] for i, c in enumerate(CELLS) if c[0] in half and c[1] in full)
-                options[n] = max(options.get(n, 0.0), mass)
-        step: dict[int, float] = {}
-        for used, q in states.items():
-            for n, mass in options.items():
-                if used * n <= cap:
-                    step[used * n] = max(step.get(used * n, 0.0), q * mass)
-        states = step
-    notes = max(states, key=lambda n: (states[n], -n))
-    return states[notes], notes
 
 
 def boot(values: np.ndarray, stat) -> tuple[float, float]:
@@ -185,6 +156,7 @@ def main() -> None:
     print(f"对上 {len(rows)} 期（{rows[0]['issue']}–{rows[-1]['issue']}，停售 {rows[0]['sale_end'][:10]} 至 {rows[-1]['sale_end'][:10]}）；没进：{why}")
     w = fit(rows)
     print(f"大众模型（样本内拟合）：b={w[0]:.3f} 半场平×{math.exp(w[1]):.2f} 翻盘或被追平×{math.exp(w[2]):.2f} 离散 k={math.exp(w[3]):.2f}")
+    print(f"  冻结在 bqc_model.CROWD 的：{M.CROWD}（{'一致' if tuple(w[:3]) == M.CROWD else '不一致'}），指纹 {M.model_hash()}")
     rng = np.random.default_rng(SEED)
     refit = np.array([fit([rows[i] for i in rng.integers(0, len(rows), len(rows))]) for _ in range(60)])
     for i, name in enumerate(("b", "ln 半场平", "ln 翻盘")):
@@ -201,13 +173,14 @@ def main() -> None:
         print(f"{label}：有人中 {won.sum()}/{len(rows)} 期，r 均值 {r.mean():+.3f} [{lo:+.3f}, {hi:+.3f}]、单期标准差 {r.std(ddof=1):.3f}；"
               f"Σ中奖注 {cnt.sum():.0f} ÷ Σ期望 {mu.sum():.0f}＝{cnt.sum() / mu.sum():.2f} [{rl:.2f}, {rh:.2f}]")
         if label == "拟合后":
+            print(f"  冻结基准（r 均值）{r.mean():+.6f}")
             sd = r.std(ddof=1)
             for n in (20, 30, 60, 120):
                 half = 1.96 * sd / math.sqrt(n)
                 print(f"  {n} 个有效读数：均值区间半宽 ±{half:.3f}（占比 ÷{math.exp(half):.2f}–×{math.exp(half):.2f}）；八成把握看得出的差 {(1.96 + 0.84) * sd / math.sqrt(n):.3f}（×{math.exp((1.96 + 0.84) * sd / math.sqrt(n)):.2f}）")
-    hit = [best_rectangle(r["P"], NOTES) for r in rows]
+    hit = [M.best_rectangle(r["P"]) for r in rows]
     p = np.array([h[0] for h in hit])
-    print(f"{NOTES} 注以内命中率最高的单张复式：每期命中率中位 {np.median(p):.2%}、均值 {p.mean():.2%}；"
+    print(f"{M.NOTES} 注以内命中率最高的单张复式：每期命中率中位 {np.median(p):.2%}、均值 {p.mean():.2%}；"
           + "；".join(f"{n} 期期望中 {n * p.mean():.2f} 次" for n in (20, 30, 60, 120)))
     waiting(history, rows)
 

@@ -43,22 +43,22 @@ def insale(data_dir: Path = _DATA_DIR, as_json: bool = _JSON, offline: bool = _O
                     else jqc_insale.render(view))
 
 
-def _fulfill(data_dir: Path, *, day: str, artifact: Path, at: datetime,
-             summary: dict) -> str:
-    """JQ1:jqc-paper 当天实例 → 履行。没排过 / 已履行都不是错误（手跑、补跑）。"""
+def _fulfill(data_dir: Path, *, exp_id: str, duty_name: str, day: str, artifact: Path,
+             at: datetime, summary: dict) -> str:
+    """纸面票义务（JQ1:jqc-paper、BQ1:bqc-paper）当天实例 → 履行。没排过 / 已履行都不是错误
+    （手跑、补跑）。"""
     from nutmeg.decision.bj_time import BJ
-    from nutmeg.decision.jqc_paper import DUTY_NAME, EXP_ID
     from nutmeg.interfaces.cli.rsi import _SYSTEM, _kernel
     from nutmeg.ontology.actions.rsi_actions import FulfillDutyRequest
     from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
 
     k = _kernel(data_dir)
     with OntologyUnitOfWork(k.engine) as uow:
-        inst = uow.rsi.duty_instance(f"{EXP_ID}:{DUTY_NAME}", day, "")
+        inst = uow.rsi.duty_instance(f"{exp_id}:{duty_name}", day, "")
     if inst is None:
-        return f"义务 {EXP_ID}:{DUTY_NAME}@{day} 没排过：不登记履行"
+        return f"义务 {exp_id}:{duty_name}@{day} 没排过：不登记履行"
     if inst.fulfilled_at is not None:
-        return f"义务 {EXP_ID}:{DUTY_NAME}@{day} 已履行（{inst.fulfilled_at}）"
+        return f"义务 {exp_id}:{duty_name}@{day} 已履行（{inst.fulfilled_at}）"
     ticketed = summary.get("ticketed")
     # 前瞻的界：出了票就是这期停售时刻（北京时间），否则是这条义务自己的截止
     deadline = datetime.fromisoformat(summary["insale"]["sale_end"] if ticketed else inst.due_at)
@@ -66,14 +66,14 @@ def _fulfill(data_dir: Path, *, day: str, artifact: Path, at: datetime,
         deadline = deadline.replace(tzinfo=BJ)
     raw = artifact.read_bytes()
     outcome = k.rsi_actions.fulfill_duty(FulfillDutyRequest(
-        exp_id=EXP_ID, duty_name=DUTY_NAME, day=day, artifact_path=str(artifact),
+        exp_id=exp_id, duty_name=duty_name, day=day, artifact_path=str(artifact),
         artifact_bytes=raw, n_rows=1 if ticketed else 0, population_stratum=None,
         judgment_tier_hist={"price_only": 1 if ticketed else 0}, captured_at=at,
         earliest_kickoff=deadline.isoformat(timespec="seconds"),
-        idempotency_key=(f"rsi-ful:{EXP_ID}:{DUTY_NAME}:{day}::"
+        idempotency_key=(f"rsi-ful:{exp_id}:{duty_name}:{day}::"
                          f"{hashlib.sha256(raw).hexdigest()[:16]}"),
         requested_at=at, **_SYSTEM))
-    return f"已登记 {EXP_ID}/{DUTY_NAME}@{day}（{outcome.status.value}）"
+    return f"已登记 {exp_id}/{duty_name}@{day}（{outcome.status.value}）"
 
 
 @jqc_app.command("paper")
@@ -124,7 +124,9 @@ def paper(day: str = _DAY, issue: str | None = _ISSUE, data_dir: Path = _DATA_DI
         return
     artifact = jqc_paper.write_run(data_dir, summary)
     if not no_fulfill:
-        _cli.typer.echo(_fulfill(data_dir, day=day, artifact=artifact, at=at, summary=summary))
+        _cli.typer.echo(_fulfill(data_dir, exp_id=jqc_paper.EXP_ID,
+                                 duty_name=jqc_paper.DUTY_NAME, day=day, artifact=artifact,
+                                 at=at, summary=summary))
 
 
 @jqc_app.command("settle")

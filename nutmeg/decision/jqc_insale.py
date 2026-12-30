@@ -93,6 +93,7 @@ def _board_rows(value: dict, source: str) -> list[dict]:
             "had": m.get("had") if isinstance(m.get("had"), dict) else {},
             "hhad": m.get("hhad") if isinstance(m.get("hhad"), dict) else {},
             "ttg": m.get("ttg") if isinstance(m.get("ttg"), dict) else {},
+            "hafu": m.get("hafu") if isinstance(m.get("hafu"), dict) else {},
             "source": source, "source_time": str(stamp) if stamp else None,
         })
     return out

@@ -1129,6 +1129,29 @@ def _grade_first_impression(exp: str, e, *, mode: str, data_dir: Path, registry_
     return g
 
 
+def _grade_bq1(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path):
+    """BQ1 结账：原件与冻结模型的指纹核对 → `bqc_paper.grade_bq1`。没满门槛且没到期 →
+    打印进度、返回 None（不写 grade）。"""
+    from nutmeg.decision import bqc_model, bqc_paper
+    from nutmeg.decision.bj_time import BJ
+    from nutmeg.decision.rsi_prereg import base_exp_id
+    from nutmeg.ontology.rsi.models import frozen_hash
+
+    doc_path = registry_dir / f"{base_exp_id(exp)}.json"
+    if not doc_path.exists():
+        _fail(f"{exp} 登记原件不在 {doc_path}")
+    if frozen_hash(json.loads(doc_path.read_text(encoding="utf-8"))) != e.frozen_hash:
+        _fail(f"{exp} 原件与内核冻结指纹不符——改判据请走 rsi amend")
+    if e.falsifier.get("model_hash") != bqc_model.model_hash():
+        _fail(f"{exp} 代码里的大众模型和登记的指纹不符——改模型＝换口径，另登记")
+    if mode != "prospective":
+        _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
+    g, note = bqc_paper.grade_bq1(data_dir, window=e.window, falsifier=e.falsifier,
+                                  today=_now().astimezone(BJ).date().isoformat())
+    typer.echo(note)
+    return g
+
+
 @rsi_app.command("grade")
 def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
           samples: Path = _SAMPLES_OPT, registry_dir: Path = _REGISTRY_DIR,
@@ -1215,6 +1238,13 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
             got = f"进度读不到（{exc}）"
         typer.echo(f"{exp} 写好、待登记：{got}")
         return
+    if e is None and base == "BQ1":
+        # 半全场纸面跟踪（2026-12-30 写好、待生产登记）：同 F36，登记前只报进度
+        from nutmeg.decision import bqc_paper
+
+        got = bqc_paper.progress_text(bqc_paper.progress(bqc_paper.collect(Path(data_dir))))
+        typer.echo(f"{exp} 写好、待登记：{got}")
+        return
     if e is None:
         _fail(f"{exp} 未登记")
     if deployment is not None and deployment.decision == "retire":
@@ -1246,6 +1276,11 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if mode != "prospective":
             _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
         g = grade_jq1(Path(data_dir), window=e.window, falsifier=e.falsifier)
+    elif base == "BQ1":
+        # 半全场纸面跟踪（Jun 2026-12-30「60 个有效读数」）：读 bqc/paper/settled，满门槛前只报期数
+        g = _grade_bq1(exp, e, mode=mode, data_dir=Path(data_dir), registry_dir=Path(registry_dir))
+        if g is None:
+            return
     elif base in ("F27", "F28", "F32", "F35", "F36"):
         # 核心警示 ≥3 / 国家队热门被低估（2026-12-21 Jun「登记」）、翻车面放心档（F32，
         # 2026-12-29）、竞彩场指平还是指负（F35，2026-12-30）、竞彩弱方赢球路径（F36，
