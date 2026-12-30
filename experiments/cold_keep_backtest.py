@@ -44,6 +44,11 @@
 
 用法（数据根只读；输出落在 `cold-keep-backtest/`）：
     uv run python -m experiments.cold_keep_backtest {fit,gen,score} --data-dir <数据根>      # 依次跑；score 加 --log 记流水账
+    uv run python -m experiments.cold_keep_backtest extra --data-dir <数据根>
+
+`extra` 是**看过 score 的结果之后**才加的附查，不改上面任何定义与读数：自助区间在「一次没中」时塌成一个点，不能当证据，所以补
+（1）各写法中的次数对按价该中；（2）最热的单实际赢多少；（3）不用拟合的写法在 B 样本 63 期上重算；（4）实际的差落在模拟分布的什么位置；
+（5）照实际的离散，认出实际这么大的差要几期。
 """
 from __future__ import annotations
 
@@ -271,7 +276,7 @@ def board(got: dict[str, list[dict]], names) -> tuple[str, dict]:
     return base.table(["写法", "花费", "奖金", "回收", "去掉最大一期", "去掉最大两期", "回收 95% 区间", "按价该中", "中", "回本的期", "比按价最优", "差的 95% 区间", "读法"], body), js
 
 
-def simulate(rows: list[dict], arena: str, names, model: dict) -> dict:
+def simulate(rows: list[dict], arena: str, names, model: dict, draws: dict | None = None) -> dict:
     rng, (a, hot, cold), sd = np.random.default_rng(SEED), model["M1"]["coef"], model["M1"]["sd"]
     pays, cost = {n: np.zeros((len(rows), SIMS)) for n in names}, dict.fromkeys(names, 0)
     for i, r in enumerate(rows):
@@ -291,6 +296,8 @@ def simulate(rows: list[dict], arena: str, names, model: dict) -> dict:
     roi, out = {n: pays[n].sum(axis=0) / cost[n] for n in names}, {}
     for n in names:
         d, sd_d = roi[n] - roi["W0"], float((roi[n] - roi["W0"]).std())
+        if draws is not None:
+            draws[n] = d
         out[n] = {"mean": float(roi[n].mean()), "band": np.percentile(roi[n], [2.5, 50, 97.5]).tolist(), "gap": float(d.mean()), "sd": sd_d,
                   "need": math.ceil(len(rows) * (2.8 * sd_d / 0.20) ** 2) if n != "W0" else None}
     return out
@@ -445,13 +452,50 @@ def score(data: Path, log: bool) -> None:
                     f"分得开的：{'、'.join(n for n in OTHERS if main[n]['apart']) or '没有'}；历史回看只当线索不当证据")
 
 
+def extra(data: Path) -> None:
+    results, model, js = base.Results(data / "zucai"), read_json(OUT / "model.json", None), read_json(OUT / "scores.json", None)
+    rows, md, names = read_json(OUT / "tickets.json", None), [], ("W0", *OTHERS)
+    plain = tuple(n for n in names if n not in ("D0", *FITTED))
+    second = [{"issue": r["issue"], "fair": r["fair"], "乙": write(r["fair"], FLAT, model)} for r in rows_of() if r["tier"] == "B"]
+    for r in [*rows, *second]:
+        r["codes"], r["prow"] = results(r["issue"])
+    late = [r for r in rows if r["issue"] > CUT]
+
+    def hits(tag, got, use):
+        return [[tag, *base.crow(n, base.calib([x["p"] for x in got[n]], sum(x["hit"] for x in got[n])))] for n in use]
+    body = hits("甲 54 期", grade([r for r in rows if "甲" in r], "甲"), ("W0", "D0")) + hits("甲 读数段", js["逐期"]["甲·读数段"], names)
+    body += hits("乙 91 期", js["逐期"]["乙·91期"], plain) + hits("乙 B 样本", grade(second, "乙"), plain)
+    md.append("### 附表 E1 中的次数对按价该中\n\n" + base.table(["场子", *base.CHEAD], body))
+    body = []
+    for tag, part in (("A 91 期", rows), ("A 读数段", late), ("B 63 期", second)):
+        for k in (1, 2):
+            got = [(base.top(r["fair"], n)[1], r["codes"][int(n) - 1]) + (base.top(r["fair"], n)[0],) for r in part for n in hottest(r["乙"]["W0"], r["fair"], k)[k - 1:]]
+            got = [g for g in got if g[1] != "*"]
+            e, w, v = sum(g[0] for g in got), sum(g[1] == g[2] for g in got), sum(g[0] * (1 - g[0]) for g in got)
+            body.append([tag, f"第 {k} 热的单", len(got), f"{e:.1f}（{base.pc(e / len(got), 1)}）", f"{w}（{base.pc(w / len(got), 1)}）", f"{(w - e) / math.sqrt(v):+.2f}"])
+    md.append("### 附表 E2 按价最优里最热的单赢了多少\n\n" + base.table(["样本", "哪个单", "场", "按价该赢", "实际赢", "z"], body))
+    md.append("### 附表 E3 不用拟合的写法在 B 样本上（63 期，26035–26102，收盘价，注数帽 256）\n\n" + board(grade(second, "乙"), plain)[0])
+    body = []
+    for key, arena, use in (("甲·读数段", "甲", names), ("乙·读数段", "乙", tuple(n for n in names if n != "D0"))):
+        draws: dict = {}
+        simulate([r for r in late if arena in r], arena, use, model, draws)
+        for n in use[1:]:
+            g = js[key][n]["gap"]
+            need = [math.ceil(len(late) * (2.8 * sd / g["diff"]) ** 2) for sd in (g["sd"], float(draws[n].std()))]
+            body.append([key, n, f"{g['diff']:+.2f}", f"{float((draws[n] <= g['diff']).mean()) * 100:.0f}%", f"{js[key][n]['hits']}", f"{need[0]:,}", f"{need[1]:,}"])
+    md.append("### 附表 E4 实际的差，在「价对、奖金照拟合关系走」的模拟里排在什么位置\n\n"
+              + base.table(["场子", "写法", "实际的差", "模拟里不高于它的比例", "中", "认出这么大的差要几期：照实际离散", "照模拟离散"], body))
+    (OUT / "extra.md").write_text("\n".join(md), encoding="utf-8")
+    print("\n".join(md))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=("fit", "gen", "score"))
+    ap.add_argument("step", choices=("fit", "gen", "score", "extra"))
     ap.add_argument("--data-dir", type=Path, required=True)
     ap.add_argument("--log", action="store_true")
     args = ap.parse_args()
     if args.step == "score":
         score(args.data_dir, args.log)
     else:
-        {"fit": fit, "gen": gen}[args.step](args.data_dir)
+        {"fit": fit, "gen": gen, "extra": extra}[args.step](args.data_dir)
