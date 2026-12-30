@@ -379,6 +379,10 @@ def page_html(issue: str, rows: list[dict] | None, *, calm: dict | None = None) 
 
     if upset_calm.shows(issue):
         cols.append(upset_calm.page_column(issue, calm))
+    from nutmeg.decision import two_paths_watch  # 第七栏：两条路写法不同的场（F33，26191 起）
+
+    if two_paths_watch.shows(issue):
+        cols.append(two_paths_watch.page_column(issue, rows))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 

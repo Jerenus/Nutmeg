@@ -104,6 +104,12 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 2026-12-29（Jun「登记，照例走内核正式登记」「380 场，约 66 期」）：`winpath.*`（前瞻实验 F31：终审
 `final.t1` 的 `win_path` 写薄或无的场，弱方赢 / 场为主组，带市场预期），
 `win_path.FROM`（26191）起记，满门槛（`win_path.READ_AT` 场）前只显示进度；口径见 `win_path.py`。
+
+2026-12-30（Jun「940 场，约 82 期，到期 2027-12-31」「遮住累计，逐期表照常给」「照常计」）：
+`paths.*`（前瞻实验 F33：分析链·主形与按价对照形写法不同的场，主形净多盖中的格 / 场为主读数，
+带市场预期；hits 可以是负数），`two_paths_watch.FROM`（26191）起记，
+满门槛（`two_paths_watch.READ_AT` 场）前累计只显示进度，逐期表由 `judgment final-retro` 出；
+口径见 `two_paths_watch.py`。
 """
 from __future__ import annotations
 
@@ -119,6 +125,7 @@ from nutmeg.decision import (
     flip_form,
     hole_catch,
     match_shape,
+    two_paths_watch,
     undiscussed,
     upset_shape,
     win_path,
@@ -216,6 +223,7 @@ COUNTERS = {
     **{c: dissent_b.COUNTER_NOTES[c] for c in dissent_b.COUNTERS},
     **{c: collapse_team.COUNTER_NOTES[c] for c in collapse_team.COUNTERS},
     **{c: win_path.COUNTER_NOTES[c] for c in win_path.COUNTERS},
+    **{c: two_paths_watch.COUNTER_NOTES[c] for c in two_paths_watch.COUNTERS},
     **{c: double_basis.COUNTER_NOTES[c] for c in double_basis.COUNTERS},
     **{c: match_shape.COUNTER_NOTES[c] for c in match_shape.COUNTERS},
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
@@ -313,6 +321,7 @@ MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "
                        "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.",
                        "hole_fav.", "catch_draw.", "undiscussed.", dissent.PREFIX,
                        dissent_b.PREFIX, collapse_team.PREFIX, win_path.PREFIX,
+                       two_paths_watch.PREFIX,
                        *dict.fromkeys(f"{k.split('.')[0]}." for k in (*double_basis.COUNTERS,
                                                                       *match_shape.COUNTERS)))
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
@@ -323,24 +332,27 @@ AUTO_SOURCE = "auto："
 READ_AT_N = {"upset_shape.": 40, "flip_form.": flip_form.READ_AT_CELLS,
              **{hole_catch.PREFIX[k]: n for k, n in hole_catch.READ_AT.items()},
              dissent.PREFIX: dissent.READ_AT, dissent_b.PREFIX: dissent_b.READ_AT,
-             collapse_team.PREFIX: collapse_team.READ_AT, win_path.PREFIX: win_path.READ_AT}
+             collapse_team.PREFIX: collapse_team.READ_AT, win_path.PREFIX: win_path.READ_AT,
+             two_paths_watch.PREFIX: two_paths_watch.READ_AT}
 """按累计场数而不是期数读的计数项（键前缀 → 场数门槛，照各自原文）：翻车形状「n=40 前只记不用」；
 按翻车形式盖「攒满 100 个两法不同格」（Jun 2026-12-18）；两条前瞻实验按主组场数
 （`hole_catch.READ_AT`）。"""
 READ_GATE_BY = {"flip_form.": "flip_form.cover",
                 **{hole_catch.PREFIX[k]: v for k, v in hole_catch.MAIN.items()},
                 dissent.PREFIX: dissent.MAIN, dissent_b.PREFIX: dissent_b.MAIN,
-                collapse_team.PREFIX: collapse_team.MAIN, win_path.PREFIX: win_path.MAIN}
+                collapse_team.PREFIX: collapse_team.MAIN, win_path.PREFIX: win_path.MAIN,
+                two_paths_watch.PREFIX: two_paths_watch.MAIN}
 """门槛按哪一项的累计格数算（键前缀 → 计数项）：flip_form 三项都看两法不同格；前瞻实验看主组。
 没列的按自己。"""
 GATE_UNIT = {"flip_form.": "个两法不同格",
              **{hole_catch.PREFIX[k]: reg["unit"] for k, reg in hole_catch.REGISTRATION.items()},
              dissent.PREFIX: dissent.REGISTRATION["unit"],
              dissent_b.PREFIX: dissent_b.REGISTRATION["unit"],
-             collapse_team.PREFIX: collapse_team.REGISTRATION["unit"], win_path.PREFIX: "场"}
+             collapse_team.PREFIX: collapse_team.REGISTRATION["unit"], win_path.PREFIX: "场",
+             two_paths_watch.PREFIX: "场"}
 """进度行里门槛的单位（键前缀 → 文字）。"""
 BLIND_PREFIXES = ("flip_form.", *hole_catch.PREFIX.values(), dissent.PREFIX, dissent_b.PREFIX,
-                  collapse_team.PREFIX, win_path.PREFIX)
+                  collapse_team.PREFIX, win_path.PREFIX, two_paths_watch.PREFIX)
 """到门槛前只显示进度、不出胜负的计数项（`render` 与 `retro loop`；账里照记）。"""
 
 
@@ -505,6 +517,11 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         issue, packet, legs, results,
         source=(f"{AUTO_SOURCE}{issue}-packet.json final.t1（win_path）"
                 "＋market＋legs-base fair＋官方开奖"),
+        sale_deadline=sale_deadline)]
+    # F33 两条路写法不同的场（Jun 2026-12-30）：旁车 two_paths，只认停售前落盘的包、终审与 two_paths
+    out += [record(issue, **rec) for rec in two_paths_watch.tallies(
+        issue, packet, packet.get("two_paths"), results,
+        source=f"{AUTO_SOURCE}{issue}-packet.json two_paths（含冻住的 fair）＋final＋官方开奖",
         sale_deadline=sale_deadline)]
     from nutmeg.decision import final_review
 

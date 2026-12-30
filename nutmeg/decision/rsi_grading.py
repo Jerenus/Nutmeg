@@ -1222,6 +1222,47 @@ def grade_f31_prospective(rows: Sequence[dict], *, window: dict,
 PROSPECTIVE_ADAPTERS["F31"] = grade_f31_prospective  # 2026-12-30 已登记，登记人 Jun（读期计数账）
 
 
+def grade_f33_prospective(rows: Sequence[dict], *, window: dict,
+                          deadlines: dict[str, str | None] | None = None) -> GradeResult:
+    """F33（两条路写法不同的场，主形盖中得比按价形多吗；Jun 2026-12-30「940 场，约 82 期，到期
+    2027-12-31」）：读期计数账 `paths.*` 行，读数只调 `two_paths_watch.reading`。窗口与停售时刻同
+    F31；没有成本轴。"""
+    from nutmeg.decision import two_paths_watch
+
+    date_to = window.get("date_to")
+    deadlines = deadlines or {}
+
+    def keep(issue: str) -> bool:
+        if not date_to:
+            return True
+        closes = deadlines.get(issue)
+        if not closes:
+            raise ValueError(f"{issue} 期读不到停售时刻（zucai/{issue}-issue.json），"
+                             "判不了在不在窗口里")
+        return str(closes)[:10] <= str(date_to)
+
+    r = two_paths_watch.reading(
+        list(rows), n_min=int(window["n_min"]),
+        issue_from=int(window.get("issue_from") or two_paths_watch.FROM), keep=keep)
+    chosen = set(r["issues"])
+    picked = sorted((x for x in rows if x.get("issue") in chosen
+                     and str(x.get("counter", "")).startswith(two_paths_watch.PREFIX)
+                     and x.get("total") is not None),
+                    key=lambda x: (int(x["issue"]), x["counter"]))
+    raw = json.dumps([[x["issue"], x["counter"], x["hits"], x["total"], x.get("expected"),
+                       x.get("variance")] for x in picked], ensure_ascii=False).encode("utf-8")
+    return GradeResult(stratum="zucai", n_cum=r["n"], metric_value_pp=r["metric_pp"],
+                       ci_low_pp=r["ci_low_pp"], ci_high_pp=r["ci_high_pp"],
+                       cost_axis_pp=None,
+                       as_of_policy="packet_final_and_two_paths_before_sale_end+official_result(issue-tallies)",
+                       inputs_hash=inputs_hash(raw),
+                       computed_by="nutmeg.decision.two_paths_watch.reading",
+                       selected_keys=tuple(r["issues"]))
+
+
+PROSPECTIVE_ADAPTERS["F33"] = grade_f33_prospective  # 2026-12-30，登记人 Jun（读期计数账）
+
+
 def _match_prospective_guard(exp: str):
     def adapter(rows: Sequence[dict], *, window: dict) -> GradeResult:
         """F27 / F28（2026-12-21 Jun「登记」）、F32 不读语料：读样本表视图，由

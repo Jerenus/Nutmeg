@@ -1,8 +1,10 @@
 # ruff: noqa: E501  （登记口径与说明一行一句，不折行）
-"""前瞻实验草稿 F33「分析链·主形和按价对照形写得不同的场，哪条路盖中得多」（Jun 2026-12-30「登记，先出登记稿给我看门槛」）。
+"""前瞻实验 F33「分析链·主形和按价对照形写得不同的场，哪条路盖中得多」（Jun 2026-12-30「登记，先出登记稿给我看门槛」
+「940 场，约 82 期，到期 2027-12-31」「遮住累计，逐期表照常给」「照常计」）。
 
-**还没登记，也没接进 `issue_tallies`、`final-retro` 与任何定时作业**：门槛、遮不遮累计等 Jun 看过登记稿再定
-（`docs/superpowers/evidence/2026-12-30-two-paths-prereg-draft.md`）。期号 F33 是暂定。
+登记原文只有一份：`experiments/registry/F33.json`（页面的「登记原文」也从那里读）。`issue_tallies.mechanical` 记
+`paths.*`，累计满门槛前只显示进度；逐期表由 `judgment final-retro` 出（`retro_lines`），只写那一期；
+`rsi grade --exp F33` → `rsi_grading.grade_f33_prospective` → 本模块 `reading`。
 
 计数口径（登记后、读数前不改），只读旁车 `two_paths`（停售前命令写的），不重算票面，价用它冻住的 `fair`：
 - **整期不计**（只记原因）：旁车、终审或 `two_paths` 不是停售前落盘；缺 `two_paths`；主形改过没重算；张数或帽和主形不一致。
@@ -15,6 +17,10 @@
 """
 from __future__ import annotations
 
+import json
+from html import escape as e
+from pathlib import Path
+
 from nutmeg.decision import double_basis as db
 from nutmeg.decision import final_review as fr
 from nutmeg.decision import two_paths as tp
@@ -23,9 +29,10 @@ from nutmeg.decision.zucai_official import VOID
 
 EXP_ID = "F33"
 FROM = tp.FROM
-"""计数起点（草稿）：不早于登记日之后出包的第一期；登记晚了跟着往后挪。"""
+"""计数起点：不早于登记日之后出包的第一期；登记晚了连同原件往后挪。冬歇的场照常计（Jun 2026-12-30）。"""
 READ_AT = 940
-"""第一次读数门槛（写法不同的场；草稿建议值，等 Jun 定；另两档 340、530）。"""
+"""第一次读数门槛（写法不同的场；Jun 2026-12-30「940 场，约 82 期，到期 2027-12-31」）。"""
+REGISTRY = Path(__file__).resolve().parents[2] / "experiments" / "registry" / "F33.json"
 
 PREFIX = "paths."
 MAIN = "paths.net"
@@ -35,6 +42,19 @@ COUNTERS = (MAIN, "paths.cell_main", "paths.cell_price", "paths.flip_jun_ruled",
             "paths.main_sfc", "paths.price_sfc", "paths.main_rj_any", "paths.price_rj_any",
             "paths.dead_judged", "paths.dead_forced", "paths.dead_price", "paths.gap")
 JUDGED, FORCED, PRICED = "判断单", "帽逼单", "按价单"
+_NOTE = "前瞻实验 F33："
+COUNTER_NOTES = {
+    MAIN: _NOTE + "两条路写法不同的场：主形比按价形净多盖中的格（可为负）/ 场（带市场预期；主读数）",
+    **{f"paths.cell_{k}": f"{_NOTE}交叉格里{zh}那一面：活 / 格（同一场同一对面只算一格，带市场预期）" for k, zh in PATH_CN.items()},
+    "paths.flip_jun_ruled": _NOTE + "按价形翻了 Jun 亲裁的格，裁中的面：活 / 格（带市场预期）",
+    "paths.flip_jun_price": _NOTE + "同一批格，按价形的面：活 / 格（带市场预期）",
+    **{f"paths.{k}_sfc": f"{_NOTE}{zh}胜负彩：盖中 / 场（带市场预期）" for k, zh in PATH_CN.items()},
+    **{f"paths.{k}_rj_any": f"{_NOTE}{zh}任九至少中一张：中的期 / 期（带市场预期）" for k, zh in PATH_CN.items()},
+    "paths.dead_judged": _NOTE + "判断单：死 / 格（带市场预期）",
+    "paths.dead_forced": _NOTE + "帽逼单：死 / 格（带市场预期）",
+    "paths.dead_price": _NOTE + "按价单：死 / 格（带市场预期）",
+    "paths.gap": _NOTE + "整期不计：不计的期 / 期",
+}
 
 
 def skip(packet: dict, doc, sale_deadline) -> str | None:
@@ -46,6 +66,8 @@ def skip(packet: dict, doc, sale_deadline) -> str | None:
         return why
     if bad := tp.check_lines(packet, doc, FROM):
         return "；".join(bad)
+    if not isinstance(doc, dict):
+        return "旁车没有 two_paths（终审也没写票面），整期不计"
     if not isinstance(doc.get("fair"), dict) or not isinstance(doc.get("cells"), list):
         return "two_paths 缺 fair 或 cells，整期不计"
     at = parse_bj(doc.get("at"))
@@ -177,7 +199,7 @@ def tallies(issue, packet: dict, doc, results: list[str], *, source: str, sale_d
     return out
 
 
-# —— 逐期表（复盘 §5；草稿，没接进 final-retro） ————————————————————————————————
+# —— 逐期表（复盘 §5，`judgment final-retro` 出） ————————————————————————————————
 
 def _order(issue_doc: dict | None) -> tuple[list[str], bool]:
     """按开球时间排的场号；开球时间不全就按场号，第二个值写 False。"""
@@ -247,13 +269,44 @@ def reading(rows: list[dict], *, n_min: int = READ_AT, issue_from: int = FROM, k
         used.append(r)
         n += int(r["total"])
     got, crossed = _sum(used), n >= n_min
-    verdict = None if not crossed else ("主形" if got["ci_low_pp"] > 0 else "按价形" if got["ci_high_pp"] < 0 else "看不出")
+    verdict = None if not crossed else ("主形" if got["ci_low_pp"] >= 0 else "按价形" if got["ci_high_pp"] < 0 else "看不出")
     return {"exp": EXP_ID, "issues": [r["issue"] for r in used], **got, "crossed": crossed, "verdict": verdict}
 
 
-def progress(rows: list[dict]) -> dict:
-    """满门槛前只许看这个：{n, gate, left, issues}，不碰盖中数。"""
-    mine = [r for r in rows if r.get("counter") == MAIN and r.get("total") is not None
-            and str(r.get("issue", "")).isdigit() and int(r["issue"]) >= FROM]
-    n = sum(int(r["total"]) for r in mine)
-    return {"n": n, "gate": READ_AT, "left": max(0, READ_AT - n), "issues": len(mine)}
+def progress(rows: list[dict], issue=None) -> dict:
+    """满门槛前只许看这个：{n, gate, left, issues, last, gap}，不碰盖中数。给了 `issue` 只数到那一期。"""
+    keep = [r for r in rows if r.get("total") is not None and str(r.get("issue", "")).isdigit()
+            and int(r["issue"]) >= FROM and (issue is None or int(r["issue"]) <= int(issue))]
+    main = [r for r in keep if r.get("counter") == MAIN]
+    n = sum(int(r["total"]) for r in main)
+    return {"n": n, "gate": READ_AT, "left": max(0, READ_AT - n), "issues": len(main),
+            "last": max((str(r["issue"]) for r in main), default=None, key=int),
+            "gap": sum(int(r["hits"]) for r in keep if r.get("counter") == "paths.gap")}
+
+
+def shows(issue) -> bool:
+    """页尾「前瞻实验」一节：`FROM` 起加这一栏。"""
+    return str(issue).isdigit() and int(issue) >= FROM
+
+
+def page_column(issue, rows: list[dict] | None) -> str:
+    """分析包页尾这一条的一栏，只写场数，不写盖中数。`FROM` 以前的期 → ""。"""
+    if not shows(issue):
+        return ""
+    if rows is None:
+        body = '<p class="sub">计数账读不到，进度这一期写缺。</p>'
+    else:
+        g = progress(rows, issue)
+        state = "已满门槛，等复盘读数" if g["left"] == 0 else f"还差 {g['left']} 场"
+        since = f"已记 {g['issues']} 期，记到第 {g['last']} 期" if g["last"] else "还没有开奖记数的期"
+        body = (f'<p class="lab-n"><b>{g["n"]}</b> / {g["gate"]} 场｜{state}</p>'
+                f'<p class="sub">{since}；整期不计 {g["gap"]} 期（不补）。只数两条路写法不同的场；'
+                "逐期表在每期复盘里，满门槛前不出累计，不拿它当选哪条路的理由。</p>")
+    try:
+        doc = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        text = "".join(f"<dt>{k}</dt><dd>{e(str(doc[f]))}</dd>" for k, f in
+                       (("假设", "claim"), ("来历与门槛", "mechanism"), ("怎么计、怎么判", "stop_rule")))
+    except (OSError, ValueError, KeyError):
+        text = "<dt>登记原文</dt><dd>原件读不到</dd>"
+    return (f'<div class="lab-col"><h3>两条路写得不同的场，主形盖中得比按价形多吗</h3>{body}'
+            f'<details class="sec"><summary>登记原文</summary><dl>{text}</dl></details></div>')

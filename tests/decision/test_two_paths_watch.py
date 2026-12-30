@@ -1,17 +1,22 @@
 # ruff: noqa: E501
-"""前瞻实验草稿 F33：两条路逐期谁盖中得多（Jun 2026-12-30「登记，先出登记稿给我看门槛」；未登记、未接线）。"""
+"""前瞻实验 F33：两条路写法不同的场，主形盖中得比按价形多吗（Jun 2026-12-30「940 场，约 82 期，到期 2027-12-31」）。"""
 import copy
+import json
+from datetime import datetime
 from itertools import product
+from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
-from nutmeg.decision import issue_tallies
+from nutmeg.decision import issue_tallies as it
 from nutmeg.decision import two_paths as tp
 from nutmeg.decision import two_paths_watch as w
 from tests.decision.test_two_paths import FAST, _doc, _packet
 
 CLOSES = "2026-12-30T22:00:00+08:00"
 ISSUE = "26191"
+REG = Path(__file__).resolve().parents[2] / "experiments" / "registry"
 RESULTS = ["3"] * 14
 
 
@@ -88,6 +93,15 @@ def test_unusable_issues_only_record_the_reason():
         assert (got["paths.gap"]["hits"], got["paths.gap"]["total"]) == (1, 1)
 
 
+def test_a_final_without_tickets_is_a_gap_not_a_crash():
+    """一期的机械计数是一起算的，这里抛错会带掉整期。"""
+    packet, _ = _case()
+    packet["final"] = {k: v for k, v in packet["final"].items() if k not in ("sfc", "renjiu")}
+    got = _by(packet, None)
+    assert got["paths.net"]["total"] is None and got["paths.gap"]["hits"] == 1
+    assert "本期不计" in "\n".join(w.retro_lines(ISSUE, packet, None, RESULTS, issue_doc={"sale_deadline": CLOSES}))
+
+
 def test_void_matches_drop_out():
     packet, doc = _case()
     got = _by(packet, doc, ["*", *RESULTS[1:]])
@@ -120,6 +134,109 @@ def test_reading_judges_once_at_the_first_issue_that_fills_the_gate(hits, verdic
     assert w.reading(rows, n_min=1000)["verdict"] is None
 
 
-def test_progress_shows_no_outcome_and_the_draft_is_not_wired():
-    assert w.progress([_net(0, 7), _net(1, -3)]) == {"n": 100, "gate": w.READ_AT, "left": w.READ_AT - 100, "issues": 2}
-    assert not any(c.startswith(w.PREFIX) for c in issue_tallies.COUNTERS)
+def test_progress_shows_no_outcome():
+    got = w.progress([_net(0, 7), _net(1, -3)])
+    assert got == {"n": 100, "gate": 940, "left": 840, "issues": 2, "last": "26192", "gap": 0}
+    assert w.progress([_net(0, 7), _net(1, -3)], "26191")["n"] == 50
+
+
+def _mech(tmp_path, issue, packet):
+    z = tmp_path / "zucai"
+    z.mkdir(exist_ok=True)
+    results = ["3"] * 5 + ["1"] + ["3"] * 7 + ["0"]
+    for name, doc in ((f"{issue}-packet", packet), (f"{issue}-issue", {"sale_deadline": CLOSES}),
+                      ("official-results", {issue: " ".join(results)})):
+        (z / f"{name}.json").write_text(json.dumps(doc, ensure_ascii=False), "utf-8")
+    return it.mechanical(z, issue)
+
+
+def test_ledger_and_page_hide_the_running_total_while_the_retro_shows_the_issue(tmp_path):
+    from nutmeg.decision import final_retro, hole_catch
+
+    packet, doc = _case()
+    packet["two_paths"] = doc
+    assert not [r for r in _mech(tmp_path, "26190", packet) if r["counter"].startswith(w.PREFIX)]
+    ledger = tmp_path / "issue-tallies.jsonl"
+    it.replace_mechanical(ledger, ISSUE, _mech(tmp_path, ISSUE, packet))
+    rows = it.load(ledger)
+    assert {r["counter"] for r in rows if r["counter"].startswith(w.PREFIX)} == set(w.COUNTERS)
+    n = next(r["total"] for r in rows if r["counter"] == w.MAIN)
+    for c in w.COUNTERS:
+        line = it.render(rows, counter=c)
+        assert f"进度 {n}/940 场" in line and "累计" not in line and "命中" not in line and "活、" not in line, line
+    title = "两条路写得不同的场，主形盖中得比按价形多吗"
+    assert title not in hole_catch.page_html("26190", rows) and title in hole_catch.page_html(ISSUE, rows)
+    head, text = w.page_column(ISSUE, rows).split("登记原文", 1)
+    assert f"<b>{n}</b> / 940 场" in head and f"还差 {940 - n} 场" in head and "整期不计 0 期" in head
+    assert "「940 场，约 82 期，到期 2027-12-31」" in text and "原件读不到" not in text
+    assert "读不到" in w.page_column(ISSUE, None)
+    retro = "\n".join(final_retro.steps(tmp_path / "zucai", ISSUE))
+    assert "**两条路并排**" in retro and "| 胜负彩 | 按价形 |" in retro
+
+
+def test_registry_doc_matches_the_code():
+    from nutmeg.decision.rsi_prereg import (
+        is_observation_only,
+        lane,
+        load_registry_doc,
+        require_external_first,
+    )
+
+    doc = load_registry_doc(REG / "F33.json")
+    assert doc["exp_id"] == w.EXP_ID
+    assert doc["window"]["n_min"] == doc["falsifier"]["n_min"] == w.READ_AT == 940
+    assert doc["window"]["issue_from"] == str(w.FROM) == "26191" and doc["window"]["date_to"] == "2027-12-31"
+    assert doc["window"]["date_from"] == doc["registered_at"] == "2026-12-30"
+    for said in ("940 场，约 82 期，到期 2027-12-31", "遮住累计，逐期表照常给", "照常计", "登记，先出登记稿给我看门槛"):
+        assert f"「{said}」" in doc["authorization"]["choice"] or said == doc["authorization"]["words"]
+    assert "首次满 940 场" in doc["stop_rule"] and doc["falsifier"]["computed_by"] == "nutmeg.decision.two_paths_watch.reading"
+    assert lane(doc) == "display" and is_observation_only(doc)
+    require_external_first(doc)
+
+
+@pytest.mark.parametrize(("low", "high", "verdict", "kernel"), [
+    (1, 9, "主形", "survived"), (-9, -1, "按价形", "falsified"), (-3, 5, "看不出", "inconclusive")])
+def test_the_kernel_criterion_says_the_same_as_the_reading(monkeypatch, low, high, verdict, kernel):
+    from nutmeg.ontology.rsi.models import Falsifier
+
+    monkeypatch.setattr(w, "_sum", lambda rows: {"n": 940, "metric_pp": (low + high) / 2, "ci_low_pp": low, "ci_high_pp": high})
+    assert w.reading([_net(0, 1, total=940)])["verdict"] == verdict
+    f = Falsifier.from_dict(json.loads((REG / "F33.json").read_text("utf-8"))["falsifier"])
+    assert f.evaluate(n_cum=940, ci_low=low, ci_high=high).value == kernel
+
+
+def test_grade_before_and_after_registration(tmp_path, monkeypatch):
+    from nutmeg.interfaces.cli import app
+    from nutmeg.interfaces.cli import rsi as rsi_cli
+    from nutmeg.ontology.repository.unit_of_work import OntologyUnitOfWork
+
+    data, ledger = tmp_path / "data", tmp_path / "issue-tallies.jsonl"
+    (data / "zucai").mkdir(parents=True)
+
+    def put(i, hits, total):
+        (data / "zucai" / f"{26191 + i}-issue.json").write_text(json.dumps({"sale_deadline": CLOSES}), "utf-8")
+        it.upsert(ledger, it.record(str(26191 + i), w.MAIN, hits=hits, total=total, expected=total * .1, variance=total * .43))
+
+    def run(*args):
+        r = CliRunner().invoke(app, ["rsi", *args, "--data-dir", str(data)])
+        assert r.exit_code == 0, r.output
+        return r.output
+
+    def latest():
+        with OntologyUnitOfWork(rsi_cli._kernel(data).engine) as uow:
+            return uow.rsi.latest_grade("F33", mode="prospective", stratum="zucai")
+
+    grade = ("grade", "--exp", "F33", "--registry-dir", str(REG), "--tallies", str(ledger))
+    monkeypatch.setattr(rsi_cli, "_now", lambda: datetime.fromisoformat("2027-01-05T12:00:00+08:00"))
+    put(0, -2, 12)
+    assert "F33 写好、待登记：主组 12/940 场" in run(*grade)
+    assert "观察型" in run("register", str(REG / "F33.json"), "--by", "Jun")
+    out = run(*grade)
+    assert "满门槛前只看进度：主组 12/940 场（1 期）" in out and "2027-12-31 到期" in out and "-2" not in out.replace("2027-12-31", "")
+    assert latest() is None
+    status = next(x for x in run("status", "--exp", "F33").splitlines() if x.startswith("F33"))
+    assert "/940" in status and "CI" not in status
+    put(1, 220, 928)
+    run(*grade)
+    g = latest()
+    assert g.n_cum == 940 and g.metric_value_pp == pytest.approx((218 - 94) / 940 * 100) and g.ci_low_pp > 0
