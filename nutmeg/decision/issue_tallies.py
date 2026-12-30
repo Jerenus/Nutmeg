@@ -116,6 +116,10 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 `d0_hits_watch.FROM`（27001）起记，满门槛（`d0_hits_watch.READ_AT` 期）前累计只显示期数；
 口径见 `d0_hits_watch.py`。`shape.d0` 常是同一张票，27001 起它的累计也遮到同一个门槛
 （`SEALED`），账照记。
+
+2026-12-30：`vsjun.*`（「系统对 Jun」同格配对账：裁决前的系统定稿、Jun 实票、按价形两两比，
+净多盖中 / 场，带市场预期，胜负彩与任九分开），`system_final.FROM`（27001）起记；
+**只记分，不是 RSI 实验**，口径见 `system_final.py`。带按价的两项跟 F33 一起遮（`SEALED`）。
 """
 from __future__ import annotations
 
@@ -133,6 +137,7 @@ from nutmeg.decision import (
     flip_form,
     hole_catch,
     match_shape,
+    system_final,
     two_paths_watch,
     undiscussed,
     upset_shape,
@@ -233,6 +238,7 @@ COUNTERS = {
     **{c: win_path.COUNTER_NOTES[c] for c in win_path.COUNTERS},
     **{c: two_paths_watch.COUNTER_NOTES[c] for c in two_paths_watch.COUNTERS},
     **{c: d0_hits_watch.COUNTER_NOTES[c] for c in d0_hits_watch.COUNTERS},
+    **system_final.COUNTER_NOTES,
     **{c: double_basis.COUNTER_NOTES[c] for c in double_basis.COUNTERS},
     **{c: match_shape.COUNTER_NOTES[c] for c in match_shape.COUNTERS},
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
@@ -330,7 +336,7 @@ MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "
                        "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.",
                        "hole_fav.", "catch_draw.", "undiscussed.", dissent.PREFIX,
                        dissent_b.PREFIX, collapse_team.PREFIX, win_path.PREFIX,
-                       two_paths_watch.PREFIX, d0_hits_watch.PREFIX,
+                       two_paths_watch.PREFIX, d0_hits_watch.PREFIX, system_final.PREFIX,
                        *dict.fromkeys(f"{k.split('.')[0]}." for k in (*double_basis.COUNTERS,
                                                                       *match_shape.COUNTERS)))
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
@@ -366,9 +372,15 @@ BLIND_PREFIXES = ("flip_form.", *hole_catch.PREFIX.values(), dissent.PREFIX, dis
                   collapse_team.PREFIX, win_path.PREFIX, two_paths_watch.PREFIX,
                   d0_hits_watch.PREFIX)
 """到门槛前只显示进度、不出胜负的计数项（`render` 与 `retro loop`；账里照记）。"""
-SEALED = {"shape.d0": (d0_hits_watch.FROM, d0_hits_watch.MAIN)}
+SEALED = {"shape.d0": (d0_hits_watch.FROM, d0_hits_watch.MAIN),
+          **{c: (system_final.FROM, two_paths_watch.MAIN) for c in system_final.SEALED}}
 """从某一期起跟着一条前瞻实验一起遮的旧计数项 → (起点, 看哪一项的门槛)。起点以前的照常显示
-（Jun 2026-12-30「遮住累计，逐期表照常给」：初稿 9/9 常和 D0 是同一张票）。"""
+（Jun 2026-12-30「遮住累计，逐期表照常给」：初稿 9/9 常和 D0 是同一张票；`vsjun` 带按价的两项
+和 F33 几乎是同一批格）。"""
+SEALED_BY = {d0_hits_watch.MAIN: (d0_hits_watch.EXP_ID, f"{d0_hits_watch.READ_AT} 期"),
+             two_paths_watch.MAIN: (two_paths_watch.EXP_ID, f"{two_paths_watch.READ_AT} 场")}
+NET_PREFIXES = (system_final.PREFIX,)
+"""hits 是两边之差（可为负、可有小数）的计数项：累计只写「净多盖中 − 市场预期」，不当命中率读。"""
 
 
 def sealed(row: dict, gate_rows: list[dict]) -> bool:
@@ -551,6 +563,12 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
         issue, draft_d0.d0_doc(zdir, issue), packet.get("two_paths"), results,
         source=f"{AUTO_SOURCE}{issue}-draft-d0.json 初稿＋legs.belief＋官方开奖",
         sale_deadline=sale_deadline)]
+    # 系统对 Jun 同格配对账（2026-12-30，27001 起；只记分，不是 RSI 实验）
+    if system_final.required(issue):
+        out += [record(issue, **rec) for rec in system_final.tallies(
+            issue, system_final.load(zdir, issue), system_final.jun_slips(zdir.parent, issue),
+            results, source=(f"{AUTO_SOURCE}{issue}-system-final.json（含冻住的 fair 与按价形）"
+                             "＋betslips 实购＋官方开奖"))]
     from nutmeg.decision import final_review
 
     out += [record(issue, **rec) for rec in final_review.tallies(
@@ -945,8 +963,8 @@ def render(rows: list[dict], *, counter: str | None = None, issue: str | None = 
     for key in dict.fromkeys(r["counter"] for r in held):
         mine = [r for r in held if r["counter"] == key and r["total"] is not None]
         lines.append(f"{key}｜{COUNTERS.get(key, '?')}：{SEALED[key][0]} 起已记 {len(mine)} 期，"
-                     f"不出中的次数"
-                     f"（跟 {d0_hits_watch.EXP_ID} 一起遮，满 {d0_hits_watch.READ_AT} 期再看）")
+                     f"不出{'盖中数' if key.startswith(NET_PREFIXES) else '中的次数'}"
+                     "（跟 {} 一起遮，满 {}再看）".format(*SEALED_BY[SEALED[key][1]]))
         if counter is not None or issue is not None:
             lines += [f"  {r['issue']} {r['total']} 期" for r in mine]
     for key, s in summary(picked).items():
@@ -960,10 +978,13 @@ def render(rows: list[dict], *, counter: str | None = None, issue: str | None = 
                           if r["total"] is not None]
             continue
         head = f"{key}｜{COUNTERS.get(key, '?')}"
-        if s["total"]:
+        if key.startswith(NET_PREFIXES):
+            head += f"：{system_final.total_text(s['rows'])}"
+        elif s["total"]:
             head += f"：累计 {s['hits']}/{s['total']}（{s['issues']} 期"
             head += "＋迁移基线）" if any(r["issue"] == BASELINE for r in s["rows"]) else "）"
-        if s["total"] and s["expected"] is not None and not s.get("expected_gaps"):
+        if (s["total"] and s["expected"] is not None and not s.get("expected_gaps")
+                and not key.startswith(NET_PREFIXES)):
             head += (f"；命中 {s['hits'] / s['total'] * 100:.0f}%，市场预期 {s['expected']:.1f}"
                      f"（{s['expected'] / s['total'] * 100:.0f}%）")
         if s["text_only"]:

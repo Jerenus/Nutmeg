@@ -381,6 +381,23 @@ def _seal_packets(data_dir: _cli.Path, report: dict, *, dry_run: bool) -> None:
             _cli.typer.echo(line)
 
 
+def _save_system_final(data_dir: _cli.Path, report: dict, *, dry_run: bool) -> None:
+    """到点还没人存「裁决前的系统定稿」就代存（2026-12-30，27001 起）；出错只写一行，不挡播报。"""
+    from datetime import datetime
+
+    from nutmeg.decision import system_final
+
+    if dry_run:
+        return
+    for iss in report["issues"]:
+        try:
+            line = system_final.auto(data_dir, iss, now=datetime.fromisoformat(report["now"]))
+        except Exception as exc:  # noqa: BLE001 — 记分用的存档，不挡巡检
+            line = f"{iss} 裁决前的系统定稿没存成：{exc!r}"[:300]
+        if line:
+            _cli.typer.echo(line)
+
+
 @_cli.app.command("zucai-lineup-watch")
 def zucai_lineup_watch(
     issue: str | None = _LW_ISSUE_OPTION,
@@ -398,6 +415,7 @@ def zucai_lineup_watch(
     report = watch(_cli.Path(data_dir), issue=issue, dry_run=dry_run,
                    now=aware(now) if now else None, void_watch=True)
     _seal_packets(_cli.Path(data_dir), report, dry_run=dry_run)
+    _save_system_final(_cli.Path(data_dir), report, dry_run=dry_run)
     _s1_refresh(_cli.Path(data_dir), now=aware(now) if now else None, dry_run=dry_run)
     if not report["issues"]:
         _cli.typer.echo(f"{report['now']} lineup-watch: 无未踢完的期")

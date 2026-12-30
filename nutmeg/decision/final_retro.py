@@ -19,6 +19,8 @@
 - 双选排掉的面与收单顺序（2026-12-22，26189 起；口径见 `double_basis.py`）：票面上的双按排掉的面「有具体依据 /
   没有具体依据」分开，各几格、排掉的面开出几格；帽逼成的单对几格，判断序与机器序收的格不同时各对几格。
   复盘「各环节记分」照抄这一段末尾两行。
+- 系统对 Jun（2026-12-30，27001 起；口径见 `system_final.py`）：T6/T7 表加裁决前的系统定稿、按价形、Jun 实票各张，
+  另出「三方不同的格」一表；只记分，不进规则、不进票。
 - 末行（2026-12-19，26186 起）：未讨论的改动——实购票对初稿、对登记时标的讨论版，改错 / 改对 / 无影响的
   本期数与累计（口径见 `undiscussed.py`；累计读 `experiments/issue-tallies.jsonl`）。只记数。
 """
@@ -26,7 +28,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from nutmeg.decision import d0_hits_watch, double_basis, draft_d0, match_shape, two_paths_watch
+from nutmeg.decision import (
+    d0_hits_watch,
+    double_basis,
+    draft_d0,
+    match_shape,
+    system_final,
+    two_paths_watch,
+)
 from nutmeg.decision import final_review as fr
 from nutmeg.decision.files import read_json
 from nutmeg.decision.zucai_official import VOID
@@ -101,10 +110,20 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
     out += double_basis.retro_lines(packet, legs, res, issue)
     out += two_paths_watch.retro_lines(issue, packet, packet.get("two_paths"), res, issue_doc=d["issue_doc"])
     out += match_shape.retro_lines(packet, legs, res, issue)
-    out += _t67(final, d["draft"], packet, res, d0=d["draft_d0"], versions=d["versions"])
+    vs_rows, vs_lines = _vsjun(d["zdir"], issue, res)
+    out += _t67(final, d["draft"], packet, res, d0=d["draft_d0"], versions=d["versions"], extra=vs_rows)
+    out += vs_lines
     out += d0_hits_watch.retro_lines(issue, draft_d0.d0_doc(d["zdir"], issue), res, issue_doc=d["issue_doc"])
     out += [_undiscussed_line(d["zdir"], issue, res), ""]
     return out
+
+
+def _vsjun(zdir: Path, issue: str, res: list[str]) -> tuple[list, list[str]]:
+    """系统对 Jun：（T6/T7 表加的行, 三方不同的格一段）；`system_final.FROM` 以前都是空的。"""
+    if not system_final.required(issue):
+        return [], []
+    doc, slips = system_final.load(zdir, issue), system_final.jun_slips(Path(zdir).parent, issue)
+    return system_final.retro_tickets(doc, slips), system_final.retro_lines(issue, doc, slips, res)
 
 
 def _undiscussed_line(zdir: Path, issue: str, res: list[str]) -> str:
@@ -290,7 +309,7 @@ def _t5(final, opened) -> list[str]:
     return out
 
 
-def _t67(final, draft, packet, res, *, d0: dict | None = None, versions: dict | None = None) -> list[str]:
+def _t67(final, draft, packet, res, *, d0: dict | None = None, versions: dict | None = None, extra: list | None = None) -> list[str]:
     out = ["**T6/T7 定稿票 vs 初稿 D0 vs 字典主形**", "", "| 票 | 对几场 | 中没中 |", "|---|---|---|"]
     lines: list[tuple[str, object]] = []
     if final:
@@ -307,6 +326,7 @@ def _t67(final, draft, packet, res, *, d0: dict | None = None, versions: dict | 
     if sfc:
         lines.append(("胜负彩初稿", sfc.get("faces")))
     lines.append(("字典主形", (packet.get("main_shape") or {}).get("faces")))
+    lines += extra or []
     for name, faces in lines:
         got = _hits(faces, res)
         if got is None:

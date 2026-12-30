@@ -133,6 +133,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
         _upset_tier_line(data_dir, issue)
     _jun_intent_warning(data_dir, issue, draft)
     _two_paths_warning(data_dir, issue, draft)
+    _two_faces_warning(data_dir, issue, draft)
     _shape_basis_warning(data_dir, issue, draft)
     _final_reconcile_warning(data_dir, issue, draft)
     _crosscheck_warning(data_dir, issue, draft)
@@ -296,6 +297,21 @@ def _two_paths_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
                                       price_built_at=base.get("built_at"))
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 两条路并排（two_paths）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _two_faces_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """27001 起人裁清单每条写 Jun 开口前的系统倾向，落到一场的写全两面（「系统对 Jun」同格配对账，
+    2026-12-30）：缺的各报一行。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import system_final
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        lines = system_final.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 人裁清单的两面与系统倾向没查出来：{exc!r}"[:300])
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
@@ -669,6 +685,32 @@ def price_shape_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                           ensure_ascii=False, indent=2) + "\n"
         write_text_atomic(path, text)
         _cli.typer.echo(f"已写：{path.name} 的 {two_paths.FIELD}", err=as_json)
+
+
+@judgment_app.command("system-final")
+def system_final_cmd(issue: str = _cli.typer.Option(..., "--issue"),
+                     write: bool = _cli.typer.Option(False, "--write",
+                                                     help="真存；只写一次，存过就拒绝"),
+                     data_dir: Path = _DATA_DIR) -> None:
+    """存一份 Jun 裁决前的系统定稿 `<期>-system-final.json`（27001 起）：17:15 那档价以后、停售以前
+    定稿交出去时跑一次；没跑的由巡检在 18:00 起代存。只给「系统对 Jun」记分用，不改旁车、不进票。"""
+    from datetime import datetime
+
+    from nutmeg.decision import system_final
+    from nutmeg.decision.bj_time import BJ
+
+    try:
+        doc, wrote = system_final.save(data_dir, issue, now=datetime.now(BJ), by="session",
+                                       write=write)
+    except system_final.SystemFinalError as exc:
+        _cli.typer.echo(f"{issue}：没存——{exc}")
+        raise _cli.typer.Exit(code=1) from exc
+    _cli.typer.echo(f"{issue} {system_final.summary(doc)}")
+    for r in doc["restored"]:
+        _cli.typer.echo(f"  还原 {r['ticket']} 场 {r['no']}：{r['from']} → {r['to']}（{r['key']}）")
+    for r in doc["unclear"]:
+        _cli.typer.echo(f"  分不清 {r['ticket']} 场 {r['no']}：{r['why']}（{r['key']}）")
+    _cli.typer.echo(f"已存：{issue}-system-final.json" if wrote else "没写；要存加 --write")
 
 
 @judgment_app.command("banker")

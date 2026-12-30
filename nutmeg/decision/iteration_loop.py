@@ -151,8 +151,8 @@ def counters_ready(tally_rows: list[dict]) -> list[dict]:
     out = []
     shown = [r for r in tally_rows if not issue_tallies.sealed(r, tally_rows)]
     for key, s in issue_tallies.summary(shown).items():
-        if not s["total"]:
-            continue
+        if not s["total"] or key.startswith(issue_tallies.NET_PREFIXES):
+            continue                 # 两边之差不是命中率，累计看 `retro tally show --counter`
         per_issue_cell = key.startswith("shape.")
         gate = issue_tallies.gate_progress(key, tally_rows)
         gate_n = gate[1] if gate else None

@@ -504,6 +504,13 @@ Jun 的定义：「14 场看法稿」＝不计成本、只看不买的一张稿�
 4. **交叉格每格各说各的依据**：主形说这一格的洞、锚方、许可、收单顺序、排掉那一面凭什么；按价形说这一格的价。**不许用一份笼统的回测整批否掉某一边。**按价形翻了 Jun 裁决的格先点名，要不要改仍由 Jun 裁；要展开讲的写进留痕 `<期>-final-review.md`。
 5. **算法**：胜负彩、任九一张是穷举；任九两张以上是固定种子的搜索，不保证最高，输出写明几个起点到了同一个值。任九默认用主形同一批九场，另报一行「不限九场」的参考，不进交叉格。概率口径同 `betslip preview-set`。
 
+**系统对 Jun：裁决前的系统定稿（27001 起；协调会话 2026-12-30 定，Jun 同日说过没有取舍的事可以直接定；代码 `nutmeg/decision/system_final.py`）**：**只记分，不是登记实验，不进规则、不进票。**
+
+1. **存一次**：售日 17:15 那一档价出来、按它重写完定稿，交稿时（17:45 前后）跑 `uv run nutmeg judgment system-final --issue <期> --write`，写 `<期>-system-final.json`。只写一次，存过就拒绝。没跑的由巡检 18:00 起代存；停售后不补。停售早于 20:00 的期，三个时刻按同样的提前量往前挪。
+2. **里面是 Jun 裁决前的写法**：Jun 亲裁改掉的格还原成系统开口前的倾向（代裁算系统的）。所以 27001 起人裁清单**每条都写 `system_lean_before`（a / b，Jun 开口前的倾向，写了不再改）**，**落到一场的每条写全 `a_face` / `b_face`**；落不到一场的（钱数、张数）不用写面。没写全的那一格不计。`packet-check` 各报一行 ⚠，只报不拦。
+3. **开奖后**：`judgment final-retro` 的 T6/T7 表多出系统定稿（裁决前）、按价形、Jun 实票各行，另出「三方不同的格」一表；`retro tally auto` 记 `vsjun.*`，都是「实际 − 市场预期」，胜负彩和任九分开。Jun 没买就只记系统对按价。
+4. **遮住**：带按价的两项累计跟前瞻实验 F33 一起遮，逐期表照常；系统对 Jun 的累计用 `retro tally show --counter vsjun.sys_minus_jun.sfc`（或 `.rj`）看。
+
 旁车顶层 `two_paths`（由命令写，不手填）：`at`、`price_built_at`（哪一刻的价）、`fair`（那一刻 14 场三面的价）、`budget`（`sfc_yuan` / `renjiu_tickets` / `renjiu_yuan` / `renjiu_slip_yuan` / `source`）、`main` 与 `price`（各有 `sfc` {`faces`, `notes`, `price`, `p`} 和 `renjiu` {`tickets`, `price`, `any`}，`price` 另写 `method` 穷举 / 搜索，搜索带 `seed`、`starts`、`same`）、`free`（不限九场的参考）、`cells`（交叉格，每格：`ticket`、`no`、`main` / `price` 两边的面、`fair` 三面的价、`kind` 判断单 / 帽逼单 / 双 / 包、`hole_side`、`hole_type`、`anchor`、`licence`、`cut_rank`、`drop_basis`、`second_live`、`second_why`、`ruling` {`by`: jun / nutmeg-delegated / null, `key`, `face`, `other`}、`flipped`）。`ruling` 先取条目的 `a_face` / `b_face`，再认裁中读法里点名的「场 N … 面」，Jun 亲裁优先于代裁；条目没写面的只写「翻没翻要人看」。停售后 `--write` 拒写，要看样子用 `--out <别的文件>`。
 
 页面：「终审定稿」标成「分析链·主形（终审定稿）」，紧跟「按价最优·只对照，不是推荐」（锚点 `twopaths`）与交叉格，再到人裁清单；票形对照五行、系统一、同结构对照表位置不动（这是老版式的摆法；七步版式里主形在最前，按价形与交叉格在第 7 步折叠）。`packet-check` 26191 起各报一行 ⚠（只报不拦）：缺这一块；张数或帽和主形不一致；主形或价改过没重算。
