@@ -85,17 +85,18 @@ def lowest_prize(faces: dict[str, str], fair: dict, pool: dict) -> float:
 
 # —— 大奖形 ————————————————————————————————————————————————————————
 
-def _solve(fair: dict, hottest: float, max_notes: int, allow: dict[str, str] | None = None
+def _solve(fair: dict, hottest: float, max_notes: int, allow: dict[str, str | tuple[str, ...]] | None = None
            ) -> dict[int, tuple[float, dict[str, str]]]:
     """{注数: (全对概率, 票面)}：最热组合的 Σlog p ≤ `hottest`，每种注数各取全对最高的一张。
 
-    状态＝(双几场, 包几场)，每个状态留「冷度、概率」互不压过的全部走法，所以不丢解。`allow`：某些场只准用这些面。"""
+    状态＝(双几场, 包几场)，每个状态留「冷度、概率」互不压过的全部走法，所以不丢解。`allow`：某些场只准用这些面（字符串），
+    或只准用这几种写法（元组，见 `forced`）。"""
     need = -hottest
     options = []
     for no in NOS:
         ok = (allow or {}).get(no, fr.FACES)
         options.append([(f, len(f), -math.log(max(db._mass(fair, no, x) for x in f)), math.log(db._mass(fair, no, f)))
-                        for f in _FACE_SETS if set(f) <= set(ok)])
+                        for f in _FACE_SETS if (f in ok if isinstance(ok, tuple) else set(f) <= set(ok))])
     colder = [0.0] * 15             # 剩下的场最多还能再冷多少
     for i in reversed(range(14)):
         colder[i] = colder[i + 1] + max(o[2] for o in options[i])
@@ -182,6 +183,40 @@ def jackpot(fair: dict, pool: dict, *, tickets: int = SFC_TICKETS, total_yuan: i
         if second and p + second[0] > best_p:
             best_p, best = p + second[0], [first, second[1]]
     return best
+
+
+# —— 指定某几场（Jun 2026-12-31「都加」；推荐位不用，只给换格清单和并排的纸面票） ————————————————————
+
+def forced(hot: dict[str, str], must: list[str] | tuple = (), must_not: list[str] | tuple = ()) -> dict[str, tuple[str, ...]]:
+    """「必须押热门」「必须不押热门」→ `_solve` 的 `allow`。`hot`：{场: 热门面}，没有热门的场不在里面。"""
+    if both := sorted(set(must) & set(must_not), key=int):
+        raise JackpotError(f"场 {'、'.join(both)} 同时写了必须押和必须不押")
+    if none := sorted({*must, *must_not} - set(hot), key=lambda n: int(n) if n.isdigit() else 0):
+        raise JackpotError(f"场 {'、'.join(none)} 没有热门（场号写错、平局最大或主客一样），不能指定")
+    return ({n: tuple(f for f in _FACE_SETS if hot[n] in f) for n in must}
+            | {n: tuple(f for f in _FACE_SETS if hot[n] not in f) for n in must_not})
+
+
+def around(fair: dict, pool: dict, base: list[dict[str, str]], allow: dict[str, tuple[str, ...]], *,
+           total_yuan: int = SFC_TOTAL_YUAN, slip_yuan: int = SFC_SLIP_YUAN) -> list[dict[str, str]] | None:
+    """照 `allow` 重排的大奖形；`base` 是不加约束的那一份（`jackpot` 的结果）。第一张凑不出过门槛的 → None。
+
+    **只约束第一张**：注数不超过 `base` 第一张；`base` 有两张的，第二张不受约束，在剩下的钱里取和新的第一张不重复的最好一张。
+    `base` 第一张本来就合要求 → 原样还回去。"""
+    if all(base[0][n] in ok for n, ok in allow.items()):
+        return list(base)
+    hottest = hottest_allowed(pool)
+    cap = fr.sfc_cost(base[0])["notes"]
+    got = _best(_solve(fair, hottest, cap, allow), cap)
+    if got is None:
+        return None
+    first = got[1]
+    room = min(slip_yuan // fr.NOTE_YUAN, total_yuan // fr.NOTE_YUAN - fr.sfc_cost(first)["notes"])
+    if len(base) == 1 or room < 1:
+        return [first]
+    free = _best(_solve(fair, hottest, room), room)          # 不设条件最好的一张要是不重复，就不用逐场试
+    second = free if free and not overlap(first, free[1]) else _second(fair, hottest, first, room)
+    return [first, second[1]] if second else [first]
 
 
 # —— 任九 ————————————————————————————————————————————————————————

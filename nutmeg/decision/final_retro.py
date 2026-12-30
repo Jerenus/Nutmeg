@@ -20,6 +20,7 @@
 - 双选排掉的面与收单顺序（2026-12-22，26189 起；口径见 `double_basis.py`）：票面上的双按排掉的面「有具体依据 /
   没有具体依据」分开，各几格、排掉的面开出几格；帽逼成的单对几格，判断序与机器序收的格不同时各对几格。
   复盘「各环节记分」照抄这一段末尾两行。
+- 热门不胜三档（F38，27001 起；口径见 `fav_miss.py`）逐场列，不打 ✓✗；大奖形判断排序版对按价版、单选否决次日倒没倒（`jackpot_watch.py`）。
 - 系统对 Jun（2026-12-30，27001 起；口径见 `system_final.py`）：T6/T7 表加裁决前的系统定稿、按价形、Jun 实票各张，
   另出「三方不同的格」一表；只记分，不进规则、不进票。
 - 末行（2026-12-19，26186 起）：未讨论的改动——实购票对初稿、对登记时标的讨论版，改错 / 改对 / 无影响的
@@ -33,6 +34,8 @@ from nutmeg.decision import (
     d0_hits_watch,
     double_basis,
     draft_d0,
+    fav_miss,
+    jackpot_watch,
     match_shape,
     recommended,
     story_price,
@@ -113,6 +116,8 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
                                            sale_deadline=d["issue_doc"].get("sale_deadline"))
         else:
             out += _t4(rows, t4, leg, opened, d["closing"])
+        out += fav_miss.retro_lines(issue, packet, system_final.load(d["zdir"], issue), jackpot_watch.load(d["zdir"], issue), res,
+                                    sale_deadline=d["issue_doc"].get("sale_deadline"))
         out += _t5(final, opened)
     out += double_basis.retro_lines(packet, legs, res, issue)
     out += two_paths_watch.retro_lines(issue, packet, packet.get("two_paths"), res, issue_doc=d["issue_doc"])
@@ -121,6 +126,7 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
     vs_rows = [*recommended.retro_tickets(issue, packet.get(recommended.FIELD)), *vs_rows]
     out += _t67(final, d["draft"], packet, res, d0=d["draft_d0"], versions=d["versions"], extra=vs_rows)
     out += vs_lines
+    out += jackpot_watch.retro_lines(issue, jackpot_watch.load(d["zdir"], issue), res)
     out += d0_hits_watch.retro_lines(issue, draft_d0.d0_doc(d["zdir"], issue), res, issue_doc=d["issue_doc"])
     out += [_undiscussed_line(d["zdir"], issue, res), ""]
     return out

@@ -127,6 +127,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _collapse_teams_warning(data_dir, issue, draft)
     _win_path_warning(data_dir, issue, draft)
     _story_against_warning(data_dir, issue, draft)
+    _fav_miss_warning(data_dir, issue, draft)
     _fav_combos_warning(data_dir, issue, draft)
     _double_basis_warning(data_dir, issue, draft)
     _zero_cut_line(data_dir, issue, draft)
@@ -207,6 +208,24 @@ def _story_against_warning(data_dir: Path, issue: str, draft: Path | None) -> No
         lines = story_price.check_lines(load_packet(Path(data_dir), issue, overlay=draft), issue)
     except Exception as exc:  # noqa: BLE001 — 只报不拦
         _cli.typer.echo(f"⚠ 故事看衰哪一方（story_against）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
+
+
+def _fav_miss_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """27001 起终审 t1 里热门 40%–60% 的场要写热门不胜三档与依据、`final.fav_miss_at` 要写时刻
+    （前瞻实验 F38 计数用，Jun 2026-12-31）：缺的报一行。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import fav_miss
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        legs = read_json(Path(data_dir) / "zucai" / f"{issue}-legs-base.json", {}) or {}
+        lines = fav_miss.check_lines(load_packet(Path(data_dir), issue, overlay=draft),
+                                     legs.get("legs") or {}, issue)
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 热门不胜三档（fav_miss）没查出来：{exc!r}"[:300])
         return
     for line in lines:
         _cli.typer.echo(f"⚠ {line}（只报不拦）")
@@ -726,6 +745,10 @@ def price_shape_cmd(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo(f"已写：{path.name} 的 {two_paths.FIELD}", err=as_json)
 
 
+_MUST = _cli.typer.Option([], "--must", help="必须押热门的场号，可重复")
+_MUST_NOT = _cli.typer.Option([], "--must-not", help="必须不押热门的场号，可重复")
+
+
 @judgment_app.command("jackpot-ticket")
 def jackpot_ticket_cmd(
     issue: str = _cli.typer.Option(..., "--issue"),
@@ -735,10 +758,27 @@ def jackpot_ticket_cmd(
     sfc_slip: int = _cli.typer.Option(512, "--sfc-slip", min=2, help="大奖形单张帽（元）"),
     renjiu_cap: int = _cli.typer.Option(256, "--renjiu-cap", min=2, help="任九帽（元）"),
     write: bool = _cli.typer.Option(False, "--write", help="写进旁车 recommended；停售后不写"),
+    must: list[str] = _MUST,
+    must_not: list[str] = _MUST_NOT,
+    swaps: bool = _cli.typer.Option(False, "--swaps",
+                                    help="换格清单：每场必须押 / 必须不押各掉多少（几秒）"),
+    judged: bool = _cli.typer.Option(False, "--judged",
+                                     help="判断排序版：照终审的热门不胜三档重排（纸面）"),
+    save: bool = _cli.typer.Option(False, "--save",
+                                   help="停售前把两版存成 <期>-jackpot-watch.json，只写一次；"
+                                        "价用 system-final 冻住的"),
     data_dir: Path = _DATA_DIR,
 ) -> None:
     """推荐位（27001 起）：胜负彩大奖形、任九高命中形，和按价形、主形不同的格。
-    用 legs-base 里停售前的价；不登记。每次换价带 `--write` 重跑一遍。"""
+    用 legs-base 里停售前的价；不登记。每次换价带 `--write` 重跑一遍。
+    指定场次、换格清单、判断排序版、单选否决都只是并排看的：不改推荐位，也不写进旁车；
+    约束只加在第一张上。`--save` 只存 <期>-jackpot-watch.json。"""
+    if save:
+        if write or must or must_not or swaps or judged:
+            _cli.typer.echo("--save 单独用：存的是两版对照，不带临时指定的场，也不写旁车")
+            raise _cli.typer.Exit(code=1)
+        _jackpot_watch_save(data_dir, issue)
+        return
     import json
     from datetime import datetime
 
@@ -781,6 +821,72 @@ def jackpot_ticket_cmd(
         write_text_atomic(side, json.dumps({**read_json(side, {}), recommended.FIELD: rec},
                                            ensure_ascii=False, indent=2) + "\n")
         _cli.typer.echo(f"已写：{side.name} 的 {recommended.FIELD}")
+    if not doc["sfc"]:
+        return
+    try:
+        extra = _jackpot_extra(Path(data_dir), issue, legs, issue_doc, packet, doc, must=must,
+                               must_not=must_not, swaps=swaps, judged=judged,
+                               caps={"total_yuan": sfc_total, "slip_yuan": sfc_slip})
+    except jackpot_ticket.JackpotError as exc:
+        _cli.typer.echo(f"{issue}：指定的场没算——{exc}")
+        raise _cli.typer.Exit(code=1) from exc
+    _cli.typer.echo("\n".join(extra))
+
+
+def _jackpot_watch_save(data_dir: Path, issue: str) -> None:
+    from datetime import datetime
+
+    from nutmeg.decision import jackpot_watch
+    from nutmeg.decision.bj_time import BJ
+
+    try:
+        doc = jackpot_watch.save(Path(data_dir), issue, now=datetime.now(BJ), by="session")
+    except jackpot_watch.WatchError as exc:
+        _cli.typer.echo(f"{issue}：没存——{exc}")
+        raise _cli.typer.Exit(code=1) from exc
+    _cli.typer.echo(f"{issue} {jackpot_watch.summary(doc)}")
+    _cli.typer.echo("\n".join([*jackpot_watch.step_lines(doc["steps"]),
+                               jackpot_watch.veto_line(doc["veto"]),
+                               f"已存：{issue}-jackpot-watch.json"]))
+
+
+def _jackpot_extra(data_dir: Path, issue: str, legs: dict, issue_doc: dict, packet: dict, doc: dict,
+                   *, must: list[str], must_not: list[str], swaps: bool, judged: bool,
+                   caps: dict) -> list[str]:
+    """`jackpot-ticket` 按价版之后的并排项：指定场次、换格清单、判断排序版、单选否决。"""
+    from nutmeg.decision import double_basis, fav_miss, jackpot_ticket, jackpot_watch, two_paths
+
+    fair, pool = double_basis.fair_of(legs.get("legs")), doc["pool"]
+    base = [t["faces"] for t in doc["sfc"]]
+
+    def show(tickets: list[dict]) -> list[str]:
+        full = [two_paths.ticket(t, fair, sfc=True) for t in tickets]
+        first, both = (jackpot_watch.cost(tickets, base, fair, both=b) for b in (False, True))
+        head = (f"  全对机会比按价版：第一张掉 {first:.1%}，合计掉 {both:.1%}"
+                f"（合计 {sum(t['p'] for t in full):.3%}）")
+        return [head, *(f"  第 {i} 张 ¥{t['price']:,}　{two_paths._faces_text(t['faces'])}"
+                        for i, t in enumerate(full, 1))]
+
+    out = []
+    if must or must_not:
+        hot = {n: f for n, (f, _) in jackpot_watch.favourites(fair).items()}
+        got = jackpot_ticket.around(fair, pool, base,
+                                    jackpot_ticket.forced(hot, must, must_not), **caps)
+        said = "，".join(f"{k} 场 {'、'.join(v)}" for k, v in
+                        (("必须押热门", must), ("必须不押热门", must_not)) if v)
+        out += [f"【指定】{said}（只约束第一张；纸面，不是推荐位）",
+                *(show(got) if got else ["  做不到：凑不出每个组合估计都过门槛的票"])]
+    if judged:
+        late = fav_miss.written_late(packet, issue_doc.get("sale_deadline"))
+        tiers = {} if late else fav_miss.tiers(packet)
+        tickets, steps = jackpot_watch.judged(fair, pool, base, tiers, **caps)
+        out += ["【判断排序版】照终审热门不胜三档重排（纸面，不是推荐位）",
+                *([f"  没用三档：{late}"] if late else []), *jackpot_watch.step_lines(steps),
+                *show(tickets)]
+    if swaps:
+        out += jackpot_watch.swap_lines(jackpot_watch.swaps(fair, pool, base, **caps), len(base))
+    core = jackpot_watch.core_counts(data_dir / "zucai", issue)
+    return [*out, jackpot_watch.veto_line(jackpot_watch.veto(base, fair, core))]
 
 
 @judgment_app.command("system-final")

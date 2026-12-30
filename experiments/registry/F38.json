@@ -7,7 +7,7 @@
  "population": "zucai",
  "min_tier": "deep_research",
  "window": {
-  "date_from": "2026-12-31",
+  "date_from": "2027-01-01",
   "n_min": 396,
   "date_to": "2028-06-30",
   "issue_from": "27001"
@@ -30,7 +30,7 @@
  "rule_ids": [],
  "duties": [],
  "source_doc": "docs/superpowers/evidence/2026-12-31-fav-miss-prereg-draft.md",
- "registered_at": "2026-12-31",
+ "registered_at": "2027-01-01",
  "authorization": {
   "by": "Jun",
   "date": "2026-12-31",

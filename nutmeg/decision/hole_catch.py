@@ -391,6 +391,10 @@ def page_html(issue: str, rows: list[dict] | None, *, calm: dict | None = None) 
 
     if story_price.shows(issue):
         cols.append(story_price.page_column(issue, rows))
+    from nutmeg.decision import fav_miss  # 第十栏：热门不胜三档（F38，27001 起）
+
+    if fav_miss.shows(issue):
+        cols.append(fav_miss.page_column(issue, rows))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 

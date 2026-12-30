@@ -1,7 +1,7 @@
 # 登记稿：「热门不胜」三档，终审分不分得出哪几场热门更可能不胜（F38；2026-12-31 定稿、待登记）
 
 > **定了什么**：Jun 2026-12-31「登记，只记分」「396 格」「都加」。
-> 起算 27001，到期 2028-06-30。原件 `experiments/registry/F38.json`，代码 `nutmeg/decision/fav_miss.py`。
+> 登记日 2027-01-01，起算 27001，到期 2028-06-30。原件 `experiments/registry/F38.json`，代码 `nutmeg/decision/fav_miss.py`。
 
 ## 先说清楚：多半读不出东西
 
