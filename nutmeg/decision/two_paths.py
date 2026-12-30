@@ -15,7 +15,7 @@
 - 预算默认取主形实际用的：胜负彩金额、任九张数与合计、任九单张里最贵的一张。参数覆盖时照参数，`budget.source` 写明。
 
 旁车顶层 `two_paths`（`judgment price-shape --write` 写，不手填）：
-{`at`, `price_built_at`（用的是哪一刻的价）, `budget` {`sfc_yuan`, `renjiu_tickets`, `renjiu_yuan`, `renjiu_slip_yuan`, `source`},
+{`at`, `price_built_at`（用的是哪一刻的价）, `fair`（那一刻 14 场三面的价，复盘按它算预期）, `budget` {`sfc_yuan`, `renjiu_tickets`, `renjiu_yuan`, `renjiu_slip_yuan`, `source`},
 `main` / `price` 各 {`sfc` {`faces`, `notes`, `price`, `p`}, `renjiu` {`tickets`: [同上], `price`, `any`}}（`price` 另写 `method`，
 两边都按同一份价现算）, `free`（不限九场的参考：`any`, `price`, `tickets`, `method`）,
 `cells`（两条路写得不同的格，见 `cells`）}。
@@ -286,7 +286,8 @@ def build(packet: dict, legs_doc: dict, *, sfc_cap: int | None = None, renjiu_ti
         price["renjiu"], free = solve(None), solve(nos)
         if free["any"] < price["renjiu"]["any"]:     # 同一批九场也是自由选场的一种，搜索没碰到就拿它顶上
             free = price["renjiu"]
-    out = {"at": at, "price_built_at": legs_doc.get("built_at"), "budget": budget, "main": main, "price": price,
+    out = {"at": at, "price_built_at": legs_doc.get("built_at"), "budget": budget,
+           "fair": {n: {f: round(db._mass(fair, n, f), 4) for f in fr.FACES} for n in nos}, "main": main, "price": price,
            "free": free}
     return {**out, "cells": cells(packet, out, fair)}
 
