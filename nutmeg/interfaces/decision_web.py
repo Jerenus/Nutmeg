@@ -513,7 +513,8 @@ def create_decision_app(*, output_dir, kernel_state=None,
                 scheme_no=str(payload.get("scheme_no") or "").strip(),
                 trial=bool(payload.get("trial")), note=str(payload.get("note") or "").strip(),
                 deviation=str(payload.get("deviation") or "").strip(),
-                prediction=str(payload.get("prediction") or "").strip(), data_dir=_data_dir())
+                prediction=str(payload.get("prediction") or "").strip(),
+                free=bool(payload.get("free")), data_dir=_data_dir())
             return {"ok": True, **register_reviewed(slip, _data_dir())}
         except (BetslipError, KeyError, ValueError) as error:
             # 登记被拒要说清是哪一条纪律拒的——静默失败会让人以为票已入账。

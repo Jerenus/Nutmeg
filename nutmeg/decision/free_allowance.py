@@ -1,0 +1,340 @@
+"""自由额度与「一期」的唯一实现（宪法 §4「自由额度」，Jun 2026-12-30 签，27001 期起）。
+
+一期里所有按期的玩法（胜负彩、任九、进球彩、半全场）实票合计 ≤¥1,024，其中 ¥800 是自由额度，
+算在里面、不另加；竞彩按天买，不算。这里只管四件事：一张票算哪一期、能不能标自由票、标了的里面
+哪几张放得下、这一期合计多少。审票、登记、账房、分析包页面都调这里，各自不再算一遍。
+
+「一期」以足彩期为准；进球彩、半全场按停售日归到同一天停售的足彩期，当天没有足彩期停售就自成
+一期（`day-<日>`）。只读实票：进球彩纸面跟踪（JQ1）的文件只借它的停售与开球时刻，不写、不计钱。
+
+半全场没有登记渠道：实票金额写进同一期任一张实票的备注 `BQC:<金额>`（自由票 `BQC自由:<金额>`），
+计入合计与额度；派奖和注金进不了月净值（条文与账房都写明缺这一笔）。
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from nutmeg.decision.betslip import (
+    CHANNEL_ZH,
+    JQC_CHANNEL,
+    ZUCAI_CHANNELS,
+    BetSlip,
+    BetslipError,
+    first_kickoff,
+    load_slips,
+)
+from nutmeg.decision.bj_time import BJ, aware, parse_bj
+from nutmeg.decision.files import read_json
+
+FREE_YUAN = 800
+PERIOD_YUAN = 1024
+FROM_ISSUE = 27001
+FROM_DAY = "2027-01-01"
+"""27001 期停售那天；没有足彩期停售的日子从这天起才自成一期。改数只改这里与宪法 §4。"""
+
+BQC = "banquanchang"
+_BQC_NOTE = re.compile(r"BQC(自由)?\s*[:：]\s*[¥￥]?(\d+)", re.I)
+
+
+def _now() -> datetime:
+    return datetime.now(BJ)
+
+
+# ---------- 一张票算哪一期 ----------
+
+@dataclass(frozen=True)
+class Period:
+    key: str          # 足彩期号，或 day-YYYY-MM-DD
+    issue: str = ""   # 自成一期时为空
+
+    @property
+    def label(self) -> str:
+        return (f"{self.issue} 期" if self.issue
+                else f"{self.key[4:]}，当天没有足彩期停售、自成一期")
+
+
+def _day(value) -> str:
+    text = str(value or "")[:10]
+    return text if re.fullmatch(r"\d{4}-\d\d-\d\d", text) else ""
+
+
+def issues_by_sale_day(data_dir: Path | str) -> dict[str, str]:
+    """停售日 → 那天停售的足彩期（只看起始期以后的；同一天两期取期号小的）。
+
+    和 `zucai_identity.closing_issues` 不是一回事：那边要期次备过料（有 store-ids）才算；
+    票的钱归哪一期不能随备料先后变，所以这里只看期次文件，停售日用 `bankroll.ticket_day`。"""
+    from nutmeg.decision.bankroll import ticket_day
+
+    out: dict[str, str] = {}
+    for path in sorted((Path(data_dir) / "zucai").glob("*-issue.json")):
+        issue = path.name.removesuffix("-issue.json")
+        if issue.isdigit() and int(issue) >= FROM_ISSUE and (day := ticket_day(issue, data_dir)):
+            out.setdefault(day, issue)
+    return out
+
+
+def _paper(slip: BetSlip, data_dir: Path) -> dict:
+    """这一期进球彩的纸面票文件，只借停售与开球时刻（只读）。"""
+    issue = slip.issue.removeprefix("jqc-")
+    doc = read_json(data_dir / "jqc" / "paper" / "tickets" / f"{issue}.json", {})
+    return doc if isinstance(doc, dict) else {}
+
+
+def sale_day(slip: BetSlip, data_dir: Path | str) -> str:
+    """停售日：足彩看期次文件；进球彩看记分牌 → 纸面票文件 → 都没有就用下单日。"""
+    from nutmeg.decision.bankroll import ticket_day
+
+    root = Path(data_dir)
+    known = ticket_day(slip.issue, root) if slip.issue else None
+    if not known and slip.channel == JQC_CHANNEL:
+        known = _day(_paper(slip, root).get("sale_end"))
+    return known or _day(slip.placed_at)
+
+
+def period_of(slip: BetSlip, data_dir: Path | str, *,
+              closing: dict[str, str] | None = None) -> Period | None:
+    """竞彩、起始期之前 → None（自由额度与本期合计都不适用）。"""
+    if slip.channel in ZUCAI_CHANNELS:
+        ok = slip.issue.isdigit() and int(slip.issue) >= FROM_ISSUE
+        return Period(slip.issue, slip.issue) if ok else None
+    if slip.channel != JQC_CHANNEL:
+        return None
+    day = sale_day(slip, data_dir)
+    issue = (issues_by_sale_day(data_dir) if closing is None else closing).get(day)
+    if issue:
+        return Period(issue, issue)
+    return Period(f"day-{day}") if day >= FROM_DAY else None
+
+
+# ---------- 这一期的钱 ----------
+
+@dataclass(frozen=True)
+class Item:
+    slip: BetSlip     # 半全场备注记在哪张票上，就指哪张
+    channel: str
+    stake: int
+    marked: bool
+    fits: bool = False
+
+
+@dataclass(frozen=True)
+class Book:
+    """一期的实票与额度。`items` 按出票先后；标了自由票又放得下的 `fits=True`，其余都是常规票。"""
+    period: Period
+    items: tuple[Item, ...]
+
+    @property
+    def slips(self) -> list[BetSlip]:
+        return [x.slip for x in self.items if x.channel != BQC]
+
+    @property
+    def total(self) -> int:
+        return sum(x.stake for x in self.items)
+
+    @property
+    def free_used(self) -> int:
+        return sum(x.stake for x in self.items if x.fits)
+
+    @property
+    def free_left(self) -> int:
+        return FREE_YUAN - self.free_used
+
+    def is_free(self, slip: BetSlip) -> bool:
+        """标了自由票而且放得下。"""
+        return any(x.fits for x in self.items if x.slip is slip and x.channel != BQC)
+
+    def regular_yuan(self, slips: Sequence[BetSlip] | None = None,
+                     channels: tuple[str, ...] | None = None) -> int:
+        """常规部分的合计；给 `slips` 只数记在这几张票上的，给 `channels` 只数这几种玩法。"""
+        return sum(x.stake for x in self.items if not x.fits
+                   and (slips is None or any(x.slip is s for s in slips))
+                   and (channels is None or x.channel in channels))
+
+    @property
+    def text(self) -> str:
+        """「本期用了多少、剩多少」一行；登记、预审、页面同一句。"""
+        line = (f"本期（{self.period.label}）自由额度用了 ¥{self.free_used:,}／¥{FREE_YUAN:,}，"
+                f"剩 ¥{self.free_left:,}；按期玩法合计 ¥{self.total:,}／¥{PERIOD_YUAN:,}")
+        over = self.total - PERIOD_YUAN
+        return line + (f"｜⚠️超 ¥{over:,}，超的部分算在常规票上" if over > 0 else "")
+
+
+def _notes(slip: BetSlip) -> list[tuple[bool, int]]:
+    return [(bool(free), int(yuan)) for free, yuan in _BQC_NOTE.findall(slip.note or "")]
+
+
+def _book(period: Period, slips: Sequence[BetSlip]) -> Book:
+    """按出票先后放：放得下才放，放不下的跳过、后面更小的照样可以放（整张算，不切）。"""
+    def order(pair):
+        i, slip = pair
+        return str(slip.placed_at).replace(" ", "T"), slip.registered_at or "~", i
+
+    used, items = 0, []
+    for _, slip in sorted(enumerate(slips), key=order):
+        rows = [(slip.channel, slip.stake_yuan, slip.free),
+                *((BQC, yuan, free) for free, yuan in _notes(slip))]
+        for channel, stake, marked in rows:
+            fits = marked and used + stake <= FREE_YUAN
+            used += stake if fits else 0
+            items.append(Item(slip, channel, stake, marked, fits))
+    return Book(period, tuple(items))
+
+
+def book_for(slip: BetSlip, data_dir: Path | str, planned: Sequence[BetSlip] = ()) -> Book | None:
+    """这张票所在那一期：已登记的实票（不含同票号的旧行）+ 计划票 + 这张。不适用 → None。"""
+    closing = issues_by_sale_day(data_dir)
+    period = period_of(slip, data_dir, closing=closing)
+    if period is None:
+        return None
+    bought = [s for s in load_slips(data_dir) if s.purchased and s.slip_id != slip.slip_id]
+    return _book(period, [s for s in [*bought, *planned]
+                          if period_of(s, data_dir, closing=closing) == period] + [slip])
+
+
+def books(data_dir: Path | str) -> dict[str, Book]:
+    """登记簿里每一期一本（起始期以后）。"""
+    closing, groups = issues_by_sale_day(data_dir), {}
+    for slip in load_slips(data_dir):
+        if slip.purchased and (period := period_of(slip, data_dir, closing=closing)):
+            groups.setdefault(period, []).append(slip)
+    return {p.key: _book(p, slips) for p, slips in groups.items()}
+
+
+# ---------- 能不能标 ----------
+
+def refusal(slip: BetSlip, data_dir: Path | str) -> str | None:
+    """这张票为什么不能标自由票；能标 → None。时刻另由 `settle_mark` 查。"""
+    if slip.channel == "jczq":
+        return "竞彩按天买，不算在自由额度里（Jun 2026-12-30「不算，竞彩照现在的规则走」）"
+    if not slip.purchased:
+        return "试玩票不花钱，不占自由额度"
+    if period_of(slip, data_dir) is None:
+        return f"自由额度从 {FROM_ISSUE} 期（{FROM_DAY} 停售）起才有"
+    return _sfc_stop(slip, data_dir) if slip.channel == "shengfucai" else None
+
+
+def _sfc_stop(slip: BetSlip, data_dir: Path | str) -> str | None:
+    """越线后自由票里不能有胜负彩。越没越线按下单那个月的实质净额，不算这张票自己。"""
+    from nutmeg.decision.account import is_pending, settled_rows
+    from nutmeg.decision.precheck import month_brake
+
+    old = _registered(slip.slip_id, data_dir)
+    if old is not None and old.free and old.channel == slip.channel:
+        return None                     # 越线前就标好的，不因为后来越线而作废
+    state = month_brake(Path(data_dir), slip.placed_at)
+    own = (old.stake_yuan if old is not None and old.purchased
+           and str(old.placed_at)[:7] == state["month"]
+           and is_pending(settled_rows(Path(data_dir)).get(old.slip_id)) else 0)
+    net = state["effective_net"] + own
+    if net > -state["stop_loss"]:
+        return None
+    return (f"{state['month']} 实质 {net:+,.0f}，已越过月度止损线 −{state['stop_loss']:,}："
+            "越线后自由票里不能有胜负彩（Jun 2026-12-30「不能，自由票也只买任九」）")
+
+
+def _registered(slip_id: str, data_dir: Path | str) -> BetSlip | None:
+    return next((s for s in load_slips(data_dir) if s.slip_id == slip_id), None)
+
+
+def mark_deadline(slip: BetSlip, data_dir: Path | str) -> datetime:
+    """标记最晚到票内最早开球；查不到开球就到停售那天结束。"""
+    if (kick := parse_bj(first_kickoff(slip, data_dir))) is not None:
+        return kick
+    if slip.channel == JQC_CHANNEL:
+        kicks = [k for m in _paper(slip, Path(data_dir)).get("matches") or []
+                 if isinstance(m, dict) and (k := parse_bj(m.get("kickoff"))) is not None]
+        if kicks:
+            return min(kicks)
+    return aware(f"{sale_day(slip, data_dir)}T23:59:59")
+
+
+def _check_time(slip: BetSlip, data_dir: Path | str, at: datetime, what: str) -> None:
+    if at >= (limit := mark_deadline(slip, data_dir)):
+        raise BetslipError(f"{slip.slip_id} {what}：要在票内最早开球（{limit:%m-%d %H:%M}）之前定，"
+                           f"现在给的时刻是 {at:%m-%d %H:%M}；到开球还没定的按常规票记")
+
+
+def settle_mark(slip: BetSlip, data_dir: Path | str, *, said_at: str = "",
+                now: datetime | None = None, carry: bool = True) -> None:
+    """登记前定下自由票标记，写进 `slip.free / free_at`；不合条件抛 `BetslipError`，不写盘。
+
+    同票号重登记没带标记：沿用原标记与原时刻（`carry=False`＝明确取消，也要在开球前）。
+    `said_at`＝Jun 说这话的时刻（票常在第二天才补登记），不能晚于现在。"""
+    now = now or _now()
+    old = _registered(slip.slip_id, data_dir)
+    was = old is not None and old.free and old.channel == slip.channel
+    if said_at and (parse_bj(said_at) is None or parse_bj(said_at) > now):
+        raise BetslipError(f"--free-said-at `{said_at}` 不是一个已经过去的时刻（YYYY-MM-DD HH:MM）")
+    if said_at and len(said_at.strip()) <= 10:
+        raise BetslipError("--free-said-at 要写到时刻（YYYY-MM-DD HH:MM），只写日期分不出开球前后")
+    at = parse_bj(said_at) or now
+    if carry and was and slip.purchased:
+        slip.free = True
+    if was and not carry:
+        _check_time(slip, data_dir, at, "取消自由票")
+    if slip.free:
+        if why := refusal(slip, data_dir):
+            raise BetslipError(f"{slip.slip_id} 不能标自由票：{why}。"
+                               "要登记就去掉自由票标记，按常规票记")
+        if not was:
+            _check_time(slip, data_dir, at, "标自由票")
+    slip.free_at = "" if not slip.free else old.free_at if was else at.isoformat(timespec="seconds")
+    # 半全场的自由票写在备注里，同样要在开球前定
+    before = [x for x in _notes(old) if x[0]] if old is not None else []
+    if [x for x in _notes(slip) if x[0]] != before:
+        _check_time(slip, data_dir, at, "改半全场自由票备注")
+
+
+def note_warning(slip: BetSlip, data_dir: Path | str) -> str | None:
+    """半全场备注写在不算数的票上（竞彩、试玩、起始期之前）→ 一行提醒。"""
+    if not _notes(slip) or (slip.purchased and period_of(slip, data_dir)):
+        return None
+    return "⚠️半全场备注没有计入：只认写在同一期足彩或进球彩实票上的（27001 期起）"
+
+
+# ---------- 账房与页面 ----------
+
+def month_split(data_dir: Path | str, month: str) -> dict:
+    """`month`（下单月）里按期玩法的实票分两堆 {free, regular}，两堆加起来就是实购；
+    bqc＝半全场备注金额，进不了净额，单列；over＝合计超过 ¥1,024 的期 [(哪一期, 超多少)]——
+    常规票先买、自由票后买时，超的部分在登记那一刻记不到码，靠这里看见。"""
+    out: dict = {"free": [], "regular": [], "bqc": 0, "over": []}
+    for book in books(data_dir).values():
+        if book.total > PERIOD_YUAN and any(
+                str(x.slip.placed_at)[:7] == month for x in book.items):
+            out["over"].append((book.period.issue or book.period.key[4:],
+                                book.total - PERIOD_YUAN))
+        for x in book.items:
+            if str(x.slip.placed_at)[:7] != month:
+                continue
+            if x.channel == BQC:
+                out["bqc"] += x.stake
+            else:
+                out["free" if x.fits else "regular"].append(x.slip)
+    return out
+
+
+def money_view(data_dir: Path | str, issue: str, *, now: datetime | None = None) -> dict | None:
+    """分析包「钱的状态」：停售那个月的净额与止损、刹车、额度与合计。起始期之前 → None。
+    停售在下个月而今天还在这个月时另给 `buy_month`：越没越线按下单那个月算。"""
+    from nutmeg.decision.bankroll import issue_brake, ticket_day
+    from nutmeg.decision.precheck import month_brake
+
+    if not str(issue).isdigit() or int(issue) < FROM_ISSUE:
+        return None
+    root, now = Path(data_dir), now or _now()
+    today = now.astimezone(BJ).date().isoformat()
+    day = ticket_day(str(issue), root) or today
+    book = books(root).get(str(issue)) or Book(Period(str(issue), str(issue)), ())
+    brake = issue_brake(root, str(issue))
+    cap = min(PERIOD_YUAN, brake["issue_yuan"]) if brake else PERIOD_YUAN
+    return {"at": now.astimezone(BJ).isoformat(timespec="minutes"), "month": month_brake(root, day),
+            "buy_month": month_brake(root, today) if today[:7] < day[:7] else None,
+            "brake": brake, "cap": cap, "total": book.total, "free_used": book.free_used,
+            "free_left": book.free_left, "regular_left": max(0, cap - book.total),
+            "bought": [{"id": x.slip.slip_id, "channel": CHANNEL_ZH.get(x.channel, "半全场"),
+                        "stake": x.stake, "free": x.fits} for x in book.items]}

@@ -263,6 +263,10 @@ class BetSlip:
     # {faces, label, at, at_registration}。实票与它不同的格＝未讨论的格，复盘 `undiscussed.talk.*`
     # 按开奖记改对 / 改错 / 无影响。只记数，不拦票、不进审票。
     discussed: dict = field(default_factory=dict)
+    # 2026-12-30（宪法 §4「自由额度」，27001 起）：Jun 说这张是自由票，与他说的时刻。
+    # 能不能标、放不放得下只由 `free_allowance` 判。
+    free: bool = False
+    free_at: str = ""
 
     # -- 算术 ------------------------------------------------------------
     @property
@@ -344,6 +348,8 @@ class BetSlip:
             deviation_at=str(payload.get("deviation_at", "") or ""),
             first_kickoff=str(payload.get("first_kickoff", "") or ""),
             discussed=dict(payload.get("discussed") or {}),
+            free=bool(payload.get("free", False)),
+            free_at=str(payload.get("free_at", "") or ""),
         )
 
     @property
@@ -667,7 +673,7 @@ def format_slips(slips: list[BetSlip]) -> str:
         lines.append(
             f"  {s.slip_id:<16} {s.channel:<11} {s.notes:>5} 注 ×{s.multiplier:<3} "
             f"¥{s.stake_yuan:>6,}"
-            + ("" if s.purchased else " [试玩]")
+            + ("" if s.purchased else " [试玩]") + (" [自由票]" if s.free else "")
             + (f"  P={p * 100:5.2f}%" if p is not None else "  P=—")
             + (f"  方案 {s.scheme_no}" if s.scheme_no else "  ⚠️方案号待补"))
     lines.append(f"合计实购投入 ¥{stake:,}（试玩不计）")

@@ -56,7 +56,8 @@ def _names(data_dir: Path, issue: str, matrices: dict[str, dict]) -> dict[str, s
 
 
 def _sale_ticket(data_dir: Path, issue: str, payload: dict, *, slip_id: str, deviation: str = "",
-                 prediction: str = "", scheme_no: str = "", trial: bool = False, note: str = ""):
+                 prediction: str = "", scheme_no: str = "", trial: bool = False, note: str = "",
+                 free: bool = False):
     """500 下单的那张票（默认实购）：9 场＝任九、14 场＝胜负彩，其它场数不成票。不写文件。"""
     from nutmeg.decision.betslip import RENJIU_PICK, SFC_MATCHES, format_faces_row, parse_faces_row
     from nutmeg.decision.precheck import build_slip
@@ -71,7 +72,7 @@ def _sale_ticket(data_dir: Path, issue: str, payload: dict, *, slip_id: str, dev
                       faces=format_faces_row(faces), issue=issue,
                       multiplier=_multiplier(payload.get("multiplier")), scheme_no=scheme_no,
                       trial=trial, note=note, deviation=deviation, prediction=prediction,
-                      data_dir=data_dir)
+                      free=free, data_dir=data_dir)
 
 
 def _intake_check(data_dir: Path, issue: str, iid: str, slip) -> dict:
@@ -274,7 +275,8 @@ def register_issue_routes(app: FastAPI, templates) -> None:
                               placed_at=str(payload.get("placed_at") or today_bj()),
                               faces=row, legs=legs, combo=str(combo) if combo else None,
                               multiplier=int(payload.get("multiplier") or 1),
-                              issue=str(payload.get("issue") or ""), data_dir=data_dir)
+                              issue=str(payload.get("issue") or ""),
+                              free=bool(payload.get("free")), data_dir=data_dir)
             out = precheck(slip, data_dir, log=bool(payload.get("log")))
             out.pop("diagnosis", None)
             gates: list[dict] = []
@@ -375,7 +377,8 @@ def register_issue_routes(app: FastAPI, templates) -> None:
             slip = _sale_ticket(data_dir, issue, payload, slip_id=next_slip_id(data_dir, issue),
                                 deviation=deviation, prediction=prediction,
                                 scheme_no=str(payload.get("scheme_no") or "").strip(),
-                                trial=bool(payload.get("trial")))
+                                trial=bool(payload.get("trial")),
+                                free=bool(payload.get("free")))
             if iid:   # 截图收件：底部注数 / 金额对不上就不收（抄录错误，不是审票否决）
                 check = _intake_check(data_dir, issue, iid, slip)
                 if not check["ok"]:
@@ -394,7 +397,7 @@ def register_issue_routes(app: FastAPI, templates) -> None:
             changed = next((r["changed"] for r in bridge_ledger(data_dir, issue)["real"]
                             if r["slip_id"] == saved.slip_id), None)
         return {"ok": True, "slip_id": saved.slip_id, "purchased": saved.purchased,
-                "summary": done["summary"],
+                "summary": done["summary"], "free": saved.free,
                 "lines": done["lines"], "faces_row": format_faces_row(saved.faces),
                 "notes": saved.notes, "stake": saved.stake_yuan, "multiplier": saved.multiplier,
                 "codes": list(review.get("codes") or []), "vetoed": bool(review.get("vetoed")),

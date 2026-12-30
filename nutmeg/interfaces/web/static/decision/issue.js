@@ -39,7 +39,7 @@
     // 500 抄录卡 + 实票登记：slip＝最近一次 slip500 回包（{…, mult}＝当时送的倍数）；
     // reg＝登记块（touched＝自己动过偏离理由 / 预测，walked 时就不再用桥记录覆盖）；receipts 新的在前
     slip: null, sseq: 0, spending: false, mult: "1", copied: {},
-    reg: { scheme: "", deviation: "", prediction: "", touched: false, posting: false, error: "" },
+    reg: { scheme: "", free: false, deviation: "", prediction: "", touched: false, posting: false, error: "" },
     receipts: [],
     // 截图收件（Task 10.5）：id＝收件号；phase idle|uploading|reading|done|failed；read＝服务端读数；
     // resolved＝{场号: true} 看不清的格已点选；trial＝记成试玩（默认实购：截图＝实购）
@@ -1200,6 +1200,17 @@
     pred.append(el("span", null, "一句可证伪的预测"),
       regInput("s5-pred", "prediction", "一句可证伪的预测", "写一句赛后能判对错的话"));
     sec.append(scheme, sectionTitle("偏离机器默认的理由", "五选一；不选也能登记，账上记「偏离初稿未登记理由」"), chips, pred);
+    if (Number(issue) >= 27001) {      // 自由额度从 27001 期起（宪法 §4）；能不能标由服务端判
+      const free = button("b-chip" + (state.reg.free ? " on" : ""), "自由票", () => {
+        state.reg.free = !state.reg.free;
+        renderSlip();
+      });
+      free.dataset.focus = "s5-free";
+      free.setAttribute("aria-pressed", String(state.reg.free));
+      const box = el("div", "b-chips");
+      box.append(free);
+      sec.append(sectionTitle("这张是不是自由票", "一期 ¥800，不审票、不记破例；不选＝常规票，开球后改不了"), box);
+    }
     if (state.mode === "walked" && state.record) {
       sec.append(el("p", "foot", "已按桥记录预填偏离理由与预测；两样都清空时服务端仍沿用桥记录。"));
     }
@@ -1230,6 +1241,7 @@
       faces: { ...state.picks }, multiplier: String(state.mult).trim(),
       scheme_no: state.reg.scheme.trim(), deviation: state.reg.deviation, prediction: state.reg.prediction.trim(),
       intake: intakeReady() ? state.intake.id : "", trial: intakeReady() && state.intake.trial,
+      free: state.reg.free,
     };
     const body = await postJSON(`/action/issue/${encodeURIComponent(issue)}/register`, payload, "登记接口");
     state.reg.posting = false;
@@ -1237,6 +1249,7 @@
       state.reg.error = body.error || "登记失败";
     } else {
       state.receipts.unshift(body);
+      state.reg.free = false;             // 自由票一张一张说
       state.reg.scheme = "";              // 方案号一张一个；理由与预测留着给下一张
       if (intakeReady()) state.intake = { id: "", phase: "idle", read: null, error: "", image: "", resolved: {}, trial: false };
     }

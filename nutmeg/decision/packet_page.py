@@ -217,6 +217,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "results": _results(zdir, issue, nos, sidecar),
             "draft": draft_doc, "view_draft": view_draft.of_draft(draft_doc),
             "brake": _brake(data_dir, issue),
+            "money": _money(data_dir, issue),
             # 终审定稿按本期实际的帽核（刹车与常设定额取更严；26189 起，以前的期照旧）
             "caps": final_reconcile.caps(data_dir, issue) if final_reconcile.required(issue) else None,
             two_paths.FIELD: sidecar.get(two_paths.FIELD), jun_intent.FIELD: sidecar.get(jun_intent.FIELD), "price_built_at": legs_doc.get("built_at"),
@@ -318,6 +319,16 @@ def _brake(data_dir: Path | str, issue: str) -> dict | None:
         return issue_brake(Path(data_dir), issue)
     except (OSError, ValueError, TypeError, KeyError):
         return None
+
+
+def _money(data_dir: Path | str, issue: str) -> dict | None:
+    """「钱的状态」（27001 起，`free_allowance.money_view`）；更早的期 None；算不出 → {"error": …}。"""
+    from nutmeg.decision.free_allowance import money_view
+
+    try:
+        return money_view(data_dir, issue)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return {"error": repr(exc)[:160]}
 
 
 # ---------- 小件 ----------

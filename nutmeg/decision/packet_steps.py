@@ -23,6 +23,7 @@ from nutmeg.decision import (
     draw_read,
     final_review,
     first_impression,
+    free_allowance,
     jun_intent,
     match_shape_chart,
     packet_banker,
@@ -223,6 +224,35 @@ def _front(pg: _Page) -> str:
                                  lambda t: pg.at("亲定票的全对按", t))
     return (f'<section id="p0"><h2>先谈这个：分析链·主形</h2><p class="ps-c">{e(lead)}</p>'
             f'{"".join(blocks)}{jun}{asks}</section>')
+
+
+def _money(money: dict | None) -> str:
+    """钱的状态（27001 起由数据出，不再手写）：本月净、越没越线、刹车、自由额度、常规票还能买多少。"""
+    if not money:
+        return ""
+    if money.get("error"):
+        return f'<section id="money"><h2>钱的状态</h2><p class="ps-warn">算不出：{e(money["error"])}</p></section>'
+    month, brake, buy = money["month"], money["brake"], money["buy_month"]
+
+    def net(m: dict) -> str:
+        pend = m["pending"]
+        return (f"{int(m['month'][5:])} 月实质 {m['effective_net']:+,.0f}"
+                + (f"（含待结 {pend['n']} 张 ¥{pend['stake']:,.0f}，按全损计）" if pend["n"] else "")
+                + f"，止损线 −{m['stop_loss']:,}，" + ("已越线" if m["tripped"] else f"还有 ¥{m['room']:,.0f}"))
+
+    tripped = month["tripped"] or bool(buy and buy["tripped"])
+    regular = "¥0（越线后要买须 Jun 另立裁决）" if tripped else f"¥{money['regular_left']:,}"
+    lead = (f"自由额度还剩 ¥{money['free_left']:,}，常规票还能买 {regular}。"
+            + ("越线后自由票里不能有胜负彩。" if tripped else ""))
+    rows = [["月净额", e(net(month))],
+            *([["今天下单算", e(net(buy))]] if buy else []),
+            ["刹车与定额", e(f"单票 ≤¥{brake['slip_yuan']:,}、合计 ≤¥{brake['issue_yuan']:,}（{brake['reason']}）" if brake else "没有")],
+            ["自由额度", e(f"用了 ¥{money['free_used']:,}／¥{free_allowance.FREE_YUAN:,}，剩 ¥{money['free_left']:,}")],
+            ["按期玩法合计", e(f"¥{money['total']:,}／¥{money['cap']:,}")
+             + ("" if money["total"] <= free_allowance.PERIOD_YUAN else f'，<b class="ps-warn">超 ¥{money["total"] - free_allowance.PERIOD_YUAN:,}</b>')],
+            ["已买", e("；".join(f"{x['id']} {x['channel']} ¥{x['stake']:,}{'·自由票' if x['free'] else ''}" for x in money["bought"]) or "还没有")]]
+    return (f'<section id="money"><h2>钱的状态</h2><p class="ps-c">{e(lead)}</p>'
+            + _table(["项", f"截至 {_when(money['at'])}"], rows, nowrap=(0,)) + "</section>")
 
 
 # ---------- 七步 ----------
@@ -637,7 +667,7 @@ def render(view: dict, *, now: str = "") -> str:
     deadline = str(view["issue_doc"].get("sale_deadline") or "")
     end = deadline.replace(" ", "T") + ":00+08:00" if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d", deadline) else ""
     nav = "".join(f'<a href="#{sid}">{label}</a>' for sid, label in (
-        ("p0", "主形"), ("p1", "1 结构"), ("p2", "2 洞"), ("p3", "3 拆"), ("p4", "4 平"), ("p5", "5 胆"),
+        ("p0", "主形"), *((("money", "钱"),) if view.get("money") else ()), ("p1", "1 结构"), ("p2", "2 洞"), ("p3", "3 拆"), ("p4", "4 平"), ("p5", "5 胆"),
         ("p6", "6 卡"), ("p7", "7 裁"), ("arc", "素材")))
     css = "".join((packet_page_style.CSS, packet_decisions.CSS, packet_situ.CSS, packet_final.CSS, double_basis.CSS,
                    packet_swaps.css(pg.packet.get("final")), upset_tier.CSS, two_paths.CSS, packet_steps_style.CSS))
@@ -653,7 +683,7 @@ def render(view: dict, *, now: str = "") -> str:
 </header>
 <nav class="jump steps" aria-label="七步跳转">{nav}<button type="button" id="foldall" hidden>全部展开</button></nav>
 <main>{notices}{results if opened else ""}{review}
-{_front(pg)}
+{_front(pg)}{_money(view.get("money"))}
 {_step1(pg, legend, notes)}
 {_step2(pg)}
 {_step3(pg, same_md, body.get("s2", ""))}

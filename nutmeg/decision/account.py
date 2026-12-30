@@ -22,6 +22,7 @@ from nutmeg.decision.bankroll import (
 )
 from nutmeg.decision.betslip import JQC_CHANNEL, is_jqc_key
 from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.free_allowance import FROM_DAY, month_split
 
 EXP_PREFIX = "EXP:"
 EXP_BUDGET_PER_DAY = 30
@@ -256,11 +257,12 @@ def vetoed_ledger(data_dir: Path, month: str) -> dict:
     否决不拦登记（登记是事实）；这一行是镜子——每月看一次「不听否决」花了多少、回来多少。"""
     data_dir = Path(data_dir)
     settled = settled_rows(data_dir)
+    free = {s.slip_id for s in month_split(data_dir, month)["free"]}
     vetoed = {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0, "codes": {}}
     unknown = 0
     for slip in _month_slips(data_dir, month):
-        if slip.channel == JQC_CHANNEL:        # 进球彩只入账不审票，没有审票结论可言
-            continue
+        if slip.channel == JQC_CHANNEL or slip.slip_id in free:
+            continue                           # 进球彩只入账、自由票不审：没有审票结论可言
         review = (slip.diagnosis or {}).get("review")
         if review is None:
             unknown += 1                       # 2026-10-06 之前登记的票没存审票结论
@@ -273,6 +275,40 @@ def vetoed_ledger(data_dir: Path, month: str) -> dict:
     out = _close(vetoed)
     out["unrecorded"] = unknown
     return out
+
+
+def free_ledger(data_dir: Path, month: str) -> dict | None:
+    """本月按期玩法的实票分两行：自由额度 / 常规票（{n, stake, payout, pending, net}），相加＝实购。
+    另带半全场备注金额 `bqc`（进不了净额）与合计超 ¥1,024 的期 `over`。没有 27001 起的票 → None。"""
+    split, settled = month_split(data_dir, month), settled_rows(Path(data_dir))
+    if not split["free"] and not split["regular"]:
+        return None
+    out: dict = {"bqc": split["bqc"], "over": split["over"]}
+    for key in ("free", "regular"):
+        bucket = {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0}
+        for slip in split[key]:
+            _add(bucket, slip, settled)
+        out[key] = _close(bucket)
+    return out
+
+
+def _free_text(ledger: dict | None) -> list[str]:
+    if not ledger:
+        return []
+
+    def part(b: dict) -> str:
+        return (f"{b['n']} 张 投入 ¥{b['stake']:,.0f} 净 {b['net']:+,.0f}"
+                + (f"（待结 {b['pending']}）" if b["pending"] else ""))
+
+    lines = ["", f"**自由额度**（按期玩法，27001 期起）：自由票 {part(ledger['free'])}；"
+                 f"常规票 {part(ledger['regular'])}"]
+    if ledger["over"]:
+        lines.append("  - 合计超过 ¥1,024 的期（超的部分算在常规票上）："
+                     + "、".join(f"{who} 超 ¥{yuan:,}" for who, yuan in ledger["over"]))
+    if ledger["bqc"]:
+        lines.append(f"  - 半全场备注 ¥{ledger['bqc']:,}：计入了合计与额度，"
+                     "没有登记渠道，注金和派奖都不在本页净值里")
+    return lines
 
 
 def experiment_board(data_dir: Path) -> dict:
@@ -496,9 +532,11 @@ def month_report(data_dir: Path, month: str, *, with_draft: bool = True,
     try:
         deviations = deviation_ledger(data_dir, month)
         vetoed = vetoed_ledger(data_dir, month)
+        free = free_ledger(data_dir, month)
         pending = pending_ledger(data_dir, month)
     except Exception as exc:  # noqa: BLE001 —— 两张账缺席要写明，不能读成「0 张」
         deviations = vetoed = {"_error": repr(exc)[:200]}
+        free = None
         pending = {"n": 0, "stake": 0.0, "slips": [], "_error": repr(exc)[:200]}
     state = with_pending(net, pending)
     try:
@@ -519,7 +557,8 @@ def month_report(data_dir: Path, month: str, *, with_draft: bool = True,
         # 止损只有实质一种口径（2026-10-30 Task 10.1）：待结票按注金全损计，与预审、各页同一推导
         "stop_loss": state["stop_loss"], "tripped": state["tripped"], "room": state["room"],
         "pending": pending, "effective_net": state["effective_net"],
-        "exploration": spend, "deviations": deviations, "vetoed": vetoed, "experiments": board,
+        "exploration": spend, "deviations": deviations, "vetoed": vetoed, "free": free,
+        "experiments": board,
         "white_cost": white,
         "verdicts": verdicts, "verdict_split": verdict_split(board),
     }
@@ -549,7 +588,9 @@ def _white_line_text(w: dict | None) -> str:
 
 def render_month(report: dict) -> str:
     ch = report["by_channel"]
-    brake = (f"｜⛔实质已越线 ¥{-report['room']:,.0f}，本月停买到月底" if report["tripped"]
+    stop = ("本月停买到月底" if report["month"] < FROM_DAY[:7]
+            else "本月常规票停买到月底（自由额度除外）")
+    brake = (f"｜⛔实质已越线 ¥{-report['room']:,.0f}，{stop}" if report["tripped"]
              else f"｜实质余 ¥{report['room']:,.0f}")
     lines = [f"# 账房 · {report['month']}", "",
              f"**净值 vs 不买**：{report['net']:+,.0f}（投入 {report['stake']:,.0f}，"
@@ -604,6 +645,7 @@ def render_month(report: dict) -> str:
                   + (f"｜待结 {vt['pending']}" if vt.get("pending") else "")
                   + (f"｜{vt['unrecorded']} 张登记时没存审票结论（10-06 前）"
                      if vt.get("unrecorded") else "")]
+        lines += _free_text(report.get("free"))
     rv = report.get("rule_v3") or {}
     lines += ["", f"**主指标：实际出票 vs 规则 v3 vs 不买**（竞彩，Read belief 回放，"
                   f"本月 {rv.get('days', 0)} 个板面日）", ""]

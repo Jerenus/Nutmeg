@@ -33,6 +33,11 @@ _ISSUE_OPT = _cli.typer.Option("", "--issue", help="足彩期号")
 _SCHEME_NO = _cli.typer.Option("", "--scheme-no", help="方案号/实票号")
 _TRIAL = _cli.typer.Option(False, "--trial", help="试玩虚拟方案：登记但不计入实购净值")
 _NOTE = _cli.typer.Option("", "--note")
+_FREE = _cli.typer.Option(
+    False, "--free", help="自由票（27001 期起，一期 ¥800，宪法 §4）：不审票、不记破例")
+_FREE_SAID_AT = _cli.typer.Option(
+    "", "--free-said-at",
+    help="Jun 说这张是自由票的时刻 YYYY-MM-DD HH:MM（第二天才补登记时给；要早于票内最早开球）")
 _DEVIATION = _cli.typer.Option(
     "", "--deviation",
     help="相对机器初稿的偏离理由：fact_self_judged | price_instinct | stake_allocation "
@@ -61,7 +66,7 @@ def _fail(exc: Exception) -> None:
 
 def _slip_from_args(slip_id, channel, placed_at, faces, legs_file, fair_file, combo,
                     multiplier, issue, scheme_no, trial, note, data_dir=Path(".nutmeg-data"),
-                    deviation="", prediction=""):
+                    deviation="", prediction="", free=False):
     """命令行参数 → 票：文件在这里读，其余交 `decision.precheck.build_slip`。"""
     from nutmeg.decision.precheck import build_slip
 
@@ -72,7 +77,7 @@ def _slip_from_args(slip_id, channel, placed_at, faces, legs_file, fair_file, co
     return build_slip(slip_id=slip_id, channel=channel, placed_at=placed_at, faces=faces,
                       legs=legs, fair=fair, combo=combo, multiplier=multiplier, issue=issue,
                       scheme_no=scheme_no, trial=trial, note=note, deviation=deviation,
-                      prediction=prediction, data_dir=data_dir)
+                      prediction=prediction, free=free, data_dir=data_dir)
 
 
 @betslip_app.command("register")
@@ -93,6 +98,8 @@ def betslip_register(
     prediction: str = _PREDICTION,
     discussed_faces: str | None = _DISCUSSED_FACES,
     discussed_label: str = _DISCUSSED_LABEL,
+    free: bool = _FREE,
+    free_said_at: str = _FREE_SAID_AT,
     data_dir: Path = _DATA_DIR,
 ) -> None:
     """登记一张已买的票（幂等，同 slip_id 覆盖）。偏离初稿时带 --deviation/--prediction
@@ -108,13 +115,13 @@ def betslip_register(
     try:
         slip = _slip_from_args(slip_id, channel, placed_at, faces, legs_file, fair_file, combo,
                                multiplier, issue, scheme_no, trial, note, data_dir, deviation,
-                               prediction)
+                               prediction, free)
         if discussed_faces:
             if channel not in ZUCAI_CHANNELS:
                 raise BetslipError("--discussed-faces 只对任九 / 胜负彩")
             slip.discussed = discussed_record(parse_faces_row(discussed_faces), discussed_label,
                                               at_registration=True)
-        out = register_reviewed(slip, data_dir)
+        out = register_reviewed(slip, data_dir, free_said_at=free_said_at)
         _cli.typer.echo(out["summary"])
         for line in out["lines"]:
             _cli.typer.echo("   " + line)
@@ -123,6 +130,24 @@ def betslip_register(
                             "但不进「人的偏离」按理由的净值")
         _cli.typer.echo("   " + out["brake_line"])
     except (BetslipError, KeyError, ValueError) as exc:
+        _fail(exc)
+
+
+@betslip_app.command("free")
+def betslip_free(
+    slip_id: str = _SLIP_ID,
+    off: bool = _cli.typer.Option(False, "--off", help="取消标记，改回常规票"),
+    said_at: str = _FREE_SAID_AT,
+    data_dir: Path = _DATA_DIR,
+) -> None:
+    """给已登记的票标 / 取消自由票（宪法 §4，27001 期起）。只能在票内最早开球前改。"""
+    from nutmeg.decision.precheck import set_free
+
+    try:
+        out = set_free(data_dir, slip_id, on=not off, said_at=said_at)
+        for line in [out["summary"], *("   " + x for x in [*out["lines"], out["brake_line"]])]:
+            _cli.typer.echo(line)
+    except (KeyError, ValueError) as exc:
         _fail(exc)
 
 
@@ -155,6 +180,7 @@ def betslip_preview(
     issue: str = _ISSUE_OPT,
     deviation: str = _DEVIATION,
     prediction: str = _PREDICTION,
+    free: bool = _FREE,
     data_dir: Path = _DATA_DIR,
 ) -> None:
     """买之前先看：同一张票的注数/P/共享裸单/对照处方，不登记、不写盘（2026-09-30）。"""
@@ -164,7 +190,7 @@ def betslip_preview(
     try:
         slip = _slip_from_args("preview", channel, placed_at, faces, legs_file, fair_file,
                                combo, multiplier, issue, "", False, "", data_dir, deviation,
-                               prediction)
+                               prediction, free)
         out = precheck(slip, data_dir)
         p = out["p"]
         _cli.typer.echo(f"预览 {channel} {out['notes']} 注 × {multiplier} 倍 = ¥{out['stake']:,}"
@@ -183,7 +209,7 @@ def betslip_preview(
 _PLAN = _cli.typer.Option(
     ..., "--plan",
     help="计划票 JSON 列表；每张同 preview 的参数：label/channel/placed_at/faces 或 legs_file/"
-         "combo/multiplier/issue/fair_file/deviation/prediction（文件路径相对计划文件）")
+         "combo/multiplier/issue/fair_file/deviation/prediction/free（文件路径相对计划文件）")
 
 
 _ALTERNATIVES = _cli.typer.Option(
@@ -208,7 +234,8 @@ def _plan_slips(plan: Path, data_dir: Path) -> tuple[list[dict], list]:
             f"plan:{label}", row["channel"], row["placed_at"], row.get("faces"),
             base / legs_file if legs_file else None, base / fair_file if fair_file else None,
             row.get("combo"), int(row.get("multiplier", 1)), str(row.get("issue", "")), "",
-            False, "", data_dir, row.get("deviation", ""), row.get("prediction", "")))
+            False, "", data_dir, row.get("deviation", ""), row.get("prediction", ""),
+            bool(row.get("free"))))
     for slip in slips:
         _ = slip.notes                      # 场数/面集合校验
     return rows, slips
@@ -279,6 +306,7 @@ def betslip_preview_set(plan: Path = _PLAN, data_dir: Path = _DATA_DIR,
         pins = _pins(given, single=True)
         _, slips = _plan_slips(plan, data_dir)
         vetoed: list[str] = []
+        free_only = bool(slips)              # 整组都是额度内的自由票：止损触发也不算否决
         together: dict[str, set[str]] = {}
         if alternatives:
             _cli.typer.echo(f"互斥备选 {len(slips)} 张：每张只和已登记实购票比（不做组内互审）")
@@ -291,7 +319,9 @@ def betslip_preview_set(plan: Path = _PLAN, data_dir: Path = _DATA_DIR,
                 if str(s.placed_at)[:10] == str(slip.placed_at)[:10])
             out = precheck(slip, data_dir, planned=(
                 [] if alternatives else [s for s in slips if s is not slip]),
-                extra_issue_yuan=earlier, extra_day_yuan=same_day, log=False)
+                extra_issue_yuan=earlier, extra_day_yuan=same_day,
+                ahead=[] if alternatives else slips[:slips.index(slip)], log=False)
+            free_only = free_only and out["free"]
             p = out["p"]
             _cli.typer.echo(f"【{slip.slip_id[5:]}】{slip.channel} {out['notes']} 注 × "
                             f"{slip.multiplier} 倍 = ¥{out['stake']:,}"
@@ -299,7 +329,8 @@ def betslip_preview_set(plan: Path = _PLAN, data_dir: Path = _DATA_DIR,
             for line in out["diagnosis_lines"]:
                 _cli.typer.echo("   " + line)
             review_lines = [*out["review_lines"], *out["discipline"]]
-            for line in [*review_lines, *out["reminders"]]:
+            for line in [*review_lines, *out["reminders"],
+                         *(out["pact_lines"][:1] if out["free"] else [])]:
                 _cli.typer.echo("   " + line)
             # 逐张否决不含月度止损（止损在整组末行报一次、单独决定退出码）
             veto = any(line.startswith("⛔") for line in review_lines)
@@ -332,7 +363,7 @@ def betslip_preview_set(plan: Path = _PLAN, data_dir: Path = _DATA_DIR,
         brake = brake_line(data_dir, slips[0].placed_at) if slips else ""
         if brake:
             _cli.typer.echo("   " + brake)
-        if vetoed or brake.startswith("⛔"):
+        if vetoed or (brake.startswith("⛔") and not free_only):
             raise _cli.typer.Exit(code=1)
     except (BetslipError, KeyError, ValueError) as exc:
         _fail(exc)

@@ -14,6 +14,7 @@ import html
 import math
 
 from nutmeg.decision import board_difficulty as bd
+from nutmeg.decision import free_allowance
 
 e = html.escape
 _TIERS = "ABbCD"
@@ -95,6 +96,10 @@ def _pct(x) -> str:
 def caps_text(issue=None) -> str:
     """帽的一句（2026-12-19 Jun「替换成新口径」，26187 起；更早的期照旧文）。"""
     s = str(issue or "").strip()
+    if s.isdigit() and int(s) >= free_allowance.FROM_ISSUE:
+        return (f"常规票：胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张；按期玩法连自由票合计 "
+                f"≤¥{free_allowance.PERIOD_YUAN:,}（其中自由额度 ¥{free_allowance.FREE_YUAN}），"
+                "止损、刹车照旧，倍投也不越帽。")
     if s.isdigit() and int(s) >= 26187:
         return "胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张合计 ≤¥1,024，止损、刹车照旧，倍投也不越帽。"
     return "单票 ¥800、每期 ¥1,000 帽与止损、刹车照旧，倍投也不越帽。"
