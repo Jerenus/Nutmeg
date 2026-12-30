@@ -367,6 +367,23 @@ def test_register_twice_gives_t1_then_t2_both_purchased(tmp_path):
     assert one["codes"] == slips["26151-T1"].diagnosis["review"]["codes"]
 
 
+def test_register_free_ticket_follows_the_payload(tmp_path, monkeypatch):
+    """登记口收 `free`（宪法 §4「自由额度」）；起始期之前标了就挡回、什么都不写。"""
+    from nutmeg.decision import free_allowance
+    from nutmeg.decision.betslip import load_slips
+
+    client = _client(tmp_path)
+    payload = {"faces": _FACES, "free": True}
+    refused = client.post("/action/issue/26151/register", json=payload).json()
+    assert refused["ok"] is False and "27001" in refused["error"]
+    assert load_slips(tmp_path / "data") == []
+    monkeypatch.setattr(free_allowance, "FROM_ISSUE", 26151)
+    monkeypatch.setattr(free_allowance, "_check_time", lambda *a: None)
+    done = client.post("/action/issue/26151/register", json=payload).json()
+    assert done["ok"] is True and done["free"] is True and done["codes"] == []
+    assert load_slips(tmp_path / "data")[0].free is True
+
+
 def test_register_fourteen_is_shengfucai(tmp_path):
     faces = {str(i): _FACES.get(str(i), "3") for i in range(1, 15)}
     body = _client(tmp_path).post("/action/issue/26151/register", json={"faces": faces}).json()
