@@ -58,13 +58,14 @@ def summarize(slips: list, previews: list[dict]) -> dict:
 
 
 def month(data_dir: Path | str, month: str) -> dict:
-    from nutmeg.decision.betslip import JQC_CHANNEL, load_slips
+    from nutmeg.decision.betslip import POOL_CHANNELS, load_slips
     from nutmeg.decision.free_allowance import month_split
 
-    # 进球彩只入账不审票（P-08b2406b）、额度内的自由票不审（宪法 §4），不进「买前预审」的分母
+    # 进球彩、半全场只入账不审票（P-08b2406b），额度内的自由票不审（宪法 §4）：
+    # 都不进「买前预审」的分母
     free = {s.slip_id for s in month_split(data_dir, month)["free"]}
     slips = [s for s in load_slips(data_dir)
-             if s.purchased and str(s.placed_at)[:7] == month and s.channel != JQC_CHANNEL
+             if s.purchased and str(s.placed_at)[:7] == month and s.channel not in POOL_CHANNELS
              and s.slip_id not in free]
     return summarize(slips, load_previews(data_dir))
 

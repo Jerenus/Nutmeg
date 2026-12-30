@@ -17,11 +17,13 @@ _cli.app.add_typer(betslip_app, name="betslip")
 _DATA_DIR = _cli.typer.Option(Path(".nutmeg-data"), "--data-dir")
 _SLIP_ID = _cli.typer.Option(..., "--slip-id", help="票面唯一号，如 26122-T1")
 _CHANNEL_REQ = _cli.typer.Option(
-    ..., "--channel", help="jczq | renjiu | shengfucai | jinqiucai（进球彩：8 格票面，只入账）")
+    ..., "--channel", help="jczq | renjiu | shengfucai | jinqiucai（进球彩：8 格）"
+                         " | banquanchang（半全场：12 格）；后两种只入账")
 _PLACED_AT = _cli.typer.Option(..., "--placed-at", help="下单日期 YYYY-MM-DD")
 _FACES = _cli.typer.Option(
     None, "--faces",
-    help="足彩票面：位置式 `310 10 … `(14 token) 或点名式 `2·310 3·10`")
+    help="足彩票面：位置式 `310 10 … `(14 token) 或点名式 `2·310 3·10`；"
+         "半全场 12 格：每场先半场后全场，如 `10 0 | 10 0 | 13 3 | 13 31 | 10 0 | 0 0`")
 _LEGS_FILE = _cli.typer.Option(
     None, "--legs-file", help="竞彩腿 JSON 数组（key/market/line/selections/odds/fair）")
 _FAIR_FILE = _cli.typer.Option(
@@ -459,7 +461,7 @@ def betslip_settle(
     data_dir: Path = _DATA_DIR,
 ) -> None:
     """结算已登记票面（竞彩按赔率连乘；足彩须给官方单注奖金）。"""
-    from nutmeg.decision.betslip import load_slips, settle_slip
+    from nutmeg.decision.betslip import POOL_CHANNELS, load_slips, settle_slip
     from nutmeg.decision.retro_encoder import _sfc_prizes
 
     results = json.loads(Path(results_file).read_text("utf-8"))
@@ -472,6 +474,11 @@ def betslip_settle(
     total_stake = total_payout = 0.0
     pending = False
     for slip in slips:
+        if slip.channel in POOL_CHANNELS:     # 没有腿：这里算会把空票当成全中
+            _cli.typer.echo(f"\n== {slip.slip_id} {slip.channel}：不在这里结，"
+                            "走 retro encode --jqc-issue / --bqc-issue")
+            pending = True
+            continue
         if slip.channel == "shengfucai":      # 胜负彩只认官方缓存的一、二等单注
             s = settle_slip(slip, results, sfc_prizes=_sfc_prizes(data_dir, str(slip.issue)))
         else:

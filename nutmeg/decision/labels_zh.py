@@ -12,9 +12,10 @@ SHORT_ZH = {"home": "主", "draw": "平", "away": "客"}
 """胜平负三面的短标签（信号面板、人群一行）。票面用的「主胜 / 平 / 客胜」在 `faces.RESULT_ZH`。"""
 
 ZUCAI_CHANNEL_ZH = {"renjiu": "任九", "shengfucai": "胜负彩"}
-CHANNEL_ZH = {"jczq": "竞彩", **ZUCAI_CHANNEL_ZH, "jinqiucai": "进球彩"}
-"""渠道中文名。进球彩的键是 `betslip.JQC_CHANNEL` 的字面量（这里不能反过来 import betslip）；
-两边对不上由 `tests/decision/test_labels_zh.py` 拦。"""
+CHANNEL_ZH = {"jczq": "竞彩", **ZUCAI_CHANNEL_ZH, "jinqiucai": "进球彩",
+              "banquanchang": "半全场"}
+"""渠道中文名。进球彩、半全场的键是 `betslip.JQC_CHANNEL`、`BQC_CHANNEL` 的字面量
+（这里不能反过来 import betslip）；两边对不上由 `tests/decision/test_labels_zh.py` 拦。"""
 
 WORKBENCH_VERDICT = {"rejected": "已否决", "chosen": "已选", "considered": "考虑过"}
 """工作台事件里一版票面的去向（复盘底稿）。"""

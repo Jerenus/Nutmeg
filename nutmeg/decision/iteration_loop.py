@@ -119,17 +119,26 @@ def retro_steps(data_dir: Path, tally_rows: list[dict], now: datetime) -> list[d
 
 
 def jqc_unsettled(data_dir: Path) -> list[str]:
-    """进球彩实购票里记分牌还没有派奖数字的（结账命令没有定时调用方）。"""
+    """进球彩实购票里记分牌还没有这一行的（结账命令没有定时调用方）。"""
+    return _pool_unsettled(data_dir, "jinqiucai")
+
+
+def bqc_unsettled(data_dir: Path) -> list[str]:
+    """半全场实购票里还没结的：记分牌没有这一行，或中了而官方单注还没到（派奖为空）。"""
+    return _pool_unsettled(data_dir, "banquanchang", unpaid=True)
+
+
+def _pool_unsettled(data_dir: Path, channel: str, *, unpaid: bool = False) -> list[str]:
     data_dir = Path(data_dir)
     tickets = (read_json(data_dir / "scoreboard.json", {}) or {}).get("tickets") or {}
     out = []
     for s in _jsonl(data_dir / "betslips.jsonl"):
-        if s.get("channel") != "jinqiucai" or not s.get("purchased"):
+        if s.get("channel") != channel or not s.get("purchased"):
             continue
         entry = tickets.get(str(s.get("issue"))) or {}
         row = next((r for r in entry.get("slips") or []
                     if isinstance(r, dict) and r.get("id") == s["slip_id"]), None)
-        if row is None:
+        if row is None or (unpaid and row.get("payout") is None):
             out.append(s["slip_id"])
     return out
 
@@ -311,6 +320,7 @@ def loop_status(data_dir: Path | str, *, repo: Path = REPO, now: datetime | None
         "at": now.isoformat(timespec="seconds"),
         "retro": retro_steps(data_dir, tally_rows, now),
         "jqc_unsettled": jqc_unsettled(data_dir),
+        "bqc_unsettled": bqc_unsettled(data_dir),
         "counters_ready": counters_ready(tally_rows),
         "counters_progress": counters_progress(tally_rows),
         "proposals": proposals_state(data_dir, today),
@@ -342,6 +352,9 @@ def render(status: dict) -> str:
     if status["jqc_unsettled"]:
         lines.append(f"  进球彩未结：{'、'.join(status['jqc_unsettled'])}"
                      " → uv run nutmeg retro encode --jqc-issue <期>")
+    if status.get("bqc_unsettled"):
+        lines.append(f"  半全场未结：{'、'.join(status['bqc_unsettled'])}"
+                     " → uv run nutmeg retro encode --bqc-issue <期>")
     ready = status["counters_ready"]
     lines += ["", f"## 2 计数项到读数门槛（满 {READ_AT} 期才读，原文按场数定的照场数；"
               "区间是 Wilson 95%）"]

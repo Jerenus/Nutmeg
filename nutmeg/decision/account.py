@@ -20,7 +20,7 @@ from nutmeg.decision.bankroll import (
     ticket_day,
     with_pending,
 )
-from nutmeg.decision.betslip import JQC_CHANNEL, is_jqc_key
+from nutmeg.decision.betslip import BQC_CHANNEL, JQC_CHANNEL, POOL_CHANNELS, is_bqc_key, is_jqc_key
 from nutmeg.decision.bj_time import BJ
 from nutmeg.decision.free_allowance import FROM_DAY, month_split
 
@@ -209,7 +209,7 @@ def lane_ledger(data_dir: Path, month: str) -> dict:
     for row in slip_book(data_dir):
         if row["placed_at"][:7] != month:
             continue
-        # 两条常设泳道之外的渠道（进球彩）有票才出现一条，名字取渠道中文名
+        # 两条常设泳道之外的渠道（进球彩、半全场）有票才出现一条，名字取渠道中文名
         lane = LANES.get(row["channel"]) or CHANNEL_ZH.get(row["channel"], row["channel"])
         bucket = out.setdefault(lane, {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0})
         bucket["n"] += 1
@@ -261,8 +261,8 @@ def vetoed_ledger(data_dir: Path, month: str) -> dict:
     vetoed = {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0, "codes": {}}
     unknown = 0
     for slip in _month_slips(data_dir, month):
-        if slip.channel == JQC_CHANNEL or slip.slip_id in free:
-            continue                           # 进球彩只入账、自由票不审：没有审票结论可言
+        if slip.channel in POOL_CHANNELS or slip.slip_id in free:
+            continue                           # 进球彩、半全场只入账、自由票不审：没有审票结论可言
         review = (slip.diagnosis or {}).get("review")
         if review is None:
             unknown += 1                       # 2026-10-06 之前登记的票没存审票结论
@@ -307,7 +307,7 @@ def _free_text(ledger: dict | None) -> list[str]:
                      + "、".join(f"{who} 超 ¥{yuan:,}" for who, yuan in ledger["over"]))
     if ledger["bqc"]:
         lines.append(f"  - 半全场备注 ¥{ledger['bqc']:,}：计入了合计与额度，"
-                     "没有登记渠道，注金和派奖都不在本页净值里")
+                     "只记在备注里、没登记成票，注金和派奖都不在本页净值里")
     return lines
 
 
@@ -527,6 +527,9 @@ def month_report(data_dir: Path, month: str, *, with_draft: bool = True,
         if is_jqc_key(key):                   # 进球彩单列，有条目才出现这一项
             by_channel[JQC_CHANNEL] = by_channel.get(JQC_CHANNEL, 0.0) + value
             continue
+        if is_bqc_key(key):                   # 半全场同样单列
+            by_channel[BQC_CHANNEL] = by_channel.get(BQC_CHANNEL, 0.0) + value
+            continue
         by_channel["jczq" if key.startswith("jczq-") else "zucai"] += value
     spend = exploration_spend(data_dir, month)
     try:
@@ -595,7 +598,8 @@ def render_month(report: dict) -> str:
     lines = [f"# 账房 · {report['month']}", "",
              f"**净值 vs 不买**：{report['net']:+,.0f}（投入 {report['stake']:,.0f}，"
              f"{report['entries']} 条入账；竞彩 {ch['jczq']:+,.0f} / 足彩 {ch['zucai']:+,.0f}"
-             + (f" / 进球彩 {ch[JQC_CHANNEL]:+,.0f}" if JQC_CHANNEL in ch else "") + "）"
+             + (f" / 进球彩 {ch[JQC_CHANNEL]:+,.0f}" if JQC_CHANNEL in ch else "")
+             + (f" / 半全场 {ch[BQC_CHANNEL]:+,.0f}" if BQC_CHANNEL in ch else "") + "）"
              f"｜止损线 −{report['stop_loss']:,}{brake}"]
     pend = report.get("pending") or {"n": 0, "stake": 0.0}
     if pend.get("_error"):

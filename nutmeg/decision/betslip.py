@@ -40,7 +40,13 @@ JQC_CHANNEL = "jinqiucai"
 都不碰它。期号与胜负彩是两套编号，登记簿与记分牌里一律写成 `jqc-<期>`（`jqc_issue_key`）。"""
 JQC_SLOTS = 8                 # 4 场 × 主客两队；第 2k−1 格主队、第 2k 格客队
 JQC_SYMBOLS = "0123"          # 3＝3 球及以上
-CHANNELS = ("jczq", *ZUCAI_CHANNELS, JQC_CHANNEL)
+BQC_CHANNEL = "banquanchang"
+"""6 场半全场胜负（Jun 2026-12-30「做，先核开奖数据从哪取」）：照进球彩的做法只入账。期号又是
+另一套编号，登记簿与记分牌里写成 `bqc-<期>`（`bqc_issue_key`）。"""
+BQC_SLOTS = 12                # 6 场 × 半场、全场；第 2k−1 格半场、第 2k 格全场
+POOL_CHANNELS = (JQC_CHANNEL, BQC_CHANNEL)
+"""只入账的两种按期玩法（唯一定义）：不审票、不进回放、不进期级刹车计数。"""
+CHANNELS = ("jczq", *ZUCAI_CHANNELS, *POOL_CHANNELS)
 ZUCAI_CHANNEL_ZH = labels_zh.ZUCAI_CHANNEL_ZH
 CHANNEL_ZH = labels_zh.CHANNEL_ZH
 """渠道中文名（定义在 `labels_zh`，这里按原名留着）。"""
@@ -107,7 +113,8 @@ def format_faces_row(faces: dict[str, str], *, n_matches: int = SFC_MATCHES) -> 
     return " ".join(parse_faces(faces.get(str(i), "")) or "*" for i in range(1, n_matches + 1))
 
 
-JQC_KEY_PREFIX = "jqc-"        # 登记簿 issue 与记分牌键的前缀；判与拆只走下面三个函数
+JQC_KEY_PREFIX = "jqc-"        # 登记簿 issue 与记分牌键的前缀；判与拆只走下面几个函数
+BQC_KEY_PREFIX = "bqc-"
 
 
 def is_jqc_key(key: object) -> bool:
@@ -122,6 +129,25 @@ def jqc_issue_no(issue: object) -> str:
 def jqc_issue_key(issue: object) -> str:
     """进球彩期号 → `jqc-<期>`（已带前缀的原样返回）。登记簿的 issue 与记分牌的键都用它。"""
     return f"{JQC_KEY_PREFIX}{jqc_issue_no(issue)}"
+
+
+def is_bqc_key(key: object) -> bool:
+    return str(key or "").startswith(BQC_KEY_PREFIX)
+
+
+def bqc_issue_no(issue: object) -> str:
+    """`bqc-27001` 或 `27001` → `27001`。"""
+    return str(issue or "").strip().removeprefix(BQC_KEY_PREFIX)
+
+
+def bqc_issue_key(issue: object) -> str:
+    """半全场期号 → `bqc-<期>`（已带前缀的原样返回）。"""
+    return f"{BQC_KEY_PREFIX}{bqc_issue_no(issue)}"
+
+
+def is_pool_key(key: object) -> bool:
+    """进球彩或半全场的键（只入账的两种）。"""
+    return is_jqc_key(key) or is_bqc_key(key)
 
 
 def _goal_token(token: str) -> str:
@@ -147,6 +173,27 @@ def parse_goal_draw(text: str) -> list[str]:
     tokens = [_goal_token(t) for t in str(text or "").split()]
     if len(tokens) != JQC_SLOTS or any(len(t) != 1 for t in tokens):
         raise BetslipError(f"进球彩开奖串应是 {JQC_SLOTS} 格、每格一个数：{text!r}")
+    return tokens
+
+
+def parse_half_full_row(text: str) -> dict[str, str]:
+    """半全场一行票面 → `{格号: 面集合}`：恰好 12 格（按场序，每场先半场、后全场），每格是
+    3/1/0 的组合，如 `"10 0 | 10 0 | 13 3 | 13 31 | 10 0 | 0 0"`（`|` 只为好读）。12 格都必须选。"""
+    tokens = [t for t in (text or "").replace("|", " ").replace("｜", " ").split() if t]
+    if len(tokens) != BQC_SLOTS:
+        raise BetslipError(
+            f"半全场票面需要恰好 {BQC_SLOTS} 格（6 场 × 半场、全场），实得 {len(tokens)} 格")
+    faces = {str(i + 1): parse_faces(t) for i, t in enumerate(tokens)}
+    if empty := [no for no, f in faces.items() if not f]:
+        raise BetslipError(f"半全场票面第 {'、'.join(empty)} 格没选：12 格都必须选")
+    return faces
+
+
+def parse_half_full_draw(text: str) -> list[str]:
+    """官方半全场开奖串（12 格，`0 0 1 3 …`，每场先半场后全场）→ 每格 3/1/0；作废格 `*` 原样留。"""
+    tokens = str(text or "").split()
+    if len(tokens) != BQC_SLOTS or any(t not in ("3", "1", "0", "*") for t in tokens):
+        raise BetslipError(f"半全场开奖串应是 {BQC_SLOTS} 格、每格 3/1/0 或 *：{text!r}")
     return tokens
 
 
@@ -241,7 +288,7 @@ class SlipLeg:
 class BetSlip:
     """一张**已经买了的**票：字段来自现实票面，不来自预算。"""
     slip_id: str
-    channel: str                  # jczq | renjiu | shengfucai | jinqiucai
+    channel: str                  # jczq | renjiu | shengfucai | jinqiucai | banquanchang
     placed_at: str                # ISO 日期/时刻
     legs: list[SlipLeg]
     multiplier: int = 1
@@ -274,7 +321,7 @@ class BetSlip:
         if self.channel == "jczq":
             return parlay_note_count([lg.n_options for lg in self.legs],
                                      list(self.combo_sizes))
-        if self.channel == JQC_CHANNEL:
+        if self.channel in POOL_CHANNELS:
             return _product(len(f) for f in self.faces.values())
         return zucai_note_count(self.faces, channel=self.channel)
 
@@ -511,6 +558,29 @@ def settle_jqc_slip(slip: BetSlip, draw: str, *,
     return SlipSettlement(
         slip_id=slip.slip_id, settled_legs=JQC_SLOTS, pending_legs=0, won_legs=won,
         combos_total=slip.notes, combos_won=int(all_hit), payout_yuan=payout,
+        pnl_yuan=None if payout is None else round(payout - slip.stake_yuan, 2), detail=detail)
+
+
+def settle_bqc_slip(slip: BetSlip, draw: str, *,
+                    prize_per_note: float | None = None) -> SlipSettlement:
+    """半全场结算：12 格全中才中，只有一等奖。作废格（`*`）任选都算猜中（官方规则第十三条），
+    所以那一格选了几个就有几注同时中。没中 → 派奖 0；中了而没给官方单注 → 派奖留 None。"""
+    opened = parse_half_full_draw(draw)
+    detail, chosen_n, winners = [], [], []
+    for no, actual in enumerate(opened, 1):
+        chosen = slip.faces.get(str(no), "")
+        winners.append(len(chosen) if actual == "*" else int(actual in chosen))
+        chosen_n.append(len(chosen))
+        detail.append(f"{'✓' if winners[-1] else '✗'} {no} {'/'.join(chosen)} → {actual}")
+    first, _ = winning_notes(chosen_n, winners)
+    payout: float | None = 0.0
+    if first:
+        payout = (None if prize_per_note is None
+                  else round(first * prize_per_note * slip.multiplier, 2))
+    return SlipSettlement(
+        slip_id=slip.slip_id, settled_legs=BQC_SLOTS, pending_legs=0,
+        won_legs=sum(1 for w in winners if w), combos_total=slip.notes, combos_won=first,
+        payout_yuan=payout,
         pnl_yuan=None if payout is None else round(payout - slip.stake_yuan, 2), detail=detail)
 
 

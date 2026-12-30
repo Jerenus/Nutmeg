@@ -20,6 +20,10 @@ _DATA_DIR = typer.Option(Path(".nutmeg-data"), "--data-dir")
 _JQC_ISSUE = typer.Option(None, "--jqc-issue", help="进球彩期号（官方 gameNo=94）")
 _JQC_DRAW = typer.Option(None, "--jqc-draw", help="进球彩开奖串 8 格；不给就抓官方")
 _JQC_DAY = typer.Option(None, "--jqc-day", help="进球彩停售日 YYYY-MM-DD；不给就抓官方")
+_BQC_ISSUE = typer.Option(None, "--bqc-issue", help="半全场期号（官方 gameNo=98）")
+_BQC_DRAW = typer.Option(None, "--bqc-draw",
+                         help="半全场开奖串 12 格（每场先半场后全场）；不给就抓官方")
+_BQC_DAY = typer.Option(None, "--bqc-day", help="半全场停售日 YYYY-MM-DD；不给就抓官方")
 
 
 @retro_app.command("encode")
@@ -31,16 +35,20 @@ def encode(
     jqc_issue: str | None = _JQC_ISSUE,
     jqc_draw: str | None = _JQC_DRAW,
     jqc_day: str | None = _JQC_DAY,
+    bqc_issue: str | None = _BQC_ISSUE,
+    bqc_draw: str | None = _BQC_DRAW,
+    bqc_day: str | None = _BQC_DAY,
 ) -> None:
     from nutmeg.decision.retro_encoder import (
+        encode_bqc_from_official,
         encode_jczq_day,
         encode_jqc_from_official,
         encode_zucai_issue,
         ensure_issue_prizes,
     )
 
-    if not date and not issue and not jqc_issue:
-        typer.echo("retro error: 给 --date、--issue 或 --jqc-issue", err=True)
+    if not date and not issue and not jqc_issue and not bqc_issue:
+        typer.echo("retro error: 给 --date、--issue、--jqc-issue 或 --bqc-issue", err=True)
         raise typer.Exit(code=1)
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     out = {}
@@ -56,7 +64,11 @@ def encode(
         # --prize-per-note 同时给了 --issue 时是任九单注，不拿它当进球彩的一等奖
         out["jqc"] = encode_jqc_from_official(
             data_dir, jqc_issue, draw=jqc_draw, day=jqc_day,
-            prize_per_note=None if issue else prize_per_note, now=now)
+            prize_per_note=None if issue or bqc_issue else prize_per_note, now=now)
+    if bqc_issue:
+        out["bqc"] = encode_bqc_from_official(
+            data_dir, bqc_issue, draw=bqc_draw, day=bqc_day,
+            prize_per_note=None if issue or jqc_issue else prize_per_note, now=now)
     typer.echo(json.dumps(out, ensure_ascii=False))
 
 

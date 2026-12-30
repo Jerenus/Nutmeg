@@ -466,13 +466,13 @@ def create_decision_app(*, output_dir, kernel_state=None,
 
     def _betslip_view():
         from nutmeg.decision.betslip import load_slips
+        from nutmeg.decision.labels_zh import CHANNEL_ZH
 
-        zh = {"jczq": "竞彩", "renjiu": "任九", "shengfucai": "胜负彩"}
         slips = load_slips(_data_dir())
         rows = []
         for s in sorted(slips, key=lambda x: (x.placed_at, x.slip_id), reverse=True):
             row = s.to_dict()
-            row["channel_zh"] = zh.get(s.channel, s.channel)
+            row["channel_zh"] = CHANNEL_ZH.get(s.channel, s.channel)
             rows.append(row)
         return {
             "title": "实票登记",

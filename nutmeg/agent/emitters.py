@@ -67,10 +67,12 @@ def factcheck_done(research_path, research: dict, doc: dict, *, also=()) -> None
 
 
 def slip_thread(issue: str, placed_at: str) -> str:
-    from nutmeg.decision.betslip import is_jqc_key, jqc_issue_no
+    from nutmeg.decision.betslip import bqc_issue_no, is_bqc_key, is_jqc_key, jqc_issue_no
 
     if is_jqc_key(issue):                      # 进球彩只入账：自成一类线程，不混进足彩期
         return f"jqc:{jqc_issue_no(issue)}"
+    if is_bqc_key(issue):
+        return f"bqc:{bqc_issue_no(issue)}"
     return f"zucai:{issue}" if issue else f"jczq:{str(placed_at)[:10]}"
 
 

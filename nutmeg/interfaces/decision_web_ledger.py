@@ -66,16 +66,17 @@ def _report(data_dir: Path, month: str, errors: list[str]) -> dict:
     return out
 
 
-def _tickets(data_dir: Path, month: str) -> tuple[list[dict], list[dict], list[dict]]:
-    """本月足彩逐期 [{issue, stake, payout, net, slips}]、竞彩有票日 [{day, stake, net}]
-    与进球彩逐期（同足彩的形状；P-08b2406b 只入账，不混进足彩期数与「中奖期」）。
+def _tickets(data_dir: Path,
+             month: str) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
+    """本月足彩逐期 [{issue, stake, payout, net, slips}]、竞彩有票日 [{day, stake, net}]、
+    进球彩逐期与半全场逐期（同足彩的形状；只入账，不混进足彩期数与「中奖期」）。
     归月只认 `month_net`（即 `ticket_month`）挑出的键，金额照抄记分牌。"""
     from nutmeg.decision.bankroll import month_net, ticket_day
-    from nutmeg.decision.betslip import is_jqc_key
+    from nutmeg.decision.betslip import is_bqc_key, is_jqc_key
     from nutmeg.decision.files import read_json
 
     tickets = (read_json(Path(data_dir) / "scoreboard.json", {}) or {}).get("tickets") or {}
-    issues, days, jqc = [], [], []
+    issues, days, jqc, bqc = [], [], [], []
     for key, _net in sorted(month_net(data_dir, month)["entries"]):
         doc = tickets.get(key) or {}
         if key.startswith("jczq-"):
@@ -84,10 +85,10 @@ def _tickets(data_dir: Path, month: str) -> tuple[list[dict], list[dict], list[d
                              "net": doc.get("net")})
             continue
         slips = doc.get("slips") if isinstance(doc.get("slips"), list) else []
-        (jqc if is_jqc_key(key) else issues).append(
+        (jqc if is_jqc_key(key) else bqc if is_bqc_key(key) else issues).append(
             {"issue": key, "stake": doc.get("stake"), "payout": doc.get("payout"),
              "net": doc.get("net"), "slips": len(slips)})
-    return issues, days, jqc
+    return issues, days, jqc, bqc
 
 
 def _payout(data_dir: Path, month: str) -> dict:
@@ -145,7 +146,7 @@ def ledger_payload(data_dir: Path | str, month: str, *, today: _date | None = No
     data_dir = Path(data_dir)
     errors: list[str] = []
     issues_in_month = _block(errors, "本月期次", lambda: month_issues(data_dir, month), [])
-    tickets = _block(errors, "记分牌逐期", lambda: _tickets(data_dir, month), ([], [], []))
+    tickets = _block(errors, "记分牌逐期", lambda: _tickets(data_dir, month), ([], [], [], []))
     choices = {"start": None, "end": None, "rows": []}
     if issues_in_month:
         choices = _block(errors, "选择账", lambda: build_choices(
@@ -157,6 +158,7 @@ def ledger_payload(data_dir: Path | str, month: str, *, today: _date | None = No
         "payout": _block(errors, "本月返奖", lambda: _payout(data_dir, month), None),
         "curve": _block(errors, "曲线", lambda: daily_curve(data_dir, month, today=today), None),
         "issues": tickets[0], "jczq_days": tickets[1], "jqc_issues": tickets[2],
+        "bqc_issues": tickets[3],
         "choices": choices,
         "bridges": _bridges(data_dir, issues_in_month, errors),
         "errors": errors,

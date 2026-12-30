@@ -147,6 +147,31 @@ def fetch_jqc_official(issue: str, *, fetcher=None, page_size: int = 15) -> dict
     return None
 
 
+BQC_GAME_NO = 98
+
+
+def fetch_bqc_official(issue: str, *, fetcher=None, page_size: int = 15) -> dict | None:
+    """官方 6 场半全场（gameNo=98）指定期：{issue, draw, day, prize_per_note, stake_count}。
+    `draw` 12 格原样（每场先半场后全场，作废格 `*`），`day`＝停售日。未开奖/不在列表 → None。
+    官方单注写 0（没有人中，或奖金还没出）→ `prize_per_note` 为 None：
+    中了的票留待结，不记成没中。"""
+    payload = fetch_history(page_size=page_size, fetcher=fetcher, game_no=BQC_GAME_NO)
+    for item in ((payload.get("value") or {}).get("list") or []):
+        if str(item.get("lotteryDrawNum")) != str(issue):
+            continue
+        draw = str(item.get("lotteryDrawResult") or "").strip()
+        if len(draw.split()) != 12:
+            return None
+        first = next((p for p in item.get("prizeLevelList") or []
+                      if p.get("prizeLevel") == "一等奖"), {})
+        count = _num(first.get("stakeCount"))
+        return {"issue": str(issue), "draw": draw,
+                "day": str(item.get("lotterySaleEndtime") or "")[:10],
+                "prize_per_note": _num(first.get("stakeAmount")) or None,
+                "stake_count": int(count) if count is not None else None}
+    return None
+
+
 def record_official_result(draw: OfficialDraw, zucai_dir) -> Path:
     """把本期 90' 赛果串并入 official-results.json（{期号: "3 1 0 ..."}，幂等）。
 

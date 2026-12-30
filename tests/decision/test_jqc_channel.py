@@ -170,8 +170,8 @@ def test_the_ledger_page_lists_jqc_apart_from_zucai_issues(tmp_path):
     from nutmeg.interfaces.decision_web_ledger import _tickets
 
     _registered(tmp_path)
-    issues, days, jqc = _tickets(tmp_path, "2026-11")
-    assert issues == [] and days == []
+    issues, days, jqc, bqc = _tickets(tmp_path, "2026-11")
+    assert issues == [] and days == [] and bqc == []
     assert jqc == [{"issue": "jqc-26242", "stake": 256, "payout": 0.0, "net": -256.0, "slips": 1}]
 
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date as _date
 from pathlib import Path
 
-from nutmeg.decision.betslip import is_jqc_key
+from nutmeg.decision.betslip import is_pool_key
 from nutmeg.decision.files import read_json
 
 MONTHLY_STOP_LOSS_YUAN = 8000
@@ -39,8 +39,9 @@ def ticket_day(key: str, data_dir: Path) -> str | None:
     `<issue>-issue.json` 的 sale_deadline；找不到 → None（不猜）。归月 / 归日只有这一处口径。"""
     if key.startswith("jczq-") and len(key) == 13 and key[5:].isdigit():
         return f"{key[5:9]}-{key[9:11]}-{key[11:13]}"
-    if is_jqc_key(key):
-        # 进球彩（P-08b2406b）没有期次文件：停售日由 `encode_jqc_issue` 记在记分牌条目的 `day`
+    if is_pool_key(key):
+        # 进球彩（P-08b2406b）、半全场没有期次文件：停售日由 `encode_jqc_issue` /
+        # `encode_bqc_issue` 记在记分牌条目的 `day`
         sb = read_json(Path(data_dir) / "scoreboard.json", {}) or {}
         day = str(((sb.get("tickets") or {}).get(key) or {}).get("day") or "")
         return day[:10] if len(day) >= 10 and day[4] == day[7] == "-" else None

@@ -146,6 +146,11 @@
       add(wrap, kpi("进球彩 " + jqc.length + " 期", signed(ch.jinqiucai), tone(ch.jinqiucai),
         "只入账，不审票"));
     }
+    var bqc = v.bqc_issues || [];
+    if (bqc.length) {
+      add(wrap, kpi("半全场 " + bqc.length + " 期", signed(ch.banquanchang),
+        tone(ch.banquanchang), "只入账，不审票"));
+    }
 
     var room = el("p", "lg-room" + (r.tripped ? " veto" : ""));
     var pend = r.pending || { n: 0, stake: 0, slips: [] };

@@ -41,6 +41,7 @@ from nutmeg.interfaces.cli import agent as agent  # noqa: E402
 from nutmeg.interfaces.cli import arena as arena  # noqa: E402
 from nutmeg.interfaces.cli import ask as ask  # noqa: E402
 from nutmeg.interfaces.cli import betslip as betslip  # noqa: E402
+from nutmeg.interfaces.cli import bqc as bqc  # noqa: E402
 from nutmeg.interfaces.cli import correction as correction  # noqa: E402
 from nutmeg.interfaces.cli import crowd as crowd  # noqa: E402
 from nutmeg.interfaces.cli import day as day  # noqa: E402

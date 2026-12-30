@@ -28,7 +28,8 @@ def test_label_wording_is_what_every_surface_showed_before_the_move():
     assert labels_zh.SHORT_ZH == {"home": "主", "draw": "平", "away": "客"}
     assert labels_zh.ZUCAI_CHANNEL_ZH == {"renjiu": "任九", "shengfucai": "胜负彩"}
     assert list(labels_zh.CHANNEL_ZH.items()) == [
-        ("jczq", "竞彩"), ("renjiu", "任九"), ("shengfucai", "胜负彩"), ("jinqiucai", "进球彩")]
+        ("jczq", "竞彩"), ("renjiu", "任九"), ("shengfucai", "胜负彩"), ("jinqiucai", "进球彩"),
+        ("banquanchang", "半全场")]
     assert labels_zh.WORKBENCH_VERDICT == {"rejected": "已否决", "chosen": "已选",
                                            "considered": "考虑过"}
     assert labels_zh.EARLY_STOP == {"efficacy": "提前成立", "futility": "提前止损"}
@@ -45,6 +46,7 @@ def test_channel_labels_cover_exactly_the_registered_channels():
 
     assert set(labels_zh.CHANNEL_ZH) == set(betslip.CHANNELS)
     assert labels_zh.CHANNEL_ZH[betslip.JQC_CHANNEL] == "进球彩"
+    assert labels_zh.CHANNEL_ZH[betslip.BQC_CHANNEL] == "半全场"
     assert set(labels_zh.ZUCAI_CHANNEL_ZH) == set(betslip.ZUCAI_CHANNELS)
 
 

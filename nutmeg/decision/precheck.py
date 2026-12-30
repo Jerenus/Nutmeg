@@ -11,16 +11,21 @@ from datetime import datetime
 from pathlib import Path
 
 from nutmeg.decision.betslip import (
+    BQC_CHANNEL,
+    CHANNEL_ZH,
     JQC_CHANNEL,
+    POOL_CHANNELS,
     ZUCAI_CHANNELS,
     BetSlip,
     BetslipError,
     SlipLeg,
+    bqc_issue_key,
     first_kickoff,
     jqc_issue_key,
     load_slips,
     parse_faces_row,
     parse_goal_faces_row,
+    parse_half_full_row,
     register_slip,
 )
 from nutmeg.decision.bj_time import today_bj
@@ -47,6 +52,10 @@ def build_slip(*, slip_id: str, channel: str, placed_at: str, faces: str | None 
         if not faces or not issue:
             raise BetslipError("进球彩票须给 --faces（8 格）与 --issue")
         face_map, slip_legs, issue = parse_goal_faces_row(faces), [], jqc_issue_key(issue)
+    elif channel == BQC_CHANNEL:
+        if not faces or not issue:
+            raise BetslipError("半全场票须给 --faces（12 格）与 --issue")
+        face_map, slip_legs, issue = parse_half_full_row(faces), [], bqc_issue_key(issue)
     else:
         if not faces:
             raise BetslipError("足彩票须给 --faces")
@@ -101,14 +110,14 @@ def review_verdict(slip: BetSlip, diagnosis: dict, data_dir: Path) -> dict:
 
 def period_total_line(slip: BetSlip, data_dir: Path, book, *, behind=()) -> str | None:
     """27001 起的本期合计（宪法 §4「自由额度」）：按期的玩法一起算 ≤¥1,024，刹车或承诺更严取更严；
-    单票帽只对足彩（进球彩除本期合计外不否决）。只查常规票。
+    单票帽只对足彩（进球彩、半全场除本期合计外不否决）。只查常规票。
     `behind`：同组排在这张后面的计划票，它们的常规部分还没轮到，不算「已占」；自由票先占。"""
     from nutmeg.decision.bankroll import issue_brake
     from nutmeg.decision.free_allowance import PERIOD_YUAN
 
     brake = issue_brake(data_dir, book.period.issue) if book.period.issue else None
     cap = min(PERIOD_YUAN, brake["issue_yuan"]) if brake else PERIOD_YUAN
-    slip_cap = brake["slip_yuan"] if brake and slip.channel != JQC_CHANNEL else None
+    slip_cap = brake["slip_yuan"] if brake and slip.channel not in POOL_CHANNELS else None
     own = book.regular_yuan([slip])
     spent = book.total - book.regular_yuan([slip, *behind])
     over = [*([f"单票 ≤¥{slip_cap:,}"] if slip_cap and slip.stake_yuan > slip_cap else []),
@@ -297,11 +306,12 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
         warning = log_preview_safe(data_dir, slip, False) if log else None
         return {**base, "pact_lines": free_pact_lines(slip, data_dir, planned),
                 "log_warning": warning}
-    if slip.channel == JQC_CHANNEL:
-        # 进球彩只入账（P-08b2406b）：没有市场价，不诊断、不审票；除本期合计外不否决
-        lines = ["进球彩只入账：不做预审否决，注金进月净值与止损口径"]
+    if slip.channel in POOL_CHANNELS:
+        # 进球彩（P-08b2406b）、半全场只入账：没有市场价，不诊断、不审票；除本期合计外不否决
+        zh = CHANNEL_ZH[slip.channel]
+        lines = [f"{zh}只入账：不做预审否决，注金进月净值与止损口径"]
         if book is not None:
-            lines = ["进球彩只入账：除本期合计外不做预审否决，注金进月净值与止损口径"]
+            lines = [f"{zh}只入账：除本期合计外不做预审否决，注金进月净值与止损口径"]
         return {**base, "p": None, "review_lines": [*quota, *lines],
                 "discipline": [period] if period else [], "vetoed": bool(period)}
     diagnosis = diagnose_slip(slip, data_dir, planned)
@@ -357,19 +367,23 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
     自由票标记先过 `free_allowance.settle_mark`，不合条件抛 `BetslipError`、不写盘。
 
     返回 `brake_line` 是登记**之后**的月度止损状态（这张票已算进待结）。"""
-    from nutmeg.decision.free_allowance import book_for, note_warning, settle_mark
+    from nutmeg.decision.free_allowance import (
+        book_for,
+        channel_notes,
+        settle_mark,
+    )
     from nutmeg.decision.review import review_record
 
     data_dir = Path(data_dir)
     settle_mark(slip, data_dir, said_at=free_said_at, carry=carry_free)
     book = book_for(slip, data_dir) if slip.purchased else None
     is_free = book is not None and book.is_free(slip)
-    quota = [*_quota_lines(slip, book), *[x for x in [note_warning(slip, data_dir)] if x]]
+    quota = [*_quota_lines(slip, book), *channel_notes(slip, data_dir, book)]
     period = period_total_line(slip, data_dir, book) if book is not None and not is_free else None
-    if slip.channel == JQC_CHANNEL:
+    if slip.channel in POOL_CHANNELS:
         summary = register_slip(data_dir, slip)
         return {"summary": summary,
-                "lines": ["进球彩只入账：结算前按全损计进实质余量", *quota,
+                "lines": [f"{CHANNEL_ZH[slip.channel]}只入账：结算前按全损计进实质余量", *quota,
                           *([period] if period else [])],
                 "after_kickoff": False, "brake_line": brake_line(data_dir, slip.placed_at)}
     slip.diagnosis = diagnose_slip(slip, data_dir)

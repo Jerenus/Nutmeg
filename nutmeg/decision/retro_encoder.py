@@ -241,37 +241,55 @@ def encode_jqc_issue(data_dir: Path, issue: str, *, draw: str, day: str,
     """进球彩一期的实票结果 → scoreboard `tickets["jqc-<期>"]`（P-08b2406b：只入账）。
     `day`＝停售日（归月用，写进条目）；`prize_per_note`＝官方一等奖单注，没中的票用不到它。
     这一期没有实购票 → None。"""
+    from nutmeg.decision.betslip import JQC_CHANNEL, jqc_issue_key, settle_jqc_slip
+
+    return _encode_pool_issue(data_dir, jqc_issue_key(issue), JQC_CHANNEL, settle_jqc_slip,
+                              draw=draw, day=day, prize_per_note=prize_per_note,
+                              scoreboard_path=scoreboard_path, now=now)
+
+
+def encode_bqc_issue(data_dir: Path, issue: str, *, draw: str, day: str,
+                     prize_per_note: float | None = None,
+                     scoreboard_path: Path | None = None, now: str | None = None) -> dict | None:
+    """半全场一期的实票结果 → scoreboard `tickets["bqc-<期>"]`，写法同 `encode_jqc_issue`。"""
+    from nutmeg.decision.betslip import BQC_CHANNEL, bqc_issue_key, settle_bqc_slip
+
+    return _encode_pool_issue(data_dir, bqc_issue_key(issue), BQC_CHANNEL, settle_bqc_slip,
+                              draw=draw, day=day, prize_per_note=prize_per_note,
+                              scoreboard_path=scoreboard_path, now=now)
+
+
+def _encode_pool_issue(data_dir: Path, key: str, channel: str, settle, *, draw: str, day: str,
+                       prize_per_note: float | None, scoreboard_path: Path | None,
+                       now: str | None) -> dict | None:
+    """只入账的两种玩法（进球彩、半全场）共用的记账；`settle` 是各自的逐票结算。"""
     from datetime import date as _date
 
-    from nutmeg.decision.betslip import (
-        JQC_CHANNEL,
-        BetslipError,
-        jqc_issue_key,
-        settle_jqc_slip,
-    )
+    from nutmeg.decision.betslip import CHANNEL_ZH, BetslipError
 
     data_dir = Path(data_dir)
-    key = jqc_issue_key(issue)
     sale_day = str(day or "")[:10]
     try:        # 归月只认这一格：写坏了这张票既不在已结净值也不在待结注金里
         _date.fromisoformat(sale_day)
     except ValueError:
-        raise BetslipError(f"进球彩停售日要写成 YYYY-MM-DD，实得「{day}」") from None
+        raise BetslipError(
+            f"{CHANNEL_ZH[channel]}停售日要写成 YYYY-MM-DD，实得「{day}」") from None
     slips = [s for s in load_slips(data_dir, issue=key) if s.purchased]
     if not slips:
         return None
     rows = []
     for slip in slips:
-        done = settle_jqc_slip(slip, draw, prize_per_note=prize_per_note)
+        done = settle(slip, draw, prize_per_note=prize_per_note)
         dead = [line.split(" ")[1] for line in done.detail if line.startswith("✗")]
-        result = f"{done.won_legs}/8 格" + (f"，错 {'、'.join(dead)}" if dead else "")
+        result = (f"{done.won_legs}/{done.settled_legs} 格"
+                  + (f"，错 {'、'.join(dead)}" if dead else ""))
         rows.append({"id": slip.slip_id, "stake": slip.stake_yuan, "payout": done.payout_yuan,
                      "result": result,
                      "dead_legs": dead, "pending_legs": []})
     settled = [r for r in rows if r["payout"] is not None]
     path = scoreboard_path or data_dir / "scoreboard.json"
     facts = {
-        "draw": str(draw), "day": sale_day, "channel": JQC_CHANNEL, "slips": rows,
+        "draw": str(draw), "day": sale_day, "channel": channel, "slips": rows,
         "stake": sum(r["stake"] for r in rows),
         "payout": round(sum(r["payout"] for r in settled), 2) if settled else None,
         "net": (round(sum(r["payout"] for r in settled) - sum(r["stake"] for r in settled), 2)
@@ -286,6 +304,7 @@ def encode_jqc_issue(data_dir: Path, issue: str, *, draw: str, day: str,
     update_scoreboard(path, mutate)
     return {"issue": key, "slips": len(rows), "net": facts["net"]}
 
+
 def encode_jqc_from_official(data_dir: Path, issue: str, *, draw: str | None = None,
                              day: str | None = None, prize_per_note: float | None = None,
                              now: str | None = None) -> dict:
@@ -293,22 +312,44 @@ def encode_jqc_from_official(data_dir: Path, issue: str, *, draw: str | None = N
     gameNo=94；奖金先用给的，没给用官方一等奖单注。结果总是一个带 `issue` 的 dict，
     取不到或票面不合法时在 `status` 里说清缺什么。"""
     from nutmeg.decision import zucai_official
-    from nutmeg.decision.betslip import BetslipError, jqc_issue_no
+    from nutmeg.decision.betslip import jqc_issue_no
 
-    issue = jqc_issue_no(issue)                # `jqc-26242` 也收；官方接口只认裸期号
+    # `jqc-26242` 也收；官方接口只认裸期号
+    return _encode_pool_from_official(
+        data_dir, jqc_issue_no(issue), zucai_official.fetch_jqc_official, encode_jqc_issue,
+        "--jqc-day", draw=draw, day=day, prize_per_note=prize_per_note, now=now)
+
+
+def encode_bqc_from_official(data_dir: Path, issue: str, *, draw: str | None = None,
+                             day: str | None = None, prize_per_note: float | None = None,
+                             now: str | None = None) -> dict:
+    """半全场一期入账：官方 gameNo=98，取数顺序与返回同 `encode_jqc_from_official`。"""
+    from nutmeg.decision import zucai_official
+    from nutmeg.decision.betslip import bqc_issue_no
+
+    return _encode_pool_from_official(
+        data_dir, bqc_issue_no(issue), zucai_official.fetch_bqc_official, encode_bqc_issue,
+        "--bqc-day", draw=draw, day=day, prize_per_note=prize_per_note, now=now)
+
+
+def _encode_pool_from_official(data_dir: Path, issue: str, fetch, encode, day_option: str, *,
+                               draw: str | None, day: str | None, prize_per_note: float | None,
+                               now: str | None) -> dict:
+    from nutmeg.decision.betslip import BetslipError
+
     if not (draw and day):
-        official = zucai_official.fetch_jqc_official(issue)
+        official = fetch(issue)
         if official is None and not draw:
             return {"issue": issue, "status": "no_official_draw"}
         if official is None:
             return {"issue": issue, "status": "error: 官方取不到这一期，开奖串已给，"
-                                              "还缺停售日：加 --jqc-day YYYY-MM-DD"}
+                                              f"还缺停售日：加 {day_option} YYYY-MM-DD"}
         draw, day = draw or official["draw"], day or official["day"]
         prize_per_note = prize_per_note if prize_per_note is not None \
             else official["prize_per_note"]
     try:
-        return (encode_jqc_issue(data_dir, issue, draw=draw, day=day,
-                                 prize_per_note=prize_per_note, now=now)
+        return (encode(data_dir, issue, draw=draw, day=day,
+                       prize_per_note=prize_per_note, now=now)
                 or {"issue": issue, "status": "no_slips"})
     except BetslipError as exc:
         return {"issue": issue, "status": f"error: {exc}"}
