@@ -26,6 +26,8 @@
 3. `uv run nutmeg rsi register experiments/registry/BQ1.json --by Jun`
 4. `uv run nutmeg rsi status --exp BQ1`：应是 `n=0/60`，下一行「满门槛前累计遮住」。
 
+合进主分支和登记要连着做，别跨过每天 10:45 的 `rsi.loop`：代码已合、内核里还没登记时，那一轮的判决步会因「BQ1 未登记」记一次失败；登记后下一轮恢复。
+
 ## 谁来跑
 
 和 JQ1 一样，**不用装新的定时作业**。登记时原件里的义务 `bqc-paper` 一起进内核，已装载的 `rsi.sweep` 每小时巡检会带着跑 `nutmeg bqc paper --day <日>`：先结已开奖的，再给当天停售的期出票。六场价不齐就等下一小时，赶不上截止就记缺。结账由每天的 `rsi loop` 跑。
