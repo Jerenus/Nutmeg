@@ -520,9 +520,33 @@ def line_for(row: dict | None) -> str:
 
 # ---------------- 读数（结账只调这里）----------------
 
-def counted_rows(sidecars: Sequence[dict], *, date_from: str, date_to: str,
+def match_ids(sidecars: Sequence[dict], *, data_dir: Path, samples: Path | None = None) -> dict[str, str]:
+    """{足彩侧 match_id: 同一场的竞彩侧 match_id}（`match_twins.unify`），给 `counted_rows` 的 `ids` 用。
+
+    依据：登记原件 stop_rule「同一场在竞彩与足彩各有研究的，按 match_id 去重、取写得最早的计数版本」。
+    同一场在内核有两个 match_id（足彩、竞彩各一套），不先对成一个，这句就做不到：2026-12-30 查出计数场
+    51 里 15 场是同一场的两份。Jun 2026-12-30 看过原文后答「算照原文修，修」；门槛、冻结项、去重法不变。"""
+    from nutmeg.decision.match_twins import unify
+    from nutmeg.decision.s1_monthly import SAMPLES
+
+    zucai, jczq = [], []
+    for doc in sidecars:
+        rec = (doc or {}).get("counted") or {}
+        if not rec.get("match_id"):
+            continue
+        m = re.fullmatch(r"(\d{5})-(\d+)", str(rec.get("key") or ""))
+        if m:
+            zucai.append({**rec, "issue": m[1], "no": int(m[2])})
+        else:
+            jczq.append(rec)
+    return unify(zucai, jczq, data_dir=data_dir, samples=samples or SAMPLES)
+
+
+def counted_rows(sidecars: Sequence[dict], *, date_from: str, date_to: str, ids: Mapping[str, str],
                  registered_from: str | None = None) -> list[dict]:
     """侧车 → 计数的场（按 match_id 去重，同一场多份研究取写得最早的计数版本）。
+    `ids`（`match_ids`）先把同一场在足彩、竞彩两边的 match_id 对成一个；对过的行 `match_id` 是竞彩侧的。
+    开球时刻统一成北京时间 ISO：两边写法不同，按字串排会排错先后。
     只认：计数版本写在开球前、写入时刻 ≥ 计数起点（`registered_from`，缺省＝date_from 零点）、开球日在窗口里、
     模型 / 提示词 / 删价规则与冻结项一致、在范围里（热门 ≥45%）。"""
     start = parse_bj(registered_from or f"{date_from}T00:00:00+08:00")
@@ -539,9 +563,10 @@ def counted_rows(sidecars: Sequence[dict], *, date_from: str, date_to: str,
         day = kick.astimezone(BJ).date().isoformat()
         if not (date_from <= day <= date_to) or rec.get("fav") not in ("3", "0"):
             continue
-        prev = best.get(rec["match_id"])
-        if prev is None or rec["written_at"] < prev["written_at"]:
-            best[rec["match_id"]] = {**rec, "day": day}
+        mid = ids.get(rec["match_id"], rec["match_id"])
+        prev = best.get(mid)
+        if prev is None or at < parse_bj(prev["written_at"]):
+            best[mid] = {**rec, "match_id": mid, "kickoff": kick.astimezone(BJ).isoformat(), "day": day}
     return sorted(best.values(), key=lambda r: (r["kickoff"], r["match_id"]))
 
 
@@ -607,13 +632,15 @@ def results_of(views: Sequence | Mapping) -> dict[str, str]:
 
 
 def progress(data_dir: Path, *, window: dict | None = None,
-             views: Sequence | Mapping | None = None,
+             views: Sequence | Mapping | None = None, samples: Path | None = None,
              registered_from: str | None = None) -> dict:
     """进度（盲显示：只报场数，不报开出）：计数场、其中意见不同的（不读赛果也算得出）；给了样本表
     视图再报「意见不同且有赛果」与待赛果场数。"""
     window = window or F30
-    rows = counted_rows(load_sidecars(data_dir), date_from=str(window["date_from"]),
-                        date_to=str(window["date_to"]), registered_from=registered_from)
+    sidecars = load_sidecars(data_dir)
+    rows = counted_rows(sidecars, date_from=str(window["date_from"]), date_to=str(window["date_to"]),
+                        ids=match_ids(sidecars, data_dir=data_dir, samples=samples),
+                        registered_from=registered_from)
     out = {"counted": len(rows), "n_min": int(window["n_min"])}
     if HAIKU_CAL is None or MARKET_CAL is None:
         return out
@@ -699,7 +726,7 @@ def secondary(rows: Sequence[dict], results: dict[str, str]) -> dict:
 
 
 def grade_f30(sidecars: Sequence[dict], views: Sequence | Mapping, *, window: dict, falsifier: dict,
-              today: str, registered_from: str | None = None):
+              today: str, ids: Mapping[str, str], registered_from: str | None = None):
     """(GradeResult | None, 文字)。意见不同且有赛果的场没满门槛且没到期 → None（只报进度、不显示开出）。
     满门槛：按开球先后取意见不同的前 n_min 场读一次；到期仍没满：用已有的场写一份 grade（内核判 expired）。"""
     from nutmeg.decision.rsi_grading import GradeResult
@@ -709,7 +736,7 @@ def grade_f30(sidecars: Sequence[dict], views: Sequence | Mapping, *, window: di
     n_min = int(falsifier["n_min"])
     results = results_of(views)
     rows = counted_rows(sidecars, date_from=str(window["date_from"]), date_to=str(window["date_to"]),
-                        registered_from=registered_from)
+                        ids=ids, registered_from=registered_from)
     got, pending = scored(rows, results)
     dis = [r for r in got if r["disagree"]]
     if len(dis) < n_min and today <= str(window["date_to"]):

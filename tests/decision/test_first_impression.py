@@ -173,8 +173,62 @@ def test_counted_rows_dedupe_by_match_and_drop_late_or_foreign_versions(cal):
             _rec("m3", "2026-12-24T20:00:00+08:00", "2026-12-24T09:00:00+08:00", 0.5, 0.6,
                  model="claude-other"),
             _rec("m4", "2026-12-22T20:00:00+08:00", "2026-12-22T09:00:00+08:00", 0.5, 0.6)]
-    rows = fi.counted_rows(docs, date_from="2026-12-23", date_to="2028-06-30")
+    rows = fi.counted_rows(docs, ids={}, date_from="2026-12-23", date_to="2028-06-30")
     assert [r["match_id"] for r in rows] == ["m1"] and rows[0]["raw"]["favourite_wins"] == 0.7
+
+
+def _side(key, mid, home, away, kick, written, p_fi=0.8):
+    return _rec(mid, kick, written, p_fi, 0.6, key=key, home=home, away=away)
+
+
+def _twins(tmp_path, docs, *, channel=None, rows=()):
+    """`channel`：{期: {竞彩 id: 场号}}；`rows`：样本表的行。返回 (计数的场, ids)。"""
+    (tmp_path / "zucai").mkdir(exist_ok=True)
+    for issue, doc in (channel or {}).items():
+        (tmp_path / "zucai" / f"{issue}-channel-map.auto.json").write_text(json.dumps(doc), "utf-8")
+    table = tmp_path / "samples.jsonl"
+    table.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), "utf-8")
+    ids = fi.match_ids(docs, data_dir=tmp_path, samples=table)
+    return fi.counted_rows(docs, ids=ids, date_from="2026-12-23", date_to="2028-06-30"), ids
+
+
+Z_KICK, J_KICK = "2026-12-26 23:00", "2026-12-26T23:00:00+08:00"
+EARLY, LATE = "2026-12-24T23:56:00+08:00", "2026-12-26T14:27:00+08:00"
+
+
+@pytest.mark.parametrize("z_at,j_at,kept", [(EARLY, LATE, 0.8), (LATE, EARLY, 0.4)])
+def test_one_match_with_two_ids_counts_once_and_keeps_the_earliest_version(tmp_path, cal, z_at, j_at, kept):
+    docs = [_side("26189-7", "z7", "甲", "乙", Z_KICK, z_at, 0.8),
+            _side("2026-12-26|周六015", "j15", "甲甲", "丙", J_KICK, j_at, 0.4)]      # 队名对不上，只靠对号表
+    rows, ids = _twins(tmp_path, docs, channel={"26189": {"j15": 7}})
+    assert ids == {"z7": "j15"} and len(rows) == 1
+    assert rows[0]["match_id"] == "j15" and rows[0]["raw"]["favourite_wins"] == kept
+    got, pending = fi.scored(rows, {"j15": "3"})
+    assert (len(got), pending) == (1, 0)
+
+
+def test_a_zucai_only_version_finds_the_result_filed_under_the_jczq_id(tmp_path, cal):
+    docs = [_side("26189-14", "z14", "甲", "乙", Z_KICK, EARLY)]
+    row = {"match_id": "j13", "src": ["jczq", "zucai"], "zucai": {"issue": "26189", "no": 14}}
+    rows, _ = _twins(tmp_path, docs, rows=[row])                # 对号表漏了，样本表连上了
+    assert len(fi.scored(rows, {"j13": "0"})[0]) == 1
+    alone, ids = _twins(tmp_path, docs, rows=[{**row, "src": ["zucai"], "match_id": "z14"}])
+    assert ids == {} and [r["match_id"] for r in alone] == ["z14"]
+
+
+def test_a_match_missing_from_both_tables_is_joined_by_team_alias(tmp_path, cal):
+    docs = [_side("26190-3", "z3", "国安", "叻武里", "2026-12-26 00:00", EARLY),
+            _side("2026-12-26|周六003", "j3", "北京国安", "叻武里", "2026-12-26T20:15:00+08:00", LATE),
+            _side("2026-12-26|周六004", "j4", "北京国安", "神户胜利", "2026-12-26T20:15:00+08:00", LATE),
+            _side("2026-12-29|周二003", "j9", "北京国安", "叻武里", "2026-12-29T20:15:00+08:00", LATE)]
+    rows, ids = _twins(tmp_path, docs)
+    assert ids == {"z3": "j3"} and {r["match_id"] for r in rows} == {"j3", "j4", "j9"}
+
+
+def test_rows_sort_by_kickoff_time_not_by_how_each_side_writes_it(tmp_path, cal):
+    docs = [_side("26190-1", "z1", "甲", "乙", "2026-12-30 03:30", EARLY),
+            _side("2026-12-29|周二002", "j2", "丙", "丁", "2026-12-30T02:00:00+08:00", LATE)]
+    assert [r["match_id"] for r in _twins(tmp_path, docs)[0]] == ["j2", "z1"]
 
 
 def test_grade_reports_progress_only_until_the_threshold_then_reads_once(cal):
@@ -190,11 +244,11 @@ def test_grade_reports_progress_only_until_the_threshold_then_reads_once(cal):
 
     views = [V(k, v) for k, v in results.items()]
     window = {"date_from": "2026-12-23", "date_to": "2028-06-30", "n_min": 20}
-    g, note = fi.grade_f30(docs, views, window=window, falsifier={"n_min": 20}, today="2027-01-10")
+    g, note = fi.grade_f30(docs, views, ids={}, window=window, falsifier={"n_min": 20}, today="2027-01-10")
     assert g is None and "8/20" in note and "不显示开出" in note
     assert "同向偏差" not in note
     window["n_min"] = 6
-    g, note = fi.grade_f30(docs, views, window=window, falsifier={"n_min": 6}, today="2027-01-10")
+    g, note = fi.grade_f30(docs, views, ids={}, window=window, falsifier={"n_min": 6}, today="2027-01-10")
     assert g is not None and g.n_cum == 6 and g.metric_value_pp > 0
     assert g.selected_keys == tuple(f"m{i}" for i in range(6))
 
