@@ -1219,7 +1219,7 @@ def grade_f31_prospective(rows: Sequence[dict], *, window: dict,
                        selected_keys=tuple(r["issues"]))
 
 
-PROSPECTIVE_ADAPTERS["F31"] = grade_f31_prospective      # 2026-12-29 写好、待登记（读期计数账）
+PROSPECTIVE_ADAPTERS["F31"] = grade_f31_prospective  # 2026-12-30 已登记，登记人 Jun（读期计数账）
 
 
 def _match_prospective_guard(exp: str):
@@ -1234,7 +1234,7 @@ def _match_prospective_guard(exp: str):
 # 2026-12-21 写好、待登记（读样本表视图）
 PROSPECTIVE_ADAPTERS["F27"] = _match_prospective_guard("F27")
 PROSPECTIVE_ADAPTERS["F28"] = _match_prospective_guard("F28")
-PROSPECTIVE_ADAPTERS["F32"] = _match_prospective_guard("F32")      # 2026-12-29 写好、待登记
+PROSPECTIVE_ADAPTERS["F32"] = _match_prospective_guard("F32")      # 2026-12-30 已登记，登记人 Jun
 
 
 def _card_recal_guard(rows: Sequence[dict], *, window: dict) -> GradeResult:
