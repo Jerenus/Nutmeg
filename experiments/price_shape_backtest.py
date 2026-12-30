@@ -51,6 +51,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from experiments import holdout
+from nutmeg.data.prices import devig
 from nutmeg.decision import double_basis as db
 from nutmeg.decision import slip_group
 from nutmeg.decision import two_paths as tp
@@ -72,15 +73,12 @@ CN = {"sfc486": "胜负彩一张 ≤¥486", "sfc512": "胜负彩一张 ≤¥512"
 
 # —— 价与样本 ——————————————————————————————————————————————————
 
-def devig(doc: dict) -> dict:
+def fair_of(doc: dict) -> dict:
     fair = {}
     for m in doc.get("matches") or []:
-        try:
-            inv = {k: 1 / float(m[k]) for k in KEY.values()}
-        except (KeyError, TypeError, ValueError, ZeroDivisionError):
-            continue
-        s = sum(inv.values())
-        fair[str(m["match_no"])] = {k: v / s for k, v in inv.items()}
+        p = devig({k: m.get(k) for k in KEY.values()})
+        if len(p) == 3:                                  # 三面不齐的场不算有价
+            fair[str(m["match_no"])] = p
     return fair
 
 
@@ -108,7 +106,7 @@ def price_a(z: Path, issue: str) -> dict | None:
         if "intl" in path.name:
             continue
         doc = read_json(path, {}) or {}
-        when, fair = parse_bj(doc.get("captured_at")), devig(doc)
+        when, fair = parse_bj(doc.get("captured_at")), fair_of(doc)
         if when and when < end and len(fair) == 14 and (best is None or when > best[0]):
             best = (when, path.name, fair, doc)
     if best is None:
