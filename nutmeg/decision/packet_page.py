@@ -61,6 +61,7 @@ from nutmeg.decision import (
     packet_pick,
     packet_situ,
     packet_swaps,
+    two_paths,
     upset_calm,
     upset_tier,
     view_draft,
@@ -214,6 +215,7 @@ def load(data_dir: Path | str, issue: str, *, history: Path | None = None) -> di
             "brake": _brake(data_dir, issue),
             # 终审定稿按本期实际的帽核（刹车与常设定额取更严；26189 起，以前的期照旧）
             "caps": final_reconcile.caps(data_dir, issue) if final_reconcile.required(issue) else None,
+            two_paths.FIELD: sidecar.get(two_paths.FIELD), "price_built_at": legs_doc.get("built_at"),
             "jq1": packet_final.jq1_ticket(data_dir, packet.get("final")),
             "shapes": _shapes(data_dir, issue, issue_doc, packet.get("final")),
             # 初稿 D0 读只写一次的 `<期>-draft-d0.json`（没有退回 draft.json）；两版不同时页面并排给最新版
@@ -1221,6 +1223,7 @@ def render(view: dict, *, now: str = "") -> str:
         second = packet_pick.render(view, matches)
     else:                           # 26187 起：终审定稿 → 人裁清单接替推荐票的位置（2026-12-19）
         front_nav = [("difficulty", "难度"), ("final", "终审"),
+                     *([("twopaths", "按价")] if 'id="twopaths"' in final_html else []),
                      *([("swaps", "换法")] if 'id="swaps"' in final_html else []), ("rulings", "人裁"), ("hole", "洞卡"),
                      ("shapes", "票形")]
         second = final_html
@@ -1235,7 +1238,7 @@ def render(view: dict, *, now: str = "") -> str:
 <title>足彩 {e(issue)} 分析包</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}{double_basis.CSS}{packet_swaps.css(view["packet"].get("final"))}{upset_tier.CSS if upset_tier.shown(issue) else ""}</style></head><body>
+<style>{CSS}{packet_decisions.CSS}{packet_situ.CSS}{packet_final.CSS}{double_basis.CSS}{packet_swaps.css(view["packet"].get("final"))}{upset_tier.CSS if upset_tier.shown(issue) else ""}{two_paths.CSS if two_paths.shown(view) else ""}</style></head><body>
 <header class="top"><div>{f'<div class="eyebrow">{e(tail)}</div>' if tail else ""}
 <h1>{e(title or f"足彩 {issue} 分析包")}</h1></div>
 <div class="deadline"><small>停售</small><b>{e(deadline[5:] or "缺")}</b><span id="left" data-end="{e(end)}"></span></div>

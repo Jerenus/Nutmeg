@@ -3,7 +3,8 @@
 
 首页顺序（26187 起，写了 `final` 的包）：盘面难度 → **终审定稿**（胜负彩、任九、进球彩；锚点 `final`）→
 **人裁清单**（锚点 `rulings`）→ 洞卡 → 票形对照。原来「Nutmeg 当日推荐票」的位置由终审定稿接替；旧包
-（没有 `final`）照旧排推荐票。逐场卡卡头加一行终审标记（T1）、规则翻车面与三种双选组合的依据强度（T3）。
+（没有 `final`）照旧排推荐票。26191 起（或旁车写了 `two_paths`）终审定稿标成「分析链·主形」，紧跟「按价最优·只对照，
+不是推荐」与交叉格（`two_paths`，锚点 `twopaths`）。逐场卡卡头加一行终审标记（T1）、规则翻车面与三种双选组合的依据强度（T3）。
 
 只排版：注数与金额由 `final_review` 按票面现算，全对概率照抄旁车（betslip preview-set 的数）。
 """
@@ -14,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from nutmeg.decision import double_basis, match_shape, packet_swaps, upset_tier
+from nutmeg.decision import double_basis, match_shape, packet_swaps, two_paths, upset_tier
 from nutmeg.decision import final_review as fr
 
 e = html.escape
@@ -188,8 +189,10 @@ def render_front(view: dict) -> str | None:
     head = (f'<p class="sub">终审由单独的终审会话按固定清单做完（T1 逐场标记 → T2 胆表读法 → T3 C/D 档补面 → T4 叙事检查 → '
             f'T5 人裁清单 → 定稿）；出包会话另写一份独立第二读，终审写完自己的 T1–T4 才打开，两读不同的格进人裁清单；反方复核：{e(str(adv.get("by") or "缺"))} {e(str(adv.get("at") or ""))}，'
             f'提出 {e(str(adv.get("items", "缺")))} 条。票面由 Jun 定；没裁的条目按「我的倾向」出票。</p>')
-    final_html = f'<section id="final" class="front"><h2>终审定稿</h2>{head}{"".join(parts)}</section>'
-    return final_html + render_rulings(view) + render_pending(final)
+    # 两条路并排（Jun 2026-12-30；26191 起，或旁车写了 `two_paths`）：主形标名放最前，紧跟按价对照形与交叉格
+    name = "分析链·主形（终审定稿）" if two_paths.shown(view) else "终审定稿"
+    final_html = f'<section id="final" class="front"><h2>{name}</h2>{head}{"".join(parts)}</section>'
+    return final_html + two_paths.render_html(view) + render_rulings(view) + render_pending(final)
 
 
 def render_gates(final: dict) -> str:

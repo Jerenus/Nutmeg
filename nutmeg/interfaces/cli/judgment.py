@@ -131,6 +131,7 @@ def packet_check(issue: str = _cli.typer.Option(..., "--issue"),
     _zero_cut_line(data_dir, issue, draft)
     if draft is None:
         _upset_tier_line(data_dir, issue)
+    _two_paths_warning(data_dir, issue, draft)
     _shape_basis_warning(data_dir, issue, draft)
     _final_reconcile_warning(data_dir, issue, draft)
     _crosscheck_warning(data_dir, issue, draft)
@@ -260,6 +261,27 @@ def _upset_tier_line(data_dir: Path, issue: str) -> None:
         lines = [f"⚠ 翻车面三档没查出来：{exc!r}"[:300]]
     for line in lines:
         _cli.typer.echo(line)
+
+
+def _two_paths_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
+    """26191 起旁车要有 `two_paths`（按价对照形与交叉格，Jun 2026-12-30）：缺、张数或帽和主形
+    不一致、主形或价改过没重算，各报一行。只报不拦，不改 packet-check 的退出码。"""
+    from nutmeg.decision import two_paths
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.packet_doc import load_packet
+
+    try:
+        zdir = Path(data_dir) / "zucai"
+        side = read_json(Path(draft or zdir) / f"{issue}-packet.json", {}) or {}
+        base = read_json(zdir / f"{issue}-legs-base.json", {}) or {}
+        lines = two_paths.check_lines(load_packet(Path(data_dir), issue, overlay=draft),
+                                      side.get(two_paths.FIELD), issue,
+                                      price_built_at=base.get("built_at"))
+    except Exception as exc:  # noqa: BLE001 — 只报不拦
+        _cli.typer.echo(f"⚠ 两条路并排（two_paths）没查出来：{exc!r}"[:300])
+        return
+    for line in lines:
+        _cli.typer.echo(f"⚠ {line}（只报不拦）")
 
 
 def _shape_basis_warning(data_dir: Path, issue: str, draft: Path | None) -> None:
@@ -567,6 +589,69 @@ def packet_page_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                     f"类型卡 {len(view['s1'])} 张，同档历史 {window}）")
     for error in view["packet"]["errors"]:
         _cli.typer.echo(f"- {error}")
+
+
+_SFC_CAP = _cli.typer.Option(None, "--sfc-cap", min=2, help="胜负彩帽（元）；默认主形的金额")
+_RJ_TICKETS = _cli.typer.Option(None, "--renjiu-tickets", min=0, help="任九张数；默认同主形")
+_RJ_CAP = _cli.typer.Option(None, "--renjiu-cap", min=2, help="任九合计帽（元）；默认主形合计")
+_RJ_SLIP_CAP = _cli.typer.Option(
+    None, "--renjiu-slip-cap", min=2,
+    help="任九单张帽（元）；默认主形最贵的一张，改了张数或合计时默认只受合计管")
+_SEED = _cli.typer.Option(None, "--seed", help="搜索的随机种子；默认固定值")
+_SHAPE_OUT = _cli.typer.Option(
+    None, "--out", help="把加了 two_paths 的旁车写到这个文件，原旁车不动（停售后只能这样写）")
+
+
+@judgment_app.command("price-shape")
+def price_shape_cmd(issue: str = _cli.typer.Option(..., "--issue"),
+                    sfc_cap: int | None = _SFC_CAP,
+                    renjiu_tickets: int | None = _RJ_TICKETS,
+                    renjiu_cap: int | None = _RJ_CAP,
+                    renjiu_slip_cap: int | None = _RJ_SLIP_CAP,
+                    seed: int | None = _SEED,
+                    as_json: bool = _cli.typer.Option(False, "--json", help="打印结构化内容"),
+                    write: bool = _cli.typer.Option(False, "--write", help="写进旁车 two_paths"),
+                    out: Path | None = _SHAPE_OUT,
+                    data_dir: Path = _DATA_DIR) -> None:
+    """按价对照形（2026-12-30）：和主形同一预算、同一份价，全对概率最高的写法，加交叉格。
+    只对照，不是推荐；不判断、不拦票。每次定稿按新价重跑一遍。"""
+    import json
+    from datetime import datetime
+
+    from nutmeg.decision import two_paths
+    from nutmeg.decision.bj_time import BJ, parse_bj
+    from nutmeg.decision.files import read_json, write_text_atomic
+    from nutmeg.decision.packet_doc import load_packet
+
+    zdir, now = Path(data_dir) / "zucai", datetime.now(BJ)
+    side = zdir / f"{issue}-packet.json"
+    if write:
+        issue_doc = read_json(zdir / f"{issue}-issue.json", {}) or {}
+        deadline = parse_bj(issue_doc.get("sale_deadline"))
+        if deadline is not None and now >= deadline:
+            _cli.typer.echo(f"{issue} 已停售，旁车冻结，不写；要看样子用 --out 写到别的文件")
+            raise _cli.typer.Exit(code=1)
+    if out is not None and out.resolve() == side.resolve():
+        _cli.typer.echo("--out 不能指向原旁车；要写进旁车用 --write")
+        raise _cli.typer.Exit(code=1)
+    try:
+        doc = two_paths.build(
+            load_packet(Path(data_dir), issue),
+            read_json(zdir / f"{issue}-legs-base.json", {}) or {},
+            sfc_cap=sfc_cap, renjiu_tickets=renjiu_tickets, renjiu_cap=renjiu_cap,
+            renjiu_slip_cap=renjiu_slip_cap,
+            seed=two_paths.SEED if seed is None else seed, at=now.isoformat(timespec="seconds"))
+    except two_paths.TwoPathsError as exc:
+        _cli.typer.echo(f"{issue}：按价对照形没算——{exc}")
+        raise _cli.typer.Exit(code=1) from exc
+    _cli.typer.echo(json.dumps(doc, ensure_ascii=False, indent=1) if as_json
+                    else "\n".join(two_paths.lines(doc)))
+    for path in ([side] if write else []) + ([out] if out is not None else []):
+        # 重读一遍再写：算的这十几秒里别的会话可能改过旁车
+        text = json.dumps({**read_json(side, {}), two_paths.FIELD: doc},
+                          ensure_ascii=False, indent=2) + "\n"
+        write_text_atomic(path, text)
+        _cli.typer.echo(f"已写：{path.name} 的 {two_paths.FIELD}", err=as_json)
 
 
 @judgment_app.command("banker")
