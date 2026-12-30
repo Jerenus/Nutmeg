@@ -703,6 +703,35 @@ def price_shape_cmd(issue: str = _cli.typer.Option(..., "--issue"),
         _cli.typer.echo(f"已写：{path.name} 的 {two_paths.FIELD}", err=as_json)
 
 
+@judgment_app.command("jackpot-ticket")
+def jackpot_ticket_cmd(
+    issue: str = _cli.typer.Option(..., "--issue"),
+    sfc_tickets: int = _cli.typer.Option(2, "--sfc-tickets", min=1, max=2, help="大奖形几张"),
+    sfc_total: int = _cli.typer.Option(768, "--sfc-total", min=2, help="大奖形合计帽（元）"),
+    sfc_slip: int = _cli.typer.Option(512, "--sfc-slip", min=2, help="大奖形单张帽（元）"),
+    renjiu_cap: int = _cli.typer.Option(256, "--renjiu-cap", min=2, help="任九帽（元）"),
+    data_dir: Path = _DATA_DIR,
+) -> None:
+    """按价两种票（只读工具，还没进规则）：胜负彩大奖形、任九高命中形，和按价形、主形不同的格。
+    用 legs-base 里停售前的价；不写账本，不改任何文件。"""
+    from nutmeg.decision import jackpot_ticket
+    from nutmeg.decision.files import read_json
+    from nutmeg.decision.two_paths import TwoPathsError
+    from nutmeg.gym.prizes import load_prizes
+
+    zdir = Path(data_dir) / "zucai"
+    legs, issue_doc, packet = (read_json(zdir / f"{issue}-{name}.json", {}) or {}
+                               for name in ("legs-base", "issue", "packet"))
+    try:
+        doc = jackpot_ticket.build(legs, issue_doc, packet, load_prizes(zdir), issue,
+                                   sfc_tickets=sfc_tickets, sfc_total=sfc_total,
+                                   sfc_slip=sfc_slip, renjiu_yuan=renjiu_cap)
+    except (jackpot_ticket.JackpotError, TwoPathsError) as exc:
+        _cli.typer.echo(f"{issue}：没算——{exc}")
+        raise _cli.typer.Exit(code=1) from exc
+    _cli.typer.echo("\n".join(jackpot_ticket.lines(doc)))
+
+
 @judgment_app.command("system-final")
 def system_final_cmd(issue: str = _cli.typer.Option(..., "--issue"),
                      write: bool = _cli.typer.Option(False, "--write",
