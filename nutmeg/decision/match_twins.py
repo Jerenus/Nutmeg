@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterable, Sequence
 from datetime import timedelta
 from pathlib import Path
 
-from nutmeg.decision.bj_time import parse_bj
+from nutmeg.decision.bj_time import BJ, parse_bj
 
 NEAR = timedelta(hours=24)
 """期次文件有时只写日期（开球 00:00），所以不要求同一时刻；同一对球队 24 小时内不会踢两场。"""
@@ -85,4 +85,38 @@ def unify(zucai: Sequence[dict], jczq: Sequence[dict], *, data_dir: Path,
             mid = next(iter(hits)) if len(hits) == 1 else None
         if mid and mid != z["match_id"]:
             out[z["match_id"]] = mid
+    return out
+
+
+def zucai_rows(rows: Sequence[dict], *, data_dir: Path) -> set[str]:
+    """样本表这些行里，哪些是足彩同场（返回行的 `key`）。
+
+    对号表、样本表（已并成一行的，或足彩那行用 `same_match_as` 指着的）、队名核对，任一条中就算。
+    给「足彩之外的竞彩场」用（F35）。期次文件一份都没有 → 报错：剔不了就不数，不当作没有同场。"""
+    zdir = Path(data_dir) / "zucai"
+    issues = sorted(zdir.glob("*-issue.json"))
+    if not issues:
+        raise ValueError("足彩期次文件读不到，剔不了足彩同场")
+    mapped = set(channel_links(data_dir, (p.name.split("-")[0] for p in issues)).values())
+    out = {r["key"] for r in rows if r.get("zucai") or "zucai" in (r.get("src") or [])
+           or r.get("match_id") in mapped}
+    out |= {r["same_match_as"] for r in rows if r.get("same_match_as")}
+    rest = [(r, parse_bj(r.get("kickoff"))) for r in rows if r["key"] not in out]
+    rest = [(r, k) for r, k in rest if k is not None]
+    if not rest:
+        return out
+    first, last = min(k for _, k in rest) - NEAR, max(k for _, k in rest) + NEAR
+    same = team_matcher()
+    by_day: dict[str, list[dict]] = {}
+    for path in issues:
+        for m in json.loads(path.read_text(encoding="utf-8")).get("matches") or []:
+            at = parse_bj(m.get("kickoff_bj") or m.get("match_date"))
+            if at is not None and first <= at <= last:
+                by_day.setdefault(at.astimezone(BJ).date().isoformat(), []).append(
+                    {"home": m.get("home_team"), "away": m.get("away_team"),
+                     "kickoff": at.isoformat()})
+    for r, k in rest:
+        near = {(k + d).astimezone(BJ).date().isoformat() for d in (-NEAR, timedelta(0), NEAR)}
+        if any(same_fixture(m, r, same) for day in near for m in by_day.get(day, [])):
+            out.add(r["key"])
     return out

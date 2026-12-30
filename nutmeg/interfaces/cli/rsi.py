@@ -1004,16 +1004,17 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
 
 _SAMPLES_TABLE_OPT = typer.Option(
     None, "--samples-table",
-    help="F27/F28/F29/F32 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
+    help="F27/F28/F29/F32/F35 读的样本表（默认 experiments/decision-samples-v1.jsonl）")
 
 
-def _grade_match_prospective(exp: str, e, *, mode: str, registry_dir: Path,
+def _grade_match_prospective(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
                              samples: Path | None):
-    """F27 / F28 / F32 结账：原件冻结指纹核对 → 样本表视图 →
-    `match_prospective.grade_f27 / f28`、`upset_calm.grade_f32`。没到看点或门槛（F27、F32）/
+    """F27 / F28 / F32 / F35 结账：原件冻结指纹核对 → 样本表视图 →
+    `match_prospective.grade_f27 / f28`、`upset_calm.grade_f32`、`jczq_alt_watch.grade_f35`
+    （先剔足彩同场）。没到看点或门槛（F27、F32、F35）/
     窗口没结束或赛果没齐（F28）且没到期 → 打印进度、返回 None（不写 grade）。"""
+    from nutmeg.decision import jczq_alt_watch, upset_calm
     from nutmeg.decision import match_prospective as mp
-    from nutmeg.decision import upset_calm
     from nutmeg.decision.bj_time import BJ
     from nutmeg.decision.rsi_prereg import base_exp_id
     from nutmeg.ontology.rsi.models import frozen_hash
@@ -1026,10 +1027,17 @@ def _grade_match_prospective(exp: str, e, *, mode: str, registry_dir: Path,
         _fail(f"{exp} 原件与内核冻结指纹不符——改判据请走 rsi amend")
     if mode != "prospective":
         _fail(f"{exp} 只有 prospective（研究早于开球 + 赛果，样本表口径）")
-    fn = {"F27": mp.grade_f27, "F28": mp.grade_f28, "F32": upset_calm.grade_f32}[base]
+    fn = {"F27": mp.grade_f27, "F28": mp.grade_f28, "F32": upset_calm.grade_f32,
+          "F35": jczq_alt_watch.grade_f35}[base]
+    extra = {}
     try:
-        g, note = fn(mp.load(samples), window=e.window, falsifier=e.falsifier,
-                     today=_now().astimezone(BJ).date().isoformat())
+        if base == "F35":
+            views, extra["unpriced"] = jczq_alt_watch.load(
+                data_dir, samples, date_from=str(e.window["date_from"]))
+        else:
+            views = mp.load(samples)
+        g, note = fn(views, window=e.window, falsifier=e.falsifier,
+                     today=_now().astimezone(BJ).date().isoformat(), **extra)
     except ValueError as exc:
         _fail(f"{exp} {exc}")
     typer.echo(note)
@@ -1181,6 +1189,17 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
             got = "样本表读不到"
         typer.echo(f"{exp} 写好、待登记：{got}")
         return
+    if e is None and base == "F35":
+        # 竞彩场热门没赢时研究指平还是指负（2026-12-30 写好、待生产登记）：同 F32，登记前只报进度
+        from nutmeg.decision import jczq_alt_watch as jaw
+
+        try:
+            views, unpriced = jaw.load(Path(data_dir), samples_table)
+            got = jaw.progress_text(jaw.progress(jaw.collect(views, unpriced=unpriced)))
+        except (OSError, ValueError) as exc:
+            got = f"进度读不到（{exc}）"
+        typer.echo(f"{exp} 写好、待登记：{got}")
+        return
     if e is None:
         _fail(f"{exp} 未登记")
     if deployment is not None and deployment.decision == "retire":
@@ -1212,11 +1231,13 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if mode != "prospective":
             _fail(f"{exp} 只有 prospective（纸面票停售前落盘才算）")
         g = grade_jq1(Path(data_dir), window=e.window, falsifier=e.falsifier)
-    elif base in ("F27", "F28", "F32"):
+    elif base in ("F27", "F28", "F32", "F35"):
         # 核心警示 ≥3 / 国家队热门被低估（2026-12-21 Jun「登记」）、翻车面放心档（F32，
-        # 2026-12-29）：按场计，读样本表视图（与系统一周报同一份），读数只调 match_prospective、
-        # upset_calm；看点 / 窗口读数前只报进度
-        g = _grade_match_prospective(exp, e, mode=mode, registry_dir=Path(registry_dir),
+        # 2026-12-29）、竞彩场指平还是指负（F35，2026-12-30）：按场计，读样本表视图（与系统一周报
+        # 同一份），读数只调 match_prospective、upset_calm、jczq_alt_watch；
+        # 看点 / 窗口读数前只报进度
+        g = _grade_match_prospective(exp, e, mode=mode, data_dir=Path(data_dir),
+                                     registry_dir=Path(registry_dir),
                                      samples=samples_table)
         if g is None:
             return
