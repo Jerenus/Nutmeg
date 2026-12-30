@@ -24,6 +24,9 @@ SPEC = "docs/superpowers/specs/2026-10-07-zucai-crowd-notebook-design.md"
 FALSIFIER = {"metric": "crowd_prize_pct_per_face", "stratum": "zucai", "n_min": 30,
              "bound": "ci_lower", "threshold_pp": 0.0, "direction": "lt_means_falsified"}
 STOP_RULE = "前瞻满 30 期判；60 期仍跨线则提 retire"
+OPEN_ISSUE_TO = "99999"
+"""新登记的前瞻窗口不设末期（何时停看 `STOP_RULE`）。原先写死 26999，27001 起登记的窗口会是空的；
+已登记的 CR2 照它的原文 26999，不改。"""
 
 
 def _fetcher():
@@ -293,7 +296,7 @@ def nominate_cmd(issue_from: str = typer.Option(..., "--from"),
                         f"市场意外度预期（γ{'>' if under else '<'}0）",
                "mechanism": "", "psychology": "", "trigger": c["trigger"],
                "crowd_bias": c["crowd_bias"], "falsifier": FALSIFIER,
-               "window": {"issue_from": None, "issue_to": "26999"}, "replay_window": None,
+               "window": {"issue_from": None, "issue_to": OPEN_ISSUE_TO}, "replay_window": None,
                "stop_rule": STOP_RULE, "quota_slot": False, "buckets": [], "rule_ids": [],
                "examples": {"pos": [], "neg": []}, "source_doc": SPEC, "registered_at": None,
                "evidence": ev}
@@ -325,7 +328,7 @@ def sign(candidate: Path, as_: str = typer.Option(..., "--as", help="CR<k>"),
         typer.echo(f"{target} 已存在")
         raise typer.Exit(code=1)
     doc.update({"exp_id": as_, "registered_at": today_bj().isoformat(),
-                "window": {"issue_from": from_issue, "issue_to": "26999"},
+                "window": {"issue_from": from_issue, "issue_to": OPEN_ISSUE_TO},
                 "replay_window": {"issue_from": replay_from, "issue_to": replay_to}})
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")

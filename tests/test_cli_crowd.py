@@ -103,6 +103,25 @@ def test_nominate_writes_candidates_and_sign_registers(tmp_path):
     assert signed["exp_id"] == "CR1" and signed["window"]["issue_from"] == "26061"
     assert "已登记 CR1" in r.output
 
+
+def test_signed_window_stays_open_across_the_new_year(tmp_path, monkeypatch):
+    """登记模板的窗口末期原先写死 26999：27001 起登记的窗口是空的、一期都数不到。"""
+    from nutmeg.decision.crowd_model import _in_window
+    from nutmeg.interfaces.cli import rsi
+
+    monkeypatch.setattr(rsi, "register", lambda **_kw: None)
+    cand = tmp_path / "CR-cand-1.json"
+    cand.write_text(json.dumps({"mechanism": "x"}), encoding="utf-8")
+    for exp, first in (("CR8", "26190"), ("CR9", "27001")):
+        r = CliRunner().invoke(app, ["crowd", "sign", str(cand), "--as", exp, "--by", "Jun",
+                                     "--from-issue", first, "--replay-from", "26001",
+                                     "--replay-to", "26030", "--registry-dir", str(tmp_path),
+                                     "--data-dir", str(tmp_path)])
+        assert r.exit_code == 0, r.output
+        window = json.loads((tmp_path / f"{exp}.json").read_text("utf-8"))["window"]
+        assert _in_window(first, window) and _in_window("27001", window)
+        assert not _in_window("26189", window)
+
 def test_draft_crowd_section_degrades_without_market_base(tmp_path):
     from nutmeg.interfaces.cli.judgment import _crowd_section
 

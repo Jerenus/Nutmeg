@@ -261,6 +261,55 @@ def test_post_win_check_blocks_raising_stakes_for_three_issues(tmp_path: Path):
     assert post_win_check(tmp_path, "26157", 2000) is None  # 三期以后不管
 
 
+def _year_end(tmp_path: Path, tickets: dict) -> Path:
+    (tmp_path / "zucai").mkdir()
+    for issue in ("26188", "26189", "26190", "27001", "27002"):
+        (tmp_path / "zucai" / f"{issue}-issue.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "scoreboard.json").write_text(json.dumps({"tickets": tickets}), encoding="utf-8")
+    return tmp_path
+
+
+def test_post_win_check_counts_issues_across_the_new_year(tmp_path: Path):
+    """26190 的下一期是 27001：按期序数，不是期号相减（那样会算成隔 811 期、纪律失效）。"""
+    from nutmeg.decision.bankroll import post_win_check
+
+    lost = {k: {"stake": 300, "payout": 0} for k in ("26186", "26187", "26188")}
+    data = _year_end(tmp_path, {**lost, "26190": {"stake": 300, "payout": 900.0}})
+    for issue, nth in (("27001", 1), ("27002", 2), ("27003", 3)):
+        assert f"26190 中奖后第 {nth} 期" in post_win_check(data, issue, 512)
+    assert post_win_check(data, "27001", 300) is None
+    assert post_win_check(data, "27004", 512) is None
+
+
+def test_post_win_check_counts_the_issues_left_in_the_old_year(tmp_path: Path):
+    from nutmeg.decision.bankroll import issues_since, post_win_check
+
+    data = _year_end(tmp_path, {"26188": {"stake": 300, "payout": 0},
+                                "26189": {"stake": 300, "payout": 900.0}})
+    assert "26189 中奖后第 2 期" in post_win_check(data, "27001", 512)
+    assert "26189 中奖后第 3 期" in post_win_check(data, "27002", 512)
+    assert post_win_check(data, "27003", 512) is None
+    # 期次文件不全时由官方奖金缓存补上上一年的最后一期
+    for path in (data / "zucai").glob("26*-issue.json"):
+        path.unlink()
+    (data / "zucai" / "official-prizes.json").write_text(
+        json.dumps({"issues": {"26189": {}, "26190": {}}}), encoding="utf-8")
+    assert issues_since(data, "26189", "27001") == 2
+    assert issues_since(data, "25196", "27001") is None
+
+
+def test_issue_brake_reads_the_last_two_issues_across_the_new_year(tmp_path: Path):
+    from nutmeg.decision.bankroll import issue_brake
+
+    lost = {"stake": 300, "payout": 0, "net": -300}
+    won = {"stake": 300, "payout": 900, "net": 600}
+    data = _year_end(tmp_path, {"26188": won, "26189": lost, "26190": lost})
+    assert "26189、26190" in issue_brake(data, "27001")["reason"]
+    (data / "scoreboard.json").write_text(json.dumps(
+        {"tickets": {"26189": won, "26190": lost, "27001": lost}}), encoding="utf-8")
+    assert "26190、27001" in issue_brake(data, "27002")["reason"]
+
+
 def test_account_precommit_cli_writes_the_caps(tmp_path: Path):
     from typer.testing import CliRunner
 

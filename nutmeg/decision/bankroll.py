@@ -264,6 +264,25 @@ POST_WIN_ISSUES = 3
 均投入。依据 Jun 29 期足彩实票：中奖后下一期均 ¥750，连亏 ≥3 期 ¥639（没有追亏，有赢后加码）。"""
 
 
+def issues_since(data_dir: Path, earlier: str, issue: str) -> int | None:
+    """`issue` 是 `earlier` 之后的第几期（下一期＝1）。期号每年从 001 重编：同一年里官方编号连着、
+    直接数；跨年＝上一年 `earlier` 之后还剩几期＋今年的序号。上一年最后一期取期次文件与官方奖金
+    缓存里最大的期号（26190 的下一期是 27001）；隔了一整年以上 → None（不猜）。"""
+    from nutmeg.gym.prizes import load_prizes
+
+    earlier, issue = str(earlier), str(issue)
+    years = int(issue[:2]) - int(earlier[:2])
+    if years == 0:
+        return int(issue) - int(earlier)
+    if years != 1:
+        return None
+    zucai = Path(data_dir) / "zucai"
+    known = {p.name.removesuffix("-issue.json") for p in zucai.glob("*-issue.json")}
+    known |= set(load_prizes(zucai))
+    last = max((k for k in known if k.isdigit() and k[:2] == earlier[:2]), default=earlier)
+    return max(int(last) - int(earlier), 0) + int(issue[2:])
+
+
 def post_win_check(data_dir: Path, issue: str, stake_yuan: int, *, already_yuan: int = 0,
                    scoreboard_path: Path | None = None) -> str | None:
     """本期在最近一次中奖之后 3 期内，且这张连同本期已买超过中奖前三期均投入 → 一行 ⛔。"""
@@ -276,9 +295,9 @@ def post_win_check(data_dir: Path, issue: str, stake_yuan: int, *, already_yuan:
     if not hits:
         return None
     hit = hits[-1]
-    gap = int(issue) - int(hit)
+    gap = issues_since(data_dir, hit, str(issue))
     before = sorted(k for k in tickets if k < hit)[-3:]
-    if not 1 <= gap <= POST_WIN_ISSUES or not before:
+    if gap is None or not 1 <= gap <= POST_WIN_ISSUES or not before:
         return None
     base = sum(float(tickets[k]["stake"]) for k in before) / len(before)
     total = already_yuan + stake_yuan
