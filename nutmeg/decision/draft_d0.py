@@ -8,6 +8,7 @@
 - **怎么保证不被冲掉**：独占创建（先写临时文件，再 `os.link` 到目标名，目标已存在就放弃），
   所有重建都走 `zucai_draft._write_outputs` → `freeze`，D0 一旦在就一个字不动。
 - **谁读 D0**：final-scan / 终审的「初稿 D0 留丢」与骨架冲突、`final-retro` T6/T7、
+  前瞻实验 F34（没有就记缺、不退回）、
   分析包 ② 初稿 D0；没有 D0 文件（旧期、研究还没齐）就退回 draft.json。
   滚动最新版的任九初稿与 D0 不同时两版都显示（`versions`）。
 - **不动**：`draft_selection.draft_kept`（S2 已登记）、`retro tally auto` 的 `shape.d0`、

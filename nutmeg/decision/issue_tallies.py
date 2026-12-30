@@ -110,6 +110,12 @@ weak|real`（开平 / 翻车场，口径见 `upset_shape.py`），由 `mechanica
 带市场预期；hits 可以是负数），`two_paths_watch.FROM`（26191）起记，
 满门槛（`two_paths_watch.READ_AT` 场）前累计只显示进度，逐期表由 `judgment final-retro` 出；
 口径见 `two_paths_watch.py`。
+
+2026-12-30（Jun「190 期」「遮住累计，逐期表照常给」「看 D0 自己，按价票并排」）：
+`d0hit.*`（前瞻实验 F34：任九初稿 D0 中 / 期为主读数，带按价该中），
+`d0_hits_watch.FROM`（27001）起记，满门槛（`d0_hits_watch.READ_AT` 期）前累计只显示期数；
+口径见 `d0_hits_watch.py`。`shape.d0` 常是同一张票，27001 起它的累计也遮到同一个门槛
+（`SEALED`），账照记。
 """
 from __future__ import annotations
 
@@ -119,9 +125,11 @@ from pathlib import Path
 
 from nutmeg.decision import (
     collapse_team,
+    d0_hits_watch,
     dissent,
     dissent_b,
     double_basis,
+    draft_d0,
     flip_form,
     hole_catch,
     match_shape,
@@ -224,6 +232,7 @@ COUNTERS = {
     **{c: collapse_team.COUNTER_NOTES[c] for c in collapse_team.COUNTERS},
     **{c: win_path.COUNTER_NOTES[c] for c in win_path.COUNTERS},
     **{c: two_paths_watch.COUNTER_NOTES[c] for c in two_paths_watch.COUNTERS},
+    **{c: d0_hits_watch.COUNTER_NOTES[c] for c in d0_hits_watch.COUNTERS},
     **{c: double_basis.COUNTER_NOTES[c] for c in double_basis.COUNTERS},
     **{c: match_shape.COUNTER_NOTES[c] for c in match_shape.COUNTERS},
     "shape.final_sfc": "终审胜负彩定稿 14/14（中的期 / 期；26187 起）",
@@ -321,7 +330,7 @@ MECHANICAL_PREFIXES = ("shape.", "licence.", "licence5.", "cond.", "tickets.", "
                        "draw.", "view.", "fatigue2.", "flip_form.", "final.", "flip_rule.",
                        "hole_fav.", "catch_draw.", "undiscussed.", dissent.PREFIX,
                        dissent_b.PREFIX, collapse_team.PREFIX, win_path.PREFIX,
-                       two_paths_watch.PREFIX,
+                       two_paths_watch.PREFIX, d0_hits_watch.PREFIX,
                        *dict.fromkeys(f"{k.split('.')[0]}." for k in (*double_basis.COUNTERS,
                                                                       *match_shape.COUNTERS)))
 AUTO_KEYS = ("draw_rank_top7", "draw_read_top2", "upset_shape.all", "upset_shape.weak",
@@ -333,7 +342,8 @@ READ_AT_N = {"upset_shape.": 40, "flip_form.": flip_form.READ_AT_CELLS,
              **{hole_catch.PREFIX[k]: n for k, n in hole_catch.READ_AT.items()},
              dissent.PREFIX: dissent.READ_AT, dissent_b.PREFIX: dissent_b.READ_AT,
              collapse_team.PREFIX: collapse_team.READ_AT, win_path.PREFIX: win_path.READ_AT,
-             two_paths_watch.PREFIX: two_paths_watch.READ_AT}
+             two_paths_watch.PREFIX: two_paths_watch.READ_AT,
+             d0_hits_watch.PREFIX: d0_hits_watch.READ_AT}
 """按累计场数而不是期数读的计数项（键前缀 → 场数门槛，照各自原文）：翻车形状「n=40 前只记不用」；
 按翻车形式盖「攒满 100 个两法不同格」（Jun 2026-12-18）；两条前瞻实验按主组场数
 （`hole_catch.READ_AT`）。"""
@@ -341,7 +351,8 @@ READ_GATE_BY = {"flip_form.": "flip_form.cover",
                 **{hole_catch.PREFIX[k]: v for k, v in hole_catch.MAIN.items()},
                 dissent.PREFIX: dissent.MAIN, dissent_b.PREFIX: dissent_b.MAIN,
                 collapse_team.PREFIX: collapse_team.MAIN, win_path.PREFIX: win_path.MAIN,
-                two_paths_watch.PREFIX: two_paths_watch.MAIN}
+                two_paths_watch.PREFIX: two_paths_watch.MAIN,
+                d0_hits_watch.PREFIX: d0_hits_watch.MAIN}
 """门槛按哪一项的累计格数算（键前缀 → 计数项）：flip_form 三项都看两法不同格；前瞻实验看主组。
 没列的按自己。"""
 GATE_UNIT = {"flip_form.": "个两法不同格",
@@ -349,11 +360,23 @@ GATE_UNIT = {"flip_form.": "个两法不同格",
              dissent.PREFIX: dissent.REGISTRATION["unit"],
              dissent_b.PREFIX: dissent_b.REGISTRATION["unit"],
              collapse_team.PREFIX: collapse_team.REGISTRATION["unit"], win_path.PREFIX: "场",
-             two_paths_watch.PREFIX: "场"}
+             two_paths_watch.PREFIX: "场", d0_hits_watch.PREFIX: "期"}
 """进度行里门槛的单位（键前缀 → 文字）。"""
 BLIND_PREFIXES = ("flip_form.", *hole_catch.PREFIX.values(), dissent.PREFIX, dissent_b.PREFIX,
-                  collapse_team.PREFIX, win_path.PREFIX, two_paths_watch.PREFIX)
+                  collapse_team.PREFIX, win_path.PREFIX, two_paths_watch.PREFIX,
+                  d0_hits_watch.PREFIX)
 """到门槛前只显示进度、不出胜负的计数项（`render` 与 `retro loop`；账里照记）。"""
+SEALED = {"shape.d0": (d0_hits_watch.FROM, d0_hits_watch.MAIN)}
+"""从某一期起跟着一条前瞻实验一起遮的旧计数项 → (起点, 看哪一项的门槛)。起点以前的照常显示
+（Jun 2026-12-30「遮住累计，逐期表照常给」：初稿 9/9 常和 D0 是同一张票）。"""
+
+
+def sealed(row: dict, gate_rows: list[dict]) -> bool:
+    """这一行现在要不要遮（`SEALED`）：起点以后的期，且那条实验还没满门槛。"""
+    rule = SEALED.get(row["counter"])
+    if rule is None or not row["issue"].isdigit() or int(row["issue"]) < rule[0]:
+        return False
+    return blinded(rule[1], gate_rows) is not None
 
 
 def read_at_n(counter: str) -> int | None:
@@ -522,6 +545,11 @@ def mechanical(zucai_dir: Path, issue: str) -> list[dict]:
     out += [record(issue, **rec) for rec in two_paths_watch.tallies(
         issue, packet, packet.get("two_paths"), results,
         source=f"{AUTO_SOURCE}{issue}-packet.json two_paths（含冻住的 fair）＋final＋官方开奖",
+        sale_deadline=sale_deadline)]
+    # F34 初稿 D0 中的次数对按价该中（Jun 2026-12-30）：只读只写一次的 D0 文件，没有就记缺
+    out += [record(issue, **rec) for rec in d0_hits_watch.tallies(
+        issue, draft_d0.d0_doc(zdir, issue), packet.get("two_paths"), results,
+        source=f"{AUTO_SOURCE}{issue}-draft-d0.json 初稿＋legs.belief＋官方开奖",
         sale_deadline=sale_deadline)]
     from nutmeg.decision import final_review
 
@@ -912,6 +940,15 @@ def render(rows: list[dict], *, counter: str | None = None, issue: str | None = 
               and (issue is None or r["issue"] == str(issue))]
     gate_rows = rows if gate_rows is None else gate_rows
     lines: list[str] = []
+    held = [r for r in picked if sealed(r, gate_rows)]
+    picked = [r for r in picked if not sealed(r, gate_rows)]
+    for key in dict.fromkeys(r["counter"] for r in held):
+        mine = [r for r in held if r["counter"] == key and r["total"] is not None]
+        lines.append(f"{key}｜{COUNTERS.get(key, '?')}：{SEALED[key][0]} 起已记 {len(mine)} 期，"
+                     f"不出中的次数"
+                     f"（跟 {d0_hits_watch.EXP_ID} 一起遮，满 {d0_hits_watch.READ_AT} 期再看）")
+        if counter is not None or issue is not None:
+            lines += [f"  {r['issue']} {r['total']} 期" for r in mine]
     for key, s in summary(picked).items():
         if (hold := blinded(key, gate_rows)) is not None:
             got, n = hold

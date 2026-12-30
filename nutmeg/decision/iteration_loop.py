@@ -137,9 +137,11 @@ def jqc_unsettled(data_dir: Path) -> list[str]:
 def counters_ready(tally_rows: list[dict]) -> list[dict]:
     """到读数门槛的计数项：逐期行满 10 期；并排形每期一格，累计满 10 期即算；原文按场数定门槛的
     （`issue_tallies.READ_AT_N`，如翻车形状 n≥40）只看累计场数；门槛按另一项格数算的
-    （`READ_GATE_BY`，如 flip_form 三项都看两法不同格满 100）照那一项。"""
+    （`READ_GATE_BY`，如 flip_form 三项都看两法不同格满 100）照那一项。跟着前瞻实验一起遮的期
+    （`issue_tallies.SEALED`）不进。"""
     out = []
-    for key, s in issue_tallies.summary(tally_rows).items():
+    shown = [r for r in tally_rows if not issue_tallies.sealed(r, tally_rows)]
+    for key, s in issue_tallies.summary(shown).items():
         if not s["total"]:
             continue
         per_issue_cell = key.startswith("shape.")

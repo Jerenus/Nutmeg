@@ -383,6 +383,10 @@ def page_html(issue: str, rows: list[dict] | None, *, calm: dict | None = None) 
 
     if two_paths_watch.shows(issue):
         cols.append(two_paths_watch.page_column(issue, rows))
+    from nutmeg.decision import d0_hits_watch  # 第八栏：初稿 D0 中的次数（F34，27001 起）
+
+    if d0_hits_watch.shows(issue):
+        cols.append(d0_hits_watch.page_column(issue, rows))
     return head + f'<div class="lab-grid">{"".join(cols)}</div></section>'
 
 

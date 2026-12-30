@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from nutmeg.decision import double_basis, draft_d0, match_shape, two_paths_watch
+from nutmeg.decision import d0_hits_watch, double_basis, draft_d0, match_shape, two_paths_watch
 from nutmeg.decision import final_review as fr
 from nutmeg.decision.files import read_json
 from nutmeg.decision.zucai_official import VOID
@@ -102,6 +102,7 @@ def steps(zucai_dir: Path, issue: str) -> list[str]:
     out += two_paths_watch.retro_lines(issue, packet, packet.get("two_paths"), res, issue_doc=d["issue_doc"])
     out += match_shape.retro_lines(packet, legs, res, issue)
     out += _t67(final, d["draft"], packet, res, d0=d["draft_d0"], versions=d["versions"])
+    out += d0_hits_watch.retro_lines(issue, draft_d0.d0_doc(d["zdir"], issue), res, issue_doc=d["issue_doc"])
     out += [_undiscussed_line(d["zdir"], issue, res), ""]
     return out
 
