@@ -14,14 +14,17 @@ from datetime import datetime
 from pathlib import Path
 
 from nutmeg.decision.bankroll import (
+    MONTH_BUDGET_FROM,
+    MONTH_BUDGET_YUAN,
     STOP_LOSS_HISTORY,
     month_net,
     stop_loss_on,
     ticket_day,
+    water_rule,
     with_pending,
 )
 from nutmeg.decision.betslip import BQC_CHANNEL, JQC_CHANNEL, POOL_CHANNELS, is_bqc_key, is_jqc_key
-from nutmeg.decision.bj_time import BJ
+from nutmeg.decision.bj_time import BJ, parse_bj
 from nutmeg.decision.free_allowance import FROM_DAY, month_split
 
 EXP_PREFIX = "EXP:"
@@ -156,6 +159,62 @@ def pending_ledger(data_dir: Path, month: str) -> dict:
             "pre_ledger": old}
 
 
+PACE_DAYS = 28
+
+
+def _issues_left(data_dir: Path, month: str, now: datetime) -> tuple[int, int]:
+    """(本月大约还剩几个足彩期, 近 28 天停售了几期)。剩的按近 28 天的期频乘剩余天数（含今天）估，
+    不少于已经有期次文件、还没停售的期数。"""
+    today = now.date()
+    first = _date(int(month[:4]), int(month[5:7]), 1)
+    last = first.replace(day=calendar.monthrange(first.year, first.month)[1])
+    names = sorted(n for p in (Path(data_dir) / "zucai").glob("*-issue.json")
+                   if (n := p.name.removesuffix("-issue.json")).isdigit())[-60:]
+    recent = known = 0
+    for name in names:
+        doc = json.loads((Path(data_dir) / "zucai" / f"{name}-issue.json").read_text("utf-8"))
+        if (end := parse_bj(doc.get("sale_deadline"))) is None:
+            continue
+        recent += 0 < (today - end.date()).days <= PACE_DAYS
+        known += end > now and first <= end.date() <= last
+    days = max(0, (last - max(today, first)).days + 1)
+    return max(round(recent / PACE_DAYS * days), known), recent
+
+
+def month_budget(data_dir: Path, month: str, *, now: datetime | None = None) -> dict | None:
+    """月预算读数（Jun 2026-12-30，配速目标，不拦、不记破例）。归月同月净额：已结按停售日、
+    待结按下单日。{spent, jczq, left, issues_left, recent, per_issue}；起始月之前 → None。"""
+    if month < MONTH_BUDGET_FROM:
+        return None
+    root, now = Path(data_dir), (now or datetime.now(BJ)).astimezone(BJ)
+    tickets, spent, jczq = _scoreboard_tickets(root), 0.0, 0.0
+    rows = [(key.startswith("jczq-"), float(tickets[key].get("stake") or 0))
+            for key, _ in month_net(root, month)["entries"]]
+    rows += [(r["channel"] == "jczq", r["stake"]) for r in slip_book(root)
+             if r["pending"] and r["placed_at"][:7] == month]
+    for is_jczq, stake in rows:
+        if is_jczq:
+            jczq += stake
+        spent += stake
+    left = round(MONTH_BUDGET_YUAN - spent, 2)
+    issues, recent = _issues_left(root, month, now)
+    return {"month": month, "spent": round(spent, 2), "jczq": round(jczq, 2), "left": left,
+            "issues_left": issues, "recent": recent,
+            "per_issue": round(left / issues) if left > 0 and issues else None}
+
+
+def budget_text(b: dict) -> str:
+    """月预算一句话；账房与分析包页面同一句。"""
+    text = f"所有玩法已花 ¥{b['spent']:,.0f}／¥{MONTH_BUDGET_YUAN:,}，"
+    text += f"还剩 ¥{b['left']:,.0f}" if b["left"] >= 0 else f"已超 ¥{-b['left']:,.0f}"
+    if b["issues_left"]:
+        text += (f"；本月大约还剩 {b['issues_left']} 期"
+                 f"（估的：近 {PACE_DAYS} 天停售 {b['recent']} 期）")
+        if b["per_issue"] is not None:
+            text += f"，平均每期 ¥{b['per_issue']:,}"
+    return text + f"；其中竞彩 ¥{b['jczq']:,.0f}"
+
+
 LANES = {"jczq": "竞彩", "renjiu": "足彩", "shengfucai": "足彩"}
 """泳道（钱包与月度泳道表，类 Super-agent S3 2026-11-17）。arena 全程虚拟，永远不在这里。"""
 
@@ -283,7 +342,7 @@ def free_ledger(data_dir: Path, month: str) -> dict | None:
     split, settled = month_split(data_dir, month), settled_rows(Path(data_dir))
     if not split["free"] and not split["regular"]:
         return None
-    out: dict = {"bqc": split["bqc"], "over": split["over"]}
+    out: dict = {"bqc": split["bqc"], "over": split["over"], "broke": split["broke"]}
     for key in ("free", "regular"):
         bucket = {"n": 0, "stake": 0.0, "payout": 0.0, "pending": 0}
         for slip in split[key]:
@@ -305,6 +364,9 @@ def _free_text(ledger: dict | None) -> list[str]:
     if ledger["over"]:
         lines.append("  - 合计超过 ¥1,024 的期（超的部分算在常规票上）："
                      + "、".join(f"{who} 超 ¥{yuan:,}" for who, yuan in ledger["over"]))
+    if ledger["broke"]:
+        lines.append(f"  - 水下记破例的（{water_rule()}）："
+                     + "、".join(f"{who} {zh} ¥{yuan:,}" for who, zh, yuan in ledger["broke"]))
     if ledger["bqc"]:
         lines.append(f"  - 半全场备注 ¥{ledger['bqc']:,}：计入了合计与额度，"
                      "只记在备注里、没登记成票，注金和派奖都不在本页净值里")
@@ -560,6 +622,7 @@ def month_report(data_dir: Path, month: str, *, with_draft: bool = True,
         # 止损只有实质一种口径（2026-10-30 Task 10.1）：待结票按注金全损计，与预审、各页同一推导
         "stop_loss": state["stop_loss"], "tripped": state["tripped"], "room": state["room"],
         "pending": pending, "effective_net": state["effective_net"],
+        "budget": month_budget(data_dir, month),
         "exploration": spend, "deviations": deviations, "vetoed": vetoed, "free": free,
         "experiments": board,
         "white_cost": white,
@@ -592,7 +655,7 @@ def _white_line_text(w: dict | None) -> str:
 def render_month(report: dict) -> str:
     ch = report["by_channel"]
     stop = ("本月停买到月底" if report["month"] < FROM_DAY[:7]
-            else "本月常规票停买到月底（自由额度除外）")
+            else f"本月常规票停买到月底，27001 期起{water_rule()}")
     brake = (f"｜⛔实质已越线 ¥{-report['room']:,.0f}，{stop}" if report["tripped"]
              else f"｜实质余 ¥{report['room']:,.0f}")
     lines = [f"# 账房 · {report['month']}", "",
@@ -617,6 +680,8 @@ def render_month(report: dict) -> str:
     from nutmeg.decision.preview_coverage import line as preview_line
 
     lines.append(preview_line(report.get("preview_coverage")))
+    if report.get("budget"):
+        lines.append(f"**月预算**（配速目标，不拦）：{budget_text(report['budget'])}")
     lines.append(_white_line_text(report.get("white_cost")))
     ex = report["exploration"]
     lines += ["", f"**探索预算**：本月 {len(ex['slips'])} 张 EXP 票，¥{ex['stake']:,.0f}"

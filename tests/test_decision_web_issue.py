@@ -384,6 +384,25 @@ def test_register_free_ticket_follows_the_payload(tmp_path, monkeypatch):
     assert load_slips(tmp_path / "data")[0].free is True
 
 
+def test_slip500_tells_the_page_how_the_ticket_stands_underwater(tmp_path, monkeypatch):
+    """水下的自由票由服务端认：抄录卡带 `water`，页面据它出按钮；登记不用带标记。"""
+    from nutmeg.decision import free_allowance, precheck
+
+    client = _client(tmp_path)
+    ask = lambda n: client.post("/api/issue/26151/slip500",  # noqa: E731
+                                json={"faces": _FACES, "multiplier": n}).json()["water"]
+    monkeypatch.setattr(free_allowance, "FROM_ISSUE", 26151)
+    assert ask(1) is None
+    real = precheck.month_brake
+    monkeypatch.setattr(precheck, "month_brake",
+                        lambda *a: {**real(*a), "effective_net": -8000.0})
+    assert ask(3)["fits"] is True and "还能买" in ask(3)["text"]          # ¥384
+    assert ask(4)["fits"] is False and "整张记破例" in ask(4)["text"]     # ¥512
+    done = client.post("/action/issue/26151/register",
+                       json={"faces": _FACES, "multiplier": 3}).json()
+    assert done["ok"] is True and done["free"] is True and done["codes"] == []
+
+
 def test_register_fourteen_is_shengfucai(tmp_path):
     faces = {str(i): _FACES.get(str(i), "3") for i in range(1, 15)}
     body = _client(tmp_path).post("/action/issue/26151/register", json={"faces": faces}).json()

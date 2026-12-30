@@ -41,6 +41,8 @@ from nutmeg.decision import (
 )
 from nutmeg.decision import packet_hole_card as hole_card
 from nutmeg.decision import packet_page as pp
+from nutmeg.decision.account import budget_text
+from nutmeg.decision.bankroll import WATER_ISSUE_YUAN, water_rule
 from nutmeg.decision.hole_catch import page_html as lab_html
 from nutmeg.decision.tier_edge import TIER_LINE, read_tier_of
 
@@ -240,13 +242,16 @@ def _money(money: dict | None) -> str:
                 + (f"（含待结 {pend['n']} 张 ¥{pend['stake']:,.0f}，按全损计）" if pend["n"] else "")
                 + f"，止损线 −{m['stop_loss']:,}，" + ("已越线" if m["tripped"] else f"还有 ¥{m['room']:,.0f}"))
 
-    tripped = month["tripped"] or bool(buy and buy["tripped"])
-    regular = "¥0（越线后要买须 Jun 另立裁决）" if tripped else f"¥{money['regular_left']:,}"
-    lead = (f"自由额度还剩 ¥{money['free_left']:,}，常规票还能买 {regular}。"
-            + ("越线后自由票里不能有胜负彩。" if tripped else ""))
+    tripped = (buy or month)["tripped"]
+    lead = (f"水下：{water_rule()}，这期还能买 ¥{money['water_left']:,}；进球彩、半全场只出纸面；要另买就整张记破例。"
+            if tripped else f"自由额度还剩 ¥{money['free_left']:,}，常规票还能买 ¥{money['regular_left']:,}。")
+    if buy and buy["tripped"] != month["tripped"]:
+        lead += f"这是按今天下单算；{int(month['month'][5:])} 月 1 日起下单按 {int(month['month'][5:])} 月的净额重新看。"
     rows = [["月净额", e(net(month))],
             *([["今天下单算", e(net(buy))]] if buy else []),
+            *([f"{int(b['month'][5:])} 月预算", e(budget_text(b))] for b in money["budget"]),
             ["刹车与定额", e(f"单票 ≤¥{brake['slip_yuan']:,}、合计 ≤¥{brake['issue_yuan']:,}（{brake['reason']}）" if brake else "没有")],
+            ["水下额度", e(f"剩 ¥{money['water_left']:,}／¥{WATER_ISSUE_YUAN:,}")] if tripped else
             ["自由额度", e(f"用了 ¥{money['free_used']:,}／¥{free_allowance.FREE_YUAN:,}，剩 ¥{money['free_left']:,}")],
             ["按期玩法合计", e(f"¥{money['total']:,}／¥{money['cap']:,}")
              + ("" if money["total"] <= free_allowance.PERIOD_YUAN else f'，<b class="ps-warn">超 ¥{money["total"] - free_allowance.PERIOD_YUAN:,}</b>')],

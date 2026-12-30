@@ -1200,7 +1200,18 @@
     pred.append(el("span", null, "一句可证伪的预测"),
       regInput("s5-pred", "prediction", "一句可证伪的预测", "写一句赛后能判对错的话"));
     sec.append(scheme, sectionTitle("偏离机器默认的理由", "五选一；不选也能登记，账上记「偏离初稿未登记理由」"), chips, pred);
-    if (Number(issue) >= 27001) {      // 自由额度从 27001 期起（宪法 §4）；能不能标由服务端判
+    const water = state.slip && state.slip.ok ? state.slip.water : null;
+    if (water) {                       // 水下（宪法 §4）：在额度里的自动算自由票，按钮只作显示
+      sec.append(sectionTitle("这张是不是自由票", water.text));
+      if (water.fits) {
+        const auto = button("b-chip on", "自由票", () => {});
+        auto.disabled = true;
+        auto.setAttribute("aria-pressed", "true");
+        const box = el("div", "b-chips");
+        box.append(auto);
+        sec.append(box);
+      }
+    } else if (Number(issue) >= 27001) {   // 自由额度从 27001 期起（宪法 §4）；能不能标由服务端判
       const free = button("b-chip" + (state.reg.free ? " on" : ""), "自由票", () => {
         state.reg.free = !state.reg.free;
         renderSlip();
@@ -1241,7 +1252,7 @@
       faces: { ...state.picks }, multiplier: String(state.mult).trim(),
       scheme_no: state.reg.scheme.trim(), deviation: state.reg.deviation, prediction: state.reg.prediction.trim(),
       intake: intakeReady() ? state.intake.id : "", trial: intakeReady() && state.intake.trial,
-      free: state.reg.free,
+      free: state.reg.free && !(state.slip && state.slip.water),   // 水下不用标，服务端自己认
     };
     const body = await postJSON(`/action/issue/${encodeURIComponent(issue)}/register`, payload, "登记接口");
     state.reg.posting = false;
@@ -1252,6 +1263,7 @@
       state.reg.free = false;             // 自由票一张一张说
       state.reg.scheme = "";              // 方案号一张一个；理由与预测留着给下一张
       if (intakeReady()) state.intake = { id: "", phase: "idle", read: null, error: "", image: "", resolved: {}, trial: false };
+      slipRefresh();                      // 本期已买的变了，额度重算
     }
     renderSlip();
   }

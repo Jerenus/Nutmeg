@@ -336,11 +336,13 @@ def register_issue_routes(app: FastAPI, templates) -> None:
         """抄录卡：14 格（场号 · 简称 · 面）+ 位置式 / 点名式两行 + 注数金额。只算不写——
         注数金额就是登记时那张票的 `notes / stake_yuan`，与 precheck 同源。"""
         from nutmeg.decision.betslip import format_faces_row
+        from nutmeg.decision.free_allowance import water_view
 
         data_dir = app.state.data_dir
         _check_issue(issue)
         try:
             slip = _sale_ticket(data_dir, issue, payload, slip_id="preview")
+            water = water_view(slip, data_dir)
             row = format_faces_row(slip.faces)
             notes, stake = slip.notes, slip.stake_yuan
             iid = str(payload.get("intake") or "")
@@ -353,7 +355,8 @@ def register_issue_routes(app: FastAPI, templates) -> None:
         named = " ".join(f"{no}·{f}" for no, f in sorted(slip.faces.items(),
                                                           key=lambda kv: int(kv[0])))
         return {"ok": True, "faces_row": row, "named": named, "cells": cells,
-                "notes": notes, "stake": stake, "intake_check": check}
+                "notes": notes, "stake": stake, "intake_check": check,
+                "water": water}
 
     @app.post("/action/issue/{issue}/register")
     def register_action(issue: str, payload: dict = Body(...)) -> Any:  # noqa: B008
@@ -397,7 +400,7 @@ def register_issue_routes(app: FastAPI, templates) -> None:
             changed = next((r["changed"] for r in bridge_ledger(data_dir, issue)["real"]
                             if r["slip_id"] == saved.slip_id), None)
         return {"ok": True, "slip_id": saved.slip_id, "purchased": saved.purchased,
-                "summary": done["summary"], "free": saved.free,
+                "summary": done["summary"], "free": saved.free or review.get("skipped") == "free",
                 "lines": done["lines"], "faces_row": format_faces_row(saved.faces),
                 "notes": saved.notes, "stake": saved.stake_yuan, "multiplier": saved.multiplier,
                 "codes": list(review.get("codes") or []), "vetoed": bool(review.get("vetoed")),

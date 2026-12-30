@@ -314,6 +314,9 @@ class BetSlip:
     # 能不能标、放不放得下只由 `free_allowance` 判。
     free: bool = False
     free_at: str = ""
+    # 2026-12-30（宪法 §4「水下」）：首次登记那一刻，下单那个月是不是已到止损线。登记时定下、
+    # 之后不改：后来中奖回到线上、或后来才越线，都不改已登记的票。旧行没有这一项＝False。
+    underwater: bool = False
 
     # -- 算术 ------------------------------------------------------------
     @property
@@ -397,6 +400,7 @@ class BetSlip:
             discussed=dict(payload.get("discussed") or {}),
             free=bool(payload.get("free", False)),
             free_at=str(payload.get("free_at", "") or ""),
+            underwater=bool(payload.get("underwater", False)),
         )
 
     @property

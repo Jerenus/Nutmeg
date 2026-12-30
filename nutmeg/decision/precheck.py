@@ -285,17 +285,18 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
              extra_day_yuan: int = 0, ahead=(), log: bool = True) -> dict:
     """一张票的全部预审结果（CLI `betslip preview` 与 `/api/precheck` 同一份）。
     `ahead`：`planned` 里排在这张前面的票，27001 起算本期合计用；之前的期看 `extra_issue_yuan`。"""
-    from nutmeg.decision.free_allowance import book_for, refusal
+    from nutmeg.decision.free_allowance import book_for, refusal, water_line
 
     data_dir = Path(data_dir)
     if slip.free and (why := refusal(slip, data_dir)):
         raise BetslipError(f"不能标自由票：{why}")
-    book = book_for(slip, data_dir, planned)
+    book = book_for(slip, data_dir, planned, ahead)
     is_free = book is not None and book.is_free(slip)
     quota = _quota_lines(slip, book)
     behind = [s for s in planned if not any(s is a for a in ahead)]
     period = (period_total_line(slip, data_dir, book, behind=behind)
               if book is not None and not is_free else None)
+    water = water_line(slip, book)
     base = {"notes": slip.notes, "stake": slip.stake_yuan, "multiplier": slip.multiplier,
             "p": slip.hit_probability, "free": is_free, "diagnosis": {}, "diagnosis_lines": [],
             "verdicts": [], "ratio": None, "review_lines": quota, "discipline": [],
@@ -313,7 +314,7 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
         if book is not None:
             lines = [f"{zh}只入账：除本期合计外不做预审否决，注金进月净值与止损口径"]
         return {**base, "p": None, "review_lines": [*quota, *lines],
-                "discipline": [period] if period else [], "vetoed": bool(period)}
+                "discipline": [x for x in (water, period) if x], "vetoed": bool(water or period)}
     diagnosis = diagnose_slip(slip, data_dir, planned)
     verdict = review_verdict(slip, diagnosis, data_dir)
     brake = brake_line(data_dir, slip.placed_at)
@@ -322,7 +323,7 @@ def precheck(slip: BetSlip, data_dir: Path, *, planned=(), extra_issue_yuan: int
     if book is not None:                 # 27001 起：同组排在前面的只数常规的足彩票
         extra_issue_yuan = book.regular_yuan(ahead, ZUCAI_CHANNELS)
     day_cap = day_cap_line(slip, data_dir, extra_yuan=extra_day_yuan)
-    discipline = [x for x in (issue_brake, day_cap) if x] + money_discipline_lines(
+    discipline = [x for x in (water, issue_brake, day_cap) if x] + money_discipline_lines(
         slip, data_dir, planned=planned, extra_yuan=extra_issue_yuan, book=book)
     # 月度止损触发、期级刹车超帽、日帽超帽（宪法 §4）与 V1/V2 同级否决（2026-10-06）：
     # 预审否决，登记不受此限——连亏之后最需要这条线的时候，不该只靠意志力读一行字
@@ -342,10 +343,11 @@ def _quota_lines(slip: BetSlip, book) -> list[str]:
     """27001 起每张按期玩法的票都报一行额度；自由票另写放没放下。"""
     if book is None:
         return []
-    if not slip.free:
+    if not book.is_free(slip) and (slip.underwater or not slip.free):
         return [book.text]
     if book.is_free(slip):
-        return [f"自由票 ¥{slip.stake_yuan:,}：在额度里，不审票、不记破例", book.text]
+        where = "水下额度" if slip.underwater else "额度"
+        return [f"自由票 ¥{slip.stake_yuan:,}：在{where}里，不审票、不记破例", book.text]
     return [f"自由额度放不下这张 ¥{slip.stake_yuan:,}（剩 ¥{book.free_left:,}）→ 按常规票走",
             book.text]
 
@@ -371,6 +373,7 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
         book_for,
         channel_notes,
         settle_mark,
+        water_line,
     )
     from nutmeg.decision.review import review_record
 
@@ -380,11 +383,12 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
     is_free = book is not None and book.is_free(slip)
     quota = [*_quota_lines(slip, book), *channel_notes(slip, data_dir, book)]
     period = period_total_line(slip, data_dir, book) if book is not None and not is_free else None
+    water = water_line(slip, book)
     if slip.channel in POOL_CHANNELS:
         summary = register_slip(data_dir, slip)
         return {"summary": summary,
                 "lines": [f"{CHANNEL_ZH[slip.channel]}只入账：结算前按全损计进实质余量", *quota,
-                          *([period] if period else [])],
+                          *(x for x in (water, period) if x)],
                 "after_kickoff": False, "brake_line": brake_line(data_dir, slip.placed_at)}
     slip.diagnosis = diagnose_slip(slip, data_dir)
     slip.first_kickoff = first_kickoff(slip, data_dir)
@@ -403,7 +407,9 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
     except Exception as exc:  # noqa: BLE001
         verdict = {"lines": [f"审票失败：{exc!r}"[:160]]}
         slip.diagnosis["review"] = {"error": repr(exc)[:200]}
-    discipline = [x for x in (period if book is not None else issue_brake_line(slip, data_dir),
+    if book is None:
+        period = issue_brake_line(slip, data_dir)
+    discipline = [x for x in (water, period,
                               day_cap_line(slip, data_dir), brake_line(data_dir, slip.placed_at),
                               *money_discipline_lines(slip, data_dir, book=book))
                   if x and x.startswith("⛔")]
@@ -419,7 +425,7 @@ def register_reviewed(slip: BetSlip, data_dir: Path, *, free_said_at: str = "",
                            *(["RJCAP"] if any("任九上限" in x for x in discipline) else []),
                            *(["SFCCAP"] if any("胜负彩上限" in x for x in discipline) else []),
                            *(["COEXCL"] if any("同场共排" in x for x in discipline) else []),
-                           *(["STOP"] if any("止损" in x or "已触发" in x
+                           *(["STOP"] if any("止损" in x or "水下" in x or "已触发" in x
                                              for x in discipline) else [])]
     pact = single_pact_lines(data_dir, [slip])       # 登记前算：同 slip_id 的旧行被这张替换
     summary = register_slip(data_dir, slip)

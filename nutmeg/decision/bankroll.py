@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date as _date
 from pathlib import Path
 
-from nutmeg.decision.betslip import is_pool_key
+from nutmeg.decision.betslip import CHANNEL_ZH, ZUCAI_CHANNELS, is_pool_key
 from nutmeg.decision.files import read_json
 
 MONTHLY_STOP_LOSS_YUAN = 8000
@@ -23,6 +23,22 @@ MONTHLY_STOP_LOSS_YUAN = 8000
 STOP_LOSS_HISTORY = (("2026-10-01", 3000), ("2026-10-11", 6000), ("2026-10-18", 8000))
 """止损线历史（生效日, 线），出处＝设计系列第 ⑦ 条与上面 docstring。最后一项必须等于
 `MONTHLY_STOP_LOSS_YUAN`（测试守）；改线时两处一起改。"""
+
+
+# Jun 2026-12-30「可以先定一万二」「水下8000 以后每期控制到500以内」：改数只改这里与宪法 §4
+MONTH_BUDGET_YUAN = 12000
+MONTH_BUDGET_FROM = "2026-12"
+"""月预算：当月所有玩法的票钱，竞彩算在内。配速目标，不是硬线——超了不拦、不记破例，只写明。"""
+WATER_ISSUE_YUAN = 500
+"""水下（当月实质净额到了止损线）之后每期实票合计的上限，27001 期起。"""
+WATER_CHANNELS = ZUCAI_CHANNELS
+"""水下能买的玩法：任九和胜负彩；进球彩、半全场只出纸面，竞彩不归这条管。"""
+
+
+def water_rule() -> str:
+    """水下那条规则的一句话；预审、账房、页面同一句，跟着上面的常量走。"""
+    return (f"每期只买{'和'.join(CHANNEL_ZH[c] for c in WATER_CHANNELS)}、"
+            f"实票合计 ≤¥{WATER_ISSUE_YUAN:,}")
 
 
 def stop_loss_on(day: str) -> int | None:
@@ -105,8 +121,8 @@ def status_line(state: dict) -> str:
                f"{state['effective_net']:+,.0f}" if pend.get("n") else "")
             + f"）／止损线 −{state['stop_loss']:,}")
     if state["tripped"]:
-        return (f"⛔{base} → 本月已越止损线，按宪法 §4 常规票停买到月底，要买须 "
-                "Jun 另立裁决；27001 期起的自由额度照样能用（不能是胜负彩）")
+        return (f"⛔{base} → 本月已越止损线，按宪法 §4 常规票停买到月底；27001 期起"
+                f"{water_rule()}，在内的不审、不记破例，其余要买按整张票记破例")
     line = f"{base} → 还有 ¥{state['room']:,.0f} 空间"
     if state.get("unknown"):
         line += f"（{len(state['unknown'])} 条无法归月未计）"

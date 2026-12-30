@@ -15,6 +15,7 @@ import math
 
 from nutmeg.decision import board_difficulty as bd
 from nutmeg.decision import free_allowance
+from nutmeg.decision.bankroll import water_rule
 
 e = html.escape
 _TIERS = "ABbCD"
@@ -99,7 +100,7 @@ def caps_text(issue=None) -> str:
     if s.isdigit() and int(s) >= free_allowance.FROM_ISSUE:
         return (f"常规票：胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张；按期玩法连自由票合计 "
                 f"≤¥{free_allowance.PERIOD_YUAN:,}（其中自由额度 ¥{free_allowance.FREE_YUAN}），"
-                "止损、刹车照旧，倍投也不越帽。")
+                f"刹车照旧，倍投也不越帽；越过月止损线后{water_rule()}。")
     if s.isdigit() and int(s) >= 26187:
         return "胜负彩一张 ≤¥512、任九 1–2 张合计 ≤¥512、一期最多 3 张合计 ≤¥1,024，止损、刹车照旧，倍投也不越帽。"
     return "单票 ¥800、每期 ¥1,000 帽与止损、刹车照旧，倍投也不越帽。"

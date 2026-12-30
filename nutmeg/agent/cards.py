@@ -331,7 +331,7 @@ def wallet_card(data_dir, *, now: datetime) -> Card:
     from nutmeg.agent.wallet import lane_line, stamp_label
     from nutmeg.agent.wallet import status as wallet_status
     from nutmeg.decision.account import lane_ledger
-    from nutmeg.decision.bankroll import status_line
+    from nutmeg.decision.bankroll import status_line, water_rule
     from nutmeg.decision.precheck import month_brake
 
     root = Path(data_dir)
@@ -349,7 +349,7 @@ def wallet_card(data_dir, *, now: datetime) -> Card:
          "不足两次快照" if check is None else f"差 {check['diff']:+,.2f}"),
         ("泳道", True, lane_line(lane_ledger(root, month))),
     ]
-    waiting = (["本月已越止损线，按宪法常规票停买到月底（27001 期起的自由额度除外）"]
+    waiting = ([f"本月已越止损线，按宪法常规票停买到月底；27001 期起{water_rule()}"]
                if state["tripped"] else [])
     if check and not check["ok"]:
         waiting.append(f"钱包对不上 {check['diff']:+,.2f} 元：核对 500 app 流水"

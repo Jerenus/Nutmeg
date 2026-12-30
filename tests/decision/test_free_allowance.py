@@ -182,19 +182,77 @@ def test_jczq_neither_uses_the_quota_nor_the_period_total(root):
 
 # ---------- 越线与刹车 ----------
 
-def test_past_the_stop_free_renjiu_passes_regular_does_not_and_sfc_is_refused(root):
+def test_underwater_zucai_within_500_is_free_without_a_mark(root):
+    _scoreboard(root, net=-8000)                                     # 正好到线就算（口径不改）
+    for channel in ("renjiu", "shengfucai"):
+        for marked in (False, True):
+            out = precheck(_slip("preview", 486, channel, free=marked), root, log=False)
+            assert out["free"] is True and out["vetoed"] is False and out["discipline"] == []
+    done = register_reviewed(_slip("27001-T1", 486, "shengfucai"), root)
+    saved = _saved(root, "27001-T1")
+    assert saved.underwater and saved.diagnosis["review"] == {
+        "skipped": "free", "vetoed": False, "codes": []}
+    assert any("还能买 ¥14" in x for x in done["lines"])
+    _scoreboard(root, net=-7999)
+    assert precheck(_slip("preview", 486), root, log=False)["free"] is False
+
+
+def test_underwater_over_500_is_a_whole_ticket_exception(root):
     _scoreboard(root, net=-8500)
-    free = precheck(_slip("preview", 512, free=True), root, log=False)
-    assert free["free"] is True and free["vetoed"] is False and free["discipline"] == []
-    assert precheck(_slip("preview", 256), root, log=False)["vetoed"] is True
-    with pytest.raises(BetslipError, match="越线后自由票里不能有胜负彩"):
-        precheck(_slip("preview", 512, "shengfucai", free=True), root, log=False)
-    with pytest.raises(BetslipError, match="不能，自由票也只买任九"):
-        register_reviewed(_slip("27001-T1", 512, "shengfucai", free=True), root)
+    out = precheck(_slip("preview", 512, free=True), root, log=False)
+    assert out["free"] is False and out["vetoed"] is True
+    assert any(x.startswith("⛔水下") and "放不下" in x for x in out["discipline"])
+    register_reviewed(_slip("27001-T1", 512), root)
+    assert "STOP" in _saved(root, "27001-T1").diagnosis["review"]["codes"]
+    # 已记破例的那张不占 ¥500；后面放得下的照样是自由票，两种玩法合起来算
+    register_reviewed(_slip("27001-T2", 256), root)
+    register_reviewed(_slip("27001-T3", 128, "shengfucai"), root)
+    register_reviewed(_slip("27001-T4", 128), root)                  # 256 + 128 + 128 > 500
+    book = fa.books(root)["27001"]
+    assert [x.fits for x in book.items] == [False, True, True, False]
+    assert (book.water_left, book.total) == (116, 1024)
+
+
+def test_underwater_goal_and_half_full_tickets_are_paper_only(root):
+    _scoreboard(root, net=-8500)
+    goals = precheck(_slip("preview", 256, "jinqiucai"), root, log=False)
+    assert goals["vetoed"] is True and any("只出纸面" in x for x in goals["discipline"])
+    with pytest.raises(BetslipError, match="每期只买任九和胜负彩"):
+        register_reviewed(_slip("27001-JQC1", 256, "jinqiucai", free=True), root)
     assert load_slips(root) == []                                    # 被拒就什么都没写
-    # 进球彩越线后不另加限制
-    goals = precheck(_slip("preview", 256, "jinqiucai", free=True), root, log=False)
-    assert goals["free"] is True and goals["vetoed"] is False
+    done = register_reviewed(_slip("27001-JQC1", 256, "jinqiucai"), root)   # 登记不拦
+    assert any(x.startswith("⛔水下") for x in done["lines"])
+    register_reviewed(_slip("27001-T1", 256, note="BQC:64"), root)
+    ledger = free_ledger(root, "2027-01")
+    assert ledger["broke"] == [("27001-JQC1", "进球彩", 256), ("27001-T1", "半全场", 64)]
+
+
+def test_underwater_leaves_jczq_as_it_was(root):
+    _scoreboard(root, net=-8500)
+    out = precheck(_jczq(), root, log=False)
+    assert out["vetoed"] is True and out["brake_line"].startswith("⛔")
+    assert not any("⛔水下" in x for x in out["discipline"])
+
+
+def test_the_state_is_fixed_when_the_ticket_is_registered(root):
+    """越线前登记的不追溯；水下登记的，后来回到线上也不改；水下的钱算进越线前已买的。"""
+    _scoreboard(root, net=-7700)
+    register_reviewed(_slip("27001-T1", 384), root)                  # 买完按全损算越线
+    assert _saved(root, "27001-T1").underwater is False
+    register_reviewed(_slip("27001-T1", 384, scheme_no="A1"), root)
+    assert _saved(root, "27001-T1").underwater is False
+    register_reviewed(_slip("27001-T2", 128), root)                  # 384 + 128 > 500
+    assert _saved(root, "27001-T2").underwater is True
+    assert not fa.books(root)["27001"].is_free(_saved(root, "27001-T2"))
+    _scoreboard(root, net=2000)
+    register_reviewed(_slip("27001-T2", 128, scheme_no="A2"), root)
+    assert _saved(root, "27001-T2").underwater is True
+
+
+def test_the_brake_does_not_shrink_the_underwater_500(root):
+    _scoreboard(root, net=-8500, tickets={"26189": {"stake": 256, "payout": 0, "net": -256},
+                                          "26190": {"stake": 256, "payout": 0, "net": -256}})
+    assert precheck(_slip("preview", 486), root, log=False)["vetoed"] is False   # 单票 > ¥400
 
 
 def test_sfc_marked_free_before_the_stop_keeps_its_mark(root):
@@ -213,10 +271,11 @@ def test_sfc_marked_free_before_the_stop_keeps_its_mark(root):
 def test_the_stop_is_read_from_the_month_of_the_purchase(root, clock):
     clock("2026-12-31 18:00")
     _scoreboard(root, month="2026-12", net=-9000)
-    with pytest.raises(BetslipError, match="2026-12 实质"):
-        register_reviewed(_slip("27001-T1", 512, "shengfucai", at="2026-12-31", free=True), root)
+    assert precheck(_slip("preview", 512, at="2026-12-31", free=True), root,
+                    log=False)["vetoed"] is True
     clock("2027-01-01 13:00")
     register_reviewed(_slip("27001-T1", 512, "shengfucai", free=True), root)
+    assert _saved(root, "27001-T1").underwater is False
 
 
 def _braked(root):
@@ -351,17 +410,18 @@ def test_half_full_notes_count_until_there_is_a_channel(root, clock):
 
 def test_the_two_ledger_lines_add_up_and_free_tickets_are_not_vetoes(root):
     _scoreboard(root, net=-8500)
-    register_reviewed(_slip("27001-T1", 512, free=True), root)
+    register_reviewed(_slip("27001-T1", 486), root)
     register_reviewed(_slip("27001-T2", 512), root)
-    register_reviewed(_slip("27001-JQC1", 256, "jinqiucai", free=True), root)
+    register_reviewed(_slip("27001-JQC1", 256, "jinqiucai"), root)
     ledger = free_ledger(root, "2027-01")
-    assert (ledger["free"]["stake"], ledger["regular"]["stake"]) == (768, 512)
-    assert ledger["over"] == [("27001", 256)]
+    assert (ledger["free"]["stake"], ledger["regular"]["stake"]) == (486, 768)
+    assert ledger["over"] == [("27001", 230)]
     vetoed = vetoed_ledger(root, "2027-01")
     assert (vetoed["n"], vetoed["stake"], vetoed["unrecorded"]) == (1, 512, 0)
     text = render_month(month_report(root, "2027-01", with_draft=False, with_rule_v3=False))
-    assert "**自由额度**" in text and "27001 超 ¥256" in text
-    assert "本月常规票停买到月底（自由额度除外）" in text
+    assert "**自由额度**" in text and "27001 超 ¥230" in text
+    assert "27001-T2 任九 ¥512、27001-JQC1 进球彩 ¥256" in text
+    assert "本月常规票停买到月底，27001 期起每期只买任九和胜负彩、实票合计 ≤¥500" in text
 
 
 def test_marking_does_not_change_the_month_net_or_pending(root):
@@ -375,6 +435,41 @@ def test_marking_does_not_change_the_month_net_or_pending(root):
 
 def test_months_before_the_start_have_no_free_line(tmp_path):
     assert free_ledger(tmp_path, "2026-12") is None
+
+
+# ---------- 月预算 ----------
+
+def test_the_month_budget_counts_every_play_and_lists_jczq(root):
+    """已结按停售日、待结按下单日；竞彩计入合计、另外单列。"""
+    from nutmeg.decision.account import budget_text, month_budget
+
+    for n in range(1, 15):                                              # 12-05 … 12-31 共 14 期
+        day = f"2026-12-{3 + 2 * n:02d}"
+        _issue_file(root, f"{26180 + n}", f"{day} 22:00", f"{day} 23:00")
+    _scoreboard(root, tickets={
+        "jczq-20270102": {"stake": 300, "net": -300},
+        "26194": {"stake": 999, "net": -999},                           # 12-31 停售：归 12 月
+        "jqc-27001": {"stake": 200, "net": -200, "day": "2027-01-01"}})
+    register_reviewed(_slip("27001-T1", 512), root)
+    now = aware("2027-01-02 09:00")
+    got = month_budget(root, "2027-01", now=now)
+    assert (got["spent"], got["jczq"], got["left"]) == (1012, 300, 10988)
+    assert (got["recent"], got["issues_left"]) == (15, 16)              # 15/28 × 30 天
+    assert got["per_issue"] == 687
+    text = budget_text(got)
+    assert "已花 ¥1,012／¥12,000，还剩 ¥10,988" in text and "估的" in text
+    assert text.endswith("其中竞彩 ¥300")
+    assert month_budget(root, "2026-11", now=now) is None
+
+
+def test_an_overspent_month_says_so_and_nothing_is_vetoed(root):
+    from nutmeg.decision.account import budget_text, month_budget
+
+    _scoreboard(root, tickets={"jczq-20270102": {"stake": 12500, "payout": 12500, "net": 0}})
+    got = month_budget(root, "2027-01", now=aware("2027-01-31 23:00"))
+    assert "已超 ¥500" in budget_text(got) and got["per_issue"] is None
+    out = precheck(_slip("preview", 256, free=True), root, log=False)
+    assert out["vetoed"] is False
 
 
 # ---------- 最近四期按签下的读法拆 ----------
@@ -429,8 +524,6 @@ def test_cli_register_preview_and_free(root):
     run, data = CliRunner().invoke, ["--data-dir", str(root)]
     ticket = ["--channel", "renjiu", "--placed-at", "2027-01-01", "--issue", "27001",
               "--faces", _faces(256, 9, pads=5)]
-    _scoreboard(root, net=-8500)
-    assert run(app, ["betslip", "preview", *ticket, *data]).exit_code == 1
     shown = run(app, ["betslip", "preview", *ticket, "--free", *data])
     assert shown.exit_code == 0 and "自由额度用了 ¥512／¥800" in shown.output
     done = run(app, ["betslip", "register", "--slip-id", "27001-T1", *ticket, "--free", *data])
@@ -448,11 +541,18 @@ def _plan(root, *rows):
                                     "--data-dir", str(root)])
 
 
-def test_preview_set_of_free_tickets_passes_past_the_stop_a_mixed_one_does_not(root):
+def test_preview_set_underwater_keeps_the_plan_order(root):
     _scoreboard(root, net=-8500)
-    alone = _plan(root, (512, True), (256, True))
+    alone = _plan(root, (324, False), (128, False))
     assert alone.exit_code == 0 and "否决 0 张" in alone.output
-    assert _plan(root, (512, True), (128, False)).exit_code == 1
+    over = _plan(root, (324, False), (256, False))                      # 只有后一张放不下
+    assert over.exit_code == 1 and "否决 1 张（P1）" in over.output
+
+
+def test_preview_set_sees_the_line_crossed_inside_the_group(root):
+    _scoreboard(root, net=-7700)
+    out = _plan(root, (384, True), (128, True)).output                  # 第一张买完就到线
+    assert "⛔水下" not in out.split("【P1】")[0] and "⛔水下" in out.split("【P1】")[1]
 
 
 def test_preview_set_charges_the_overrun_to_the_later_regular_ticket(root):
@@ -477,8 +577,9 @@ def test_the_money_block_shows_the_three_states(root):
     assert "27001-T1 任九 ¥512·自由票" in braked
     _scoreboard(root, net=-8500)
     stopped = _money(fa.money_view(root, "27001", now=now))
-    assert "已越线" in stopped and "越线后自由票里不能有胜负彩" in stopped
-    assert "常规票还能买 ¥0（越线后要买须 Jun 另立裁决）" in stopped
+    assert "已越线" in stopped and "这期还能买 ¥0" in stopped             # 越线前买的 ¥512 也占
+    assert "进球彩、半全场只出纸面" in stopped
+    assert "1 月预算" in plain and "所有玩法已花 ¥0／¥12,000" in plain
 
 
 def test_buying_on_new_years_eve_shows_the_december_stop_too(root):
@@ -488,7 +589,10 @@ def test_buying_on_new_years_eve_shows_the_december_stop_too(root):
     view = fa.money_view(root, "27001",
                          now=datetime.fromisoformat("2026-12-31T18:00:00+08:00"))
     assert view["month"]["month"] == "2027-01" and view["buy_month"]["tripped"] is True
-    assert "今天下单算" in _money(view)
+    page = _money(view)
+    assert "今天下单算" in page and "这期还能买 ¥500" in page
+    assert "1 月 1 日起下单按 1 月的净额重新看" in page
+    assert "12 月预算" in page and "1 月预算" in page
 
 
 def test_the_budget_sentence_changes_only_from_27001():
