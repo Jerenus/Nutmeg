@@ -36,9 +36,10 @@ D = ".nutmeg-data"
 FACES = ("3", "1", "0")
 KEY = {"3": "home", "1": "draw", "0": "away"}
 ZUCAI_PRICE_FROM = "2026-12-31"
-"""足彩独有的深研场从哪个北京开球日起写「读判时价」「体彩价」两格
+"""足彩独有的深研场从哪个北京开球日起写「读判时价」「体彩价」「赛程损耗」三格
 （Jun 2026-12-30「补，只从补上那天往后记」）。代码 12-30 下午写成，当天的场有的已经踢完，
-所以从次日零点开球的场起；以前的场两格照旧不写，不回填。"""
+所以从次日零点开球的场起；以前的场照旧不写，不回填。
+损耗一格同日同起点（Jun 2026-12-30「补，同样只从补上那天往后记」）。"""
 
 
 def load(p):
@@ -107,11 +108,27 @@ class SeenMatches:
         return next((k for k in hits if k and k != row["key"]), None)
 
 
-def zucai_only_prices(row, intl_match, *, issue, captured_at, seen):
-    """足彩独有的深研场的两格价 → {price_read_time, price_sporttery}；不归这里管的场 → {}。
+def zucai_load_cell(load_row, *, issue, kickoff):
+    """足彩损耗台账的一行（`<期>-team-load.json`，与局面卡打分读的同一份）→ 样本表 `load` 格，
+    字段同竞彩场。采集须早于开球；拿不到的照实记缺、写原因，读的一侧当缺，不当「没有」。"""
+    r = load_row or {}
+    at, home, away = r.get("captured_at"), r.get("home_load"), r.get("away_load")
+    cell = {"home": home, "away": away, "captured_at": at, "src": f"zucai/{issue}-team-load"}
+    if not home and not away:
+        return cell | {"home": None, "away": None, "missing": "损耗台账没有这一场"}
+    if prospective(at, kickoff) is not True:
+        return cell | {"home": None, "away": None, "missing": "损耗台账采集时刻不能证明早于开球"}
+    cell |= {k: r.get(k) for k in ("rest_diff", "load_diff_14", "flags")}
+    if not home or not away:
+        cell["missing"] = "损耗台账没有" + ("客队" if home else "主队")
+    return cell
+
+
+def zucai_only_cells(row, intl_match, load_row, *, issue, captured_at, seen):
+    """足彩独有的深研场的三格 → {price_read_time, price_sporttery, load}；不归这里管的场 → {}。
 
     只管：没上竞彩板、研究早于开球、北京开球日 ≥ `ZUCAI_PRICE_FROM`。
-    已有另一条记录的场（`seen`）不补价，只记 `same_match_as`。
+    已有另一条记录的场（`seen`）三格都不补，只记 `same_match_as`。
     读判时价与竞彩场同一种价：titan007 国际欧赔 15 家均价的比例去水（竞彩读 `bold_odds.json`，
     足彩读备料落的 `<期>-odds-intl.json`），停售前最后一次采集，须早于开球。
     没对上就记缺，不拿 500.com 的均价顶（那是另一种价）。
@@ -142,6 +159,7 @@ def zucai_only_prices(row, intl_match, *, issue, captured_at, seen):
     return {
         "price_read_time": read,
         "price_sporttery": {"fair": None, "src": None, "missing": "不在竞彩板，没有体彩固定奖金"},
+        "load": zucai_load_cell(load_row, issue=issue, kickoff=kickoff),
     }
 
 
@@ -423,6 +441,7 @@ def main():
                 no2mid.setdefault(int(no) if str(no).isdigit() else no, v)
         co = load(f"{D}/zucai/{issue}-closing-odds.json") or {}
         oi = load(f"{D}/zucai/{issue}-odds-intl.json") or {}
+        load_rows = (load(f"{D}/zucai/{issue}-team-load.json") or {}).get("rows") or {}
         # 终审标记（2026-12-19 Jun：只记录、不启用；候选标签见 s1_situations.FINAL_CANDIDATES）
         packet = load(f"{D}/zucai/{issue}-packet.json") or {}
         legs_by_no = {str(n): lg for n, lg in legs}
@@ -540,8 +559,13 @@ def main():
                 )
                 row["research"]["src"] = f"zucai/{issue}-legs-base.json"
             row.update(
-                zucai_only_prices(
-                    row, o, issue=issue, captured_at=oi.get("captured_at"), seen=seen
+                zucai_only_cells(
+                    row,
+                    o,
+                    load_rows.get(str(k)),
+                    issue=issue,
+                    captured_at=oi.get("captured_at"),
+                    seen=seen,
                 )
             )
             seen.add(row)
@@ -768,7 +792,10 @@ def main():
         cov("reader_b.kappa", lambda r: r.get("reader_b")),
         cov("intl_drift（足彩国际盘位移）", lambda r: r.get("intl_drift")),
         cov("polymarket", lambda r: r.get("polymarket")),
-        cov("load（损耗台账）", lambda r: r.get("load")),
+        cov(
+            "load（损耗台账）",
+            lambda r: (r.get("load") or {}).get("home") or (r.get("load") or {}).get("away"),
+        ),
         cov("overrides_n", lambda r: r.get("overrides_n")),
         cov("final_review（终审标记，26187 起，只记录）", lambda r: r.get("final_review")),
         cov(

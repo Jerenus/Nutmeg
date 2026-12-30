@@ -1,5 +1,5 @@
 # ruff: noqa: E501  （夹具一行一场）
-"""足彩独有的深研场补写「读判时价」「体彩价」两格，只从 `ZUCAI_PRICE_FROM` 往后（Jun 2026-12-30）。
+"""足彩独有的深研场补写「读判时价」「体彩价」「赛程损耗」三格，只从 `ZUCAI_PRICE_FROM` 往后（Jun 2026-12-30）。
 
 端到端：小数据目录 → 建表脚本 → 样本表视图 → F27 / F30 / F32 各自的取数口。"""
 import importlib.util
@@ -31,7 +31,8 @@ def _dump(path, doc):
     path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
 
 
-def _build(tmp_path, monkeypatch, *, intl_at="2026-12-30T18:30:00", names=None, board=None):
+def _build(tmp_path, monkeypatch, *, intl_at="2026-12-30T18:30:00", names=None, board=None,
+           load_at="2026-12-30T18:45:00+08:00"):
     """`names`：{场号: (主, 客)} 换足彩写法；`board`：另加竞彩 12-30 板面的腿（对号表没连上的）。"""
     names = names or {}
     z, day = tmp_path / ".nutmeg-data" / "zucai", tmp_path / ".nutmeg-data" / "jczq/daily/2027-01-02"
@@ -48,6 +49,10 @@ def _build(tmp_path, monkeypatch, *, intl_at="2026-12-30T18:30:00", names=None, 
         "matches": [{"match_no": n, "fair": INTL, "books": 15,
                      "odds": {"home": 1.52, "draw": 4.3, "away": 5.9},
                      "opening_odds": {"home": 1.6, "draw": 4.1, "away": 5.4}} for n in KICKS if n != 4]})
+    _dump(z / "27001-team-load.json", {"issue": "27001", "rows": {str(n): {
+        "key": f"27001-{n}", "captured_at": load_at, "rest_diff": -4, "load_diff_14": 2, "flags": ["密集:home"],
+        "home_load": {"rest_days": 3, "matches_14d": 4}, "away_load": {"rest_days": 7, "matches_14d": 2}}
+        for n in KICKS if n != 3}})
     _dump(z / "official-results.json", {"27001": "3 3 3 3 3"})
     for n in KICKS:
         _dump(z / f"27001-research-m{n}.json", {
@@ -111,9 +116,9 @@ def test_match_without_prospective_research_is_left_alone():
     row = {"src": ["zucai"], "kickoff": "2027-01-02T03:30+08:00", "research": {"prospective": None}}
     m = {"fair": INTL}
     kw = {"issue": "27001", "captured_at": "2027-01-01T18:30:00", "seen": dsb.SeenMatches()}
-    assert dsb.zucai_only_prices(row, m, **kw) == {}
+    assert dsb.zucai_only_cells(row, m, None, **kw) == {}
     row["research"]["prospective"] = True
-    assert dsb.zucai_only_prices(row, m, **kw)
+    assert dsb.zucai_only_cells(row, m, None, **kw)
 
 
 def test_counts_see_only_matches_from_the_start(tmp_path, monkeypatch):
@@ -138,10 +143,37 @@ def test_same_match_already_on_the_jczq_board_is_counted_once(tmp_path, monkeypa
            "competition": "亚冠", "kickoff_bj": "2026-12-31T00:00:00+08:00"}
     rows, table = _build(tmp_path, monkeypatch, names={2: zucai_names}, board={"周三003": (leg, INTL)})
     assert rows[2]["src"] == ["zucai"] and rows[2]["same_match_as"] == "match-j"
-    assert "price_read_time" not in rows[2]
+    assert "price_read_time" not in rows[2] and "load" not in rows[2]
     none = tmp_path / "no-scores.json"
     views, index = mp.load(table, none), mp.load_index(table, none)
     assert [v.key for v in views if v.day == "2026-12-31"] == ["match-j"]
     assert [r["key"] for r in mp.f27_rows(views)] == ["match-j", "match-3"]
     assert "match-2" not in fi.results_of(index) and "match-j" in fi.results_of(index)
     assert "same_match_as" not in rows[3]
+
+
+def test_load_cell_starts_the_same_day_and_reaches_the_view(tmp_path, monkeypatch):
+    rows, table = _build(tmp_path, monkeypatch)
+    assert "load" not in rows[1] and "load" not in rows[5]        # 起点前的场、竞彩也有的场
+    got = rows[2]["load"]
+    assert (got["home"]["rest_days"], got["away"]["matches_14d"], got["rest_diff"]) == (3, 2, -4)
+    assert got["src"] == "zucai/27001-team-load" and "missing" not in got
+    views = {v.key: v for v in mp.load(table, tmp_path / "no-scores.json")}
+    assert views["match-2"].load_fav["matches_14d"] == 4 and views["match-2"].load_dog["rest_days"] == 7
+    assert "match-1" not in views
+
+
+def test_missing_load_is_recorded_with_a_reason_and_read_as_missing(tmp_path, monkeypatch):
+    rows, table = _build(tmp_path, monkeypatch)
+    assert rows[3]["load"]["home"] is None and rows[3]["load"]["missing"] == "损耗台账没有这一场"
+    view = next(v for v in mp.load(table, tmp_path / "no-scores.json") if v.key == "match-3")
+    assert view.load_fav is None and view.load_dog is None
+
+
+def test_load_captured_after_kickoff_or_one_sided():
+    kick = "2027-01-02T03:30+08:00"
+    r = {"captured_at": "2027-01-02T03:31:00+08:00", "home_load": {"rest_days": 3}, "away_load": {"rest_days": 5}}
+    late = dsb.zucai_load_cell(r, issue="27001", kickoff=kick)
+    assert late["home"] is None and late["missing"] == "损耗台账采集时刻不能证明早于开球"
+    half = dsb.zucai_load_cell({**r, "captured_at": "2027-01-01T18:45:00+08:00", "away_load": None}, issue="27001", kickoff=kick)
+    assert half["home"] == {"rest_days": 3} and half["missing"] == "损耗台账没有客队"
