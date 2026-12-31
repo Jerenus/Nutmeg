@@ -69,7 +69,7 @@ def test_pack_filters_and_carries_no_result(world):
     assert not keys & {"k22", "k23"}              # 不碰段、价差过大
     text = json.dumps(doc, ensure_ascii=False)
     assert "result" not in text and "赔率合理" not in text and "[7, 9]" not in text
-    assert doc["missing"] == {"2": "还没有赛前研究"}
+    assert doc["missing"] == {"2": "还没有赛前研究"} and set(doc["unresolved"]) == {"甲", "乙"}
 
 
 def test_pick_then_reveal_seals_once(world):
@@ -83,6 +83,7 @@ def test_pick_then_reveal_seals_once(world):
     before = (out / "pick-1.json").read_bytes()
     assert cc.pick(data, "27001", samples, call=m, now=NOW) == [] and (out / "pick-1.json").read_bytes() == before
     cc.reveal(data, "27001", samples, call=m, now=NOW)
+    assert "process" not in m.seen[0][1] and "7-9" not in m.seen[0][1] and '"score": "7-9"' in m.seen[-1][1]
     assert '"opened": "客胜"' in m.seen[-1][1] and '"stance": "主胜、平"' in m.seen[-1][1]
     assert cc.reveal(data, "27001", samples, call=m, now=NOW) == [] and len(m.seen) == 2
     doc = json.loads((out / "call-1.json").read_text(encoding="utf-8"))
@@ -156,3 +157,67 @@ def test_score_counts_only_the_moved_ones():
              {"no": "3", "call": "none", "fav_face": "3", "p_fav": 0.7}, {"no": "4", "call": "weaker", "fav_face": "3", "p_fav": 0.5}]
     got = cc.score(calls, {"1": "3", "2": "1", "3": "3"})
     assert got["n"] == 2 and got["net"] == pytest.approx(0.4 + 0.5) and got["variance"] == pytest.approx(0.49)
+
+
+def test_no_similar_case_is_sealed_as_no_move_without_a_call(world):
+    data, samples = world
+    m = Model(picks=())
+    assert cc.pick(data, "27001", samples, call=m, now=NOW) == ["场 1：没找到够像的，已封存"]
+    assert "没找到够像的" in cc.reveal(data, "27001", samples, call=m, now=NOW)[0] and len(m.seen) == 1
+    doc = json.loads((cc.folder(data, "27001") / "call-1.json").read_text(encoding="utf-8"))
+    assert doc["call"] == "none" and doc["no_case"] is True and doc["why"].startswith("没找到够像的") and doc["version"] == cc.VERSION
+
+
+def test_one_good_case_is_enough(world):
+    data, samples = world
+    assert "挑了 1 场" in cc.pick(data, "27001", samples, call=Model(picks=("C2",)), now=NOW)[0]
+
+
+def test_cards_sealed_under_an_older_prompt_are_left_alone(world):
+    data, samples = world
+    out = cc.folder(data, "27001")
+    out.mkdir(parents=True)
+    (out / "pack.json").write_text(json.dumps({"version": "cc1", "prompt_sha": "old", "matches": {"1": {}}}), encoding="utf-8")
+    before, m = (out / "pack.json").read_bytes(), Model()
+    for step in (cc.pick, cc.reveal):
+        with pytest.raises(cc.CaseCardError, match="cc1.*不覆盖"):
+            step(data, "27001", samples, call=m, now=NOW)
+    assert not m.seen and [p.name for p in out.iterdir()] == ["pack.json"] and (out / "pack.json").read_bytes() == before
+
+
+@pytest.mark.parametrize(("a", "b", "same"), [
+    ("西布罗", "西布罗姆", True), ("曼城", "曼彻斯特城", True), ("莱红牛", "莱比锡红牛", True),      # 编号同
+    ("罗马", "罗马尼亚", False), ("赫塔", "赫塔费", False), ("布里斯", "布里斯班", False),            # 开头同、编号不同
+    ("哥本哈", "哥本哈根", True), ("没这队", "没这队 ", True), ("没这队", "也没有", False)])          # 编号认不出，按写法
+def test_teams_are_matched_by_id_then_by_spelling(a, b, same):
+    who = cc.Teams()
+    assert who.same(a, b) is same and who.same(b, a) is same
+
+
+def test_a_teams_own_old_match_under_another_spelling_is_dropped(world):
+    data, samples = world
+    row = _row(30, home="西布罗姆", p=0.5)
+    (data / "r30.json").write_text(json.dumps({"summary": "旧场"}), encoding="utf-8")
+    samples.write_text(samples.read_text(encoding="utf-8") + "\n" + json.dumps(row, ensure_ascii=False), encoding="utf-8")
+    keys = lambda: {c["key"] for c in cc.pack(data, "27001", samples)["matches"]["1"]["candidates"]}  # noqa: E731
+    assert "k30" in keys()
+    issue = data / "zucai" / "27001-issue.json"
+    issue.write_text(issue.read_text(encoding="utf-8").replace(json.dumps("甲"), json.dumps("西布罗")), encoding="utf-8")
+    assert "k30" not in keys()
+
+
+def test_score_command_reads_only_after_the_draw(world, capsys):
+    data, samples = world
+    argv = ["score", "--issue", "27001", "--data-dir", str(data)]
+    cc.pick(data, "27001", samples, call=Model(), now=NOW)
+    cc.reveal(data, "27001", samples, call=Model(), now=NOW)
+    assert cc.main(argv) == 1 and "还没有官方彩果" in capsys.readouterr().err
+    before = sorted(p.name for p in data.rglob("*"))
+    results = data / "zucai" / "official-results.json"
+    results.write_text(json.dumps({"27001": " ".join("0" * 14)}), encoding="utf-8")
+    assert cc.main(argv) == 0
+    text = capsys.readouterr().out
+    assert "场 1 削弱热门（热门主胜 50.0%）：开客胜，+50.0" in text and "动了 1 场" in text and "没有卡 13 场" in text
+    results.write_text(json.dumps({"27001": " ".join("*" * 14)}), encoding="utf-8")
+    assert cc.main(argv) == 0 and "没有读数" in capsys.readouterr().out
+    assert sorted(p.name for p in data.rglob("*")) == sorted([*before, "official-results.json"])
