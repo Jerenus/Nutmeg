@@ -1,16 +1,20 @@
 # ruff: noqa: E501  （口径与说明一行一句，不折行）
-"""相似案例卡（2026-12-30 协调会话定，27001 试跑一期；做不做下去由 Jun 定）。**只记分，不进终审、不进票，不给终审会话看。**
+"""相似案例卡（2026-12-30 协调会话定；27001 试跑一期全是「不动」，Jun 2026-12-31「补材料后再试」＝cc2）。
+**只记分，不进终审、不进票，不给终审会话看。**
 
-四步，前两步不碰赛果：
+五步，前两步不碰赛果：
 1. `pack`（零模型）：代码粗筛——同价格档、同赛事类型、热门同主客、热门价差 ≤3pp，按价差取最近的 `POOL` 场；每场一段赛前文字。
-2. `pick`（模型）：只读赛前文字挑 3–5 场最像的，写像在哪、不像在哪，每场存成 `pick-<场>.json`，只写一次。
-3. `reveal`（模型）：全部挑完、存好之后，才翻那几场的赛果和当时的判读，写事前结论（加强热门 / 削弱热门 / 不动），存 `call-<场>.json`，只写一次。
+2. `pick`（模型）：只读赛前文字挑最像的，最多 5 场，写像在哪、不像在哪，每场存成 `pick-<场>.json`，只写一次。没有够像的就一场不挑，照样封存。
+3. `reveal`（模型）：全部挑完、存好之后，才翻那几场的赛果、赛后过程（`case_process.py`，缺的写缺）和当时的判读，写事前结论（加强热门 / 削弱热门 / 不动），存 `call-<场>.json`，只写一次。一场没挑的记「不动」、标 `no_case`，不起会话。
 4. `show`：列花费、每场动没动、文件在哪。
+5. `score`：开奖后对这一期出读数，只读官方彩果和封存的卡，不写盘、不进复盘账。
 
 - **候选库只用北京时间 2026-12-22 及以前开踢的场**（12-23 起是不碰段）：晚于这天的行在解析之前就按开球日跳过，赛果不读。
-- **防漏赛果**：候选里去掉和目标场有同一支球队的场，同一支队在候选里只出现一次（后一场的研究会写前一场的比分）；
+- **防漏赛果**：候选里去掉和目标场有同一支球队的场，同一支队在候选里只出现一次（后一场的研究会写前一场的比分）；认队按球队编号（`Teams`），
+  编号认不出的写法，一个是另一个的开头就当同一队，宁可多排；
   模型无工具、不联网，自己记得赛果的要写进 `known`。这几条挡不住全部，所以只能往后考，不能拿旧期回看。
 - **花费**：每次调用记进 `spend.jsonl`；已花＋单次上限超过总上限就停（挑这一步只许用七成，停了可以用 `--only` 把已挑的几场翻完）。单次上限由会话自己执行，可能略微超一点，读不到花费按单次上限算。
+- 提示改了就换 `VERSION`；旧版本挑到一半的期不接着做，封存过的不重跑。
 - 文件都在 `<数据目录>/case-cards/<期>/`，不在足彩目录，终审和分析包都不读这里。停售后不再写。
 """
 from __future__ import annotations
@@ -24,13 +28,16 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from nutmeg.decision.bj_time import BJ, parse_bj
-from nutmeg.decision.draft_d0 import _link_exclusive
-from nutmeg.decision.files import read_json
-from nutmeg.decision.s1_library import _view, band_of
-from nutmeg.decision.s1_situations import FACES, competition_kind, view_from_live
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from experiments.case_process import Processes  # noqa: E402
+from nutmeg.decision.bj_time import BJ, parse_bj  # noqa: E402
+from nutmeg.decision.draft_d0 import _link_exclusive  # noqa: E402
+from nutmeg.decision.files import read_json  # noqa: E402
+from nutmeg.decision.identity import norm_team  # noqa: E402
+from nutmeg.decision.s1_library import _view, band_of  # noqa: E402
+from nutmeg.decision.s1_situations import FACES, competition_kind, view_from_live  # noqa: E402
 
-VERSION = "cc1"
+VERSION = "cc2"
 CUTOFF = "2026-12-23"
 GAP, POOL, MIN_POOL = 0.03, 24, 5
 MODEL, EFFORT = "claude-opus-5-6", "medium"        # Fable 单次底价约 $0.35，一期 28 次会撞总上限
@@ -43,14 +50,14 @@ _KICK = re.compile(r'"kickoff": ?"(\d{4}-\d\d-\d\d)')
 
 PICK_PROMPT = """你在给一场还没踢的足球赛找「局面像」的旧比赛。输入是 JSON：target 是这一场，candidates 是代码按价格粗筛出来的旧比赛，都只有赛前写的文字。
 
-挑 3–5 场和 target 局面最像的。看的是处境：谁有压力、谁刚经历了什么、缺的人动不动得了打法、赛程和轮换、大家怎么说而价格怎么走。
+挑和 target 局面最像的，最多 5 场；没有够像的就一场都不挑。看的是处境：谁有压力、谁刚经历了什么、缺的人动不动得了打法、赛程和轮换、大家怎么说而价格怎么走。
 - 价格相近不算像，候选本来就都相近。球队名气、联赛相同也不算。
 - 每场写 alike（像在哪）和 unlike（不像在哪），各一两句，要点出两边文字里的具体事实。说不出具体事实就不要挑。
 - 不许猜、也不许写任何一场旧比赛的结果。你如果本来就记得某场候选的结果，把它的 id 写进 known，并且不要挑它。
-- 全都不太像也要挑 3 场，在 note 里说明有多勉强。
+- 宁缺毋滥：勉强的不要挑，只挑一两场也行。一场都不挑时 picks 留空，在 note 里写清楚差在哪。
 只按给定格式回 JSON，中文。"""
 
-CALL_PROMPT = """一场还没踢的足球赛（target），和几场事先挑好的相似旧比赛（cases）。旧比赛现在带上了赛果和当时的判读。挑选在看到赛果之前就定死了，不能换。
+CALL_PROMPT = """一场还没踢的足球赛（target），和几场事先挑好的相似旧比赛（cases）。旧比赛现在带上了赛果、赛后过程（process：进球时刻和方式、红牌、xG、射门，比分类都是主队在前）和当时的判读。挑选在看到赛果之前就定死了，不能换。
 
 写一个事前结论 call：
 - stronger：这几场让你觉得 target 的热门比市场价更可靠。
@@ -59,6 +66,7 @@ CALL_PROMPT = """一场还没踢的足球赛（target），和几场事先挑好
 
 规矩：
 - 三五场的胜负比例本身不是理由。只有当旧比赛里出现了一个说得清的过程（为什么赢、为什么翻），而且 target 具备同样的条件，才写 stronger 或 weaker。
+- 过程只看 process 里写了的。missing 列的是没有材料的项，不许凭记忆补，也不许当成没发生；goals 是空列表才是没进球。进球方式写「方式没写」就是不知道。
 - 市场价多半已经把公开消息算进去了。说不出市场漏了什么，就写 none。
 - why 两三句：哪几场、什么过程、target 哪里一样、哪里可能不一样。
 - wrong_if 一句：出现什么情况说明这个结论错了。
@@ -66,7 +74,7 @@ CALL_PROMPT = """一场还没踢的足球赛（target），和几场事先挑好
 
 _TEXT = {"type": "string"}
 PICK_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["picks", "known", "note"], "properties": {
-    "picks": {"type": "array", "minItems": 3, "maxItems": 5, "items": {
+    "picks": {"type": "array", "maxItems": 5, "items": {
         "type": "object", "additionalProperties": False, "required": ["id", "alike", "unlike"],
         "properties": {"id": _TEXT, "alike": _TEXT, "unlike": _TEXT}}},
     "known": {"type": "array", "items": _TEXT}, "note": _TEXT}}
@@ -77,6 +85,22 @@ SHA = hashlib.sha256(f"{PICK_PROMPT}\n{CALL_PROMPT}".encode()).hexdigest()[:12]
 
 class CaseCardError(RuntimeError):
     pass
+
+
+class Teams:
+    """认队：球队编号（种子别名表、俱乐部与国家队别名表）；编号认不出的写法按「一个是另一个的开头」兜底，宁可多排。"""
+
+    def __init__(self):
+        from nutmeg.decision.team_load import default_resolver
+
+        self.key = default_resolver()
+
+    def same(self, a: str, b: str) -> bool:
+        ka, kb = self.key(a), self.key(b)
+        if ka and kb:
+            return ka == kb
+        a, b = norm_team(a), norm_team(b)
+        return bool(a and b) and (a.startswith(b) or b.startswith(a))
 
 
 # —— 第 1 步：粗筛（不碰赛果） ——————————————————————————————————————————
@@ -129,7 +153,7 @@ def _price(fair: dict) -> dict:
     return {SIDE[f]: round(100 * fair[f], 1) for f in FACES}
 
 
-def candidates(target, teams: set[str], library: list[tuple[dict, object]], data_dir: Path) -> list[dict]:
+def candidates(target, teams: set[str], library: list[tuple[dict, object]], data_dir: Path, who: Teams) -> list[dict]:
     """粗筛 → [{id, key, home, away, …, text}]，按热门价差从小到大。`library`：(样本行, 视图)。"""
     kind, band = competition_kind(target.competition), band_of(target)
     p = target.fair_c[target.fav]
@@ -138,8 +162,8 @@ def candidates(target, teams: set[str], library: list[tuple[dict, object]], data
                    and abs(v.fair_c[v.fav] - p) <= GAP), key=lambda x: x[:2])
     out, used = [], set(teams)
     for _, key, row, v in near:
-        two = {row.get("home"), row.get("away")}
-        if two & used or len(out) >= POOL:
+        two = {row.get("home") or "", row.get("away") or ""}
+        if len(out) >= POOL or any(who.same(a, b) for a in two for b in used):
             continue
         raw = _raw(row, data_dir)
         text = text_of(raw) if raw else {}
@@ -162,9 +186,10 @@ def pack(data_dir: Path, issue: str, samples: Path) -> dict:
         raise CaseCardError(f"没有 {issue}-issue.json")
     studies = issue_research_by_no(Path(data_dir), issue, doc)
     library = [(row, v) for row in rows_before(samples) if (v := _view(row, {})) is not None]
-    out, missing = {}, {}
+    out, missing, who, names = {}, {}, Teams(), []
     for m in doc["matches"]:
         no = str(m.get("match_no"))
+        names += [n for n in (m.get("home_team"), m.get("away_team")) if n and not who.key(n)]
         path = studies.get(int(no))
         raw = read_json(path, None) if path else None
         if not raw:
@@ -178,14 +203,14 @@ def pack(data_dir: Path, issue: str, samples: Path) -> dict:
         if v.fav == "1":
             missing[no] = "平局最大，没有热门"
             continue
-        got = candidates(v, {m.get("home_team"), m.get("away_team")}, library, data_dir)
+        got = candidates(v, {m.get("home_team"), m.get("away_team")}, library, data_dir, who)
         if len(got) < MIN_POOL:
             missing[no] = f"粗筛只剩 {len(got)} 场，不够挑"
             continue
         out[no] = {"target": {"no": no, "home": m.get("home_team"), "away": m.get("away_team"), "competition": m.get("competition"),
                               "favourite": m.get("home_team") if v.fav == "3" else m.get("away_team"), "fav_face": v.fav,
                               "price": _price(v.fair), "text": text_of(raw)}, "candidates": got}
-    return {"issue": issue, "version": VERSION, "prompt_sha": SHA, "library": len(library), "matches": out, "missing": missing}
+    return {"issue": issue, "version": VERSION, "prompt_sha": SHA, "library": len(library), "unresolved": names, "matches": out, "missing": missing}
 
 
 # —— 调用与花费 ————————————————————————————————————————————————————
@@ -235,6 +260,15 @@ def _open(data_dir: Path, issue: str, now: datetime) -> None:
         raise CaseCardError("停售时刻读不出，或已经停售：不再写")
 
 
+def _pack_of(out: Path) -> dict:
+    doc = read_json(out / "pack.json", None)
+    if not doc:
+        raise CaseCardError("还没挑，先跑 pick")
+    if doc.get("prompt_sha") != SHA:
+        raise CaseCardError(f"这一期是 {doc.get('version')}（提示 {doc.get('prompt_sha')}）封存的，现在是 {VERSION}（{SHA}）：不接着做、不覆盖")
+    return doc
+
+
 def _strip(c: dict) -> dict:
     return {k: v for k, v in c.items() if k != "key"}
 
@@ -247,7 +281,7 @@ def pick(data_dir: Path, issue: str, samples: Path, *, call: Callable, now: date
     out.mkdir(parents=True, exist_ok=True)
     if not (out / "pack.json").exists():
         _seal(out / "pack.json", {**pack(data_dir, issue, samples), "at": now.isoformat(timespec="seconds")})
-    doc, lines = read_json(out / "pack.json", {}), []
+    doc, lines = _pack_of(out), []
     for no, m in doc["matches"].items():
         path = out / f"pick-{no}.json"
         if path.exists() or only and no not in only:
@@ -256,23 +290,23 @@ def pick(data_dir: Path, issue: str, samples: Path, *, call: Callable, now: date
         reply, bill = ask(out, "pick", no, PICK_PROMPT, body, PICK_SCHEMA, call, cap * PICK_SHARE)
         by = {c["id"]: c for c in m["candidates"]}
         ids = [p["id"] for p in reply["picks"]]
-        if not 3 <= len(ids) <= 5 or len(set(ids)) != len(ids) or set(ids) - set(by) or set(ids) & set(reply["known"]):
+        if len(ids) > 5 or len(set(ids)) != len(ids) or set(ids) - set(by) or set(ids) & set(reply["known"]):
             lines.append(f"场 {no}：挑的场不合格式（{'、'.join(ids)}），这场记缺，不重试")
             _seal(path, {"no": no, "at": bill["at"], "bad": True, "reply": reply})
             continue
         _seal(path, {"no": no, "at": bill["at"], "model": bill["model"], "prompt_sha": SHA, "known": reply["known"], "note": reply["note"],
                      "picks": [{**p, "key": by[p["id"]]["key"]} for p in reply["picks"]]})
-        lines.append(f"场 {no}：挑了 {len(ids)} 场，已封存")
+        lines.append(f"场 {no}：挑了 {len(ids)} 场，已封存" if ids else f"场 {no}：没找到够像的，已封存")
     return lines
 
 
 # —— 第 3 步：翻结果、写结论（封存） ————————————————————————————————————————
 
-def _then(row: dict) -> dict:
-    """一场旧比赛的赛果和当时的判读。"""
+def _then(row: dict, after: Processes) -> dict:
+    """一场旧比赛的赛果、赛后过程和当时的判读。"""
     rs, res = row["research"], row.get("result") or {}
     faces = "".join(f for f in FACES if f in {rs.get("stance_face"), rs.get("stance_cover")})
-    return {"score": "-".join(map(str, res["ft"])) if res.get("ft") else None, "opened": SIDE.get(res.get("face"), "缺"),
+    return {"opened": SIDE.get(res.get("face"), "缺"), "process": after.of(row),
             "then": {"verdict": rs.get("verdict"), "stance": "三面都留" if rs.get("stance_structure") == "full" else "、".join(SIDE[f] for f in faces) or "缺",
                      "confidence": rs.get("confidence")}}
 
@@ -280,25 +314,29 @@ def _then(row: dict) -> dict:
 def reveal(data_dir: Path, issue: str, samples: Path, *, call: Callable, now: datetime, cap: float = CAP_USD, only=()) -> list[str]:
     _open(data_dir, issue, now)
     out = folder(data_dir, issue)
-    doc = read_json(out / "pack.json", None)
-    if not doc:
-        raise CaseCardError("还没挑，先跑 pick")
+    doc = _pack_of(out)
     todo = [no for no in doc["matches"] if not only or no in only]
     if lost := [no for no in todo if not (out / f"pick-{no}.json").exists()]:
         raise CaseCardError(f"场 {'、'.join(lost)} 还没挑完，全部封存以后才翻结果")
-    rows, lines = {str(r["key"]): r for r in rows_before(samples)}, []
+    rows, lines, after = {str(r["key"]): r for r in rows_before(samples)}, [], None
     for no in todo:
         path, sealed = out / f"call-{no}.json", read_json(out / f"pick-{no}.json", {})
         if path.exists() or sealed.get("bad"):
             continue
         m = doc["matches"][no]
-        by = {c["key"]: c for c in m["candidates"]}
-        cases = [{**_strip(by[p["key"]]), "alike": p["alike"], "unlike": p["unlike"], **_then(rows[p["key"]])} for p in sealed["picks"]]
-        reply, bill = ask(out, "call", no, CALL_PROMPT, {"target": m["target"], "cases": cases}, CALL_SCHEMA, call, cap)
         fav = m["target"]["fav_face"]
-        _seal(path, {"no": no, "at": bill["at"], "model": bill["model"], "prompt_sha": SHA, "fav_face": fav,
-                     "p_fav": m["target"]["price"][SIDE[fav]] / 100, **reply, "cases": cases,
-                     "pick_sha": hashlib.sha256((out / f"pick-{no}.json").read_bytes()).hexdigest()[:16]})
+        base = {"no": no, "version": VERSION, "prompt_sha": SHA, "fav_face": fav, "p_fav": m["target"]["price"][SIDE[fav]] / 100,
+                "pick_sha": hashlib.sha256((out / f"pick-{no}.json").read_bytes()).hexdigest()[:16]}
+        if not sealed["picks"]:
+            _seal(path, {**base, "at": datetime.now(BJ).isoformat(timespec="seconds"), "model": None, "call": "none", "no_case": True,
+                         "why": f"没找到够像的：{sealed['note']}", "wrong_if": "", "cases": []})
+            lines.append(f"场 {no}：不动（没找到够像的），已封存")
+            continue
+        after = after or Processes(data_dir, CUTOFF)
+        by = {c["key"]: c for c in m["candidates"]}
+        cases = [{**_strip(by[p["key"]]), "alike": p["alike"], "unlike": p["unlike"], **_then(rows[p["key"]], after)} for p in sealed["picks"]]
+        reply, bill = ask(out, "call", no, CALL_PROMPT, {"target": m["target"], "cases": cases}, CALL_SCHEMA, call, cap)
+        _seal(path, {**base, "at": bill["at"], "model": bill["model"], "no_case": False, **reply, "cases": cases})
         lines.append(f"场 {no}：{CALLS[reply['call']]}，已封存")
     return lines
 
@@ -309,6 +347,33 @@ def score(calls: list[dict], opened: dict[str, str]) -> dict:
     got = [(sign[c["call"]] * ((opened[c["no"]] == c["fav_face"]) - c["p_fav"]), c["p_fav"]) for c in calls
            if c["call"] in sign and opened.get(c["no"]) in FACES]
     return {"n": len(got), "net": sum(x for x, _ in got), "variance": sum(p * (1 - p) for _, p in got)}
+
+
+def score_lines(data_dir: Path, issue: str) -> list[str]:
+    """开奖后的一期读数，只读。旧版本的卡也能读，版本写在第一行。"""
+    out, zdir = folder(data_dir, issue), Path(data_dir) / "zucai"
+    doc = read_json(out / "pack.json", None)
+    if not doc:
+        raise CaseCardError(f"{issue}：没有封存的卡")
+    draw = str((read_json(zdir / "official-results.json", {}) or {}).get(issue) or "").split()
+    if len(draw) != 14:
+        raise CaseCardError(f"{issue}：还没有官方彩果，不出读数")
+    opened = {str(i): f for i, f in enumerate(draw, 1)}
+    calls = [c for no in doc["matches"] if (c := read_json(out / f"call-{no}.json", None))]
+    lines = [f"{issue} 相似案例卡读数（{doc['version']}，提示 {doc['prompt_sha']}；只记分，不进票）",
+             f"封存 {len(calls)} 场，没有卡 {14 - len(calls)} 场；其中没找到够像的 {sum(bool(c.get('no_case')) for c in calls)} 场"]
+    for c in calls:
+        if c["call"] == "none":
+            continue
+        face = opened[c["no"]]
+        res = "作废，不计" if face not in FACES else f"开{SIDE[face]}，{100 * score([c], opened)['net']:+.1f}"
+        lines.append(f"  场 {c['no']} {CALLS[c['call']]}（热门{SIDE[c['fav_face']]} {100 * c['p_fav']:.1f}%）：{res}")
+    got = score(calls, opened)
+    if not got["n"]:
+        return [*lines, "动了 0 场（能计的），这一期没有读数。"]
+    mean, half = 100 * got["net"] / got["n"], 196 * got["variance"] ** 0.5 / got["n"]
+    return [*lines, f"动了 {got['n']} 场（能计的），平均每场 {mean:+.1f} 个点，95% 区间 [{mean - half:+.1f}, {mean + half:+.1f}]。"
+                    "正数＝往卡说的方向动比照价好；一期场数太少，不能说明有没有用。"]
 
 
 def show(data_dir: Path, issue: str) -> list[str]:
@@ -327,7 +392,7 @@ def show(data_dir: Path, issue: str) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="相似案例卡（只记分，不进终审、不进票）")
-    ap.add_argument("step", choices=("pack", "pick", "reveal", "show"))
+    ap.add_argument("step", choices=("pack", "pick", "reveal", "show", "score"))
     ap.add_argument("--issue", required=True)
     ap.add_argument("--data-dir", type=Path, default=Path(".nutmeg-data"))
     ap.add_argument("--samples", type=Path, default=Path("experiments/decision-samples-v1.jsonl"))
@@ -339,13 +404,17 @@ def main(argv: list[str] | None = None) -> int:
         if a.step == "show":
             print("\n".join(show(a.data_dir, a.issue)))
             return 0
+        if a.step == "score":
+            print("\n".join(score_lines(a.data_dir, a.issue)))
+            return 0
         if a.step == "pack":            # 只看，不写盘
             doc = pack(a.data_dir, a.issue, a.samples)
             for no, m in doc["matches"].items():
                 size = len(json.dumps({"target": m["target"], "candidates": [_strip(c) for c in m["candidates"]]}, ensure_ascii=False))
                 print(f"场 {no} {m['target']['home']}-{m['target']['away']}：候选 {len(m['candidates'])} 场，材料 {size:,} 字")
             print("\n".join(f"场 {no} 缺：{why}" for no, why in doc["missing"].items()) or "没有缺的场")
-            print(f"底库 {doc['library']} 场（{CUTOFF} 以前开踢）；会起 {2 * len(doc['matches'])} 次会话，总上限 ${a.cap_usd:.2f}")
+            print(f"认不出编号、按写法兜底的队：{'、'.join(doc['unresolved']) or '没有'}")
+            print(f"底库 {doc['library']} 场（{CUTOFF} 以前开踢）；最多起 {2 * len(doc['matches'])} 次会话，总上限 ${a.cap_usd:.2f}")
             return 0
         if not a.confirm_usd:
             print("这一步会调用模型花钱，加 --confirm-usd 才跑")
