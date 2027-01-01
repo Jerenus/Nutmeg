@@ -1,5 +1,6 @@
 """期页（2026-10-27 产品形态）：/issue/{期} 外壳、/api/issue 组装、/api/precheck 点格即审。"""
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -104,6 +105,34 @@ def test_precheck_returns_review_shape_row_and_gates(tmp_path):
     assert body["mode"] == "任九"
     assert [g["no"] for g in body["gates"]][:1] and all("p" in g for g in body["gates"])
     assert isinstance(body["verdicts"], list) and "brake_line" in body
+
+
+def test_precheck_without_channel_reviews_by_match_count(tmp_path):
+    """期页点格不传渠道：满 14 场按胜负彩审，其余按任九（27001 曾审成任九 75948 注）。"""
+    c = _client(tmp_path)
+    shape = ["3"] * 7 + ["31"] * 6 + ["310"]
+
+    def ask(n):
+        return c.post("/api/precheck", json={
+            "issue": "26151", "placed_at": "2026-10-27",
+            "faces": {str(i): f for i, f in enumerate(shape[:n], 1)}}).json()
+
+    full = ask(14)
+    assert full["ok"] is True and full["mode"] == "胜负彩"
+    assert full["notes"] == 192 and full["stake"] == 384
+    assert not [v for v in full["verdicts"] if v["code"] == "V4"]
+    card = c.post("/api/issue/26151/slip500", json={
+        "faces": {str(i): f for i, f in enumerate(shape, 1)}}).json()
+    assert (card["notes"], card["stake"]) == (full["notes"], full["stake"])
+    assert ask(9)["mode"] == "任九"
+    assert ask(13)["mode"] == "13 场 · 任九不可购"
+    assert "还差 1 场" in ask(8)["error"]
+
+
+def test_issue_js_leaves_the_channel_to_the_server():
+    js = Path(__file__).resolve().parents[1] / "nutmeg/interfaces/web/static/decision/issue.js"
+    (call,) = re.findall(r'postJSON\("/api/precheck", (\{.*?\})', js.read_text(encoding="utf-8"))
+    assert "channel" not in call and "faces" in call
 
 
 def test_precheck_bad_faces_is_an_error_not_500(tmp_path):
