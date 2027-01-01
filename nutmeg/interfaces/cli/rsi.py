@@ -932,18 +932,19 @@ _TALLIES_OPT = typer.Option(None, "--tallies",
 
 def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: Path,
                       tallies: Path | None):
-    """F23 / F24 / F25 / F25b / F26 / F31 / F33 / F34 / F37 / F38 结账：
+    """F23 / F24 / F25 / F25b / F26 / F31 / F33 / F34 / F37 / F38 / F39 结账：
     原件冻结指纹核对 → 读期计数账 →
     `rsi_grading.grade_f2x_prospective`（→ `hole_catch.reading` / F25 `dissent.reading` /
     F25b `dissent_b.reading` / F26 `collapse_team.reading` / F31 `win_path.reading` /
     F33 `two_paths_watch.reading` / F34 `d0_hits_watch.reading` / F37 `story_price.reading` /
-    F38 `fav_miss.reading`）。
-    F34 满门槛时另打印读数与两句限定，F37、F38 另打印读数与并排。
+    F38 `fav_miss.reading` / F39 `case_lean.reading`）。
+    F34 满门槛时另打印读数与两句限定，F37、F38、F39 另打印读数与并排。
     主组没满 n_min 且没过到期日 → 打印进度、返回 None（不写 grade）；
     满了或到期了 → 返回 GradeResult，由调用方照常写 grade。"""
     from datetime import date, timedelta
 
     from nutmeg.decision import (
+        case_lean,
         collapse_team,
         d0_hits_watch,
         dissent,
@@ -977,7 +978,8 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
               two_paths_watch.EXP_ID: two_paths_watch.PREFIX,
               d0_hits_watch.EXP_ID: d0_hits_watch.PREFIX,
               story_price.EXP_ID: story_price.PREFIX,
-              fav_miss.EXP_ID: fav_miss.PREFIX}
+              fav_miss.EXP_ID: fav_miss.PREFIX,
+              case_lean.EXP_ID: case_lean.PREFIX}
     prefixes = ((by_own[base_exp_id(exp)],) if base_exp_id(exp) in by_own
                 else tuple(hole_catch.PREFIX.values()))
     issues = sorted({str(r.get("issue")) for r in rows if str(r.get("issue", "")).isdigit()
@@ -1001,6 +1003,8 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
                    f"（{len(g.selected_keys)} 期），不写 grade、不显示开出数；{date_to} 到期")
         if base_exp_id(exp) == fav_miss.EXP_ID:
             typer.echo(f"  {fav_miss.progress_text(fav_miss.progress(rows))}")
+        if base_exp_id(exp) == case_lean.EXP_ID:
+            typer.echo(f"  {case_lean.progress_text(case_lean.progress(rows))}")
         return None
     if base_exp_id(exp) == d0_hits_watch.EXP_ID:      # 「多」不许单独出：两句限定一起打印
         chosen = set(g.selected_keys)
@@ -1018,6 +1022,11 @@ def _grade_hole_catch(exp: str, e, *, mode: str, data_dir: Path, registry_dir: P
         typer.echo("\n".join(fav_miss.verdict_lines(r)
                              or [f"{exp} 到期没满门槛（两档合计 {r['n']} 场，要 {n_min} 场且"
                                  "各占三分之一），不判方向"]))
+    if base_exp_id(exp) == case_lean.EXP_ID:
+        chosen = set(g.selected_keys)
+        r = case_lean.reading([x for x in rows if x.get("issue") in chosen], n_min=n_min)
+        typer.echo("\n".join(case_lean.verdict_lines(r)
+                             or [f"{exp} 到期没满 {n_min} 场（{r['n']} 场），不判方向"]))
     return g
 
 
@@ -1237,6 +1246,13 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         got = fav_miss.progress(issue_tallies.load(tallies or issue_tallies.LEDGER))
         typer.echo(f"{exp} 写好、待登记：{fav_miss.progress_text(got)}")
         return
+    if e is None and base == "F39":
+        # 相似案例卡每场指一面（2027-01-02 写好、待生产登记）：同 F31，登记前只报进度
+        from nutmeg.decision import case_lean, issue_tallies
+
+        got = case_lean.progress(issue_tallies.load(tallies or issue_tallies.LEDGER))
+        typer.echo(f"{exp} 写好、待登记：{case_lean.progress_text(got)}")
+        return
     if e is None and base == "F32":
         # 翻车面放心档（2026-12-29 写好、待生产登记）：同 F30，登记前只报进度
         from nutmeg.decision import match_prospective, upset_calm
@@ -1341,7 +1357,7 @@ def grade(exp: str = _EXP, mode: str = _MODE, data_dir: Path = _DATA_DIR,
         if g is None:
             return
     elif base in ("F23", "F24", "F25", "F25b", "F26", "F31", "F33", "F34",
-                  "F37", "F38"):
+                  "F37", "F38", "F39"):
         # 洞不在热门 / 对手抓不住（2026-12-19）、终审对异议格（F25，2026-12-20）：读期计数账
         # （与 retro tally show、分析包页面同一份），读数只调 hole_catch.reading / dissent.reading；
         # 满门槛前（且没到期）只报进度、不写 grade——登记原文「不提前看开出数」

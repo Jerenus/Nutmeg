@@ -9,6 +9,9 @@
 4. `show`：列花费、每场动没动、文件在哪。
 5. `score`：开奖后对这一期出读数，只读官方彩果和封存的卡，不写盘、不进复盘账。
 
+**27003 起只走 `lean`（前瞻实验 F39，口径见 `nutmeg/decision/case_lean.py`）**：一条命令做完粗筛、挑、封存、翻结果、指一面。没登记、不到售日 17:15
+那一档价、停售后都不开跑；额度闸拦住就按固定理由放行并留档；会话失败的场当场封成记缺，不补、不重试。1、2、3 步的旧命令从 27003 起不接。
+
 - **候选库只用北京时间 2026-12-22 及以前开踢的场**（12-23 起是不碰段）：晚于这天的行在解析之前就按开球日跳过，赛果不读。
 - **防漏赛果**：候选里去掉和目标场有同一支球队的场，同一支队在候选里只出现一次（后一场的研究会写前一场的比分）；认队按球队编号（`Teams`），
   编号认不出的写法，一个是另一个的开头就当同一队，宁可多排；
@@ -30,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from experiments.case_process import Processes  # noqa: E402
+from nutmeg.decision import case_lean as cl  # noqa: E402
 from nutmeg.decision.bj_time import BJ, parse_bj  # noqa: E402
 from nutmeg.decision.draft_d0 import _link_exclusive  # noqa: E402
 from nutmeg.decision.files import read_json  # noqa: E402
@@ -81,6 +85,7 @@ PICK_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["pi
 CALL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["call", "why", "wrong_if"], "properties": {
     "call": {"type": "string", "enum": list(CALLS)}, "why": _TEXT, "wrong_if": _TEXT}}
 SHA = hashlib.sha256(f"{PICK_PROMPT}\n{CALL_PROMPT}".encode()).hexdigest()[:12]
+LEAN_SHA = hashlib.sha256(f"{PICK_PROMPT}\n{cl.LEAN_PROMPT}".encode()).hexdigest()[:12]
 
 
 class CaseCardError(RuntimeError):
@@ -267,6 +272,11 @@ def _seal(path: Path, doc: dict) -> None:
         raise CaseCardError(f"{path.name} 已经存过，不覆盖")
 
 
+def _old(issue: str) -> None:
+    if cl.shows(issue):
+        raise CaseCardError(f"{cl.FROM} 起是 {cl.EXP_ID} 的计数期，只走 lean")
+
+
 def _open(data_dir: Path, issue: str, now: datetime) -> None:
     closes = parse_bj((read_json(Path(data_dir) / "zucai" / f"{issue}-issue.json", {}) or {}).get("sale_deadline"))
     if closes is None or now >= closes:
@@ -288,7 +298,14 @@ def _strip(c: dict) -> dict:
 
 # —— 第 2 步：挑（封存） ——————————————————————————————————————————————————
 
+def _bad(reply: dict, known: set[str]) -> str | None:
+    """挑的场不合格式（场数、重复、不在候选里、挑了自己记得结果的）→ 那几个 id；合格 → None。"""
+    ids = [p["id"] for p in reply["picks"]]
+    return "、".join(ids) if len(ids) > 5 or len(set(ids)) != len(ids) or set(ids) - known or set(ids) & set(reply["known"]) else None
+
+
 def pick(data_dir: Path, issue: str, samples: Path, *, call: Callable, now: datetime, cap: float = CAP_USD, only=()) -> list[str]:
+    _old(issue)
     _open(data_dir, issue, now)
     out = folder(data_dir, issue)
     out.mkdir(parents=True, exist_ok=True)
@@ -303,8 +320,8 @@ def pick(data_dir: Path, issue: str, samples: Path, *, call: Callable, now: date
         reply, bill = ask(out, "pick", no, PICK_PROMPT, body, PICK_SCHEMA, call, cap * PICK_SHARE)
         by = {c["id"]: c for c in m["candidates"]}
         ids = [p["id"] for p in reply["picks"]]
-        if len(ids) > 5 or len(set(ids)) != len(ids) or set(ids) - set(by) or set(ids) & set(reply["known"]):
-            lines.append(f"场 {no}：挑的场不合格式（{'、'.join(ids)}），这场记缺，不重试")
+        if (bad := _bad(reply, set(by))) is not None:
+            lines.append(f"场 {no}：挑的场不合格式（{bad}），这场记缺，不重试")
             _seal(path, {"no": no, "at": bill["at"], "bad": True, "reply": reply})
             continue
         _seal(path, {"no": no, "at": bill["at"], "model": bill["model"], "prompt_sha": SHA, "known": reply["known"], "note": reply["note"],
@@ -325,6 +342,7 @@ def _then(row: dict, after: Processes) -> dict:
 
 
 def reveal(data_dir: Path, issue: str, samples: Path, *, call: Callable, now: datetime, cap: float = CAP_USD, only=()) -> list[str]:
+    _old(issue)
     _open(data_dir, issue, now)
     out = folder(data_dir, issue)
     doc = _pack_of(out)
@@ -354,6 +372,104 @@ def reveal(data_dir: Path, issue: str, samples: Path, *, call: Callable, now: da
     return lines
 
 
+# —— F39：一条命令做完，每场指一面 ————————————————————————————————————————
+
+def lean_ready(data_dir: Path, issue: str, now: datetime, *, ledger: Path | None = None) -> dict:
+    """开跑前的硬检查，不过就 `CaseCardError`、一个字不写 → {registered_at, price_at}。"""
+    from nutmeg.decision import issue_tallies as it
+
+    if not cl.shows(issue):
+        raise CaseCardError(f"{cl.EXP_ID} 从 {cl.FROM} 起算，{issue} 不跑")
+    if cl.SHA != LEAN_SHA or (cl.MODEL, cl.EFFORT) != (MODEL, EFFORT):
+        raise CaseCardError("提示词、模型或力度和登记的不一样：换口径要停掉另登记")
+    try:
+        signed = cl.registered(data_dir)
+    except (ValueError, OSError) as exc:
+        raise CaseCardError(str(exc)) from exc
+    at = parse_bj(signed)
+    _open(data_dir, issue, now)                  # 现在还没停售；登记又早于现在，所以一定是登记后才停售的期
+    if at is None or now <= at:
+        raise CaseCardError(f"登记时刻 {signed} 不早于现在，不开跑")
+    zdir = Path(data_dir) / "zucai"
+    built = (read_json(zdir / f"{issue}-legs-base.json", {}) or {}).get("built_at")
+    if not cl.priced_in_time(built, now.isoformat(), (read_json(zdir / f"{issue}-issue.json", {}) or {}).get("sale_deadline")):
+        raise CaseCardError(f"价是 {built or '缺'} 的，不是售日 17:15 那一档以后的：等备料落盘再跑")
+    if cl.progress(it.load(ledger or it.LEDGER))["left"] == 0:
+        raise CaseCardError(f"已经满 {cl.READ_AT} 场，只等判一次，不再跑")
+    return {"registered_at": signed, "price_at": built}
+
+
+def _sealed_model(body: Callable[[], dict], no: str) -> dict:
+    """一次会话的结果；起不来、失败、回答写坏 → 记缺的那份。不重试。"""
+    try:
+        return body()
+    except (CaseCardError, ValueError, KeyError, TypeError) as exc:
+        return {"no": no, "at": datetime.now(BJ).isoformat(timespec="seconds"), "missing": str(exc) if isinstance(exc, CaseCardError) else f"回答写坏了（{type(exc).__name__}：{exc}）"}
+
+
+def lean(data_dir: Path, issue: str, samples: Path, *, call: Callable, clock: Callable[[], datetime] = lambda: datetime.now(BJ),
+         cap: float = CAP_USD, ledger: Path | None = None) -> list[str]:
+    """粗筛（冻住价）→ 全部挑完封存 → 翻结果、每场指一面。中途被打断，再跑一次只接没封存的场；封成记缺的不重来。"""
+    now = clock()
+    ready = lean_ready(data_dir, issue, now, ledger=ledger)
+    out = folder(data_dir, issue)
+    out.mkdir(parents=True, exist_ok=True)
+    kicks = {str(m.get("match_no")): m.get("kickoff_bj") for m in read_json(Path(data_dir) / "zucai" / f"{issue}-issue.json", {})["matches"]}
+    if not (out / "pack.json").exists():
+        doc = pack(data_dir, issue, samples)
+        if lean_ready(data_dir, issue, now, ledger=ledger) != ready:
+            raise CaseCardError("粗筛的时候价换了一份，再跑一次")
+        _seal(out / "pack.json", {**doc, "version": cl.VERSION, "prompt_sha": LEAN_SHA, "model": MODEL, "effort": EFFORT, "cutoff": CUTOFF, **ready,
+                                  "at": now.isoformat(timespec="seconds")})
+    doc, lines = read_json(out / "pack.json", {}), []
+    if doc.get("prompt_sha") != LEAN_SHA:
+        raise CaseCardError(f"这一期是 {doc.get('version')} 封存的，不接着做、不覆盖")
+
+    def asked(step: str, no: str, prompt: str, body: dict, schema: dict, limit: float) -> tuple[dict, dict]:
+        _open(data_dir, issue, clock())
+        reply, bill = ask(out, step, no, prompt, body, schema, call, limit)
+        _open(data_dir, issue, clock())          # 会话跑过了停售：不算
+        return reply, bill
+
+    for no, m in doc["matches"].items():
+        path, by = out / f"pick-{no}.json", {c["id"]: c for c in m["candidates"]}
+        if path.exists():
+            continue
+
+        def picked(no=no, m=m, by=by) -> dict:
+            reply, bill = asked("pick", no, PICK_PROMPT, {"target": m["target"], "candidates": [_strip(c) for c in m["candidates"]]}, PICK_SCHEMA,
+                                cap * PICK_SHARE)
+            got = {"no": no, "at": bill["at"], "model": bill["model"], "prompt_sha": LEAN_SHA, "known": reply["known"], "note": reply["note"]}
+            if (bad := _bad(reply, set(by))) is not None:
+                return {**got, "missing": f"挑的场不合格式（{bad}）", "reply": reply}
+            if not reply["picks"]:
+                return {**got, "missing": f"没找到够像的：{reply['note']}"}
+            return {**got, "picks": [{**p, "key": by[p["id"]]["key"]} for p in reply["picks"]]}
+
+        _seal(path, _sealed_model(picked, no))
+    rows, after = {str(r["key"]): r for r in rows_before(samples)}, None
+    for no, m in doc["matches"].items():
+        path, sealed = out / f"call-{no}.json", read_json(out / f"pick-{no}.json", {})
+        if path.exists():
+            continue
+        if sealed.get("missing"):
+            lines.append(f"场 {no}：缺，{sealed['missing']}")
+            continue
+        after = after or Processes(data_dir, CUTOFF)
+        by = {c["key"]: c for c in m["candidates"]}
+        cases = [{**_strip(by[p["key"]]), "alike": p["alike"], "unlike": p["unlike"], **_then(rows[p["key"]], after)} for p in sealed["picks"]]
+
+        def leaned(no=no, m=m, cases=cases) -> dict:
+            reply, bill = asked("lean", no, cl.LEAN_PROMPT, {"target": m["target"], "cases": cases}, cl.LEAN_SCHEMA, cap)
+            return {**cl.card(m["target"], reply, cases, kickoff=kicks[no], sealed_at=bill["at"]), "model": bill["model"], "cases": cases,
+                    "pick_sha": hashlib.sha256((out / f"pick-{no}.json").read_bytes()).hexdigest()[:16]}
+
+        got = _sealed_model(leaned, no)
+        _seal(path, got)
+        lines.append(f"场 {no}：缺，{got['missing']}" if got.get("missing") else f"场 {no}：指{cl.ZH[got['lean_face']]}，把握{got['sure']}，已封存")
+    return lines
+
+
 def score(calls: list[dict], opened: dict[str, str]) -> dict:
     """记分口径（试跑这一期不读数）：只数动了的场，加强＝热门开出 − 市场价，削弱反号。"""
     sign = {"stronger": 1, "weaker": -1}
@@ -371,6 +487,9 @@ def score_lines(data_dir: Path, issue: str) -> list[str]:
     draw = str((read_json(zdir / "official-results.json", {}) or {}).get(issue) or "").split()
     if len(draw) != 14:
         raise CaseCardError(f"{issue}：还没有官方彩果，不出读数")
+    if doc.get("version") == cl.VERSION:
+        return cl.retro_lines(data_dir, issue, read_json(zdir / f"{issue}-closing-odds.json", {}) or {}, draw,
+                              sale_deadline=(read_json(zdir / f"{issue}-issue.json", {}) or {}).get("sale_deadline"))
     opened = {str(i): f for i, f in enumerate(draw, 1)}
     calls = [c for no in doc["matches"] if (c := read_json(out / f"call-{no}.json", None))]
     lines = [f"{issue} 相似案例卡读数（{doc['version']}，提示 {doc['prompt_sha']}；只记分，不进票）",
@@ -395,6 +514,13 @@ def show(data_dir: Path, issue: str) -> list[str]:
     if not doc:
         return [f"{issue}：还没跑"]
     lines, moved = [f"{issue}：{len(doc['matches'])} 场进包，缺 {len(doc['missing'])} 场；已花 ${spent(out):.2f}；文件在 case-cards/{issue}/"], 0
+    if doc.get("version") == cl.VERSION:
+        for no, m in doc["matches"].items():
+            p, c = read_json(out / f"pick-{no}.json", {}) or {}, read_json(out / f"call-{no}.json", {}) or {}
+            lack = c.get("missing") or p.get("missing")
+            state = f"缺，{lack}" if lack else f"指{cl.ZH[c['lean_face']]}，把握{c['sure']}｜{c['why']}" if c else "没跑完"
+            lines.append(f"  场 {no} {m['target']['home']}-{m['target']['away']}：{state}")
+        return [*lines, *(f"  场 {no} 缺：{why}" for no, why in doc["missing"].items())]
     for no, m in doc["matches"].items():
         p, c = read_json(out / f"pick-{no}.json", {}) or {}, read_json(out / f"call-{no}.json", {}) or {}
         moved += c.get("call") in ("stronger", "weaker")
@@ -405,13 +531,13 @@ def show(data_dir: Path, issue: str) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="相似案例卡（只记分，不进终审、不进票）")
-    ap.add_argument("step", choices=("pack", "pick", "reveal", "show", "score"))
+    ap.add_argument("step", choices=("lean", "pack", "pick", "reveal", "show", "score"))
     ap.add_argument("--issue", required=True)
     ap.add_argument("--data-dir", type=Path, default=Path(".nutmeg-data"))
     ap.add_argument("--samples", type=Path, default=Path("experiments/decision-samples-v1.jsonl"))
     ap.add_argument("--cap-usd", type=float, default=CAP_USD)
     ap.add_argument("--only", default="", help="只做这几场，逗号隔开")
-    ap.add_argument("--confirm-usd", action="store_true", help="pick / reveal 会花钱，不加这个不起会话")
+    ap.add_argument("--confirm-usd", action="store_true", help="lean / pick / reveal 会花钱，不加这个不起会话")
     ap.add_argument("--gate-pass", metavar="理由", help="额度闸不让起时，只放行这一次；理由写进这一期的 gate-pass.jsonl")
     a = ap.parse_args(argv)
     try:
@@ -440,9 +566,20 @@ def main(argv: list[str] | None = None) -> int:
         from nutmeg.decision.jczq_final_runner import _usage
         from nutmeg.decision.team_profile_research import read_usage
 
+        if a.step == "lean":
+            if a.only or a.gate_pass is not None:
+                print("lean 一律跑整期，放行理由是写死的：不收 --only、--gate-pass")
+                return 2
+            lean_ready(a.data_dir, a.issue, datetime.now(BJ))       # 不过就停，连额度都不用查
         usage = _usage(read_usage)[0]
         ok, why = gate(usage)
         print(why)
+        if a.step == "lean":
+            if not ok:
+                print(pass_gate(a.data_dir, a.issue, now=datetime.now(BJ), step="lean", only="", reason=cl.PASS_REASON, usage=usage, why=why))
+            print("\n".join(lean(a.data_dir, a.issue, a.samples, call=run_claude_closed, cap=a.cap_usd)) or "没有要做的场")
+            print(f"已花 ${spent(folder(a.data_dir, a.issue)):.2f}")
+            return 0
         if not ok:
             if a.gate_pass is None:
                 return 1
