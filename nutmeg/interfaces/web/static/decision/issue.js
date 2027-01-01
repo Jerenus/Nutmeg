@@ -210,7 +210,8 @@
     }
     state.pending = true; renderSide();
     timer = setTimeout(async () => {
-      const body = await postJSON("/api/precheck", { channel: "renjiu", issue, faces: state.picks }, "审票接口");
+      // 不传渠道：服务端按场数定（14 场＝胜负彩，其余任九），与抄录卡、登记一致
+      const body = await postJSON("/api/precheck", { issue, faces: state.picks }, "审票接口");
       if (seq !== state.seq) return;       // 过期回应丢掉
       state.review = body; state.pending = false;
       renderSide();
@@ -342,8 +343,10 @@
 
     if (!r) {
       const dflt = (state.data && state.data.default) || {};
+      // 旁车里的动作值「空仓」是数据枚举，不改；页面上换成现在的写法（同 lineup_watch）
+      const action = dflt.action === "空仓" ? "规则 a 不出票" : dflt.action;
       draft.append(el("p", "muted", state.pending ? "审票中…" : "点格出票，审票随点即算。"),
-        el("p", "muted", "机器默认：" + (dflt.action || "—") + (dflt.reason ? `（${dflt.reason}）` : "")));
+        el("p", "muted", "机器默认：" + (action || "—") + (dflt.reason ? `（${dflt.reason}）` : "")));
       rev.hidden = true;
       return;
     }

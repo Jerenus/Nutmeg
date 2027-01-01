@@ -35,6 +35,13 @@ def _picked(faces: dict | None) -> dict[str, str]:
     return {str(k): str(v) for k, v in (faces or {}).items() if v}
 
 
+def _channel_of(faces: dict[str, str]) -> str:
+    """点格途中的票按哪个渠道审：满 14 场＝胜负彩，其余按任九（差几场 / 超 9 场由审票写明）。"""
+    from nutmeg.decision.betslip import SFC_MATCHES
+
+    return "shengfucai" if len(faces) == SFC_MATCHES else "renjiu"
+
+
 def _matrices(data_dir: Path, issue: str, errors: list[str]) -> dict[str, dict]:
     from nutmeg.decision.counter_matrix import issue_matrices
 
@@ -198,7 +205,7 @@ def bridge_view(data_dir: Path, issue: str, payload: dict, *, slip_id: str = "pr
                 trial: bool = True, deviation: str = "", prediction: str = "") -> tuple:
     """桥上一版票的全部读数（preview 与定稿同一份）→ (slip, view)。不写任何文件。
     任九 9 场之外按 14 场＝胜负彩；`faces` 是页面的 {场号: 面}，丢的场不传。"""
-    from nutmeg.decision.betslip import SFC_MATCHES, format_faces_row
+    from nutmeg.decision.betslip import format_faces_row
     from nutmeg.decision.bridge import cite_readout, diff_cells, opening_lines, self_checks
     from nutmeg.decision.choice_ledger import shape_of
     from nutmeg.decision.packet_doc import load_packet
@@ -206,8 +213,7 @@ def bridge_view(data_dir: Path, issue: str, payload: dict, *, slip_id: str = "pr
     from nutmeg.decision.review_runner import issue_market
 
     faces = _picked(payload.get("faces"))
-    channel = "shengfucai" if len(faces) == SFC_MATCHES else "renjiu"
-    slip = build_slip(slip_id=slip_id, channel=channel, placed_at=_today_bj(),
+    slip = build_slip(slip_id=slip_id, channel=_channel_of(faces), placed_at=_today_bj(),
                       faces=format_faces_row(faces) if faces else None, issue=issue,
                       trial=trial, deviation=deviation, prediction=prediction,
                       data_dir=data_dir)
@@ -259,15 +265,16 @@ def register_issue_routes(app: FastAPI, templates) -> None:
     @app.post("/api/precheck")
     def precheck_api(payload: dict = Body(...)) -> Any:  # noqa: B008
         """点格即审：与 CLI `betslip preview` 同一份 precheck。默认不留预审痕——每次点格都写
-        会把截止播报的「审过未登记」刷屏；「审这张」/登记前那一次传 `log: true`。"""
+        会把截止播报的「审过未登记」刷屏；「审这张」/登记前那一次传 `log: true`。
+        期页不传 channel：按场数定（`_channel_of`，与桥、登记同一判定）。"""
         from nutmeg.decision.betslip import BetslipError, format_faces_row
         from nutmeg.decision.choice_ledger import shape_of
         from nutmeg.decision.precheck import build_slip, precheck
 
         data_dir = app.state.data_dir
         try:
-            channel = str(payload.get("channel") or "renjiu")
             faces = _picked(payload.get("faces"))
+            channel = str(payload.get("channel") or _channel_of(faces))
             row = format_faces_row(faces) if channel != "jczq" and faces else None
             legs = payload.get("legs") if channel == "jczq" else None
             combo = payload.get("combo") or (len(legs) if legs else None)
