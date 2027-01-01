@@ -221,3 +221,32 @@ def test_score_command_reads_only_after_the_draw(world, capsys):
     results.write_text(json.dumps({"27001": " ".join("*" * 14)}), encoding="utf-8")
     assert cc.main(argv) == 0 and "没有读数" in capsys.readouterr().out
     assert sorted(p.name for p in data.rglob("*")) == sorted([*before, "official-results.json"])
+
+
+@pytest.fixture
+def gated(world, monkeypatch):
+    """额度 93%、假模型、停售前。"""
+    data, samples = world
+    m = Model()
+    monkeypatch.setattr("nutmeg.decision.team_profile_research.read_usage", lambda: {"Current week (all models)": 65, "Current week (Fable)": 93})
+    monkeypatch.setattr("nutmeg.decision.claude_models.run_claude_closed", m)
+    monkeypatch.setattr(cc, "datetime", type("Clock", (datetime,), {"now": classmethod(lambda cls, tz=None: NOW)}))
+    return data, m, ["--issue", "27001", "--data-dir", str(data), "--samples", str(samples), "--confirm-usd"]
+
+
+def test_the_gate_still_blocks_without_a_pass(gated):
+    data, m, argv = gated
+    assert cc.main(["pick", *argv]) == 1 and not m.seen and not cc.folder(data, "27001").exists()
+
+
+def test_a_blank_reason_does_not_pass(gated):
+    data, m, argv = gated
+    assert cc.main(["pick", *argv, "--gate-pass", " "]) == 1 and not m.seen and not cc.folder(data, "27001").exists()
+
+
+def test_a_pass_covers_one_command_and_is_logged(gated):
+    data, m, argv = gated
+    assert cc.main(["pick", *argv, "--gate-pass", "点名要跑"]) == 0 and len(m.seen) == 1
+    assert cc.main(["reveal", *argv]) == 1 and len(m.seen) == 1          # 下一条命令照旧拦
+    rows = [json.loads(x) for x in (cc.folder(data, "27001") / "gate-pass.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [(r["step"], r["reason"], r["usage"]["Current week (Fable)"]) for r in rows] == [("pick", "点名要跑", 93)]

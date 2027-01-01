@@ -249,6 +249,19 @@ def gate(usage: dict[str, int]) -> tuple[bool, str]:
     return max(week) < GATE_PCT, f"每周额度最高 {max(week)}%（到 {GATE_PCT}% 不起）"
 
 
+def pass_gate(data_dir: Path, issue: str, *, now: datetime, step: str, only: str, reason: str, usage: dict[str, int], why: str) -> str:
+    """单次放行额度闸：只对这一条命令生效，理由和当时的额度追加进 `gate-pass.jsonl`。闸本身不变。"""
+    if not reason.strip():
+        raise CaseCardError("放行要写理由")
+    _open(data_dir, issue, now)
+    out = folder(data_dir, issue)
+    out.mkdir(parents=True, exist_ok=True)
+    row = {"at": now.isoformat(timespec="seconds"), "step": step, "only": only, "reason": reason.strip(), "gate": why, "usage": usage}
+    with (out / "gate-pass.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return f"额度闸单次放行：{reason.strip()}"
+
+
 def _seal(path: Path, doc: dict) -> None:
     if not _link_exclusive(path, json.dumps(doc, ensure_ascii=False, indent=1)):
         raise CaseCardError(f"{path.name} 已经存过，不覆盖")
@@ -399,6 +412,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cap-usd", type=float, default=CAP_USD)
     ap.add_argument("--only", default="", help="只做这几场，逗号隔开")
     ap.add_argument("--confirm-usd", action="store_true", help="pick / reveal 会花钱，不加这个不起会话")
+    ap.add_argument("--gate-pass", metavar="理由", help="额度闸不让起时，只放行这一次；理由写进这一期的 gate-pass.jsonl")
     a = ap.parse_args(argv)
     try:
         if a.step == "show":
@@ -426,10 +440,13 @@ def main(argv: list[str] | None = None) -> int:
         from nutmeg.decision.jczq_final_runner import _usage
         from nutmeg.decision.team_profile_research import read_usage
 
-        ok, why = gate(_usage(read_usage)[0])
+        usage = _usage(read_usage)[0]
+        ok, why = gate(usage)
         print(why)
         if not ok:
-            return 1
+            if a.gate_pass is None:
+                return 1
+            print(pass_gate(a.data_dir, a.issue, now=datetime.now(BJ), step=a.step, only=a.only, reason=a.gate_pass, usage=usage, why=why))
         step = pick if a.step == "pick" else reveal
         only = tuple(x.strip() for x in a.only.split(",") if x.strip())
         print("\n".join(step(a.data_dir, a.issue, a.samples, call=run_claude_closed, now=datetime.now(BJ), cap=a.cap_usd, only=only)) or "没有要做的场")
