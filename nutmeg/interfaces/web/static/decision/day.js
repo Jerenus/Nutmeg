@@ -313,8 +313,10 @@ window.Day = (function () {
     if (!g.main_shape && !(g.alternatives || []).length) shapes.appendChild(el("p", "muted small", "旁车没有票形"));
     c.appendChild(shapes);
     var d = g.default;
+    // 旁车里的动作值「空仓」是数据枚举，不改；页面上换成现在的写法（同期页 issue.js）
+    var action = d && d.action === "空仓" ? "规则 a 不出票" : d && d.action;
     var def = el("div", "default-box");
-    if (d) add(def, add(el("p", "default"), el("span", "muted", "机器默认 "), el("b", null, d.action || "—")),
+    if (d) add(def, add(el("p", "default"), el("span", "muted", "机器默认 "), el("b", null, action || "—")),
       d.reason ? el("p", "default-why", d.reason) : null);
     else def.appendChild(el("p", "muted", "旁车没有默认动作"));
     add(c, def, link("/issue/" + encodeURIComponent(g.issue), "more", "打开期页 " + g.issue + " →"));

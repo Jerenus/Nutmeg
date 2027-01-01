@@ -28,6 +28,14 @@ def _client(tmp_path: Path) -> TestClient:
     return TestClient(app)
 
 
+def _buy_on(monkeypatch, day: str) -> None:
+    """把期页的「今天」钉在 day：钱的规则按下单日分两套（`bankroll.pool_rules`）。"""
+    from nutmeg.interfaces import decision_web_issue as web
+
+    monkeypatch.setattr(web, "_today_bj", lambda: day)
+    monkeypatch.setattr(web, "today_bj", lambda: date.fromisoformat(day))
+
+
 def test_issue_api_joins_packet_market_and_brake(tmp_path):
     body = _client(tmp_path).get("/api/issue/26151").json()
     assert body["issue"] == "26151"
@@ -414,9 +422,11 @@ def test_register_free_ticket_follows_the_payload(tmp_path, monkeypatch):
 
 
 def test_slip500_tells_the_page_how_the_ticket_stands_underwater(tmp_path, monkeypatch):
-    """水下的自由票由服务端认：抄录卡带 `water`，页面据它出按钮；登记不用带标记。"""
+    """旧线（2026-12-31 及以前下单）：水下的自由票由服务端认——抄录卡带 `water`，页面据它出按钮；
+    登记不用带标记。"""
     from nutmeg.decision import free_allowance, precheck
 
+    _buy_on(monkeypatch, "2026-12-31")
     client = _client(tmp_path)
     ask = lambda n: client.post("/api/issue/26151/slip500",  # noqa: E731
                                 json={"faces": _FACES, "multiplier": n}).json()["water"]
@@ -429,6 +439,27 @@ def test_slip500_tells_the_page_how_the_ticket_stands_underwater(tmp_path, monke
     assert ask(4)["fits"] is False and "整张记破例" in ask(4)["text"]     # ¥512
     done = client.post("/action/issue/26151/register",
                        json={"faces": _FACES, "multiplier": 3}).json()
+    assert done["ok"] is True and done["free"] is True and done["codes"] == []
+
+
+def test_slip500_from_2027_always_tells_whether_the_ticket_fits(tmp_path, monkeypatch):
+    """新线（2027-01-01 起下单）：每张都带 `water`；平时看 ¥1,000，月池用完后看 ¥750。"""
+    from nutmeg.decision import free_allowance, precheck
+
+    _buy_on(monkeypatch, "2027-01-01")
+    client = _client(tmp_path)
+    ask = lambda n: client.post("/api/issue/26151/slip500",  # noqa: E731
+                                json={"faces": _FACES, "multiplier": n}).json()["water"]
+    monkeypatch.setattr(free_allowance, "FROM_ISSUE", 26151)
+    assert ask(7)["fits"] is True and "只显示、不拦" in ask(7)["text"]    # ¥896
+    assert ask(8)["fits"] is False and "整张记破例" in ask(8)["text"]     # ¥1,024
+    real = precheck.month_brake
+    monkeypatch.setattr(precheck, "month_brake",
+                        lambda *a: {**real(*a), "effective_net": -15000.0})
+    assert ask(5)["fits"] is True                                         # ¥640
+    assert ask(6)["fits"] is False and "月池已用完" in ask(6)["text"]     # ¥768
+    done = client.post("/action/issue/26151/register",
+                       json={"faces": _FACES, "multiplier": 5}).json()
     assert done["ok"] is True and done["free"] is True and done["codes"] == []
 
 
@@ -489,8 +520,10 @@ def test_register_own_reasons_override_bridge(tmp_path):
     assert slip.prediction == "我自己的一句" and slip.deviation == ""
 
 
-def test_register_over_stop_loss_carries_stop_code(tmp_path):
-    """止损已触发（待结实购票按全损计）：照登记，审票码记 STOP——否决不拦登记。"""
+def test_register_over_stop_loss_carries_stop_code(tmp_path, monkeypatch):
+    """旧线（2026-12-31 及以前下单，¥8,000）：止损已触发（待结实购票按全损计）：
+    照登记，审票码记 STOP——否决不拦登记。"""
+    _buy_on(monkeypatch, "2026-12-31")
     client = _client(tmp_path)
     big = client.post("/action/issue/26151/register",
                       json={"faces": _FACES, "multiplier": 99}).json()
@@ -499,6 +532,27 @@ def test_register_over_stop_loss_carries_stop_code(tmp_path):
     assert body["ok"] is True and body["slip_id"] == "26151-T2"
     assert "STOP" in body["codes"] and body["vetoed"] is True
     assert body["brake_line"].startswith("⛔")
+
+
+def test_register_over_the_month_pool_carries_stop_code(tmp_path, monkeypatch):
+    """新线（2027-01-01 起下单，月池 ¥15,000）：池子用完后放不进 ¥750 的照登记、记 STOP。"""
+    from nutmeg.decision import free_allowance
+
+    _buy_on(monkeypatch, "2027-01-01")
+    monkeypatch.setattr(free_allowance, "FROM_ISSUE", 26151)
+    client = _client(tmp_path)
+
+    def register(n):
+        return client.post("/action/issue/26151/register",
+                           json={"faces": _FACES, "multiplier": n}).json()
+
+    first = register(99)                                     # ¥12,672：过了旧线，没到新线
+    assert first["ok"] is True and "STOP" not in first["codes"]
+    assert not first["brake_line"].startswith("⛔")
+    assert register(20)["brake_line"].startswith("⛔")        # 再 ¥2,560，待结 ¥15,232 > 月池
+    over = register(6)                                       # ¥768 > ¥750
+    assert over["ok"] is True and over["free"] is False
+    assert "STOP" in over["codes"] and over["vetoed"] is True
 
 
 def test_slip500_writes_nothing_and_matches_precheck_arithmetic(tmp_path):
