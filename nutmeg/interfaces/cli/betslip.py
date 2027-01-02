@@ -373,6 +373,45 @@ def betslip_preview_set(plan: Path = _PLAN, data_dir: Path = _DATA_DIR,
         _fail(exc)
 
 
+_SHEET_OUT = _cli.typer.Option(..., "--out", help="图写到哪个目录")
+_STAGE = _cli.typer.Option("draft", "--stage", help="draft＝暂定版 | final＝最终版（印在页脚）")
+_FOOTER = _cli.typer.Option("", "--footer", help="页脚里接在版本后面的一句话")
+_TAG = _cli.typer.Option("", "--tag", help="改过票面重出时的文件名后缀，如 v2（旧图留着）")
+
+
+@betslip_app.command("order-sheet")
+def betslip_order_sheet(plan: Path = _PLAN, out: Path = _SHEET_OUT, stage: str = _STAGE,
+                        footer: str = _FOOTER, tag: str = _TAG,
+                        data_dir: Path = _DATA_DIR) -> None:
+    """出给店里看的方案图：一张票一页，涂黑的格是要打的选项（HTML + PDF + 每页一张 PNG）。
+
+    计划票同 preview-set，另收进球彩（8 格）和半全场（12 格）；对阵名默认读期次数据，
+    行里可给 matches / matches_file。只出图：不审票、不登记、不写账本。"""
+    from nutmeg.decision import order_sheet
+    from nutmeg.decision.betslip import BetslipError
+
+    try:
+        if stage not in order_sheet.STAGES:
+            raise BetslipError("--stage 只能是 draft 或 final")
+        sheets = order_sheet.load_sheets(plan, data_dir)
+        written, problems = order_sheet.write_outputs(
+            sheets, out, stage=stage, footer=footer, tag=tag,
+            deadline=order_sheet.deadline_of(data_dir, sheets))
+    except (BetslipError, KeyError, ValueError, TypeError, IndexError) as exc:
+        _fail(exc)
+    for i, s in enumerate(sheets, 1):
+        _cli.typer.echo(f"第 {i} 单 {s.channel} {s.issue}｜{s.notes} 注 × {s.multiplier} 倍"
+                        f" = ¥{s.stake:,}｜{order_sheet.short_form(s)}")
+    _cli.typer.echo(f"合计 {len(sheets)} 单 ¥{sum(s.stake for s in sheets):,}（"
+                    f"{order_sheet.STAGES[stage]}）")
+    for path in written:
+        _cli.typer.echo(f"写出 {path}")
+    for line in problems:
+        _cli.typer.echo("⚠️ " + line)
+    if problems:
+        raise _cli.typer.Exit(code=1)
+
+
 _BASE_PLAN = _cli.typer.Option(..., "--plan", help="基准票（同 preview-set 的计划 JSON）")
 _SEARCH_CHANNEL = _cli.typer.Option("renjiu", "--channel", help="要搜的票：renjiu | shengfucai")
 _MAX_NOTES = _cli.typer.Option(..., "--max-notes", help="注数帽（金额＝注数×2）")
